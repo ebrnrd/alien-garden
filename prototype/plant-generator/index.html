@@ -53,6 +53,7 @@
   <label class="inline">Pixel res <select id="res"><option value="1">1× (chunky)</option><option value="2">2×</option><option value="3">3×</option><option value="4" selected>4×</option><option value="6">6× (finest)</option></select></label>
   <label class="inline">Leaf gap <input id="gap" type="range" min="0" max="2" step="0.1" value="0"> <span id="gapV">0.0</span></label>
   <label class="inline">Leaf colour <input id="leafCol" type="color" value="#000000"></label>
+  <label class="inline">Stems <select id="stemStyle"><option value="0" selected>Black</option><option value="1">White, 1px outline</option><option value="2">White, 2px outline</option><option value="3">White, 3px outline</option></select></label>
   <label class="inline">Flower gap <input id="fgap" type="range" min="0" max="2" step="0.1" value="0"> <span id="fgapV">0.0</span></label>
   <label class="inline">Fruit gap <input id="rgap" type="range" min="0" max="2" step="0.1" value="0"> <span id="rgapV">0.0</span></label>
   <label class="inline">fps <select id="fps"><option>10</option><option>15</option><option>24</option><option>30</option><option selected>60</option></select></label>
@@ -92,6 +93,15 @@ const SEED_END = 0.08;    // share of the growth slider spent as a germinating s
 const COLORS = [['red','#e23b2e'],['orange','#f28c1e'],['yellow','#eec21a'],['lime','#6fc22b'],
                 ['cyan','#1fb7cf'],['blue','#3b5be3'],['violet','#9147d6'],['pink','#ee58a6']];
 const CN = COLORS.map(c => c[0]);
+// Subtle per-bloom / per-fruit brightness: a few fixed shades of the gene colour, so the
+// quantizer can keep them (any shade not in the palette would snap back to the base colour).
+const SHADE_STEPS = [-0.09, 0, 0.09];               // darker (mix to black) / base / lighter (mix to white)
+const shadeIdx = r => Math.min(SHADE_STEPS.length - 1, Math.floor(r * SHADE_STEPS.length));
+function shadesOf(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return SHADE_STEPS.map(s => '#' + c.map(v => Math.round(s < 0 ? v * (1 + s) : v + (255 - v) * s)
+                                              .toString(16).padStart(2, '0')).join(''));
+}
 const FORM_TYPES = ['stalk','rosette','tree','column','arch','spiral','tentacle','bulb'];
 
 // Each locus = one aspect of the plant. Each feature = a perceptual axis with
@@ -541,8 +551,10 @@ function addFlowers(E, P, ref) {
     color: COLORS[E.lv('FLOWER', 'color')][1],
     rot: E.ra('FLOWER', 'rot') * TAU,
   };
+  P.flower.shades = shadesOf(P.flower.color);
   const fl = (t, side, key) => ({ t, side, rot: E.ij('FLOWER', 'r' + key) * 0.5,
-                                  s: 0.85 + 0.25 * E.ri('FLOWER', 's' + key) });   // each bloom a bit different
+                                  s: 0.85 + 0.25 * E.ri('FLOWER', 's' + key),     // each bloom a bit different
+                                  sh: shadeIdx(E.ri('FLOWER', 'b' + key)) });     // ...in size and brightness
   if (ref) { placePlan(P, ref.flowers, 'flowers', cnt === 1); return; }
   P.flowerPlan = [];
   const put = (st, f) => { st.flowers.push(f); P.flowerPlan.push([st.path, f]); };
@@ -582,6 +594,7 @@ function addFruits(E, P, ref) {
     hang: E.lv('FRUIT', 'hang'),
     color: COLORS[E.lv('FRUIT', 'color')][1],
   };
+  P.fruit.shades = shadesOf(P.fruit.color);
   if (ref) { placePlan(P, ref.fruits, 'fruits', false); return; }
   P.fruitPlan = [];
   const put = (st, f) => { st.fruits.push(f); P.fruitPlan.push([st.path, f]); };
@@ -589,7 +602,8 @@ function addFruits(E, P, ref) {
   const fscore = key => E.ri('FRUIT', 'pick' + key);                // keyed on paths: stable while growing
   const main = P.stems.reduce((a, b) => fscore(b.path) > fscore(a.path) ? b : a);
   const fr = (t, side, key) => ({ t: clamp(t + E.ij('FRUIT', 't' + key) * 0.06, 0.15, 0.97), side,
-                                  s: 0.88 + 0.22 * E.ri('FRUIT', 's' + key) });
+                                  s: 0.88 + 0.22 * E.ri('FRUIT', 's' + key),
+                                  sh: shadeIdx(E.ri('FRUIT', 'b' + key)) });
   if (cnt === 1) { put(main, fr(0.72, E.ri('FRUIT', 'side') < 0.5 ? -1 : 1, 'one')); return; }
   if (cnt === 2) {
     const spots = [];
@@ -806,20 +820,7 @@ function drawPlant(ctx, P) {
   const leaf = (lf, p) => drawLeaf(ctx, P, p[0], p[1], p[2] + lf.ang + lf.o, lf.size, lf.side, lf.pet,
                                    (p[3] || 2) / 2 + LEAF_GAP + 0.6);
   eachLeafByDepth(P, leaf, true);
-  if (P.bulb) {
-    ctx.beginPath();
-    ctx.ellipse(CX, BASE_Y - P.bulb.ry * P.fit, P.bulb.r * P.fit, P.bulb.ry * P.fit, 0, 0, TAU);
-    ctx.fill();
-  }
-  // stems
-  for (const st of P.all) {
-    for (let i = 0; i < st.segs; i++) {
-      const a = st.pts[i], b = st.pts[i + 1];
-      ctx.lineWidth = Math.max(1.25, stemW(st, (i + 0.5) / st.segs));
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    }
-    drawTexture(ctx, P, st);
-  }
+  drawStems(ctx, P);
   // front leaves. Each one cuts a thin white gap into whatever is behind it
   // (other leaves, stems) except around its own attachment point.
   eachLeafByDepth(P, leaf, false);
@@ -834,6 +835,7 @@ function drawPlant(ctx, P) {
   // flowers
   if (P.flower) for (const st of P.all) st.flowers.forEach((fl, i) => {
     const p = ptAt(st, fl.t), fa = p[2] + (fl.rot || 0), sc = fl.s || 1;
+    const col = P.flower.shades[fl.sh ?? 1] || P.flower.color;
     let x = p[0], y = p[1], spare;
     if (fl.side) {                                 // axillary flower on a short stalk
       const a = p[2] + fl.side * 0.9;
@@ -847,19 +849,104 @@ function drawPlant(ctx, P) {
       spare = [x, y, x - Math.sin(p[2]) * back, y + Math.cos(p[2]) * back, p[3] / 2 + FLOWER_GAP + 0.3];
       eraseGap(ctx, FLOWER_GAP, spare, g => drawFlower(ctx, P, x, y, fa, sc, g));
     }
-    drawFlower(ctx, P, x, y, fa, sc);
+    drawFlower(ctx, P, x, y, fa, sc, 0, col);
   });
   ctx.restore();
 }
 
-function drawTexture(ctx, P, st) {
+// Stems (and bulb). Solid black, or with STEM_OUTLINE: white with a black outline.
+// Every stem and branch is drawn in black, then again in white shrunk by the outline width.
+// Each has its own outline, except at its base: a branch merges into its parent where it
+// attaches, and a main stem merges into the bulb and into the main stems drawn before it
+// (see mergeBase). The bulb is its own shape, behind the stems.
+// Parts thinner than two outlines get no white and stay solid black (fine twigs, tips).
+let STEM_OUTLINE = 0;                 // outline width in rendered pixels; 0 = solid black stems
+function drawStems(ctx, P) {
+  const o = STEM_OUTLINE / RES;
+  const bulb = shrink => {
+    if (!P.bulb) return;
+    const rx = P.bulb.r * P.fit - shrink, ry = P.bulb.ry * P.fit - shrink;
+    if (rx > 0 && ry > 0) {
+      ctx.beginPath(); ctx.ellipse(CX, BASE_Y - P.bulb.ry * P.fit, rx, ry, 0, 0, TAU); ctx.fill();
+    }
+  };
+  const tree = (stems, shrink) => {
+    for (const st of stems) {
+      for (let i = 0; i < st.segs; i++) {
+        const a = st.pts[i], b = st.pts[i + 1];
+        const w = Math.max(1.25, stemW(st, (i + 0.5) / st.segs)) - 2 * shrink;
+        if (w <= 0.5 / RES) continue;
+        ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      drawTexture(ctx, P, st, o ? 'knots' : 'all', shrink);
+    }
+  };
+  // Repaint the white interior of what a stem grows out of (`parent`, whose width there is
+  // pw) around the stem's base: this wipes the stem's outline inside it, so the stem grows
+  // out of it seamlessly while everywhere else it keeps its own outline.
+  const mergeBase = (st, parent, pw) => {
+    const a0 = st.pts[0];
+    const D = pw + Math.max(1.25, st.w0) * 1.5;               // how far around the joint to merge
+    for (let i = 0; i < parent.segs; i++) {
+      const a = parent.pts[i], b = parent.pts[i + 1];
+      if (Math.min(Math.hypot(a[0] - a0[0], a[1] - a0[1]), Math.hypot(b[0] - a0[0], b[1] - a0[1])) > D) continue;
+      const w = Math.max(1.25, stemW(parent, (i + 0.5) / parent.segs)) - 2 * o;
+      if (w <= 0.5 / RES) continue;
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+  };
+  // Same for the bulb: repaint its white interior, but only in a disc around the stem's base.
+  const mergeBulb = st => {
+    if (!P.bulb) return;
+    const a0 = st.pts[0], D = Math.max(1.25, st.w0) * 1.5 + 1;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(a0[0], a0[1], D, 0, TAU); ctx.clip();
+    bulb(o);
+    ctx.restore();
+  };
+  // one outlined shape: black, then white inside (thorns stay solid, on top)
+  const outlined = (draw, stems, merge) => {
+    draw(0);
+    ctx.save(); ctx.fillStyle = ctx.strokeStyle = '#fff';
+    if (merge) merge();
+    draw(o);
+    ctx.restore();
+    for (const st of stems) drawTexture(ctx, P, st, 'thorns', 0);
+  };
+  if (!o) { bulb(0); tree(P.all, 0); return; }
+  outlined(bulb, []);
+  // Each stem and branch is its own outlined shape, drawn after its parent (so it sits in
+  // front of it wherever it crosses it). Stacking order among main stems and among the
+  // branches of one stem is random per individual, keyed on the path so it doesn't change
+  // while the plant grows.
+  const zOf = st => st.z ?? (st.z = P.E.ri('STEM', 'z' + st.path));
+  const byZ = list => [...list].sort((a, b) => zOf(a) - zOf(b));
+  const visit = (st, merge) => {
+    outlined(s => tree([st], s), [st], merge);
+    for (const c of byZ(st.children)) visit(c, () => mergeBase(c, st, stemW(st, c.t)));
+  };
+  const done = [];
+  for (const root of byZ(P.stems)) {
+    const before = [...done];
+    visit(root, () => { mergeBulb(root); for (const r of before) mergeBase(root, r, Math.max(1.25, r.w0)); });
+    done.push(root);
+  }
+}
+
+// which: 'all' | 'knots' (round bumps, part of the outlined shape) | 'thorns'
+function drawTexture(ctx, P, st, which = 'all', shrink = 0) {
   const tex = P.texture;
   if (tex === 0 || st.len < 4) return;
+  if (which === 'knots' && tex === 3) return;
+  if (which === 'thorns' && tex !== 3) return;
   const step = [0, 7, 3, 5][tex];
   for (let d = step; d < st.len - 1; d += step) {
     const p = ptAt(st, d / st.len), w = p[3];
     if (tex === 1 || tex === 2) {
-      ctx.beginPath(); ctx.arc(p[0], p[1], w / 2 + (tex === 1 ? 1 : 0.9), 0, TAU); ctx.fill();
+      const r = w / 2 + (tex === 1 ? 1 : 0.9) - shrink;
+      if (r > 0) { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.fill(); }
     } else {
       for (const sd of [-1, 1]) {
         const a = p[2] + sd * 1.0, bx = p[0] + Math.cos(p[2]) * sd * w / 2, by = p[1] + Math.sin(p[2]) * sd * w / 2;
@@ -1028,11 +1115,11 @@ function drawLeaf(ctx, P, x, y, a, L, side, pet, spare = 2.2) {
 }
 
 // erase > 0: outline pass for the white gap (fill + stroke every part, no colour).
-function drawFlower(ctx, P, x, y, a, scale, erase = 0) {
+function drawFlower(ctx, P, x, y, a, scale, erase = 0, col = P.flower.color) {
   const F = P.flower, r = F.r * scale;
   const paint = () => { ctx.fill(); if (erase) ctx.stroke(); };
   ctx.save(); ctx.translate(x, y); ctx.rotate(a + F.rot);
-  ctx.fillStyle = F.color;
+  ctx.fillStyle = col;
   for (let k = 0; k < F.n; k++) {
     ctx.save(); ctx.rotate(k * TAU / F.n);
     ctx.beginPath();
@@ -1072,11 +1159,11 @@ function drawFruit(ctx, P, x, y, a, w, fr) {
     ctx.lineWidth = 1.25; ctx.strokeStyle = '#000';
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
   }
-  fruitShape(ctx, Fr, r, cx, cy, dir, 0);
+  fruitShape(ctx, Fr, r, cx, cy, dir, 0, Fr.shades[fr.sh ?? 1] || Fr.color);
 }
-function fruitShape(ctx, Fr, r, cx, cy, dir, erase) {
+function fruitShape(ctx, Fr, r, cx, cy, dir, erase, col = Fr.color) {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(dir);
-  ctx.fillStyle = Fr.color;
+  ctx.fillStyle = col;
   ctx.beginPath();
   switch (Fr.shape) {
     case 0: ctx.arc(0, 0, r, 0, TAU); break;
@@ -1107,13 +1194,20 @@ function renderPlant(P, target, wantPixels) {
   const img = lctx.getImageData(0, 0, low.width, low.height), d = img.data;
   const pal = [[0, 0, 0]];
   if (P.leafSize && LEAF_COLOR !== '#000000') pal.push(hexRgb(LEAF_COLOR));
-  if (P.flower) pal.push(hexRgb(P.flower.color));
-  if (P.fruit) pal.push(hexRgb(P.fruit.color));
+  if (P.flower) P.flower.shades.forEach(c => pal.push(hexRgb(c)));
+  if (P.fruit) P.fruit.shades.forEach(c => pal.push(hexRgb(c)));
+  if (STEM_OUTLINE) pal.push([255, 255, 255]);
+  // Grey pixels (anti-aliasing between black and white stem parts) may only snap to grey
+  // palette entries; otherwise mid-grey lands on whichever colour happens to be nearest.
+  const chroma = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b);
+  const grey = pal.map(c => chroma(...c) < 24);
   for (let p = 0; p < d.length; p += 4) {
     if (d[p + 3] < 100) { d[p] = d[p + 1] = d[p + 2] = 255; }
     else {
       let best = 0, bd = 1e9;
+      const isGrey = chroma(d[p], d[p + 1], d[p + 2]) < 24;
       for (let k = 0; k < pal.length; k++) {
+        if (isGrey && !grey[k]) continue;
         const c = pal[k], dd = (d[p] - c[0]) ** 2 + (d[p + 1] - c[1]) ** 2 + (d[p + 2] - c[2]) ** 2;
         if (dd < bd) { bd = dd; best = k; }
       }
@@ -1270,6 +1364,7 @@ $('growth').oninput = ev => { growth = +ev.target.value; batch.forEach(rebuild);
 $('fps').onchange = ev => { fps = +ev.target.value; };
 $('gap').oninput = ev => { LEAF_GAP = +ev.target.value; $('gapV').textContent = LEAF_GAP.toFixed(1); renderAll(); };
 $('leafCol').oninput = ev => { LEAF_COLOR = ev.target.value; renderAll(); };
+$('stemStyle').onchange = ev => { STEM_OUTLINE = +ev.target.value; renderAll(); };
 $('fgap').oninput = ev => { FLOWER_GAP = +ev.target.value; $('fgapV').textContent = FLOWER_GAP.toFixed(1); renderAll(); };
 $('rgap').oninput = ev => { FRUIT_GAP = +ev.target.value; $('rgapV').textContent = FRUIT_GAP.toFixed(1); renderAll(); };
 $('res').onchange = ev => {
