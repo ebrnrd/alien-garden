@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Cultivation Prototype</title>
+<style>
+  :root { --ink:#111; --mute:#777; --line:#ddd; --sel:#e23b2e; --good:#3a9b3a; --bad:#c8432f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 14px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:14px; margin:0 8px 0 0; }
+  #clock { font:600 14px ui-monospace, monospace; min-width:150px; }
+  button, select { font:inherit; padding:4px 9px; border:1px solid #bbb; background:#fff; border-radius:4px; cursor:pointer; }
+  button:hover:not(:disabled) { background:#f0f0f0; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.small { padding:1px 6px; font-size:12px; }
+  label.inline { display:flex; align-items:center; gap:6px; color:#444; }
+  main { display:flex; gap:14px; padding:14px; align-items:flex-start; }
+  #cases { flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+  .case { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; }
+  .case h3 { margin:0; font-size:12px; color:var(--mute); font-weight:600; display:flex; justify-content:space-between; }
+  .case canvas { display:block; margin:0 auto; image-rendering:pixelated; border:1px solid #eee; }
+  .case canvas.dead { filter:grayscale(1) opacity(.35); }
+  .empty { height:258px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; border:1px dashed #ccc; border-radius:4px; color:var(--mute); }
+  .happy { display:flex; align-items:baseline; gap:8px; justify-content:center; }
+  .happy .pct { font:600 26px ui-monospace, monospace; }
+  .happy .arrow { font-size:20px; width:18px; }
+  .happy .arrow.up { color:var(--good); } .happy .arrow.down { color:var(--bad); }
+  .status { text-align:center; font-size:11px; color:var(--mute); min-height:16px; }
+  .bar { height:4px; background:#eee; border-radius:2px; overflow:hidden; }
+  .bar > div { height:100%; background:#888; }
+  .knob { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:6px; font-size:12px; }
+  .knob input[type=range] { width:100%; }
+  .knob .v { text-align:right; font:12px ui-monospace, monospace; }
+  .knob select { padding:1px 4px; font-size:12px; }
+  .acts { display:flex; gap:6px; justify-content:center; }
+  .debug { display:none; font:11px/1.35 ui-monospace, monospace; background:#fafaf6; border:1px solid #eee; border-radius:4px; padding:5px; color:#555; }
+  body.dbg .debug { display:block; }
+  aside { width:380px; flex-shrink:0; display:flex; flex-direction:column; gap:12px; position:sticky; top:62px; max-height:calc(100vh - 76px); overflow:auto; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .panel h2 { font-size:13px; margin:0 0 8px; display:flex; justify-content:space-between; }
+  .panel h2 span { font-weight:normal; color:var(--mute); font-size:12px; }
+  .pack { border:2px solid #eee; border-radius:6px; padding:6px; margin-bottom:6px; display:flex; gap:8px; align-items:center; }
+  .pack.sel { border-color:var(--sel); }
+  .pack.inv { cursor:pointer; }
+  .pack .info { flex:1; min-width:0; }
+  .pack .n { font-size:11px; color:var(--mute); }
+  .gen { display:flex; flex-wrap:wrap; gap:2px; font:11px ui-monospace, monospace; }
+  .gen span { background:#f2f2f2; padding:0 3px; border-radius:3px; }
+  .hint { color:var(--mute); font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cultivation</h1>
+  <span id="clock"></span>
+  <label class="inline">Speed <select id="speed">
+    <option value="1">Real time (1 day = 1 day)</option>
+    <option value="24">1 day = 1 hour</option>
+    <option value="288" selected>1 day = 5 min</option>
+    <option value="1440">1 day = 1 min</option>
+  </select></label>
+  <button id="bPause">Pause</button>
+  <button id="bSkip1" title="Jump 1 hour of game time ahead, as if you were away">Skip 1 h</button>
+  <button id="bSkip6" title="Jump 6 hours of game time ahead">Skip 6 h</button>
+  <label class="inline"><input type="checkbox" id="dbg"> Show hidden values</label>
+  <span style="flex:1"></span>
+  <button id="bReset" title="Delete the saved game and start over">Reset</button>
+</header>
+<main>
+  <div id="cases"></div>
+  <aside>
+    <div class="panel"><h2>Today's seeds <span id="picksLbl"></span></h2><div id="offer"></div></div>
+    <div class="panel"><h2>Your seeds <span class="hint">click a packet, then plant it in an empty case</span></h2><div id="inv"></div></div>
+  </aside>
+</main>
+
+<script src="../shared/plant-engine.js"></script>
+<script>
+'use strict';
+// =====================================================================
+//  Tuning (see docs/cultivation.md)
+// =====================================================================
+const DAY = 86400;                         // game seconds
+const GROWTH_TIME = 1 * DAY;               // time to adult at 100 % happiness
+const HAPPY_TAU = GROWTH_TIME / 12;        // response time of happiness to the case
+const GROW_FROM = 0.2;                    // growth speed: 0 at 20 % happiness, full at 100 %
+const DRAIN_BELOW = 0.2;                  // health drains only below this
+const RECOVER_ABOVE = 0.4;                // health recovers above this
+const HARVEST_AT = 0.5;                   // happiness needed to harvest a grown plant
+const HEALTH_DRAIN_TIME = 1.5 * GROWTH_TIME; // time to die at 0 % happiness
+const HEALTH_RECOVER_TIME = GROWTH_TIME;   // time to recover from 0 to full health
+const growthSpeed = h => clamp((h - GROW_FROM) / (1 - GROW_FROM), 0, 1);
+const W_MIN = 0.6, W_MEAN = 0.4;           // blend of the fits
+const N_CASES = 4, OFFER_SIZE = 6, PICKS_PER_DAY = 2, HARVEST_SEEDS = 5, PACKET_SEEDS = 10;
+const SIM_STEP = 120;                      // max game seconds per simulation step
+const SAVE_KEY = 'alien-garden-cultivation-v1';
+
+// Needs: band centres per level and [plateau, falloff] per tolerance level.
+const TEMP_CENTRE = l => 5 + 5 * l;                    // 7 bands: 5..35 °C
+const TEMP_TOL = [[2, 6], [3, 10], [5, 15]];
+const WATER_CENTRE = l => 50 * 2 ** l;                 // 5 bands: 50..800 ml/day
+const WATER_TOL = [[0.4, 1.2], [0.6, 1.8], [0.9, 2.5]]; // in doublings, by WATER.storage
+const LIGHT_CENTRE = [15, 40, 65, 90];                 // %
+const LIGHT_TOL = [10, 45];
+const MINERALS = LOC.SOIL.features[1].levels;          // none, iron, sulfur, copper, crystal
+
+// Knobs: water slider is log scale, ml = 25 * 2^v
+const mlOf = v => Math.round(25 * 2 ** v);
+
+// =====================================================================
+//  Fits and happiness
+// =====================================================================
+const falloff = (d, [p, f]) => d <= p ? 1 : 1 - smooth(clamp((d - p) / f, 0, 1));
+function needsOf(genome) {
+  const lv = id => decode(LOC[id], genome[id]);
+  const [cOpt, cTol] = lv('CLIMATE'), [wNeed, wStore] = lv('WATER'), [, mineral] = lv('SOIL'), [lNeed] = lv('LIGHT');
+  return { cOpt, cTol, wNeed, wStore, mineral, lNeed };
+}
+function fitsFor(genome, k) {
+  const n = needsOf(genome);
+  const temp = falloff(Math.abs(k.temp - TEMP_CENTRE(n.cOpt)), TEMP_TOL[n.cTol]);
+  const water = falloff(Math.abs(Math.log2(mlOf(k.water) / WATER_CENTRE(n.wNeed))), WATER_TOL[n.wStore]);
+  const light = falloff(Math.abs(k.light - LIGHT_CENTRE[n.lNeed]), LIGHT_TOL);
+  let soil;
+  if (n.mineral === 0) soil = k.mineral === 0 ? 1 : 0.8;
+  else soil = k.mineral === n.mineral ? 1 : k.mineral === 0 ? 0.8 : 0.5;
+  return { temp, water, light, soil };
+}
+function targetFor(genome, k) {
+  const f = Object.values(fitsFor(genome, k));
+  return W_MIN * Math.min(...f) + W_MEAN * f.reduce((a, b) => a + b, 0) / f.length;
+}
+
+// =====================================================================
+//  State
+// =====================================================================
+let S;
+const defaultKnobs = () => ({ temp: 20, water: 3, light: 50, mineral: 0 });
+function newState() {
+  return {
+    t: 6 * 3600,              // game time, starts at 06:00 on day 1
+    speed: 288, paused: false, savedAt: Date.now(),
+    cases: Array.from({ length: N_CASES }, () => ({ knobs: defaultKnobs(), plant: null })),
+    inv: [], offerDay: -1, offer: [], picksLeft: 0, grown: [],
+  };
+}
+function load() {
+  try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { S = null; }
+  if (!S || !S.cases) { S = newState(); return; }
+  // Catch up on the time spent away (knobs couldn't change meanwhile).
+  if (!S.paused) advance((Date.now() - S.savedAt) / 1000 * S.speed);
+}
+function save() { S.savedAt = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+
+// =====================================================================
+//  Seeds
+// =====================================================================
+function easyGenome() {
+  const g = randomGenome();
+  const set = (id, k, v) => { const L = LOC[id], lv = decode(L, g[id]); lv[L.features.findIndex(f => f.k === k)] = v; g[id] = encode(L, lv); };
+  set('CLIMATE', 'tolerance', 2); set('WATER', 'storage', 2); set('SOIL', 'mineral', 0);
+  return g;
+}
+function familiarGenome() {
+  // A random genome that shares a few visual genes with a plant the player has grown.
+  const g = randomGenome(), src = S.grown[Math.floor(Math.random() * S.grown.length)];
+  const vis = LOCI.filter(L => L.vis).sort(() => Math.random() - 0.5).slice(0, 3);
+  for (const L of vis) g[L.id] = src[L.id];
+  return g;
+}
+const packet = (genome, seeds, src) => ({ id: Math.random().toString(36).slice(2, 9), genome, seeds, src });
+function refreshOffer() {
+  const day = Math.floor(S.t / DAY);
+  if (S.offerDay === day) return;
+  const first = S.offerDay < 0;
+  S.offerDay = day; S.picksLeft = PICKS_PER_DAY;
+  S.offer = Array.from({ length: OFFER_SIZE }, (_, i) => {
+    const g = first ? easyGenome() : (i === 0 && S.grown.length ? familiarGenome() : randomGenome());
+    return packet(g, PACKET_SEEDS, 'offer');
+  }).sort(() => Math.random() - 0.5);
+  dirtyAside = true;
+}
+
+// =====================================================================
+//  Simulation
+// =====================================================================
+function stepPlant(c, dt) {
+  const p = c.plant;
+  if (!p || p.dead) return;
+  const target = targetFor(p.genome, c.knobs);
+  p.H = target + (p.H - target) * Math.exp(-dt / HAPPY_TAU);
+  p.stage = Math.min(1, p.stage + growthSpeed(p.H) * dt / GROWTH_TIME);
+  if (p.H > RECOVER_ABOVE) p.health = Math.min(1, p.health + dt / HEALTH_RECOVER_TIME);
+  else if (p.H < DRAIN_BELOW && p.stage >= SEED_END) {   // an unsprouted seed stays dormant, it can't die
+    p.health -= (DRAIN_BELOW - p.H) / DRAIN_BELOW * dt / HEALTH_DRAIN_TIME;
+    if (p.health <= 0) { p.health = 0; p.dead = true; p.diedAt = S.t; }
+  }
+  p.bestH = Math.max(p.bestH, p.H);
+}
+function advance(dt) {
+  while (dt > 0) {
+    const h = Math.min(SIM_STEP, dt);
+    for (const c of S.cases) stepPlant(c, h);
+    S.t += h; dt -= h;
+  }
+  refreshOffer();
+}
+
+// =====================================================================
+//  UI
+// =====================================================================
+const $ = id => document.getElementById(id);
+const CASE_SCALE = 2;
+let selPack = null, dirtyAside = true;
+const views = [];   // per case: DOM refs + built plant
+
+function genomeHTML(g) {
+  return '<div class="gen">' + LOCI.map(L => `<span title="${L.id}">${g[L.id].toString(36)}</span>`).join('') + '</div>';
+}
+function fmtClock(t) {
+  const d = Math.floor(t / DAY) + 1, s = t % DAY;
+  return `Day ${d}  ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+}
+const fmtDur = s => s >= 3600 ? (s / 3600).toFixed(1) + ' h' : Math.round(s / 60) + ' min';
+
+function buildCases() {
+  const box = $('cases'); box.innerHTML = ''; views.length = 0;
+  S.cases.forEach((c, i) => {
+    const el = document.createElement('div'); el.className = 'case';
+    el.innerHTML = `
+      <h3><span>Case ${i + 1}</span><span class="age"></span></h3>
+      <div class="slot"></div>
+      <div class="happy"><span class="pct"></span><span class="arrow"></span></div>
+      <div class="status"></div>
+      <div class="bar" title="Growth"><div></div></div>
+      <div class="knob"><span>Temp</span><input type="range" data-k="temp" min="0" max="40" step="1"><span class="v"></span></div>
+      <div class="knob"><span>Water</span><input type="range" data-k="water" min="0" max="6" step="0.1"><span class="v"></span></div>
+      <div class="knob"><span>Light</span><input type="range" data-k="light" min="0" max="100" step="5"><span class="v"></span></div>
+      <div class="knob"><span>Soil</span><select data-k="mineral">${MINERALS.map((m, j) => `<option value="${j}">${j ? m : 'no additive'}</option>`).join('')}</select><span></span></div>
+      <div class="acts"><button class="harvest">Harvest ${HARVEST_SEEDS} seeds</button><button class="clear">Uproot</button></div>
+      <div class="debug"></div>`;
+    const v = { el, slot: el.querySelector('.slot'), pct: el.querySelector('.pct'), arrow: el.querySelector('.arrow'),
+      status: el.querySelector('.status'), bar: el.querySelector('.bar > div'), age: el.querySelector('.age'),
+      harvest: el.querySelector('.harvest'), clear: el.querySelector('.clear'), debug: el.querySelector('.debug'),
+      knobs: [...el.querySelectorAll('[data-k]')], P: null, builtStage: -1, canvas: null, shownPct: null, arrowDir: 0 };
+    for (const inp of v.knobs) {
+      inp.value = c.knobs[inp.dataset.k];
+      inp.oninput = () => {
+        c.knobs[inp.dataset.k] = +inp.value;
+        v.arrowDir = 0;            // hide the trend until the shown number actually moves
+        updateKnobLabels(v, c); updateCase(i);
+      };
+    }
+    updateKnobLabels(v, c);
+    v.harvest.onclick = () => harvest(i);
+    v.clear.onclick = () => {
+      if (c.plant && !c.plant.dead && !confirm('Uproot this plant? It will be lost.')) return;
+      c.plant = null; buildSlot(i); updateCase(i);
+    };
+    views.push(v); box.append(el);
+    buildSlot(i);
+  });
+}
+function updateKnobLabels(v, c) {
+  const lab = v.knobs.map(k => k.nextElementSibling);
+  lab[0].textContent = c.knobs.temp + ' °C';
+  lab[1].textContent = mlOf(c.knobs.water) + ' ml/d';
+  lab[2].textContent = c.knobs.light + ' %';
+}
+function buildSlot(i) {
+  const c = S.cases[i], v = views[i];
+  v.slot.innerHTML = ''; v.P = null; v.builtStage = -1; v.arrowDir = 0;
+  v.shownPct = c.plant ? Math.round(c.plant.H * 100) : null;
+  if (c.plant) {
+    const cv = document.createElement('canvas'); cv.width = W * CASE_SCALE; cv.height = H * CASE_SCALE;
+    v.canvas = cv; v.slot.append(cv);
+    const code = document.createElement('div'); code.innerHTML = genomeHTML(c.plant.genome); code.style.marginTop = '4px';
+    v.slot.append(code);
+    bindTouch(cv, v);
+  } else {
+    const e = document.createElement('div'); e.className = 'empty';
+    const b = document.createElement('button'); b.textContent = 'Plant selected seed';
+    b.onclick = () => plant(i);
+    e.append('Empty case', b); v.slot.append(e); v.plantBtn = b;
+  }
+}
+function bindTouch(canvas, v) {
+  canvas.addEventListener('pointermove', ev => {
+    if (!v.P) return;
+    const r = canvas.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
+    if (v.P.ptr) { v.P.ptr.x = x; v.P.ptr.y = y; } else v.P.ptr = { x, y };
+    v.P.awake = true;
+  });
+  canvas.addEventListener('pointerleave', () => { if (v.P) v.P.ptr = null; });
+}
+
+function updateCase(i) {
+  const c = S.cases[i], v = views[i], p = c.plant;
+  if (!p) {
+    v.pct.textContent = '–'; v.arrow.textContent = ''; v.status.textContent = '';
+    v.bar.style.width = '0'; v.age.textContent = '';
+    v.harvest.style.display = 'none'; v.clear.style.display = 'none';
+    v.plantBtn.disabled = !selPack; v.debug.textContent = '';
+    return;
+  }
+  // Rebuild the plant only when it has visibly grown.
+  if (!v.P || Math.abs(p.stage - v.builtStage) > 0.004 || (p.stage >= 1 && v.builtStage < 1)) {
+    v.P = buildPlant(p.genome, p.ind, p.stage); v.builtStage = p.stage;
+    renderPlant(v.P, v.canvas);
+  }
+  v.canvas.classList.toggle('dead', !!p.dead);
+  const pct = Math.round(p.H * 100);
+  if (v.shownPct !== null && pct !== v.shownPct && !p.dead) v.arrowDir = Math.sign(pct - v.shownPct);
+  v.shownPct = pct;
+  v.pct.textContent = p.dead ? '0%' : pct + '%';
+  v.arrow.textContent = p.dead ? '' : v.arrowDir > 0 ? '↑' : v.arrowDir < 0 ? '↓' : '';
+  v.arrow.className = 'arrow ' + (v.arrowDir > 0 ? 'up' : v.arrowDir < 0 ? 'down' : '');
+  v.bar.style.width = (p.stage * 100).toFixed(1) + '%';
+  v.age.textContent = 'planted ' + fmtDur((p.dead ? p.diedAt : S.t) - p.plantedAt) + ' ago';
+  v.status.textContent = p.dead ? 'Dead' : p.stage >= 1 ? 'Fully grown' + (p.harvested ? ' · harvested' : '')
+    : growthSpeed(p.H) > 0.005 ? `Growing at ${Math.round(growthSpeed(p.H) * 100)}% speed`
+    : p.stage < SEED_END ? 'Dormant seed' : 'Wilting';
+  v.harvest.style.display = p.stage >= 1 && !p.dead && !p.harvested ? '' : 'none';
+  v.harvest.disabled = p.H < HARVEST_AT;
+  v.harvest.title = p.H < HARVEST_AT ? `Needs at least ${HARVEST_AT * 100}% happiness` : '';
+  v.clear.style.display = '';
+  v.clear.textContent = p.dead ? 'Clear' : 'Uproot';
+  if (document.body.classList.contains('dbg')) {
+    const f = fitsFor(p.genome, c.knobs), n = needsOf(p.genome), lev = (id, k, l) => LOC[id].features.find(x => x.k === k).levels[l];
+    v.debug.innerHTML =
+      `target ${(targetFor(p.genome, c.knobs) * 100).toFixed(0)}% · health ${(p.health * 100).toFixed(0)}% · growth ${(p.stage * 100).toFixed(1)}%<br>` +
+      `fit temp ${f.temp.toFixed(2)} water ${f.water.toFixed(2)} light ${f.light.toFixed(2)} soil ${f.soil.toFixed(2)}<br>` +
+      `wants ${TEMP_CENTRE(n.cOpt)}°C (${lev('CLIMATE', 'tolerance', n.cTol)}) · ${WATER_CENTRE(n.wNeed)} ml (storage ${lev('WATER', 'storage', n.wStore)})<br>` +
+      `light ${LIGHT_CENTRE[n.lNeed]}% · soil ${MINERALS[n.mineral]}`;
+  }
+}
+
+function plant(i) {
+  const pk = S.inv.find(x => x.id === selPack);
+  if (!pk || S.cases[i].plant) return;
+  S.cases[i].plant = { genome: { ...pk.genome }, ind: randomInd(), stage: 0, H: 1, health: 1, bestH: 1,
+                       plantedAt: S.t, dead: false, harvested: false };
+  if (!S.grown.some(g => LOCI.every(L => g[L.id] === pk.genome[L.id]))) S.grown.push({ ...pk.genome });
+  if (--pk.seeds <= 0) { S.inv = S.inv.filter(x => x !== pk); selPack = null; }
+  buildSlot(i); dirtyAside = true; save();
+}
+function harvest(i) {
+  const p = S.cases[i].plant;
+  if (!p || p.dead || p.stage < 1 || p.H < HARVEST_AT || p.harvested) return;
+  p.harvested = true;
+  S.inv.push(packet({ ...p.genome }, HARVEST_SEEDS, 'harvest'));
+  dirtyAside = true; save();
+}
+
+function renderAside() {
+  dirtyAside = false;
+  $('picksLbl').textContent = `${S.picksLeft} of ${PICKS_PER_DAY} picks left · new seeds every day`;
+  const offer = $('offer'); offer.innerHTML = '';
+  for (const pk of S.offer) {
+    const d = document.createElement('div'); d.className = 'pack';
+    d.innerHTML = `<div class="info">${genomeHTML(pk.genome)}<div class="n">${pk.seeds} seeds</div></div>`;
+    const b = document.createElement('button'); b.textContent = 'Take'; b.disabled = S.picksLeft <= 0;
+    b.onclick = () => {
+      S.picksLeft--; S.offer = S.offer.filter(x => x !== pk);
+      S.inv.push(pk); selPack = pk.id; dirtyAside = true; save();
+    };
+    d.append(b); offer.append(d);
+  }
+  if (!S.offer.length) offer.innerHTML = '<div class="hint">All taken. Come back tomorrow.</div>';
+  const inv = $('inv'); inv.innerHTML = '';
+  for (const pk of S.inv) {
+    const d = document.createElement('div'); d.className = 'pack inv' + (pk.id === selPack ? ' sel' : '');
+    d.innerHTML = `<div class="info">${genomeHTML(pk.genome)}<div class="n">${pk.seeds} seed${pk.seeds > 1 ? 's' : ''}${pk.src === 'harvest' ? ' · harvested' : ''}</div></div>`;
+    d.onclick = () => { selPack = selPack === pk.id ? null : pk.id; dirtyAside = true; };
+    inv.append(d);
+  }
+  if (!S.inv.length) inv.innerHTML = '<div class="hint">No seeds yet. Take some from today\'s offer.</div>';
+}
+
+// ---- controls ---------------------------------------------------------------
+$('speed').value = String(288);
+$('speed').onchange = ev => { S.speed = +ev.target.value; save(); };
+$('bPause').onclick = () => { S.paused = !S.paused; $('bPause').textContent = S.paused ? 'Resume' : 'Pause'; save(); };
+$('bSkip1').onclick = () => { advance(3600); save(); };
+$('bSkip6').onclick = () => { advance(6 * 3600); save(); };
+$('dbg').onchange = ev => { document.body.classList.toggle('dbg', ev.target.checked); };
+$('bReset').onclick = () => {
+  if (!confirm('Delete the saved game and start over?')) return;
+  localStorage.removeItem(SAVE_KEY); S = newState(); refreshOffer(); selPack = null; buildCases(); dirtyAside = true; save();
+};
+
+// ---- main loop -------------------------------------------------------------
+// Game time follows the wall clock, not animation frames: browsers pause
+// requestAnimationFrame (and throttle timers) in background tabs, and time must
+// keep passing there. Simulation + UI tick on a timer; touch physics on frames.
+let lastWall = Date.now(), lastSave = 0;
+function tick() {
+  const now = Date.now(), dtReal = (now - lastWall) / 1000; lastWall = now;
+  if (!S.paused && dtReal > 0) advance(dtReal * S.speed);
+  $('clock').textContent = fmtClock(S.t) + (S.paused ? '  (paused)' : '');
+  S.cases.forEach((_, i) => updateCase(i));
+  if (dirtyAside) renderAside();
+  if (now - lastSave > 2000) { lastSave = now; save(); }
+}
+let lastTs = 0;
+function frame(ts) {
+  const dt = clamp((ts - lastTs) / 1000 || 1 / 60, 1 / 240, 1 / 20); lastTs = ts;
+  for (const v of views) {               // touch physics, as in the generator
+    if (!v.P || (!v.P.awake && !v.P.ptr)) continue;
+    simulate(v.P, dt);
+    renderPlant(v.P, v.canvas);
+  }
+  requestAnimationFrame(frame);
+}
+window.addEventListener('beforeunload', save);
+
+load();
+refreshOffer();
+$('speed').value = String(S.speed);
+$('bPause').textContent = S.paused ? 'Resume' : 'Pause';
+buildCases();
+save();
+setInterval(tick, 100);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

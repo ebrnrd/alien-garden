@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prototypes",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "const h=require('http'),f=require('fs'),p=require('path');const R=p.resolve('prototype');const T={'.html':'text/html','.js':'text/javascript','.css':'text/css'};h.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';const x=p.join(R,u);if(!x.startsWith(R))return s.writeHead(403).end();f.readFile(x,(e,d)=>{if(e)return s.writeHead(404).end();s.writeHead(200,{'Content-Type':T[p.extname(x)]||'application/octet-stream','Cache-Control':'no-store'}).end(d)})}).listen(8123,'127.0.0.1')"],
+      "port": 8123
+    }
+  ]
+}

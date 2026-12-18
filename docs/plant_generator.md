@@ -1,5 +1,5 @@
 Design for the procedural plant generator. Builds on [[genetic_system]].
-Prototype: `prototype/plant-generator/index.html` (open it in a browser, no build step).
+Prototype: `prototype/plant-generator/index.html` (open it in a browser, no build step). The engine (genome, build, physics, render) lives in `prototype/shared/plant-engine.js`, shared with the cultivation prototype.
 
 # Goals (from the brief)
 - 2D, front view, white background, black silhouette body, pixel-quantized. Plants are **still on their own** and only move when touched (cursor brushes them), so they read as plants, not creatures.
@@ -62,17 +62,17 @@ Some alleles aren't visible in some genomes: flower colour when the plant has no
 # Loci (prototype set)
 Visual loci:
 
-| Locus | Features (levels) |
-|---|---|
-| `FORM` body plan | type (stalk, rosette, tree, column, arch, spiral, tentacle, bulb) · stems (1 / few / many) · curl (straight, lean, wave, hook) |
-| `SIZE` | height (tiny → huge, 5) · spread (narrow, normal, wide) |
-| `STEM` | profile (hair, thin, cone, medium, spindle, thick, bottle, club) · texture (smooth, nodes, beaded, thorny) · wobble (3) |
-| `BRANCH` | count (none → lots, 5) · where (low, even, high: the "count curve") · angle (steep → drooping, 5) · angle curve (constant, wider low, wider high) · depth (simple, forked) · pattern (alternate, opposite, whorled) |
-| `LEAF` shape | shape (8) · aspect (slim, normal, broad) · edge (smooth, serrated; a modifier on any shape, barbs on fan/needle) · pattern (midrib, holes, spotted; no plain solid leaves) · patternSize (extra fine, fine, medium, bold = 0.3, 0.5, 0.8, 1.25×; multiplies a pattern scale that also grows with leaf length, clamped 0.7–1.5×) |
-| `FOLIAGE` | size (none, S, M, L) · where (along, tips, base, nodes) · density (3) · angle (up, out, droop) · stalk (sessile, stalked) |
-| `FLOWER` | count (none, single, tips, many) · petals (3,4,5,6,8) · petal shape (4) · size (3) · colour (8) |
-| `FRUIT` | count (none, single, few, many) · shape (round, oval, drop, berries, spiky) · size (3) · hang (upright, hanging) · colour (8) |
-| `MOTION` touch response | stiffness (rigid, firm, supple, floppy) · bounce (damped, normal, springy) · leaves (stiff, normal, fluttery). *Felt, not seen*: identical in a still image, so the static sweep skips it. |
+| Locus                   | Features (levels)                                                                                                                                                                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FORM` body plan        | type (stalk, rosette, tree, column, arch, spiral, tentacle, bulb) · stems (1 / few / many) · curl (straight, lean, wave, hook)                                                                                                                                                                                                  |
+| `SIZE`                  | height (tiny → huge, 5) · spread (narrow, normal, wide)                                                                                                                                                                                                                                                                         |
+| `STEM`                  | profile (hair, thin, cone, medium, spindle, thick, bottle, club) · texture (smooth, nodes, beaded, thorny) · wobble (3)                                                                                                                                                                                                         |
+| `BRANCH`                | count (none → lots, 5) · where (low, even, high: the "count curve") · angle (steep → drooping, 5) · angle curve (constant, wider low, wider high) · depth (simple, forked) · pattern (alternate, opposite, whorled)                                                                                                             |
+| `LEAF` shape            | shape (8) · aspect (slim, normal, broad) · edge (smooth, serrated; a modifier on any shape, barbs on fan/needle) · pattern (midrib, holes, spotted; no plain solid leaves) · patternSize (extra fine, fine, medium, bold = 0.3, 0.5, 0.8, 1.25×; multiplies a pattern scale that also grows with leaf length, clamped 0.7–1.5×) |
+| `FOLIAGE`               | size (none, S, M, L) · where (along, tips, base, nodes) · density (3) · angle (up, out, droop) · stalk (sessile, stalked)                                                                                                                                                                                                       |
+| `FLOWER`                | count (none, single, tips, many) · petals (3,4,5,6,8) · petal shape (4) · size (3) · colour (8)                                                                                                                                                                                                                                 |
+| `FRUIT`                 | count (none, single, few, many) · shape (round, oval, drop, berries, spiky) · size (3) · hang (upright, hanging) · colour (8)                                                                                                                                                                                                   |
+| `MOTION` touch response | stiffness (rigid, firm, supple, floppy) · bounce (damped, normal, springy) · leaves (stiff, normal, fluttery). *Felt, not seen*: identical in a still image, so the static sweep skips it.                                                                                                                                      |
 
 Non-visual loci (same allele system, expressed as stats):
 

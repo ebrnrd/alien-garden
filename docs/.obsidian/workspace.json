@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "genetic_system.md",
+                "file": "plant_generator.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "genetic_system"
+              "title": "plant_generator"
             }
           }
         ]
@@ -190,8 +190,8 @@
   },
   "active": "7c23b178249d34fe",
   "lastOpenFiles": [
+    "genetic_system.md",
     "plant_generator.md",
-    "plant_generator.md.tmp.17768.658500f26fdb",
-    "genetic_system.md"
+    "plant_generator.md.tmp.17768.658500f26fdb"
   ]
 }
