@@ -135,7 +135,11 @@ const CEIL_FROM = 0.3, CEIL_FULL = 0.99;
 const RESERVE_STAGE = 0.25;
 const ceilingFor = h => clamp((h - CEIL_FROM) / (CEIL_FULL - CEIL_FROM), 0, 1);
 const W_MIN = 0.6, W_MEAN = 0.4;           // blend of the fits
-const N_CASES = 4, OFFER_SIZE = 6, PICKS_PER_DAY = 2, HARVEST_SEEDS = 5, PACKET_SEEDS = 10;
+const N_CASES = 4, OFFER_SIZE = 6, PICKS_PER_DAY = 2, PACKET_SEEDS = 10;
+// Fully grown (harvestable) from GROWN_AT; 100 % is perfect growth. Seeds per harvest scale with
+// growth: 2 at 90 %, one more every third of the way, and always HARVEST_SEEDS when perfect.
+const GROWN_AT = 0.9, HARVEST_SEEDS = 5;
+const harvestSeeds = st => st >= 1 ? HARVEST_SEEDS : 2 + Math.floor((st - GROWN_AT) / (1 - GROWN_AT) * (HARVEST_SEEDS - 2));
 const SIM_STEP = 120;                      // max game seconds per simulation step
 const SAVE_KEY = 'alien-garden-cultivation-v3';
 
@@ -266,7 +270,7 @@ const MERGE_WINDOW = 600;   // knob changes within 10 game minutes count as one 
 const rid = () => Math.random().toString(36).slice(2, 9);
 const genomeKey = g => LOCI.map(L => g[L.id].toString(36)).join('-');
 const sameKnobs = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
-const stageWord = st => st >= 1 ? 'mature' : st < SEED_END ? 'seed' : st < 0.25 ? 'sprout' : st < 0.55 ? 'young' : 'maturing';
+const stageWord = st => st >= 1 ? 'perfect' : st >= GROWN_AT ? 'grown' : st < SEED_END ? 'seed' : st < 0.25 ? 'sprout' : st < 0.55 ? 'young' : 'maturing';
 let dirtyNotebook = true;
 function attemptOf(p) {
   const e = S.notebook[genomeKey(p.genome)];
@@ -382,7 +386,7 @@ function buildCases() {
       <div class="bar" title="Growth"><div></div></div>
       ${Object.entries(KNOBS).map(([k, K]) => `<div class="knob"><span>${K.label}</span><input type="range" data-k="${k}" min="0" max="${K.values.length - 1}" step="1"><span class="v"></span></div>`).join('')}
       <div class="knob"><span>Soil</span><select data-k="mineral">${MINERALS.map((m, j) => `<option value="${j}">${j ? m : 'no additive'}</option>`).join('')}</select><span></span></div>
-      <div class="acts"><button class="harvest">Harvest ${HARVEST_SEEDS} seeds</button><button class="clear">Uproot</button></div>
+      <div class="acts"><button class="harvest">Harvest seeds</button><button class="clear">Uproot</button></div>
       <div class="debug"></div>`;
     const v = { el, slot: el.querySelector('.slot'), pct: el.querySelector('.pct'), arrow: el.querySelector('.arrow'),
       status: el.querySelector('.status'), bar: el.querySelector('.bar > div'), age: el.querySelector('.age'),
@@ -470,8 +474,8 @@ function updateCase(i) {
   v.arrow.className = 'arrow ' + (v.arrowDir > 0 ? 'up' : v.arrowDir < 0 ? 'down' : '');
   v.bar.style.width = (p.stage * 100).toFixed(1) + '%';
   v.age.textContent = 'planted ' + fmtDur((p.dead ? p.diedAt : S.t) - p.plantedAt) + ' ago';
-  v.status.textContent = p.dead ? 'Dead' : p.stage >= 1 ? 'Fully grown' + (p.harvested ? ' · harvested' : '') : '';
-  v.harvest.style.display = p.stage >= 1 && !p.dead && !p.harvested ? '' : 'none';
+  v.status.textContent = p.dead ? 'Dead' : p.stage >= GROWN_AT ? (p.stage >= 1 ? 'Perfect growth' : 'Fully grown') + (p.harvested ? ' · harvested' : '') : '';
+  v.harvest.style.display = p.stage >= GROWN_AT && !p.dead && !p.harvested ? '' : 'none';
   v.harvest.disabled = p.H < THRIVE_AT;
   v.harvest.title = p.H < THRIVE_AT ? 'Only a thriving plant gives seeds' : '';
   v.clear.style.display = '';
@@ -499,9 +503,9 @@ function plant(i) {
 }
 function harvest(i) {
   const p = S.cases[i].plant;
-  if (!p || p.dead || p.stage < 1 || p.H < THRIVE_AT || p.harvested) return;
+  if (!p || p.dead || p.stage < GROWN_AT || p.H < THRIVE_AT || p.harvested) return;
   p.harvested = true;
-  S.inv.push(packet({ ...p.genome }, HARVEST_SEEDS, 'harvest'));
+  S.inv.push(packet({ ...p.genome }, harvestSeeds(p.stage), 'harvest'));
   dirtyAside = true; save();
 }
 

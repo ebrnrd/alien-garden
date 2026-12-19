@@ -108,10 +108,11 @@ Each attempt should feel like a failure that gets a bit better than the last, un
 | 60 % | 43 %: leaves, no flowers |
 | 80 % | 72 %: flowers, no fruit yet |
 | 90 % | 87 %: fruit |
+| 92 % | 90 %: **fully grown**, can be harvested |
 | 95 % | 94 % |
-| 99 % and up | fully mature (100 %) |
+| 99 % and up | 100 %: **perfect growth** |
 
-(`ceiling = (H - 0.3) / 0.69`, clamped to 0–1.) Full growth needs H ≥ 99 %, not exactly 100 %: H only approaches its target, it never quite reaches it, so a perfect case still has to count as perfect.
+(`ceiling = (H - 0.3) / 0.69`, clamped to 0–1.) A plant is **fully grown** from 90 % growth: it can be harvested. **Perfect growth** (100 %) needs H ≥ 99 %, not exactly 100 %: H only approaches its target, it never quite reaches it, so a perfect case still has to count as perfect.
 
 How big a plant got is the score of an attempt: "this one reached flowers" means the player was close, "this one reached 96 %" means one knob is a degree or two off.
 
@@ -131,8 +132,8 @@ Results of a simulation of 1,500 random genomes over 6 game days:
 
 | Case settings | Result |
 |---|---|
-| all four needs exact | all mature and live on |
-| temperature 1 °C off | all live; none mature, they stop at about 96 % |
+| all four needs exact | all reach perfect growth and live on |
+| temperature 1 °C off | all live and are fully grown, but none perfect: they stop at about 96 % |
 | temperature 2 °C off | all live; they stop at about 90 % |
 | temperature 5 °C off (one band) | two thirds live (medium and wide tolerance), stopping at about 82 %; narrow ones die after about 1.6 days, about 39 % grown |
 | temperature 10 °C off | a third live (wide tolerance, right on the thriving line), stopping at about 73 %; the rest die after about 1.4 days |
@@ -168,7 +169,7 @@ Every day the player is shown a few seed packets (draft: 6) and picks some of th
 - The first day's offer leans toward easy genomes (wide temperature, water and light tolerance, no mineral need) so the first plants are forgiving.
 
 ## Harvest
-A plant that reaches full growth while thriving (H ≥ 80 %) can be harvested for 5 seeds of its own genome (an exact copy, no breeding yet). Plants with fruit drop them from the fruit; plants without fruit get a plain seed pod at the base, so every plant can be grown again.
+A fully grown plant (90 % growth or more) that is thriving (H ≥ 80 %) can be harvested once, for seeds of its own genome (an exact copy, no breeding yet). The number of seeds depends on its growth at the moment of harvest: 2 from 90 %, 3 from about 93 %, 4 from about 97 %, and always 5 at perfect growth. The button doesn't say how many; the player finds out. So harvesting early is a choice: fewer seeds now, or wait and tune for perfect. Plants with fruit drop them from the fruit; plants without fruit get a plain seed pod at the base, so every plant can be grown again.
 
 This lets the player refine one plant: grow it, note what worked, and grow it again with better settings.
 
@@ -187,7 +188,7 @@ The place where the player gathers what they've learned. **Every planted seed is
 |---|---|
 | Picture | The plant at the largest size it reached. Greyed out if it died. |
 | Settings | Temperature, water, light, soil: for each one separately, the value the plant spent the most time near (within 1 °C, one water step, 3 % light). |
-| Growth reached | A stage word (seed, sprout, young, maturing, mature) with the % in small text. |
+| Growth reached | A stage word (seed, sprout, young, maturing, grown, perfect) with the % in small text. |
 | Outcome | Died, uprooted, or alive (in case N). |
 | Lifespan | How long it lived, or has lived so far. |
 | Planted | Game day and time. |
@@ -207,7 +208,8 @@ A filter by gene: click one locus value (say a `CLIMATE` code) and see every att
 | `GROWTH_TIME` | 1 day |
 | `TAU` | `GROWTH_TIME / 12` |
 | Seed reserves | H held at 100 % until 25 % growth |
-| Growth ceiling | 0 at 30 % H, full maturity at 99 % H |
+| Growth ceiling | 0 at 30 % H, perfect growth at 99 % H |
+| Fully grown | 90 % growth |
 | Tolerance `T` (bands) | narrow 0.6, medium 1.2, wide 2.0 |
 | Fit at `T` | 5/7, so one knob at `T` gives H = 80 % |
 | Optimum flavour | ±0.25 band, rounded to the slider step |
@@ -215,7 +217,7 @@ A filter by gene: click one locus value (say a `CLIMATE` code) and see every att
 | Health drain below thriving | `2.5 × (0.8 - H)` per day |
 | Blend weights | 0.6 min, 0.4 mean |
 | Daily offer | pick 2 of 6, 10 seeds per packet |
-| Harvest | 5 seeds, needs full growth and H ≥ 80 % |
+| Harvest | once; 2–4 seeds from 90 % growth, 5 at perfect; needs H ≥ 80 % |
 | Number of cases | 4 to start |
 
 # Open questions
