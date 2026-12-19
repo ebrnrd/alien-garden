@@ -73,8 +73,15 @@
   table.att tr.best td.diff { background:#fff1c9; }
   table.att .pct { color:var(--mute); font-size:11px; }
   table.att input.note { width:100%; min-width:80px; font:inherit; font-size:12px; padding:2px 4px; border:1px solid #ddd; border-radius:3px; }
-  table.att details { font-size:11px; color:var(--mute); }
-  table.att details div { font-family:ui-monospace, monospace; max-width:200px; margin-top:3px; }
+  table.att td.tl { padding:6px; }
+  table.att td.tl summary { font-size:11px; color:var(--mute); cursor:pointer; white-space:nowrap; }
+  table.att td.tl details[open] summary { margin-bottom:4px; }
+  svg.tl { display:block; font:9px ui-monospace, monospace; }
+  svg.tl .lvl { fill:#bbb; } svg.tl .lvl.on { fill:var(--ink); }
+  svg.tl .ttl { fill:var(--mute); font:600 9px system-ui, sans-serif; }
+  svg.tl .grid { stroke:#eee; } svg.tl .axis { stroke:#ccc; }
+  svg.tl .ln { fill:none; stroke:#2f6fb3; stroke-width:2; stroke-linejoin:round; }
+  svg.tl .dot { fill:#2f6fb3; } svg.tl .hit { fill:transparent; } svg.tl .hit:hover { fill:rgba(47,111,179,.12); }
   .out-died { color:var(--bad); } .out-alive { color:var(--good); } .out-uprooted { color:var(--mute); }
 </style>
 </head>
@@ -264,15 +271,18 @@ function syncAttempts() {
     if (p.dead && a.outcome === 'alive') { a.outcome = 'died'; a.endedAt = p.diedAt; dirtyNotebook = true; }
   });
 }
-// The settings an attempt spent the most time on.
+// For each knob separately, the value the attempt spent the most time on.
 function mainKnobs(a) {
-  const end = a.endedAt ?? S.t, tally = new Map();
-  let best = a.segs[a.segs.length - 1].knobs, bestT = -1;
-  a.segs.forEach((sg, j) => {
-    const to = j + 1 < a.segs.length ? a.segs[j + 1].t : end, k = JSON.stringify(sg.knobs);
-    tally.set(k, (tally.get(k) || 0) + Math.max(0, to - sg.t));
-    if (tally.get(k) > bestT) { bestT = tally.get(k); best = sg.knobs; }
-  });
+  const end = a.endedAt ?? S.t, best = {};
+  for (const k of Object.keys(a.segs[0].knobs)) {
+    const tally = new Map();
+    let bestT = -1;
+    a.segs.forEach((sg, j) => {
+      const to = j + 1 < a.segs.length ? a.segs[j + 1].t : end, v = sg.knobs[k];
+      tally.set(v, (tally.get(v) || 0) + Math.max(0, to - sg.t));
+      if (tally.get(v) > bestT) { bestT = tally.get(v); best[k] = v; }
+    });
+  }
   return best;
 }
 const lifespan = a => (a.endedAt ?? S.t) - a.plantedAt;
@@ -505,6 +515,44 @@ function outcomeText(a) {
   if (a.outcome === 'alive') return 'alive, case ' + (a.case + 1);
   return a.outcome === 'died' ? 'died' : 'uprooted';
 }
+// One step chart per knob: time across (planting to death/uproot/now), every possible value up the side.
+const KNOB_LEVELS = { temp: KNOBS.temp.names.length, water: KNOBS.water.names.length, light: KNOBS.light.names.length, mineral: MINERALS.length };
+const KNOB_LABEL = { temp: 'Temp', water: 'Water', light: 'Light', mineral: 'Soil' };
+const openTimelines = new Set();   // attempt ids whose timeline is expanded, kept across notebook re-renders
+function timelineSVG(a) {
+  const t0 = a.plantedAt, t1 = Math.max(a.endedAt ?? S.t, t0 + 1), LW = 62, PW = 170, STEP = 9, W = LW + PW + 4;
+  const X = t => LW + (t - t0) / (t1 - t0) * PW;
+  let y = 0, out = '';
+  for (const k of KNOB_KEYS) {
+    const n = KNOB_LEVELS[k], top = y + 11, Y = v => top + (n - 1 - v) * STEP + 4;   // highest value on top
+    const used = new Set(a.segs.map(sg => sg.knobs[k]));
+    out += `<text class="ttl" x="0" y="${y + 8}">${KNOB_LABEL[k]}</text>`;
+    for (let v = 0; v < n; v++) {
+      out += `<line class="grid" x1="${LW}" x2="${LW + PW}" y1="${Y(v)}" y2="${Y(v)}"/>` +
+             `<text class="lvl${used.has(v) ? ' on' : ''}" x="${LW - 4}" y="${Y(v) + 3}" text-anchor="end">${knobText(k, { [k]: v })}</text>`;
+    }
+    // Merge consecutive segments where this knob kept the same value.
+    const runs = [];
+    for (const sg of a.segs) {
+      const v = sg.knobs[k];
+      if (!runs.length || runs[runs.length - 1].v !== v) runs.push({ t: sg.t, v });
+    }
+    let d = '';
+    runs.forEach((r, j) => {
+      const last = j === runs.length - 1, to = last ? t1 : runs[j + 1].t;
+      d += (j ? `V${Y(r.v)}` : `M${X(r.t)},${Y(r.v)}`) + `H${X(to)}`;
+      out += `<rect class="hit" x="${X(r.t)}" y="${top}" width="${Math.max(2, X(to) - X(r.t))}" height="${n * STEP}">` +
+             `<title>${KNOB_LABEL[k]}: ${knobText(k, { [k]: r.v })}\n${fmtClock(r.t)} → ${last && a.endedAt == null ? 'now' : fmtClock(to)} (${fmtDur(to - r.t)})</title></rect>`;
+      if (j) out += `<circle class="dot" cx="${X(r.t)}" cy="${Y(r.v)}" r="2.5"/>`;
+    });
+    out += `<path class="ln" d="${d}"/>`;
+    y = top + n * STEP + 4;
+  }
+  out += `<line class="axis" x1="${LW}" x2="${LW + PW}" y1="${y}" y2="${y}"/>` +
+         `<text class="lvl" x="${LW}" y="${y + 10}">planted</text>` +
+         `<text class="lvl" x="${LW + PW}" y="${y + 10}" text-anchor="end">${a.endedAt == null ? 'now' : a.outcome} · ${fmtDur(t1 - t0)}</text>`;
+  return `<svg class="tl" width="${W}" height="${y + 13}" viewBox="0 0 ${W} ${y + 13}">${out}</svg>`;
+}
 function renderNotebook() {
   dirtyNotebook = false; lastNbRender = Date.now();
   const entries = Object.entries(S.notebook)
@@ -531,7 +579,7 @@ function renderNotebook() {
   det.innerHTML = `<h2>Genome</h2>${genomeHTML(e.genome)}
     <div class="hint" style="margin-top:6px">Best attempt first (green). Settings that differ from the best attempt are highlighted.</div>`;
   const tb = document.createElement('table'); tb.className = 'att';
-  tb.innerHTML = '<tr><th></th><th>Temp</th><th>Water</th><th>Light</th><th>Soil</th><th>Changes</th><th>Grew to</th><th>Outcome</th><th>Lived</th><th>Planted</th><th>Note</th></tr>';
+  tb.innerHTML = '<tr><th></th><th>Temp</th><th>Water</th><th>Light</th><th>Soil</th><th>Timeline</th><th>Grew to</th><th>Outcome</th><th>Lived</th><th>Planted</th><th>Note</th></tr>';
   atts.forEach((a, j) => {
     const kn = mainKnobs(a), tr = document.createElement('tr');
     if (j === 0) tr.className = 'best';
@@ -540,10 +588,9 @@ function renderNotebook() {
       const td = document.createElement('td'); td.className = 'k' + (j > 0 && kn[k] !== bestK[k] ? ' diff' : '');
       td.textContent = knobText(k, kn); tr.append(td);
     }
-    const ch = document.createElement('td');
-    if (a.segs.length > 1) ch.innerHTML = `<details><summary>changed ${a.segs.length - 1}×</summary>${a.segs.map(sg =>
-      `<div>${fmtClock(sg.t)}<br>${KNOB_KEYS.map(k => knobText(k, sg.knobs)).join(' · ')}</div>`).join('')}</details>`;
-    else ch.innerHTML = '<span class="hint">none</span>';
+    const ch = document.createElement('td'), n = a.segs.length - 1; ch.className = 'tl';
+    ch.innerHTML = `<details${openTimelines.has(a.id) ? ' open' : ''}><summary>${n ? `changed ${n}×` : 'no changes'}</summary>${timelineSVG(a)}</details>`;
+    ch.firstChild.ontoggle = e => { e.target.open ? openTimelines.add(a.id) : openTimelines.delete(a.id); };
     tr.append(ch);
     tr.insertAdjacentHTML('beforeend',
       `<td>${stageWord(a.maxStage)} <span class="pct">${Math.floor(a.maxStage * 100)}%</span></td>` +
