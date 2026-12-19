@@ -568,8 +568,13 @@ function fitPlant(P) {
 function poseStem(P, st, x, y, aParent) {
   let a = aParent + st.ang;
   const pts = [[x, y, a]];
+  // Slump (stress): extra bend towards the ground, growing towards the tip. Each stem sags to
+  // the side it already leans to; thick stems sag less. Stops once a stem points down.
+  const sag = P.slump ? P.slump * SLUMP_MAX / st.segs : 0;
+  const sagDir = sag ? (Math.sign(Math.sin(a)) || st.side || 1) : 0;
   for (let i = 0; i < st.segs; i++) {
     a += st.curv[i] + (st.off ? st.off[i] : 0);
+    if (sag && sagDir * a < 2.8) a += sagDir * sag * 2 * (i + 0.5) / st.segs / (1 + 0.15 * stemW(st, (i + 0.5) / st.segs));
     x += Math.sin(a) * st.dl * P.fit; y -= Math.cos(a) * st.dl * P.fit;
     pts.push([x, y, a]);
   }
@@ -587,6 +592,63 @@ function ptAt(st, t) {
 }
 const baseLeafPt = P => [CX, P.bulb ? BASE_Y - P.bulb.ry * P.fit : BASE_Y - 1, 0];
 const fruitLen = P => 2 + P.fruit.r * 1.9;
+
+// =====================================================================
+//  Stress: how the environment shows on a plant (never a gene).
+//  - happiness -> slump: stems and leaves sag towards the ground (reversible)
+//  - health    -> leaves fall (oldest, lowest first) and lie on the ground, and dieback:
+//                 dying parts are drawn as a black/white checkerboard, from the tips inward
+//  Dying parts are drawn in DIE_COL; renderPlant turns that colour into the checkerboard.
+// =====================================================================
+const DIE_COL = '#ff00ff';
+const SLUMP_MAX = 1.7;        // radians of extra bend along a thin stem at full slump
+const DIE_FROM = 0.7;         // dieback starts below this health
+// Share of flowers / fruit shown: none at this health, all at 100 %. Each organ has its own fixed
+// threshold (individual-keyed), so the same ones disappear first and come back last.
+const FLOWER_MIN = 0.75, FRUIT_MIN = 0.9;
+function organShown(P, o, st, locus, min) {
+  if (P.health === undefined || P.health >= 1) return true;
+  const list = locus === 'FLOWER' ? st.flowers : st.fruits;
+  o.keep ??= P.E.ri(locus, 'keep' + st.path + '.' + list.indexOf(o));
+  return o.keep < (P.health - min) / (1 - min);
+}
+function setStress(P, happy = 1, health = 1) {
+  if (!P.dropReady) {                         // once per built plant: who falls when, and where
+    P.slump = 0;
+    const list = [];
+    atRest(P, () => {
+      for (const lf of P.baseLeaves) { const p = baseLeafPt(P); list.push([lf, null, p]); }
+      for (const st of P.all) for (const lf of st.leaves) list.push([lf, st, ptAt(st, lf.t)]);
+    });
+    list.sort((a, b) => b[2][1] - a[2][1]);   // lowest (oldest) first
+    list.forEach(([lf, st, p], i) => {
+      const rank = list.length > 1 ? i / (list.length - 1) : 0, key = lf.key || 'b';
+      lf.host = st;
+      lf.dropAt = 0.9 - 0.8 * (0.65 * rank + 0.35 * P.E.ri('FOLIAGE', 'drop' + key));
+      // where it lands: on the ground below where it grew, a little to its side, lying flat
+      const side = lf.side || 1, L = lf.size * 0.9 + lf.pet;
+      let x = p[0] + side * (1 + 4 * P.E.ri('FOLIAGE', 'fx' + key));
+      x = side > 0 ? Math.min(x, W - 2 - L) : Math.max(x, 2 + L);
+      lf.fall = { x, y: BASE_Y - lf.size * 0.2 * P.leaf.asp,
+                  a: side * (Math.PI / 2 + (P.E.ri('FOLIAGE', 'fa' + key) - 0.5) * 0.4) };
+    });
+    P.dropReady = true;
+  }
+  P.slump = smooth(clamp((0.8 - happy) / 0.6, 0, 1));    // none while thriving, full at 20 %
+  P.health = health;
+  P.die = clamp((DIE_FROM - health) / DIE_FROM, 0, 1);
+  P.zPlain = P.zMix = undefined;              // stacking caches depend on the pose
+}
+// A stem part dies back from the tip; branches (deeper stems) die faster.
+const segDead = (P, st, s) => P.die > 0 && s > 1 - P.die * (1 + 0.6 * st.depth);
+const leafFallen = (P, lf) => P.health < lf.dropAt;
+const leafDying = (P, lf) => P.health < lf.dropAt + 0.15 || (lf.host && segDead(P, lf.host, lf.t));
+// Slumped leaves turn towards the ground.
+function leafDroop(P, a, side) {
+  if (!P.slump) return a;
+  const n = Math.atan2(Math.sin(a), Math.cos(a)), dir = Math.sign(n) || side || 1;
+  return a + dir * Math.min(P.slump * 0.9, Math.max(0, Math.PI - Math.abs(n)));
+}
 
 // =====================================================================
 //  Touch physics. Plants are still until touched. Every stem segment, leaf
@@ -735,21 +797,34 @@ function drawPlant(ctx, P) {
   // ground first, so it sits behind the plant and drooping parts stay visible
   ctx.fillRect(0, BASE_Y, W, 0.5);
   if (P.seed) {                                    // half-buried seed at the base
+    if (P.die > 0.6) ctx.fillStyle = DIE_COL;
     ctx.beginPath();
     ctx.ellipse(CX, BASE_Y + 0.6, P.seed.r * 1.3, P.seed.r, P.seed.ang, 0, TAU);
     ctx.fill();
+    ctx.fillStyle = '#000';
   }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // fallen leaves lie on the ground, behind the plant
+  if (P.health < 1) eachLeaf(P, lf => {
+    if (leafFallen(P, lf)) drawLeaf(ctx, P, DIE_COL, lf.fall.x, lf.fall.y, lf.fall.a, lf.size * 0.9, lf.side, lf.pet, 0);
+  });
 
   // Leaves are stacked in a per-individual random order; the deepest ones sit behind the stems.
-  const leaf = (lf, p) => drawLeaf(ctx, P, LEAF_SHADES[lf.sh ?? 0], p[0], p[1], p[2] + lf.ang + lf.o, lf.size, lf.side, lf.pet,
-                                   (p[3] || 2) / 2 + LEAF_GAP + 0.6);
+  const leaf = (lf, p) => {
+    if (leafFallen(P, lf)) return;
+    drawLeaf(ctx, P, leafDying(P, lf) ? DIE_COL : LEAF_SHADES[lf.sh ?? 0], p[0], p[1],
+             leafDroop(P, p[2] + lf.ang + lf.o, lf.side), lf.size, lf.side, lf.pet, (p[3] || 2) / 2 + LEAF_GAP + 0.6);
+  };
   eachLeafByDepth(P, leaf, true);
   drawStems(ctx, P);
-  const fruit = (fr, p, part) => drawFruit(ctx, P, p[0], p[1], p[2] + fr.side * 1.2, p[3], fr, part);
-  const flower = (fl, p) => {
+  const fruit = (fr, p, part, st) => {
+    if (!organShown(P, fr, st, 'FRUIT', FRUIT_MIN)) return;
+    drawFruit(ctx, P, p[0], p[1], p[2] + fr.side * 1.2, p[3], fr, part, st && segDead(P, st, fr.t) ? DIE_COL : undefined);
+  };
+  const flower = (fl, p, st) => {
+    if (!organShown(P, fl, st, 'FLOWER', FLOWER_MIN)) return;
     const fa = p[2] + (fl.rot || 0), sc = fl.s || 1;
-    const col = P.flower.shades[fl.sh ?? 1] || P.flower.color;
+    const col = st && segDead(P, st, fl.t) ? DIE_COL : P.flower.shades[fl.sh ?? 1] || P.flower.color;
     let x = p[0], y = p[1], spare;
     if (fl.side) {                                 // axillary flower on a short stalk
       const a = p[2] + fl.side * 0.9;
@@ -766,14 +841,14 @@ function drawPlant(ctx, P) {
     drawFlower(ctx, P, x, y, fa, sc, 0, col);
   };
   // hanging-fruit stalks: behind every leaf, flower and fruit, like thin bits of stem
-  if (P.fruit) for (const st of P.all) for (const fr of st.fruits) fruit(fr, ptAt(st, fr.t), 'stalk');
+  if (P.fruit) for (const st of P.all) for (const fr of st.fruits) fruit(fr, ptAt(st, fr.t), 'stalk', st);
   // front leaves (unless mixed in below). Each one cuts a thin white gap into whatever is
   // behind it (other leaves, stems) except around its own attachment point.
   if (!MIX_Z) eachLeafByDepth(P, leaf, false);
   // fruit, flowers (and with MIX_Z front leaves) in their fixed stacking order
   for (const [kind, o, st] of frontOrder(P, MIX_Z)) {
     const p = st ? ptAt(st, o.t) : baseLeafPt(P);
-    if (kind === 'leaf') leaf(o, p); else if (kind === 'fruit') fruit(o, p); else flower(o, p);
+    if (kind === 'leaf') leaf(o, p); else if (kind === 'fruit') fruit(o, p, 'fruit', st); else flower(o, p, st);
   }
   ctx.restore();
 }
@@ -837,7 +912,7 @@ function frontOrder(P, mix) {
   });
 }
 const SAME_SPOT = 1;   // plant units: a leaf this close to a flower/fruit's attach point shares its node
-let MIX_Z = false;   // display option: stack front leaves, fruit and flowers by branch, randomly within it
+let MIX_Z = true;   // display option: stack front leaves, fruit and flowers by branch, randomly within it
 
 // Stacking order of stems: main stems in a random order, each followed by its branches
 // (depth first, siblings in a random order). Random per individual, keyed on each stem's path
@@ -861,9 +936,9 @@ function stemOrder(P) {
 // (see mergeBase). The bulb is its own shape, behind the stems.
 // Parts thinner than two outlines: with a white fill they get none and stay solid black;
 // with a black fill they keep a 1px black core, so fine twigs never vanish.
-let STEM_OUTLINE = 0;                 // outline width in rendered pixels; 0 = solid black stems
-let STEM_INVERT = false;              // black fill + white outline instead of the reverse
-let STEM_OUTSIDE = false;             // outline drawn outside the stem (stem keeps its full width)
+let STEM_OUTLINE = 2;                 // outline width in rendered pixels; 0 = solid black stems
+let STEM_INVERT = true;              // black fill + white outline instead of the reverse
+let STEM_OUTSIDE = true;             // outline drawn outside the stem (stem keeps its full width)
 function drawStems(ctx, P) {
   const o = STEM_OUTLINE / RES;
   // shrink of the outline pass and of the fill pass; negative = grow
@@ -879,7 +954,10 @@ function drawStems(ctx, P) {
     if (!P.bulb) return;
     const rx = P.bulb.r * P.fit - shrink, ry = P.bulb.ry * P.fit - shrink;
     if (rx > 0 && ry > 0) {
+      const dead = P.die > 0.8 && ctx.fillStyle === '#000000';      // the bulb dies last
+      if (dead) { ctx.save(); ctx.fillStyle = DIE_COL; }
       ctx.beginPath(); ctx.ellipse(CX, BASE_Y - P.bulb.ry * P.fit, rx, ry, 0, 0, TAU); ctx.fill();
+      if (dead) ctx.restore();
     }
   };
   const tree = (stems, shrink) => {
@@ -889,7 +967,11 @@ function drawStems(ctx, P) {
         const w = inner(Math.max(1.25, stemW(st, (i + 0.5) / st.segs)), shrink);
         if (!w) continue;
         ctx.lineWidth = w;
+        // dead stem parts: their black is drawn as DIE_COL (dithered later)
+        const dead = segDead(P, st, (i + 0.5) / st.segs) && ctx.strokeStyle === '#000000';
+        if (dead) { ctx.save(); ctx.strokeStyle = DIE_COL; }
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        if (dead) ctx.restore();
       }
       drawTexture(ctx, P, st, o ? 'knots' : 'all', shrink);
     }
@@ -906,7 +988,10 @@ function drawStems(ctx, P) {
       const w = inner(Math.max(1.25, stemW(parent, (i + 0.5) / parent.segs)), oFill);
       if (!w) continue;
       ctx.lineWidth = w;
+      const dead = segDead(P, parent, (i + 0.5) / parent.segs) && ctx.strokeStyle === '#000000';
+      if (dead) { ctx.save(); ctx.strokeStyle = DIE_COL; }
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      if (dead) ctx.restore();
     }
   };
   // Same for the bulb: repaint its filled interior, but only in a disc around the stem's base.
@@ -956,6 +1041,9 @@ function drawTexture(ctx, P, st, which = 'all', shrink = 0) {
   const step = [0, 7, 3, 5][tex];
   for (let d = step; d < st.len - 1; d += step) {
     const p = ptAt(st, d / st.len), w = p[3];
+    // knots, beads and thorns die back with their stem
+    const dead = segDead(P, st, d / st.len) && ctx.fillStyle === '#000000';
+    if (dead) { ctx.save(); ctx.fillStyle = DIE_COL; }
     if (tex === 1 || tex === 2) {
       const r = w / 2 + (tex === 1 ? 1 : 0.9) - shrink;
       if (r > 0) { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.fill(); }
@@ -969,6 +1057,7 @@ function drawTexture(ctx, P, st, which = 'all', shrink = 0) {
         ctx.fill();
       }
     }
+    if (dead) ctx.restore();
   }
 }
 
@@ -1155,7 +1244,7 @@ function drawFlower(ctx, P, x, y, a, scale, erase = 0, col = P.flower.color) {
 // part: 'stalk' draws only a hanging fruit's stalk; anything else draws the fruit without it.
 // Stalks get their own pass behind all leaves, flowers and fruit (see drawPlant), so a stalk
 // never lands on top of another fruit.
-function drawFruit(ctx, P, x, y, a, w, fr, part = 'fruit') {
+function drawFruit(ctx, P, x, y, a, w, fr, part = 'fruit', col) {
   const Fr = P.fruit, r = Fr.r * (fr.s || 1);
   let cx, cy, dir, ex, ey;
   if (Fr.hang) {                                    // hangs under gravity, swings when disturbed
@@ -1178,7 +1267,7 @@ function drawFruit(ctx, P, x, y, a, w, fr, part = 'fruit') {
   // white gap around the fruit; the stem/stalk it hangs from is spared
   eraseGap(ctx, FRUIT_GAP, [x, y, Fr.hang ? ex : cx, Fr.hang ? ey : cy, w / 2 + FRUIT_GAP + 0.6],
            g => fruitShape(ctx, Fr, r, cx, cy, dir, g));
-  fruitShape(ctx, Fr, r, cx, cy, dir, 0, Fr.shades[fr.sh ?? 1] || Fr.color);
+  fruitShape(ctx, Fr, r, cx, cy, dir, 0, col || Fr.shades[fr.sh ?? 1] || Fr.color);
 }
 function fruitShape(ctx, Fr, r, cx, cy, dir, erase, col = Fr.color) {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(dir);
@@ -1223,9 +1312,16 @@ function renderPlant(P, target, wantPixels) {
   // almost exactly that grey, so black/white edge anti-aliasing doesn't turn into grey fringes.
   const grey = pal.map(c => chroma(...c) < 24);
   const midGrey = pal.map((c, k) => grey[k] && Math.max(...c) > 0 && Math.min(...c) < 255);
+  const dying = P.health < 1, cell = RES;        // checkerboard cells are 1 plant unit wide
   for (let p = 0; p < d.length; p += 4) {
     if (d[p + 3] < 100) { d[p] = d[p + 1] = d[p + 2] = 255; }
-    else {
+    else if (dying && Math.abs(d[p] - d[p + 2]) < 24 && Math.min(d[p], d[p + 2]) - d[p + 1] > 50) {
+      // DIE_COL, also where anti-aliasing mixed it with black or white (those stay on the
+      // magenta line r = b > g, which no gene colour is on)
+      const q = p >> 2, x = q % low.width, y = (q / low.width) | 0;
+      const on = (((x / cell) | 0) + ((y / cell) | 0)) & 1;
+      d[p] = d[p + 1] = d[p + 2] = on ? 0 : 255;
+    } else {
       let best = 0, bd = 1e9;
       const isGrey = chroma(d[p], d[p + 1], d[p + 2]) < 24;
       for (let k = 0; k < pal.length; k++) {

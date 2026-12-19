@@ -1,5 +1,5 @@
 Design for growing plants in cases. Builds on [[genetic_system]] and [[plant_generator]].
-Prototype: `prototype/cultivation/index.html` (open it in a browser, no build step; it loads `prototype/shared/plant-engine.js`). It has the cases, knobs, happiness, growth, health and death, the daily offer, harvesting, a speed control and skip buttons, a "Show hidden values" debug view, and saves to localStorage. Not in it yet: stress shown on the plant (drooping, flowers closing), the journal, and the "Not used for now" knobs. All numbers are first guesses to tune.
+Prototype: `prototype/cultivation/index.html` (open it in a browser, no build step; it loads `prototype/shared/plant-engine.js`). It has the cases, knobs, happiness, growth, health and death, the daily offer, harvesting, a speed control and skip buttons, a "Show hidden values" debug view, the Notebook, and saves to localStorage. Not in it yet: stress shown on the plant (drooping, flowers closing), the cross-genome notebook filter, and the "Not used for now" knobs. All numbers are first guesses to tune.
 
 # The loop
 1. Pick seeds from the daily offer (or from your own harvest).
@@ -13,39 +13,34 @@ The player never waters or tends anything by hand. Their only tools are the case
 # Cases
 A case holds one plant and has one knob per need. Each knob tests exactly one gene feature, so "I turned this knob and happiness moved" teaches the player about one locus.
 
-| Knob | Gene feature | Range (draft) | Bands |
-|---|---|---|---|
-| Temperature | `CLIMATE.optimum`, `CLIMATE.tolerance` | 0–40 °C, 1 °C steps | 7 bands centred at 5, 10 … 35 °C |
-| Water | `WATER.need`, widened by `WATER.storage` | 25–1600 ml/day, log steps | 5 bands at 50, 100, 200, 400, 800 ml |
-| Light | `LIGHT.need` | 0–100 %, 5 % steps | 4 bands: shade, partial, bright, harsh |
-| Soil additive | `SOIL.mineral` | none, iron, sulfur, copper, crystal | discrete |
+**Knobs are discrete: one position per gene band.** Fine sliders made guessing harder, so each knob is "pick one of N".
 
-Knobs are finer than the bands. A plant is fully happy anywhere inside its band, so the player is looking for a range, not a magic number.
+| Knob | Gene feature | Positions |
+|---|---|---|
+| Temperature | `CLIMATE.optimum` | 7: 5, 10, 15, 20, 25, 30, 35 °C |
+| Water | `WATER.need` | 5: 50, 100, 200, 400, 800 ml/day |
+| Light | `LIGHT.need` | 4: shade, partial, bright, blazing |
+| Soil additive | `SOIL.mineral` | 5: none, iron, sulfur, copper, crystal |
 
 **Not used for now:** `SOIL.pH` and `LIGHT.dayLength`. They stay in the genome but count as a perfect fit (1) in every case, so they behave as silent genes. They can come back later as unlockable knobs.
 
 # Fit per need
-For each continuous knob, with `d` = distance from the plant's band centre (in °C, or in doublings of ml for water):
+Fit depends on how many steps the knob is from the plant's band. The tolerance gene says how much the plant forgives being off:
 
-```
-fit = 1                                   if |d| <= plateau
-fit = 1 - smoothstep(0, falloff, |d| - plateau)   otherwise
-```
+| Tolerance | Right band | 1 step off | 2 steps off | 3 steps off |
+|---|---|---|---|---|
+| narrow | 1.0 | 0.2 | 0 | 0 |
+| medium | 1.0 | 0.5 | 0.1 | 0 |
+| wide | 1.0 | 0.8 | 0.4 | 0.1 |
 
-| Tolerance (from gene) | Temp plateau / falloff | Water plateau / falloff (doublings) | Light plateau / falloff (%) |
-|---|---|---|---|
-| narrow | ±2 °C / 6 °C | ±0.4 / 1.2 | – |
-| medium | ±3 °C / 10 °C | ±0.6 / 1.8 | ±10 / 45 |
-| wide | ±5 °C / 15 °C | ±0.9 / 2.5 | – |
-
-`CLIMATE.tolerance` sets the temperature row. `WATER.storage` (low, mid, high) sets the water row. Light uses medium for every plant until a light tolerance feature exists.
+`CLIMATE.tolerance` sets the temperature row. `WATER.storage` (none, some, succulent) sets the water row. Light uses medium for every plant until a light tolerance feature exists.
 
 Soil additive is a lookup:
 
 | Plant wants \ case has | none | the right mineral | a wrong mineral |
 |---|---|---|---|
-| none | 1.0 | – | 0.8 |
-| a mineral | 0.8 | 1.0 | 0.5 |
+| none | 1.0 | – | 0.6 |
+| a mineral | 0.7 | 1.0 | 0.3 |
 
 # Happiness
 **Target** from the fits:
@@ -62,35 +57,58 @@ The worst need dominates, but every knob moves the number a little, so each expe
 H += (target - H) * (1 - exp(-dt / TAU))
 ```
 
-- **A new plant starts at H = 100 %** (its seed reserves). Every plant gets off to a good start, then drifts to what the case really supports. How fast it falls is a clue in itself.
+- **Seed reserves:** a new plant's H stays at 100 % until it reaches 25 % growth (about 6 hours). Every seed sprouts into a small plant, so every attempt gives something to look at and compare. Then H drifts to what the case really supports. How fast it falls is a clue in itself.
 - `TAU` sets the pace. Draft: `TAU = GROWTH_TIME / 12`, so the player gets several rounds of adjusting before the plant is grown.
 - H is shown as a whole percentage.
 
-**Trend arrow:** hidden right after the knobs change. It appears only once the shown percentage has actually changed, and then points in the direction of that change (↑ or ↓). So the player sees the direction only as fast as the number itself moves. Nothing tells them the target before that.
+**Hidden from the player:** the case does not show H, the arrow or a growth bar. The player reads the plant itself (how far it grew, whether it dies). The prototype shows them only with "Show hidden values" on.
+
+**Trend arrow (debug view only):** hidden right after the knobs change. It appears only once the shown percentage has actually changed, and then points in the direction of that change (↑ or ↓). So the player sees the direction only as fast as the number itself moves. Nothing tells them the target before that.
 
 # Growth and health
-H drives growth (the generator's 0–1 growth stage) and a hidden health buffer.
+Each attempt should feel like a failure that gets a bit better than the last, until one plant is healthy and stays alive for good. So happiness sets **how far** a plant can grow, and only a thriving plant survives.
 
-| H | Growth | Health |
-|---|---|---|
-| 40–100 % | grows, at `rate = maxRate * (H - 0.2) / 0.8` | recovers slowly |
-| 20–40 % | grows slowly | stays the same |
-| below 20 % | stops | drains, faster the lower H is |
+**Growth ceiling.** The plant grows at full speed (`1 / GROWTH_TIME`) up to a ceiling set by its current H, then stops. It never shrinks.
 
-Growth speed never jumps: it rises smoothly from 0 at 20 % to full speed at 100 %. At 60 % a plant grows at half speed and takes twice as long to mature; it still gets there. Only below 20 % does growth stop for good.
+| H | Plant can grow up to |
+|---|---|
+| 30 % or less | stays a sprout |
+| 60 % | about halfway: leaves, no flowers |
+| 80 % | flowers, just about fruit |
+| 90 % and up | fully mature, with fruit |
 
-**A seed that hasn't sprouted can't die.** Below 20 % it just stays dormant ("Dormant seed") until the case suits it better. Health can only drain once the plant has sprouted.
+(`ceiling = (H - 0.3) / 0.6`, clamped to 0–1.)
 
-- Health starts at 100 %. **When health reaches 0 the plant dies, permanently.** The dead plant stays in the case as a withered silhouette until the player clears it.
-- Draft: at H = 0 % health drains over `1.5 × GROWTH_TIME`, so one bad visit never kills a plant.
-- The case shows the growth speed as text ("Growing at 50% speed"), so the player can tell "slow" from "stuck".
-- `maxRate = 1 / GROWTH_TIME`, so a plant kept at 100 % grows up in exactly `GROWTH_TIME`.
+How big a plant got is the score of an attempt: "this one reached flowers" means the player was close.
 
-**The plant shows its own state** (environment expression, see [[plant_generator]]):
-- Low H shifts the rest pose: drooping branch and leaf angles, scaled by `1 - H`.
-- Flowers open (at growth 55 %) only while H ≥ 50 %, and close again if it drops.
-- Fruit set (at growth 80 %) only while H ≥ 60 %.
-- Low health drops leaves (reuse the "missing leaf" mechanism, with a higher chance).
+**Health.** At or above 80 % H the plant is **thriving**: health recovers and it can live forever. Below 80 %, health drains, faster the further below: `2.5 × (0.8 - H)` per day.
+
+| H | Dies after about |
+|---|---|
+| 70 % | 4 days |
+| 60 % | 2 days |
+| 40 % | 1 day |
+| 0 % | half a day |
+
+- Health starts at 100 %. **When health reaches 0 the plant dies, permanently.** The dead plant stays in the case as a greyed-out silhouette until the player clears it.
+- Knobs can be changed at any time with no cost, for now. If players keep one plant alive by endless tweaking, change shock (each knob change costs health) is the planned fix.
+
+Results of a simulation of 1,500 random genomes over 6 game days:
+
+| Case settings | Result |
+|---|---|
+| all four needs right | all mature and live on |
+| temperature 1 step off | none mature; a third (wide tolerance) live on, the rest die after about 3 days, about 60 % grown |
+| temperature 2 steps off | all die after about 1.3 days, about 37 % grown |
+| wrong mineral only | all die after about 1.8 days, about 44 % grown |
+| default knobs, untouched | almost all die after about 1 day, about 34 % grown |
+
+**The plant shows its own state** (built: `setStress` in the plant engine). Stress signs are things no gene produces, or show as a change over time, so a sick plant never looks like a healthy plant of a droopy species.
+- **Slump (happiness):** below 80 % H, stems bend towards the ground (more towards the tips, less for thick stems) and leaves turn down. Full slump at 20 %. Reversible.
+- **Fallen leaves (health):** each leaf has a fixed health threshold, lowest (oldest) leaves first, with some per-individual randomness. Leaves first dither, then fall and lie on the ground under where they grew. Thresholds run from 90 % down to 10 % health.
+- **Dithered dieback (health):** dying parts are drawn as a black/white checkerboard (1 plant unit cells). Below 70 % health, stems die back from the tips inward, branches faster than main stems, with their knots and thorns. The bulb dies last. A dead plant is fully dithered (also in the Notebook pictures).
+- **Flowers and fruit need health:** the share of flowers shown runs from none at 75 % health to all at 100 %; for fruit from none at 90 % to all at 100 %. Each flower and fruit has its own fixed threshold, so the same ones go first and come back last as the plant recovers.
+- Still to do: per-need symptoms (e.g. water → slump, temperature → leaf curl), and fallen fruit.
 
 So an experienced player can read a plant's state from its look, without the number.
 
@@ -110,25 +128,51 @@ Every day the player is shown a few seed packets (draft: 6) and picks some of th
 - The first day's offer leans toward easy genomes (wide tolerance, no mineral need) so the first plants are forgiving.
 
 ## Harvest
-A plant that reaches full growth while H ≥ 50 % can be harvested for 5 seeds of its own genome (an exact copy, no breeding yet). Plants with fruit drop them from the fruit; plants without fruit get a plain seed pod at the base, so every plant can be grown again.
+A plant that reaches full growth while thriving (H ≥ 80 %) can be harvested for 5 seeds of its own genome (an exact copy, no breeding yet). Plants with fruit drop them from the fruit; plants without fruit get a plain seed pod at the base, so every plant can be grown again.
 
 This lets the player refine one plant: grow it, note what worked, and grow it again with better settings.
 
 Breeding (crossing two plants) is out of scope for now.
 
-# Journal
-Each genome the player has grown gets an entry: its glyph string, a picture of the plant at its largest, the best happiness reached, and the knob settings that gave it. This is the seed of the "discovery" idea, local and offline for now.
+# Notebook
+The place where the player gathers what they've learned. **Every planted seed is recorded**, failures included: "at 10 °C it got to young, at 15 °C it got to maturing" is what tells the player which way to turn a knob. Keeping only the best attempt would throw that away. A record is tiny (genome, a few numbers, settings), and the plant picture is redrawn from the genome, so nothing heavy is stored.
+
+## Layout
+- **One entry per genome** (one per seed packet): the genome code, a picture of the best plant so far, the number of attempts and the best result.
+- **Opening an entry** lists all its attempts, best first.
+- It's a separate view (a "Notebook" tab next to the cases). It replaces the earlier "journal" idea.
+
+## One attempt
+| Field | Notes |
+|---|---|
+| Picture | The plant at the largest size it reached. Greyed out if it died. |
+| Settings | Temperature, water, light, soil: the ones the plant spent the most time on. |
+| Growth reached | A stage word (seed, sprout, young, maturing, mature) with the % in small text. |
+| Outcome | Died, uprooted, or alive (in case N). |
+| Lifespan | How long it lived, or has lived so far. |
+| Planted | Game day and time. |
+| Note | Free text written by the player. |
+
+- **Settings history.** Knobs can change at any time, so every change is recorded with its time. The row shows the settings the plant spent the most time on, plus a "changed N×" marker that opens the full timeline. Changes made within 10 game minutes of each other are merged, so dragging a knob through several positions counts as one change.
+- **Differences are highlighted.** Any setting that differs from the genome's best attempt is marked. Two rows that differ only in temperature then read as a controlled experiment.
+- **Live rows.** An attempt is added at planting and updates while the plant lives. It's closed when the plant dies or is uprooted.
+- **Growth reached** is shown here (and not on the case) because it's a record of a finished or ongoing attempt, not a live gauge to tune against.
+
+## Later: across genomes
+A filter by gene: click one locus value (say a `CLIMATE` code) and see every attempt of every genome that shares it. If all of them did well at 10 °C, the player has decoded that gene. Designed for, not built yet.
 
 # Constants to tune
 | Constant | Draft |
 |---|---|
 | `GROWTH_TIME` | 1 day |
 | `TAU` | `GROWTH_TIME / 12` |
-| Growth speed | 0 at 20 %, full at 100 % |
-| Health drains below / recovers above | 20 % / 40 % |
+| Seed reserves | H held at 100 % until 25 % growth |
+| Growth ceiling | 0 at 30 % H, full maturity at 90 % H |
+| Thriving (health recovers, harvest allowed) | H ≥ 80 % |
+| Health drain below thriving | `2.5 × (0.8 - H)` per day |
 | Blend weights | 0.6 min, 0.4 mean |
 | Daily offer | pick 2 of 6, 10 seeds per packet |
-| Harvest | 5 seeds, needs H ≥ 50 % at full growth |
+| Harvest | 5 seeds, needs full growth and H ≥ 80 % |
 | Number of cases | 4 to start |
 
 # Open questions

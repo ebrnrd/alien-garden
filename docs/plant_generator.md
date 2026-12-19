@@ -126,6 +126,9 @@ Remaining weak spots flagged by the sweep (from roughly 1–3% of pairs): leaf p
 
 Growth stage (0–1) is a build parameter. At 0 the plant is a half-buried seed (bigger for taller species). It germinates over the first 8% of the range; the seed stays visible until ~20%. From there stems grow from zero length (and start thin), leaves unfold from nothing, branches appear past thresholds, flowers at ~55%, fruit at ~80% of the plant's own growth.
 
+# Stress (environment, not genes)
+`setStress(P, happiness, health)` is applied to a built plant: slump from happiness, fallen leaves and dithered dieback from health (see [[cultivation]] for the rules). Dying parts are drawn in a marker colour (`DIE_COL`, magenta) and the quantize step turns that colour, including its anti-aliased mixes with black and white, into a checkerboard. The generator has Happiness and Health sliders to preview it.
+
 # Next steps / open questions
 - **Inheritance:** diploid (two alleles per locus, with dominance) gives classic Mendelian puzzles and hidden genes. Haploid (the prototype's crossover) is simpler. Probably diploid if breeding is a core loop.
 - **Mutation:** the prototype mutates one *feature level* by ±1, so offspring are recognisably related. Full allele re-rolls could be rare "wild" mutations.

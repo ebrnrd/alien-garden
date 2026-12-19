@@ -50,6 +50,8 @@
   <button id="bMut" title="Parent + 11 offspring, each with one feature level nudged">Mutants</button>
   <button id="bCross" title="Click = parent A, Shift+click = parent B">Cross A × B</button>
   <label class="inline">Growth <input id="growth" type="range" min="0" max="1" step="0.01" value="1"></label>
+  <label class="inline" title="Stress: below 80 % stems and leaves slump">Happiness <input id="happy" type="range" min="0" max="1" step="0.01" value="1"> <span id="happyV">100%</span></label>
+  <label class="inline" title="Stress: leaves fall and parts die back (dithered) as health drops">Health <input id="health" type="range" min="0" max="1" step="0.01" value="1"> <span id="healthV">100%</span></label>
   <label class="inline">Pixel res <select id="res"><option value="1">1× (chunky)</option><option value="2">2×</option><option value="3">3×</option><option value="4" selected>4×</option><option value="6">6× (finest)</option></select></label>
   <label class="inline">Leaf gap <input id="gap" type="range" min="0" max="2" step="0.1" value="0"> <span id="gapV">0.0</span></label>
   <label class="inline">Leaf colour <input id="leafCol" type="color" value="#000000"></label>
@@ -86,10 +88,11 @@
 //  UI
 // =====================================================================
 const $ = id => document.getElementById(id);
-let batch = [], sel = 0, sel2 = -1, mode = 'batch', growth = 1, fps = 60;
+let batch = [], sel = 0, sel2 = -1, mode = 'batch', growth = 1, fps = 60, happy = 1, health = 1;
 
-function entry(genome, ind) { return { genome, ind, P: buildPlant(genome, ind, growth) }; }
-function rebuild(e) { e.P = buildPlant(e.genome, e.ind, growth); }
+const stressed = P => { if (happy < 1 || health < 1) setStress(P, happy, health); return P; };
+function entry(genome, ind) { return { genome, ind, P: stressed(buildPlant(genome, ind, growth)) }; }
+function rebuild(e) { e.P = stressed(buildPlant(e.genome, e.ind, growth)); }
 
 function setBatch(list) {
   batch = list; sel = Math.min(sel, batch.length - 1); sel2 = -1; mode = 'batch';
@@ -219,6 +222,13 @@ $('bLoad').onclick = () => {
 };
 $('bCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('code').value);
 $('growth').oninput = ev => { growth = +ev.target.value; batch.forEach(rebuild); renderAll(); };
+const onStress = () => {
+  happy = +$('happy').value; health = +$('health').value;
+  $('happyV').textContent = Math.round(happy * 100) + '%'; $('healthV').textContent = Math.round(health * 100) + '%';
+  for (const e of batch) setStress(e.P, happy, health);
+  renderAll();
+};
+$('happy').oninput = onStress; $('health').oninput = onStress;
 $('fps').onchange = ev => { fps = +ev.target.value; };
 $('gap').oninput = ev => { LEAF_GAP = +ev.target.value; $('gapV').textContent = LEAF_GAP.toFixed(1); renderAll(); };
 $('leafCol').oninput = ev => { LEAF_COLOR = ev.target.value; LEAF_SHADES = shadesOf(LEAF_COLOR, LEAF_SHADE_STEPS); renderAll(); };
