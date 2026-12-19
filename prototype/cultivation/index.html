@@ -18,7 +18,16 @@
   main { display:flex; gap:14px; padding:14px; align-items:flex-start; }
   #cases { flex:1; display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:12px; }
   .case { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; }
-  .case h3 { margin:0; font-size:12px; color:var(--mute); font-weight:600; display:flex; justify-content:space-between; }
+  .case h3 { margin:0; font-size:12px; color:var(--mute); font-weight:600; display:flex; justify-content:space-between; cursor:grab; user-select:none; }
+  .case h3 .grip { letter-spacing:-2px; margin-right:6px; color:#bbb; }
+  .case h3:hover .grip { color:var(--ink); }
+  .case h3 { touch-action:none; }
+  .case.dragging { position:relative; z-index:20; opacity:.85; pointer-events:none; box-shadow:0 8px 24px rgba(0,0,0,.18); }
+  body.dragActive, body.dragActive * { user-select:none; cursor:grabbing !important; }
+  .case.dropBefore { box-shadow:-4px 0 0 var(--sel); }
+  .case.dropAfter { box-shadow:4px 0 0 var(--sel); }
+  #cases.oneCol .case.dropBefore { box-shadow:0 -4px 0 var(--sel); }
+  #cases.oneCol .case.dropAfter { box-shadow:0 4px 0 var(--sel); }
   .case canvas { display:block; max-width:100%; margin:0 auto; image-rendering:pixelated; border:1px solid #eee; }
   .empty { height:386px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; border:1px dashed #ccc; border-radius:4px; color:var(--mute); }
   .happy { display:none; }               /* hidden: the plant itself should tell how it's doing */
@@ -54,7 +63,8 @@
   .tabs { display:flex; margin-left:8px; }
   .tabs button { border-radius:0; }
   .tabs button:first-child { border-radius:4px 0 0 4px; }
-  .tabs button:last-child { border-radius:0 4px 4px 0; border-left:none; }
+  .tabs button:last-child { border-radius:0 4px 4px 0; }
+  .tabs button + button { border-left:none; }
   .tabs button.on { background:#222; color:#fff; border-color:#222; }
   /* notebook */
   #nbList { width:250px; flex-shrink:0; display:flex; flex-direction:column; gap:8px; }
@@ -82,6 +92,26 @@
   svg.tl .grid { stroke:#eee; } svg.tl .axis { stroke:#ccc; }
   svg.tl .ln { fill:none; stroke:#2f6fb3; stroke-width:2; stroke-linejoin:round; }
   svg.tl .dot { fill:#2f6fb3; } svg.tl .hit { fill:transparent; } svg.tl .hit:hover { fill:rgba(47,111,179,.12); }
+  /* shop */
+  #shopList { flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .shopGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px; }
+  .shopCard { border:2px solid var(--line); border-radius:8px; padding:6px; display:flex; gap:8px; align-items:center; cursor:pointer; background:#fff; }
+  .shopCard:hover { border-color:#bbb; }
+  .shopCard.sel { border-color:var(--sel); }
+  .shopCard .info { flex:1; min-width:0; font-size:12px; }
+  .shopCard .big { font-size:22px; width:72px; text-align:center; color:var(--mute); flex-shrink:0; }
+  .price { font-weight:600; }
+  #shopOrder h3 { font-size:12px; margin:12px 0 6px; display:flex; justify-content:space-between; align-items:center; }
+  .qty { display:flex; align-items:center; gap:6px; margin-top:8px; }
+  .qty input, .payRow input { width:52px; font:inherit; padding:2px 4px; border:1px solid #bbb; border-radius:4px; text-align:right; }
+  .payRow { display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px solid #f0f0f0; }
+  .payRow .info { flex:1; min-width:0; }
+  .payRow .n { font-size:11px; color:var(--mute); }
+  .paid { font:600 12px ui-monospace, monospace; }
+  .paid.ok { color:var(--good); }
+  .buyRow { display:flex; gap:8px; align-items:center; margin-top:10px; }
+  .buyRow button.buy { background:#222; color:#fff; border-color:#222; }
+  .msg { color:var(--good); font-size:12px; margin-top:6px; }
   .out-died { color:var(--bad); } .out-alive { color:var(--good); } .out-uprooted { color:var(--mute); }
 </style>
 </head>
@@ -98,7 +128,7 @@
   <button id="bPause">Pause</button>
   <button id="bSkip1" title="Jump 1 hour of game time ahead, as if you were away">Skip 1 h</button>
   <button id="bSkip6" title="Jump 6 hours of game time ahead">Skip 6 h</button>
-  <span class="tabs"><button id="tCases" class="on">Cases</button><button id="tNotebook">Notebook</button></span>
+  <span class="tabs"><button id="tCases" class="on">Cases</button><button id="tNotebook">Notebook</button><button id="tShop">Shop</button></span>
   <label class="inline"><input type="checkbox" id="dbg"> Show hidden values</label>
   <span style="flex:1"></span>
   <button id="bReset" title="Delete the saved game and start over">Reset</button>
@@ -113,6 +143,10 @@
 <main id="vNotebook" hidden>
   <div id="nbList"></div>
   <div id="nbDetail"></div>
+</main>
+<main id="vShop" hidden>
+  <div id="shopList"></div>
+  <aside><div class="panel" id="shopOrder"></div></aside>
 </main>
 
 <script src="../shared/plant-engine.js"></script>
@@ -140,6 +174,17 @@ const N_CASES = 4, OFFER_SIZE = 6, PICKS_PER_DAY = 2, PACKET_SEEDS = 10;
 // growth: 2 at 90 %, one more every third of the way, and always HARVEST_SEEDS when perfect.
 const GROWN_AT = 0.9, HARVEST_SEEDS = 5;
 const harvestSeeds = st => st >= 1 ? HARVEST_SEEDS : 2 + Math.floor((st - GROWN_AT) / (1 - GROWN_AT) * (HARVEST_SEEDS - 2));
+// After a harvest the flowers and fruit are gone and grow back (only while the plant is
+// thriving); when they're all back the plant can be harvested again. How long that takes is
+// a hidden trait of the FRUIT allele: fast, normal or slow.
+const REGROW_TIMES = [GROWTH_TIME / 4, GROWTH_TIME / 2, GROWTH_TIME];
+const REGROW_NAMES = ['fast', 'normal', 'slow'];
+const regrowLevel = g => Math.floor(h01('regrow|' + g.FRUIT) * REGROW_TIMES.length);
+const regrowTime = g => REGROW_TIMES[regrowLevel(g)];
+// Shop: seeds are the currency. A new case costs more each time; re-buying a genome you've
+// owned costs SHOP_PRICE seeds (of any other kind) per seed.
+const CASE_COST_BASE = 20, CASE_COST_GROWTH = 1.5, SHOP_PRICE = 10;
+const caseCost = bought => Math.round(CASE_COST_BASE * CASE_COST_GROWTH ** bought / 5) * 5;   // 20, 30, 45, 70, 100…
 const SIM_STEP = 120;                      // max game seconds per simulation step
 const SAVE_KEY = 'alien-garden-cultivation-v3';
 
@@ -223,12 +268,19 @@ function newState() {
     cases: Array.from({ length: N_CASES }, () => ({ knobs: defaultKnobs(), plant: null })),
     inv: [], offerDay: -1, offer: [], picksLeft: 0, grown: [],
     notebook: {},             // genome key -> { genome, attempts: [...] }
+    known: {},                // genome key -> genome: every genome ever owned (the shop sells these)
+    casesBought: 0,
   };
 }
 function load() {
   try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { S = null; }
   if (!S || !S.cases) { S = newState(); return; }
-  S.notebook ||= {};
+  S.notebook ||= {}; S.known ||= {}; S.casesBought ||= 0;
+  // Older saves: one packet per genome, every owned genome known, harvested plants regrowing.
+  const inv = S.inv; S.inv = [];
+  for (const pk of inv) addSeeds(pk.genome, pk.seeds);
+  for (const e of Object.values(S.notebook)) S.known[genomeKey(e.genome)] ||= { ...e.genome };
+  for (const c of S.cases) if (c.plant && c.plant.bloom === undefined) c.plant.bloom = c.plant.harvested ? 0 : 1;
   // Catch up on the time spent away (knobs couldn't change meanwhile).
   if (!S.paused) advance((Date.now() - S.savedAt) / 1000 * S.speed);
 }
@@ -250,7 +302,17 @@ function familiarGenome() {
   for (const L of vis) g[L.id] = src[L.id];
   return g;
 }
-const packet = (genome, seeds, src) => ({ id: Math.random().toString(36).slice(2, 9), genome, seeds, src });
+const packet = (genome, seeds) => ({ id: Math.random().toString(36).slice(2, 9), genome, seeds });
+// The inventory holds one packet per genome: new seeds of a genome you already hold join its packet.
+const invOf = key => S.inv.find(x => genomeKey(x.genome) === key);
+function addSeeds(genome, n) {
+  const key = genomeKey(genome);
+  S.known[key] ||= { ...genome };
+  let pk = invOf(key);
+  if (pk) pk.seeds += n; else S.inv.push(pk = packet({ ...genome }, n));
+  dirtyAside = true;
+  return pk;
+}
 function refreshOffer() {
   const day = Math.floor(S.t / DAY);
   if (S.offerDay === day) return;
@@ -340,6 +402,7 @@ function stepPlant(c, dt) {
   // Grow at full speed up to the ceiling the current happiness allows; never shrink.
   const ceil = ceilingFor(p.H);
   if (p.stage < ceil) p.stage = Math.min(ceil, p.stage + dt / GROWTH_TIME);
+  if (p.bloom < 1 && p.H >= THRIVE_AT) p.bloom = Math.min(1, p.bloom + dt / regrowTime(p.genome));
   if (p.H >= THRIVE_AT) p.health = Math.min(1, p.health + dt / HEALTH_RECOVER_TIME);
   else {
     p.health -= HEALTH_DRAIN * (THRIVE_AT - p.H) * dt / DAY;
@@ -379,7 +442,7 @@ function buildCases() {
   S.cases.forEach((c, i) => {
     const el = document.createElement('div'); el.className = 'case';
     el.innerHTML = `
-      <h3><span>Case ${i + 1}</span><span class="age"></span></h3>
+      <h3 title="Drag to move this case"><span><span class="grip">⋮⋮</span>Case ${i + 1}</span><span class="age"></span></h3>
       <div class="slot"></div>
       <div class="happy"><span class="pct"></span><span class="arrow"></span></div>
       <div class="status"></div>
@@ -411,8 +474,62 @@ function buildCases() {
       c.plant = null; buildSlot(i); updateCase(i);
     };
     views.push(v); box.append(el);
+    bindCaseDrag(el, i);
     buildSlot(i);
   });
+}
+// Drag a case by its header to move it (pointer events, so it works with mouse and touch).
+// The case follows the pointer; a red bar shows where it will land.
+let drag = null;
+function bindCaseDrag(el, i) {
+  el.querySelector('h3').onpointerdown = ev => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    drag = { el, from: i, x0: ev.clientX, y0: ev.clientY, on: false, to: null };
+  };
+}
+// Dropping on the left half of a case puts the dragged one before it, on the right half after
+// it (top and bottom halves when the cases are stacked in one column).
+const oneCol = () => getComputedStyle($('cases')).gridTemplateColumns.split(' ').length === 1;
+const clearDropMarks = () => document.querySelectorAll('.case').forEach(c => c.classList.remove('dropBefore', 'dropAfter'));
+window.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
+  if (!drag.on) {
+    if (Math.hypot(dx, dy) < 5) return;          // a plain click on the header isn't a drag
+    drag.on = true;
+    drag.el.classList.add('dragging'); document.body.classList.add('dragActive');
+    $('cases').classList.toggle('oneCol', oneCol());
+  }
+  drag.el.style.transform = `translate(${dx}px, ${dy}px)`;
+  clearDropMarks(); drag.to = null;
+  const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.case');   // the dragged case ignores the pointer
+  if (!t) return;
+  const j = views.findIndex(v => v.el === t), r = t.getBoundingClientRect();
+  const after = oneCol() ? ev.clientY > r.top + r.height / 2 : ev.clientX > r.left + r.width / 2;
+  let to = j + (after ? 1 : 0);
+  if (drag.from < to) to--;                      // the removed case shifts the later ones down by one
+  if (to === drag.from) return;
+  t.classList.add(after ? 'dropAfter' : 'dropBefore');
+  drag.to = to;
+});
+function endDrag(ev) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  d.el.classList.remove('dragging'); d.el.style.transform = '';
+  document.body.classList.remove('dragActive'); clearDropMarks();
+  if (ev.type === 'pointerup' && d.on && d.to !== null) moveCase(d.from, d.to);
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+function moveCase(from, to) {
+  if (from === to) return;
+  const [c] = S.cases.splice(from, 1);
+  S.cases.splice(to, 0, c);
+  // Live notebook attempts name their case by number: keep them pointing at the right one.
+  S.cases.forEach((c, j) => { const a = c.plant && !c.plant.dead && attemptOf(c.plant); if (a) a.case = j; });
+  dirtyNotebook = true;
+  buildCases(); save();
 }
 function updateKnobLabels(v, c) {
   const lab = v.knobs.map(k => k.nextElementSibling);
@@ -461,9 +578,9 @@ function updateCase(i) {
   if (!v.P || Math.abs(p.stage - v.builtStage) > 0.004 || (p.stage >= 1 && v.builtStage < 1)) {
     v.P = buildPlant(p.genome, p.ind, p.stage); v.builtStage = p.stage; rebuilt = true;
   }
-  const sk = Math.round(p.H * 50) + '/' + Math.round(p.health * 50);
+  const sk = Math.round(p.H * 50) + '/' + Math.round(p.health * 50) + '/' + Math.round(p.bloom * 50);
   if (rebuilt || sk !== v.stressKey) {
-    setStress(v.P, p.H, p.health); v.stressKey = sk;
+    setStress(v.P, p.H, p.health, p.bloom); v.stressKey = sk;
     renderPlant(v.P, v.canvas);
   }
   const pct = Math.round(p.H * 100);
@@ -474,8 +591,8 @@ function updateCase(i) {
   v.arrow.className = 'arrow ' + (v.arrowDir > 0 ? 'up' : v.arrowDir < 0 ? 'down' : '');
   v.bar.style.width = (p.stage * 100).toFixed(1) + '%';
   v.age.textContent = 'planted ' + fmtDur((p.dead ? p.diedAt : S.t) - p.plantedAt) + ' ago';
-  v.status.textContent = p.dead ? 'Dead' : p.stage >= GROWN_AT ? (p.stage >= 1 ? 'Perfect growth' : 'Fully grown') + (p.harvested ? ' · harvested' : '') : '';
-  v.harvest.style.display = p.stage >= GROWN_AT && !p.dead && !p.harvested ? '' : 'none';
+  v.status.textContent = p.dead ? 'Dead' : p.stage >= GROWN_AT ? (p.stage >= 1 ? 'Perfect growth' : 'Fully grown') + (p.bloom < 1 ? ' · harvested, growing back' : '') : '';
+  v.harvest.style.display = p.stage >= GROWN_AT && !p.dead && p.bloom >= 1 ? '' : 'none';
   v.harvest.disabled = p.H < THRIVE_AT;
   v.harvest.title = p.H < THRIVE_AT ? 'Only a thriving plant gives seeds' : '';
   v.clear.style.display = '';
@@ -487,7 +604,8 @@ function updateCase(i) {
       `growth ${(p.stage * 100).toFixed(1)}% · ceiling ${(ceilingFor(p.H) * 100).toFixed(0)}%<br>` +
       `fit temp ${f.temp.toFixed(2)} water ${f.water.toFixed(2)} light ${f.light.toFixed(2)} soil ${f.soil.toFixed(2)}<br>` +
       `wants ${Object.entries(KNOBS).map(([k, K]) => `${K.text(n[k].opt)} (${tol(k)})`).join(' · ')}<br>` +
-      `soil ${MINERALS[n.mineral]}`;
+      `soil ${MINERALS[n.mineral]} · regrows ${REGROW_NAMES[regrowLevel(p.genome)]} (${fmtDur(regrowTime(p.genome))})` +
+      (p.bloom < 1 ? ` · back ${(p.bloom * 100).toFixed(0)}%` : '') + (p.harvests ? ` · harvested ${p.harvests}×` : '');
   }
 }
 
@@ -495,7 +613,7 @@ function plant(i) {
   const pk = S.inv.find(x => x.id === selPack);
   if (!pk || S.cases[i].plant) return;
   S.cases[i].plant = { genome: { ...pk.genome }, ind: randomInd(), stage: 0, H: 1, health: 1, bestH: 1,
-                       plantedAt: S.t, dead: false, harvested: false };
+                       plantedAt: S.t, dead: false, bloom: 1, harvests: 0 };
   if (!S.grown.some(g => LOCI.every(L => g[L.id] === pk.genome[L.id]))) S.grown.push({ ...pk.genome });
   newAttempt(S.cases[i], i);
   if (--pk.seeds <= 0) { S.inv = S.inv.filter(x => x !== pk); selPack = null; }
@@ -503,10 +621,10 @@ function plant(i) {
 }
 function harvest(i) {
   const p = S.cases[i].plant;
-  if (!p || p.dead || p.stage < GROWN_AT || p.H < THRIVE_AT || p.harvested) return;
-  p.harvested = true;
-  S.inv.push(packet({ ...p.genome }, harvestSeeds(p.stage), 'harvest'));
-  dirtyAside = true; save();
+  if (!p || p.dead || p.stage < GROWN_AT || p.H < THRIVE_AT || p.bloom < 1) return;
+  p.bloom = 0; p.harvests = (p.harvests || 0) + 1;     // flowers and fruit are picked; they grow back
+  addSeeds(p.genome, harvestSeeds(p.stage));
+  save();
 }
 
 function renderAside() {
@@ -519,7 +637,7 @@ function renderAside() {
     const b = document.createElement('button'); b.textContent = 'Take'; b.disabled = S.picksLeft <= 0;
     b.onclick = () => {
       S.picksLeft--; S.offer = S.offer.filter(x => x !== pk);
-      S.inv.push(pk); selPack = pk.id; dirtyAside = true; save();
+      selPack = addSeeds(pk.genome, pk.seeds).id; save();
     };
     d.append(b); offer.append(d);
   }
@@ -527,7 +645,7 @@ function renderAside() {
   const inv = $('inv'); inv.innerHTML = '';
   for (const pk of S.inv) {
     const d = document.createElement('div'); d.className = 'pack inv' + (pk.id === selPack ? ' sel' : '');
-    d.innerHTML = `<div class="info">${genomeHTML(pk.genome)}<div class="n">${pk.seeds} seed${pk.seeds > 1 ? 's' : ''}${pk.src === 'harvest' ? ' · harvested' : ''}</div></div>`;
+    d.innerHTML = `<div class="info">${genomeHTML(pk.genome)}<div class="n">${pk.seeds} seed${pk.seeds > 1 ? 's' : ''}</div></div>`;
     d.onclick = () => { selPack = selPack === pk.id ? null : pk.id; dirtyAside = true; };
     inv.append(d);
   }
@@ -653,14 +771,167 @@ function renderNotebook() {
   });
   det.append(tb);
 }
+// ---- shop view -----------------------------------------------------------------
+// Pick a case or a genome you've owned, then choose which of your seeds pay for it.
+let shopSel = null, shopQty = 1, shopSig = '', shopMsg = '';
+const shopPay = new Map();      // packet id -> seeds from it put towards the price
+const shopThumbs = new Map();   // genome key -> canvas (fully grown)
+function shopThumb(key, genome) {
+  let cv = shopThumbs.get(key);
+  if (!cv) {
+    cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; cv.className = 'thumb';
+    const e = S.notebook[key], a = e && [...e.attempts].sort(byBest)[0];
+    renderPlant(buildPlant(genome, a ? a.ind : 0, 1), cv);
+    shopThumbs.set(key, cv);
+  }
+  return cv;
+}
+const orderPrice = () => !shopSel ? 0 : shopSel.kind === 'case' ? caseCost(S.casesBought) : shopQty * SHOP_PRICE;
+const paidTotal = () => [...shopPay.values()].reduce((a, b) => a + b, 0);
+// Packets that can pay: all but the genome being bought.
+const payable = () => S.inv.filter(pk => !(shopSel?.kind === 'seed' && genomeKey(pk.genome) === shopSel.key));
+const invSig = () => S.inv.map(p => p.id + ':' + p.seeds).join() + '|' + S.cases.length + '|' + Object.keys(S.known).length;
+function cleanPay() {           // drop gone or excluded packets; clamp to what each holds and to the price
+  const ok = new Map(payable().map(pk => [pk.id, pk]));
+  let room = orderPrice();
+  for (const [id, n] of [...shopPay]) {
+    const pk = ok.get(id), m = pk ? Math.min(n, pk.seeds, room) : 0;
+    if (m > 0) { shopPay.set(id, m); room -= m; } else shopPay.delete(id);
+  }
+}
+function autoPay() {            // fill the price from the biggest packets first
+  shopPay.clear();
+  let room = orderPrice();
+  for (const pk of [...payable()].sort((a, b) => b.seeds - a.seeds)) {
+    if (room <= 0) break;
+    const n = Math.min(pk.seeds, room); shopPay.set(pk.id, n); room -= n;
+  }
+}
+function shopSelect(sel) { shopSel = sel; shopQty = 1; shopPay.clear(); shopMsg = ''; renderShop(); }
+function renderShop() {
+  shopSig = invSig();
+  if (shopSel?.kind === 'seed' && !S.known[shopSel.key]) shopSel = null;
+  const list = $('shopList'); list.innerHTML = '';
+  // cases
+  const cp = document.createElement('div'); cp.className = 'panel';
+  cp.innerHTML = `<h2>Cases <span>you have ${S.cases.length}</span></h2>`;
+  const cc = document.createElement('div'); cc.className = 'shopCard' + (shopSel?.kind === 'case' ? ' sel' : '');
+  cc.style.maxWidth = '300px';
+  cc.innerHTML = `<div class="big">▢</div><div class="info"><b>New case</b><div class="price">${caseCost(S.casesBought)} seeds</div>` +
+    `<div class="hint">each case costs more than the last</div></div>`;
+  cc.onclick = () => shopSelect({ kind: 'case' });
+  cp.append(cc);
+  // seeds
+  const sp = document.createElement('div'); sp.className = 'panel';
+  sp.innerHTML = `<h2>Seeds <span>${SHOP_PRICE} seeds each · any genome you've owned</span></h2>`;
+  const grid = document.createElement('div'); grid.className = 'shopGrid';
+  const known = Object.entries(S.known);
+  if (!known.length) grid.innerHTML = '<div class="hint">Nothing yet. Every genome you take or harvest shows up here.</div>';
+  for (const [key, g] of known.reverse()) {     // newest first
+    const have = invOf(key)?.seeds || 0;
+    const d = document.createElement('div'); d.className = 'shopCard' + (shopSel?.key === key ? ' sel' : '');
+    const info = document.createElement('div'); info.className = 'info';
+    info.innerHTML = genomeHTML(g) + `<div class="hint" style="margin-top:4px">you have ${have}</div>`;
+    d.append(shopThumb(key, g), info);
+    d.onclick = () => shopSelect({ kind: 'seed', key });
+    grid.append(d);
+  }
+  sp.append(grid);
+  list.append(cp, sp);
+  renderOrder();
+}
+function renderOrder() {
+  cleanPay();
+  const box = $('shopOrder'); box.innerHTML = '';
+  if (!shopSel) {
+    box.innerHTML = '<h2>Order</h2><div class="hint">Pick a case or a seed to buy.</div>' + (shopMsg ? `<div class="msg">${shopMsg}</div>` : '');
+    return;
+  }
+  const price = orderPrice(), paid = paidTotal(), pays = payable();
+  const avail = pays.reduce((a, p) => a + p.seeds, 0);
+  if (shopSel.kind === 'case') {
+    box.innerHTML = `<h2>New case <span>case ${S.cases.length + 1}</span></h2>` +
+      `<div>Price: <span class="price">${price} seeds</span></div><div class="hint">The one after costs ${caseCost(S.casesBought + 1)}.</div>`;
+  } else {
+    const g = S.known[shopSel.key];
+    box.innerHTML = `<h2>Seeds</h2>${genomeHTML(g)}`;
+    const q = document.createElement('div'); q.className = 'qty';
+    q.innerHTML = `<span>Quantity</span><button class="small">−</button><input type="number" min="1" max="99" value="${shopQty}"><button class="small">+</button>` +
+      `<span style="flex:1"></span><span>Price: <span class="price">${price} seeds</span></span>`;
+    const [minus, plus] = q.querySelectorAll('button'), inp = q.querySelector('input');
+    const setQty = n => { shopQty = clamp(Math.round(n) || 1, 1, 99); shopMsg = ''; renderOrder(); };
+    minus.onclick = () => setQty(shopQty - 1); plus.onclick = () => setQty(shopQty + 1);
+    inp.onchange = () => setQty(+inp.value);
+    box.append(q);
+  }
+  // pay with
+  const h = document.createElement('h3');
+  h.innerHTML = `<span>Pay with <span class="paid${paid === price ? ' ok' : ''}">${paid} / ${price}</span></span>`;
+  const btns = document.createElement('span');
+  const fill = document.createElement('button'); fill.className = 'small'; fill.textContent = 'Fill';
+  fill.title = 'Pay from your biggest packets first'; fill.onclick = () => { autoPay(); renderOrder(); };
+  const none = document.createElement('button'); none.className = 'small'; none.textContent = 'Clear'; none.style.marginLeft = '4px';
+  none.onclick = () => { shopPay.clear(); renderOrder(); };
+  btns.append(fill, none); h.append(btns); box.append(h);
+  if (!pays.length) box.insertAdjacentHTML('beforeend', '<div class="hint">No seeds to pay with.</div>');
+  for (const pk of pays) {
+    const n = shopPay.get(pk.id) || 0, row = document.createElement('div'); row.className = 'payRow';
+    row.innerHTML = `<div class="info">${genomeHTML(pk.genome)}<div class="n">have ${pk.seeds}</div></div>` +
+      `<button class="small">−</button><input type="number" min="0" max="${pk.seeds}" value="${n}"><button class="small">+</button>`;
+    const [minus, plus] = row.querySelectorAll('button'), inp = row.querySelector('input');
+    // Never more than the packet holds or than the price still needs.
+    const setN = v => {
+      const others = paid - n;
+      v = clamp(Math.round(v) || 0, 0, Math.min(pk.seeds, price - others));
+      if (v) shopPay.set(pk.id, v); else shopPay.delete(pk.id);
+      renderOrder();
+    };
+    minus.disabled = n <= 0; plus.disabled = n >= pk.seeds || paid >= price;
+    minus.onclick = () => setN(n - 1); plus.onclick = () => setN(n + 1);
+    inp.onchange = () => setN(+inp.value);
+    box.append(row);
+  }
+  const br = document.createElement('div'); br.className = 'buyRow';
+  const buyB = document.createElement('button'); buyB.className = 'buy'; buyB.textContent = 'Buy';
+  buyB.disabled = paid !== price;
+  buyB.onclick = buy;
+  br.append(buyB);
+  if (avail < price) br.insertAdjacentHTML('beforeend', `<span class="hint">Not enough seeds: you have ${avail} to pay with.</span>`);
+  else if (paid !== price) br.insertAdjacentHTML('beforeend', `<span class="hint">Choose ${price - paid} more seed${price - paid > 1 ? 's' : ''} to pay with.</span>`);
+  box.append(br);
+  if (shopMsg) box.insertAdjacentHTML('beforeend', `<div class="msg">${shopMsg}</div>`);
+}
+function buy() {
+  cleanPay();
+  const price = orderPrice();
+  if (!shopSel || paidTotal() !== price) return;
+  for (const [id, n] of shopPay) S.inv.find(x => x.id === id).seeds -= n;
+  S.inv = S.inv.filter(pk => pk.seeds > 0);
+  if (selPack && !S.inv.some(x => x.id === selPack)) selPack = null;
+  shopPay.clear();
+  if (shopSel.kind === 'case') {
+    S.casesBought++;
+    S.cases.push({ knobs: defaultKnobs(), plant: null });
+    buildCases();
+    shopMsg = `Bought case ${S.cases.length}.`;
+  } else {
+    addSeeds(S.known[shopSel.key], shopQty);
+    shopMsg = `Bought ${shopQty} seed${shopQty > 1 ? 's' : ''}.`;
+  }
+  dirtyAside = true; save(); renderShop();
+}
+
 function setView(v) {
   view = v;
-  $('vCases').hidden = v !== 'cases'; $('vNotebook').hidden = v !== 'notebook';
-  $('tCases').classList.toggle('on', v === 'cases'); $('tNotebook').classList.toggle('on', v === 'notebook');
+  for (const [id, tab, name] of [['vCases', 'tCases', 'cases'], ['vNotebook', 'tNotebook', 'notebook'], ['vShop', 'tShop', 'shop']]) {
+    $(id).hidden = v !== name; $(tab).classList.toggle('on', v === name);
+  }
   if (v === 'notebook') renderNotebook();
+  if (v === 'shop') { shopMsg = ''; renderShop(); }
 }
 $('tCases').onclick = () => setView('cases');
 $('tNotebook').onclick = () => setView('notebook');
+$('tShop').onclick = () => setView('shop');
 
 // ---- controls ---------------------------------------------------------------
 $('speed').value = String(288);
@@ -671,7 +942,7 @@ $('bSkip6').onclick = () => { advance(6 * 3600); save(); };
 $('dbg').onchange = ev => { document.body.classList.toggle('dbg', ev.target.checked); };
 $('bReset').onclick = () => {
   if (!confirm('Delete the saved game and start over?')) return;
-  localStorage.removeItem(SAVE_KEY); S = newState(); refreshOffer(); selPack = null; nbSel = null; buildCases(); dirtyNotebook = true; dirtyAside = true; save();
+  localStorage.removeItem(SAVE_KEY); S = newState(); refreshOffer(); selPack = null; nbSel = null; shopSel = null; shopPay.clear(); shopThumbs.clear(); buildCases(); if (view === 'shop') renderShop(); dirtyNotebook = true; dirtyAside = true; save();
 };
 
 // ---- main loop -------------------------------------------------------------
@@ -690,6 +961,8 @@ function tick() {
                  document.querySelector('#vNotebook details[open]');
     if (!busy) renderNotebook();
   }
+  // Inventory changed while shopping (a harvest, a new day): refresh, unless the player is typing.
+  if (view === 'shop' && invSig() !== shopSig && !document.activeElement?.closest('#vShop input')) renderShop();
   if (now - lastSave > 2000) { lastSave = now; save(); }
 }
 let lastTs = 0;

@@ -612,13 +612,19 @@ const DIE_FROM = 0.7;         // dieback starts below this health
 // Share of flowers / fruit shown: none at this health, all at 100 %. Each organ has its own fixed
 // threshold (individual-keyed), so the same ones disappear first and come back last.
 const FLOWER_MIN = 0.75, FRUIT_MIN = 0.9;
+// Bloom (0-1): flowers and fruit growing back after a harvest. Flowers return over the first
+// part, fruit over the rest; the same per-organ thresholds decide the order.
+const BLOOM_SPLIT = 0.5;
 function organShown(P, o, st, locus, min) {
-  if (P.health === undefined || P.health >= 1) return true;
+  const health = P.health ?? 1, bloom = P.bloom ?? 1;
+  if (health >= 1 && bloom >= 1) return true;
   const list = locus === 'FLOWER' ? st.flowers : st.fruits;
   o.keep ??= P.E.ri(locus, 'keep' + st.path + '.' + list.indexOf(o));
-  return o.keep < (P.health - min) / (1 - min);
+  const byBloom = locus === 'FLOWER' ? bloom / BLOOM_SPLIT : (bloom - BLOOM_SPLIT) / (1 - BLOOM_SPLIT);
+  return o.keep < Math.min((health - min) / (1 - min), byBloom);
 }
-function setStress(P, happy = 1, health = 1) {
+// bloom: see organShown (1 = all flowers and fruit present).
+function setStress(P, happy = 1, health = 1, bloom = 1) {
   if (!P.dropReady) {                         // once per built plant: who falls when, and where
     P.slump = 0;
     const list = [];
@@ -642,6 +648,7 @@ function setStress(P, happy = 1, health = 1) {
   }
   P.slump = smooth(clamp((0.8 - happy) / 0.6, 0, 1));    // none while thriving, full at 20 %
   P.health = health;
+  P.bloom = bloom;
   P.die = clamp((DIE_FROM - health) / DIE_FROM, 0, 1);
   P.zPlain = P.zMix = undefined;              // stacking caches depend on the pose
 }

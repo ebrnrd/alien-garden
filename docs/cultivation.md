@@ -1,5 +1,5 @@
 Design for growing plants in cases. Builds on [[genetic_system]] and [[plant_generator]].
-Prototype: `prototype/cultivation/index.html` (open it in a browser, no build step; it loads `prototype/shared/plant-engine.js`). It has the cases, knobs, happiness, growth, health and death, the daily offer, harvesting, a speed control and skip buttons, a "Show hidden values" debug view, the Notebook, and saves to localStorage. Not in it yet: stress shown on the plant (drooping, flowers closing), the cross-genome notebook filter, and the "Not used for now" knobs. All numbers are first guesses to tune.
+Prototype: `prototype/cultivation/index.html` (open it in a browser, no build step; it loads `prototype/shared/plant-engine.js`). It has the cases, knobs, happiness, growth, health and death, the daily offer, harvesting with regrowth, the Shop (cases and seeds, paid in seeds), a speed control and skip buttons, a "Show hidden values" debug view, the Notebook, and saves to localStorage. Not in it yet: stress shown on the plant (drooping, flowers closing), the cross-genome notebook filter, and the "Not used for now" knobs. All numbers are first guesses to tune.
 
 # The loop
 1. Pick seeds from the daily offer (or from your own harvest).
@@ -11,7 +11,7 @@ Prototype: `prototype/cultivation/index.html` (open it in a browser, no build st
 The player never waters or tends anything by hand. Their only tools are the case settings and the choice of seed. Over time they learn to read the genome and predict good settings before planting.
 
 # Cases
-A case holds one plant and has one knob per need. Each knob tests exactly one gene feature, so "I turned this knob and happiness moved" teaches the player about one locus.
+A case holds one plant and has one knob per need. Cases can be rearranged by dragging them by their header; the plant and knobs move with the case, and cases are numbered by position. Each knob tests exactly one gene feature, so "I turned this knob and happiness moved" teaches the player about one locus.
 
 **Temperature, water and light are fine sliders; soil is a pick.** Each plant has one exact best setting per slider. Knowing the plant's band gets you close (around 92–96 % growth), and finding the exact value gets it to 100 %.
 
@@ -169,9 +169,24 @@ Every day the player is shown a few seed packets (draft: 6) and picks some of th
 - The first day's offer leans toward easy genomes (wide temperature, water and light tolerance, no mineral need) so the first plants are forgiving.
 
 ## Harvest
-A fully grown plant (90 % growth or more) that is thriving (H ≥ 80 %) can be harvested once, for seeds of its own genome (an exact copy, no breeding yet). The number of seeds depends on its growth at the moment of harvest: 2 from 90 %, 3 from about 93 %, 4 from about 97 %, and always 5 at perfect growth. The button doesn't say how many; the player finds out. So harvesting early is a choice: fewer seeds now, or wait and tune for perfect. Plants with fruit drop them from the fruit; plants without fruit get a plain seed pod at the base, so every plant can be grown again.
+A fully grown plant (90 % growth or more) that is thriving (H ≥ 80 %) can be harvested for seeds of its own genome (an exact copy, no breeding yet). The number of seeds depends on its growth at the moment of harvest: 2 from 90 %, 3 from about 93 %, 4 from about 97 %, and always 5 at perfect growth. The button doesn't say how many; the player finds out. So harvesting early is a choice: fewer seeds now, or wait and tune for perfect. Plants with fruit drop them from the fruit; plants without fruit get a plain seed pod at the base, so every plant can be grown again (the pod is not drawn yet).
 
 This lets the player refine one plant: grow it, note what worked, and grow it again with better settings.
+
+**Regrowth.** Harvesting picks all the flowers and fruit. They grow back over the plant's **regrow time**, but only while it is thriving: flowers come back over the first half, fruit over the second, in a fixed order per organ (the same order used when health hides them). When everything is back the plant can be harvested again, so a healthy plant is a steady seed source. The case says "harvested, growing back" meanwhile; how far along it is shows only on the plant (and in the debug view).
+
+Regrow time is a hidden trait of the `FRUIT` allele (hashed, like the allele flavour): **fast** (`GROWTH_TIME / 4`), **normal** (`/ 2`) or **slow** (`GROWTH_TIME`), a third each. It is the same every time that allele shows up, so the player can learn it. It isn't its own feature, so existing genome codes don't change; it could become a real `FRUIT` feature later.
+
+## Inventory
+One packet per genome: seeds of a genome the player already holds (from an offer, a harvest or the shop) join its packet. Packets don't record where the seeds came from.
+
+# Shop
+Seeds are the currency. In the Shop tab the player picks what to buy, then **chooses which of their seeds pay for it**: a count per packet (with a "Fill" button that pays from the biggest packets first). The Buy button unlocks when the chosen seeds add up exactly to the price.
+
+- **Cases.** A new case costs 20 seeds, and each one after costs 1.5× the last (rounded to 5): 20, 30, 45, 70, 100…
+- **Seeds.** Any genome the player has ever owned (taken from an offer, harvested or bought) can be bought back for **10 seeds per seed**, of any other genome. The player sets the quantity. Seeds of the genome being bought can't pay for it.
+
+Seeds are deliberately expensive to rebuy: harvesting a healthy plant is the cheap way to get more, the shop is how a lost genome comes back.
 
 Breeding (crossing two plants) is out of scope for now.
 
@@ -217,11 +232,14 @@ A filter by gene: click one locus value (say a `CLIMATE` code) and see every att
 | Health drain below thriving | `2.5 × (0.8 - H)` per day |
 | Blend weights | 0.6 min, 0.4 mean |
 | Daily offer | pick 2 of 6, 10 seeds per packet |
-| Harvest | once; 2–4 seeds from 90 % growth, 5 at perfect; needs H ≥ 80 % |
+| Harvest | 2–4 seeds from 90 % growth, 5 at perfect; needs H ≥ 80 % |
+| Regrow time after harvest | `GROWTH_TIME` × ¼, ½ or 1 (from the `FRUIT` allele); only while thriving |
 | Number of cases | 4 to start |
+| New case | 20 seeds, ×1.5 each time |
+| Rebuying a seed | 10 seeds each |
 
 # Open questions
-- How many cases, and can the player get more?
+- How many cases should a player end up with? (Bought in the Shop, the price rises 1.5× each time.)
 - Is there a limit on seeds kept in the inventory?
 - When does `SOIL.pH` come back, and as an unlock for what?
 - Should a plant's needs change with age (seedlings more sensitive)? Not for now.
