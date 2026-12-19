@@ -13,27 +13,59 @@ The player never waters or tends anything by hand. Their only tools are the case
 # Cases
 A case holds one plant and has one knob per need. Each knob tests exactly one gene feature, so "I turned this knob and happiness moved" teaches the player about one locus.
 
-**Knobs are discrete: one position per gene band.** Fine sliders made guessing harder, so each knob is "pick one of N".
+**Temperature, water and light are fine sliders; soil is a pick.** Each plant has one exact best setting per slider. Knowing the plant's band gets you close (around 92–96 % growth), and finding the exact value gets it to 100 %.
 
-| Knob | Gene feature | Positions |
-|---|---|---|
-| Temperature | `CLIMATE.optimum` | 7: 5, 10, 15, 20, 25, 30, 35 °C |
-| Water | `WATER.need` | 5: 50, 100, 200, 400, 800 ml/day |
-| Light | `LIGHT.need` | 4: shade, partial, bright, blazing |
-| Soil additive | `SOIL.mineral` | 5: none, iron, sulfur, copper, crystal |
+> History: an earlier version had one knob position per gene band ("pick one of N"), because fine sliders made guessing harder. That turned out too trivial: once you knew the band there was nothing left to find. Exact optima (below) give the fine slider something to discover without growing the gene's allele space.
 
-**Not used for now:** `SOIL.pH` and `LIGHT.dayLength`. They stay in the genome but count as a perfect fit (1) in every case, so they behave as silent genes. They can come back later as unlockable knobs.
+| Knob | Gene features (need · tolerance) | Slider | Band centres |
+|---|---|---|---|
+| Temperature | `CLIMATE.optimum` · `CLIMATE.tolerance` | 0–40 °C, 1 °C steps | 5, 10, 15, 20, 25, 30, 35 °C |
+| Water | `WATER.need` · `WATER.storage` | 35–1130 ml/day, 12 steps per doubling (about 6 % each) | 50, 100, 200, 400, 800 ml |
+| Light | `LIGHT.need` · `LIGHT.tolerance` | 0–100 %, 1 % steps | shade 12.5, partial 37.5, bright 62.5, blazing 87.5 % |
+| Soil additive | `SOIL.mineral` | 5 choices | none, iron, sulfur, copper, crystal |
 
-# Fit per need
-Fit depends on how many steps the knob is from the plant's band. The tolerance gene says how much the plant forgives being off:
+The slider ranges reach half a band past the outermost centres, so a plant whose optimum sits at the low or high end can still be matched exactly. Water works in doublings: going from 50 to 56 ml matters as much as from 400 to 450 ml.
 
-| Tolerance | Right band | 1 step off | 2 steps off | 3 steps off |
+**Not used for now:** `SOIL.pH`. It stays in the genome but counts as a perfect fit (1) in every case, so it behaves as a silent gene. It can come back later as an unlockable knob. (`LIGHT.dayLength` was replaced by `LIGHT.tolerance`, which has the same 3 levels, so the allele count and existing genome codes are unchanged.)
+
+## Exact optimum
+The gene stores a band (e.g. `CLIMATE.optimum` = mild), not a number. The exact optimum is **band + allele flavour**, the same flavour the plant generator uses for visual genes ([[plant_generator]], "Three layers of variation"): a fixed offset of up to ±0.25 of a band, hashed from the allele. It's then rounded to the slider step, so every optimum can be set exactly.
+
+- A mild plant wants 19, 20 or 21 °C; which one depends on its `CLIMATE` allele and is the same every time that allele shows up.
+- So there are two layers to learn: the band gets you close, the allele gets you to 100 %. The allele count doesn't change (`CLIMATE` stays at 21), so familiar need genes keep coming back in offers.
+- Individual noise (the generator's third layer) is **not** used: siblings want exactly the same settings. A per-seed offset may come later.
+
+## Fit per need
+Distance `d` is measured in bands (temperature: °C / 5; water: doublings; light: % / 25). The tolerance gene sets `T`, the distance at which the plant starts taking damage:
+
+| Tolerance | `T` in bands | Temperature | Water | Light |
 |---|---|---|---|---|
-| narrow | 1.0 | 0.2 | 0 | 0 |
-| medium | 1.0 | 0.5 | 0.1 | 0 |
-| wide | 1.0 | 0.8 | 0.4 | 0.1 |
+| narrow | 0.6 | 3 °C | ×1.5 | 15 % |
+| medium | 1.2 | 6 °C | ×2.3 | 30 % |
+| wide | 2.0 | 10 °C | ×4 | 50 % |
 
-`CLIMATE.tolerance` sets the temperature row. `WATER.storage` (none, some, succulent) sets the water row. Light uses medium for every plant until a light tolerance feature exists.
+`CLIMATE.tolerance` sets temperature, `WATER.storage` (none, some, succulent) sets water, `LIGHT.tolerance` sets light.
+
+The fit falls in a straight line from 1 at the optimum to `F_T = 5/7 ≈ 0.71` at `T`, then twice as steeply to 0 at `2T`:
+
+```
+d ≤ T:       fit = 1 - (1 - F_T) * d / T
+T < d ≤ 2T:  fit = F_T * (2 - d / T)
+d > 2T:      fit = 0
+```
+
+`F_T` is chosen so that **one knob exactly at `T`, with everything else perfect, puts the plant right on the thriving line** (H = 80 %). Inside `T` the plant lives but can't grow fully. Past `T` it slowly dies. Several knobs off at once add up, so they cross the line sooner. That's on purpose for now; the system is lenient enough.
+
+Examples, medium tolerance temperature, everything else perfect:
+
+| Off by | Fit | Target H | Grows to |
+|---|---|---|---|
+| 0 °C | 1.00 | 100 % | 100 % |
+| 1 °C | 0.95 | 97 % | 96 % |
+| 2 °C | 0.90 | 93 % | 91 % |
+| 4 °C | 0.81 | 87 % | 82 % |
+| 6 °C (T) | 0.71 | 80 % | 72 %, thriving line |
+| 9 °C | 0.36 | 55 % | 36 %, dies |
 
 Soil additive is a lookup:
 
@@ -73,13 +105,15 @@ Each attempt should feel like a failure that gets a bit better than the last, un
 | H | Plant can grow up to |
 |---|---|
 | 30 % or less | stays a sprout |
-| 60 % | about halfway: leaves, no flowers |
-| 80 % | flowers, just about fruit |
-| 90 % and up | fully mature, with fruit |
+| 60 % | 43 %: leaves, no flowers |
+| 80 % | 72 %: flowers, no fruit yet |
+| 90 % | 87 %: fruit |
+| 95 % | 94 % |
+| 99 % and up | fully mature (100 %) |
 
-(`ceiling = (H - 0.3) / 0.6`, clamped to 0–1.)
+(`ceiling = (H - 0.3) / 0.69`, clamped to 0–1.) Full growth needs H ≥ 99 %, not exactly 100 %: H only approaches its target, it never quite reaches it, so a perfect case still has to count as perfect.
 
-How big a plant got is the score of an attempt: "this one reached flowers" means the player was close.
+How big a plant got is the score of an attempt: "this one reached flowers" means the player was close, "this one reached 96 %" means one knob is a degree or two off.
 
 **Health.** At or above 80 % H the plant is **thriving**: health recovers and it can live forever. Below 80 %, health drains, faster the further below: `2.5 × (0.8 - H)` per day.
 
@@ -97,11 +131,17 @@ Results of a simulation of 1,500 random genomes over 6 game days:
 
 | Case settings | Result |
 |---|---|
-| all four needs right | all mature and live on |
-| temperature 1 step off | none mature; a third (wide tolerance) live on, the rest die after about 3 days, about 60 % grown |
-| temperature 2 steps off | all die after about 1.3 days, about 37 % grown |
-| wrong mineral only | all die after about 1.8 days, about 44 % grown |
-| default knobs, untouched | almost all die after about 1 day, about 34 % grown |
+| all four needs exact | all mature and live on |
+| temperature 1 °C off | all live; none mature, they stop at about 96 % |
+| temperature 2 °C off | all live; they stop at about 90 % |
+| temperature 5 °C off (one band) | two thirds live (medium and wide tolerance), stopping at about 82 %; narrow ones die after about 1.6 days, about 39 % grown |
+| temperature 10 °C off | a third live (wide tolerance, right on the thriving line), stopping at about 73 %; the rest die after about 1.4 days |
+| temperature, water, light at their band centres | all live, about 94 % grown; only 1 % happen to be exact on all three |
+| temperature, water, light each one step off (1 °C, one water step, 3 %) | all live, about 94 % grown |
+| wrong mineral only | all die after about 2.5 days, about 45 % grown |
+| default knobs, untouched | 15 % live (about 69 % grown); the rest die after about 1.4 days, about 36 % grown |
+
+A third of plants have their exact temperature optimum on the band centre; the rest are 1 °C off it.
 
 **The plant shows its own state** (built: `setStress` in the plant engine). Stress signs are things no gene produces, or show as a change over time, so a sick plant never looks like a healthy plant of a droopy species.
 - **Slump (happiness):** below 80 % H, stems bend towards the ground (more towards the tips, less for thick stems) and leaves turn down. Full slump at 20 %. Reversible.
@@ -124,8 +164,8 @@ Every day the player is shown a few seed packets (draft: 6) and picks some of th
 
 - **Each packet shows its genome** as a glyph string before it's picked. This is where pattern recognition pays off: a player who has learned that a certain `CLIMATE` glyph means "likes the cold" can pick a seed they already know how to grow, or one with a look gene they're curious about.
 - **Each packet holds 10 seeds of the same genome.** Plenty to fail with while learning, and two cases with the same plant and one knob changed is a controlled experiment. That's the most direct way to learn by trial and error.
-- The need loci have small allele spaces (`CLIMATE` 21, `WATER` 15, `LIGHT` 4 used, `SOIL` 5 used), so familiar need genes come back naturally in random offers. Visual loci have hundreds of alleles, so to make familiar looks come back too, about 1 packet per offer shares a few visual alleles with a plant the player has already grown.
-- The first day's offer leans toward easy genomes (wide tolerance, no mineral need) so the first plants are forgiving.
+- The need loci have small allele spaces (`CLIMATE` 21, `WATER` 15, `LIGHT` 12, `SOIL` 5 used), so familiar need genes come back naturally in random offers. Visual loci have hundreds of alleles, so to make familiar looks come back too, about 1 packet per offer shares a few visual alleles with a plant the player has already grown.
+- The first day's offer leans toward easy genomes (wide temperature, water and light tolerance, no mineral need) so the first plants are forgiving.
 
 ## Harvest
 A plant that reaches full growth while thriving (H ≥ 80 %) can be harvested for 5 seeds of its own genome (an exact copy, no breeding yet). Plants with fruit drop them from the fruit; plants without fruit get a plain seed pod at the base, so every plant can be grown again.
@@ -146,15 +186,15 @@ The place where the player gathers what they've learned. **Every planted seed is
 | Field | Notes |
 |---|---|
 | Picture | The plant at the largest size it reached. Greyed out if it died. |
-| Settings | Temperature, water, light, soil: the ones the plant spent the most time on. |
+| Settings | Temperature, water, light, soil: for each one separately, the value the plant spent the most time near (within 1 °C, one water step, 3 % light). |
 | Growth reached | A stage word (seed, sprout, young, maturing, mature) with the % in small text. |
 | Outcome | Died, uprooted, or alive (in case N). |
 | Lifespan | How long it lived, or has lived so far. |
 | Planted | Game day and time. |
 | Note | Free text written by the player. |
 
-- **Settings history.** Knobs can change at any time, so every change is recorded with its time. The row shows the settings the plant spent the most time on, plus a "changed N×" marker that opens the full timeline. Changes made within 10 game minutes of each other are merged, so dragging a knob through several positions counts as one change.
-- **Differences are highlighted.** Any setting that differs from the genome's best attempt is marked. Two rows that differ only in temperature then read as a controlled experiment.
+- **Settings history.** Knobs can change at any time, so every change is recorded with its time. The row shows the settings the plant spent the most time on, plus a collapsible timeline ("changed N×"): one step chart per knob, time across, the knob's range up the side with the band centres as reference lines. Changes made within 10 game minutes of each other are merged, so dragging a knob through several positions counts as one change.
+- **Differences are highlighted.** Any setting that differs from the genome's best attempt by more than the grouping range above is marked. Two rows that differ only in temperature then read as a controlled experiment.
 - **Live rows.** An attempt is added at planting and updates while the plant lives. It's closed when the plant dies or is uprooted.
 - **Growth reached** is shown here (and not on the case) because it's a record of a finished or ongoing attempt, not a live gauge to tune against.
 
@@ -167,7 +207,10 @@ A filter by gene: click one locus value (say a `CLIMATE` code) and see every att
 | `GROWTH_TIME` | 1 day |
 | `TAU` | `GROWTH_TIME / 12` |
 | Seed reserves | H held at 100 % until 25 % growth |
-| Growth ceiling | 0 at 30 % H, full maturity at 90 % H |
+| Growth ceiling | 0 at 30 % H, full maturity at 99 % H |
+| Tolerance `T` (bands) | narrow 0.6, medium 1.2, wide 2.0 |
+| Fit at `T` | 5/7, so one knob at `T` gives H = 80 % |
+| Optimum flavour | ±0.25 band, rounded to the slider step |
 | Thriving (health recovers, harvest allowed) | H ≥ 80 % |
 | Health drain below thriving | `2.5 × (0.8 - H)` per day |
 | Blend weights | 0.6 min, 0.4 mean |
@@ -178,5 +221,5 @@ A filter by gene: click one locus value (say a `CLIMATE` code) and see every att
 # Open questions
 - How many cases, and can the player get more?
 - Is there a limit on seeds kept in the inventory?
-- When do `SOIL.pH` and `LIGHT.dayLength` come back, and as unlocks for what?
+- When does `SOIL.pH` come back, and as an unlock for what?
 - Should a plant's needs change with age (seedlings more sensitive)? Not for now.

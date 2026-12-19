@@ -79,9 +79,11 @@ Non-visual loci (same allele system, expressed as stats):
 | Locus | Features |
 |---|---|
 | `CLIMATE` | optimum temperature (7 bands) · tolerance (narrow, medium, wide) |
-| `WATER` | need (5) · storage (3) |
+| `WATER` | need (5) · storage (3, also the water tolerance) |
 | `SOIL` | pH (5) · mineral affinity (none, iron, sulfur, copper, crystal) |
-| `LIGHT` | light need (4) · day-length preference (3) |
+| `LIGHT` | light need (4) · tolerance (narrow, medium, wide) |
+
+Stat loci use the same three layers as visual ones. Cultivation reads level + allele flavour as an exact optimum (e.g. a mild `CLIMATE` allele wants exactly 21 °C) and ignores individual noise; see [[cultivation]]. `LIGHT.tolerance` replaced an unused day-length feature with the same 3 levels, so allele codes didn't change.
 
 Your original "branch count curve" and "branch angle curve" became the `BRANCH.where` and `BRANCH.angleCurve` features. They're discrete curve *shapes* rather than free bezier curves, for the same learnability reason. If you want richer curves, add more curve-shape levels, not continuous control points.
 

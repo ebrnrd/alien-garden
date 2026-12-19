@@ -88,7 +88,7 @@ const LOCI = [
     {k:'mineral', levels:['none','iron','sulfur','copper','crystal']} ]},
   { id:'LIGHT', name:'Light (stat)', vis:0, features:[
     {k:'need', levels:['shade','partial','bright','blazing']},
-    {k:'daylength', levels:['short','neutral','long']} ]},
+    {k:'tolerance', levels:['narrow','medium','wide']} ]},
 ];
 const LOC = Object.fromEntries(LOCI.map(L => [L.id, L]));
 
@@ -163,6 +163,12 @@ function strToGenome(s) {
 // =====================================================================
 //  Expression: level + allele flavour (±0.25) + individual noise (±0.10)
 // =====================================================================
+// Level + allele flavour of one feature, without individual noise: the same for every
+// plant carrying this allele. Cultivation uses it for exact need optima.
+function alleleValue(genome, id, k) {
+  const L = LOC[id], al = genome[id], i = L.features.findIndex(f => f.k === k);
+  return decode(L, al)[i] + (h01(`fl|${L.id}|${al}|${k}`) * 2 - 1) * 0.25;
+}
 function express(genome, ind) {
   const loc = {};
   for (const L of LOCI) {

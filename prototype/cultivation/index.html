@@ -31,7 +31,7 @@
   body.dbg .bar { display:block; }
   .bar { height:4px; background:#eee; border-radius:2px; overflow:hidden; }
   .bar > div { height:100%; background:#888; }
-  .knob { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:6px; font-size:12px; }
+  .knob { display:grid; grid-template-columns:48px 1fr 92px; align-items:center; gap:6px; font-size:12px; }
   .knob input[type=range] { width:100%; }
   .knob .v { text-align:right; font:12px ui-monospace, monospace; }
   .knob select { padding:1px 4px; font-size:12px; }
@@ -127,8 +127,9 @@ const HAPPY_TAU = GROWTH_TIME / 12;        // response time of happiness to the 
 const THRIVE_AT = 0.8;                     // at or above: health recovers, the plant can live forever
 const HEALTH_DRAIN = 2.5;                  // health lost per day per unit of happiness below THRIVE_AT
 const HEALTH_RECOVER_TIME = GROWTH_TIME;   // time to recover from 0 to full health
-// Growth ceiling: how far a plant can grow at a given happiness (0.3 -> 0, 0.9 -> fully mature).
-const CEIL_FROM = 0.3, CEIL_FULL = 0.9;
+// Growth ceiling: how far a plant can grow at a given happiness (0.3 -> 0, 0.99 -> fully mature).
+// Not 1.0: H only approaches its target, so a perfect case has to count as perfect a bit early.
+const CEIL_FROM = 0.3, CEIL_FULL = 0.99;
 // Seed reserves: every seed grows on its reserves (happiness held at 100 %) until it
 // reaches this stage, so each attempt gives a visible young plant to compare.
 const RESERVE_STAGE = 0.25;
@@ -136,37 +137,66 @@ const ceilingFor = h => clamp((h - CEIL_FROM) / (CEIL_FULL - CEIL_FROM), 0, 1);
 const W_MIN = 0.6, W_MEAN = 0.4;           // blend of the fits
 const N_CASES = 4, OFFER_SIZE = 6, PICKS_PER_DAY = 2, HARVEST_SEEDS = 5, PACKET_SEEDS = 10;
 const SIM_STEP = 120;                      // max game seconds per simulation step
-const SAVE_KEY = 'alien-garden-cultivation-v2';
+const SAVE_KEY = 'alien-garden-cultivation-v3';
 
-// Knobs are discrete: one position per gene band, so a knob is "pick one of N".
+// Fine sliders. Each knob stores a real value (°C, ml/day, %) picked from `values`; the slider
+// moves through that list. `band(v)` places a value on the gene's band scale (band L's centre
+// is at L, one band apart), `fromBand` is its inverse. `group` is how many slider steps count
+// as "the same setting" in the Notebook.
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const KNOBS = {
-  temp:  { label: 'Temp',  names: ['5 °C', '10 °C', '15 °C', '20 °C', '25 °C', '30 °C', '35 °C'] },  // CLIMATE.optimum
-  water: { label: 'Water', names: ['50 ml', '100 ml', '200 ml', '400 ml', '800 ml'] },             // WATER.need, per day
-  light: { label: 'Light', names: ['shade', 'partial', 'bright', 'blazing'] },                    // LIGHT.need
+  temp: {   // CLIMATE.optimum · CLIMATE.tolerance
+    label: 'Temp', id: 'CLIMATE', tol: 'tolerance', values: range(0, 40), group: 1,
+    band: v => (v - 5) / 5, fromBand: b => 5 + 5 * b, text: v => v + ' °C',
+  },
+  water: {  // WATER.need · WATER.storage; 12 steps per doubling, half a band past 50 and 800 ml
+    label: 'Water', id: 'WATER', tol: 'storage', values: range(-6, 54).map(i => Math.round(50 * 2 ** (i / 12))), group: 1,
+    band: v => Math.log2(v / 50), fromBand: b => 50 * 2 ** b, text: v => v + ' ml',
+  },
+  light: {  // LIGHT.need · LIGHT.tolerance
+    label: 'Light', id: 'LIGHT', tol: 'tolerance', values: range(0, 100), group: 3,
+    band: v => (v - 12.5) / 25, fromBand: b => 12.5 + 25 * b, text: v => v + '%',
+  },
 };
+for (const K of Object.values(KNOBS)) {
+  K.levels = LOC[K.id].features.find(f => f.k === 'need' || f.k === 'optimum').levels;
+  K.zone = v => K.levels[clamp(Math.round(K.band(v)), 0, K.levels.length - 1)];
+  K.index = v => K.values.indexOf(v);
+  K.snap = b => K.values.reduce((best, v) => Math.abs(K.band(v) - b) < Math.abs(K.band(best) - b) ? v : best);
+}
 const MINERALS = LOC.SOIL.features[1].levels;          // none, iron, sulfur, copper, crystal
-// Fit by how many steps the knob is from the plant's band, per tolerance level.
-const STEP_FIT = [
-  [1, 0.2, 0],             // narrow
-  [1, 0.5, 0.1, 0],        // medium
-  [1, 0.8, 0.4, 0.1, 0],   // wide
-];
-const LIGHT_TOL = 1;       // medium for every plant until a light tolerance feature exists
-const stepFit = (d, tol) => STEP_FIT[tol][Math.min(d, STEP_FIT[tol].length - 1)];
+// Tolerance: distance (in bands) at which the plant starts taking damage, per narrow/medium/wide.
+const TOL_BANDS = [0.6, 1.2, 2.0];
+// Fit at that distance: one knob there, everything else perfect, gives exactly THRIVE_AT.
+const FIT_AT_TOL = 5 / 7;
+function fitAt(d, T) {
+  if (d <= T) return 1 - (1 - FIT_AT_TOL) * d / T;
+  return Math.max(0, FIT_AT_TOL * (2 - d / T));
+}
 
 // =====================================================================
 //  Fits and happiness
 // =====================================================================
+// Per slider knob: the exact optimum (band + allele flavour, snapped to a slider value) and
+// the tolerance level (0 narrow, 1 medium, 2 wide). Plus the soil mineral.
+const needsCache = new Map();
 function needsOf(genome) {
-  const lv = id => decode(LOC[id], genome[id]);
-  const [cOpt, cTol] = lv('CLIMATE'), [wNeed, wStore] = lv('WATER'), [, mineral] = lv('SOIL'), [lNeed] = lv('LIGHT');
-  return { cOpt, cTol, wNeed, wStore, mineral, lNeed };
+  const key = LOCI.map(L => genome[L.id]).join('-');
+  let n = needsCache.get(key);
+  if (n) return n;
+  n = { mineral: decode(LOC.SOIL, genome.SOIL)[1] };
+  for (const [k, K] of Object.entries(KNOBS)) {
+    const L = LOC[K.id], need = L.features[0].k;
+    n[k] = { opt: K.snap(alleleValue(genome, K.id, need)), tol: decode(L, genome[K.id])[L.features.findIndex(f => f.k === K.tol)] };
+  }
+  needsCache.set(key, n);
+  return n;
 }
 function fitsFor(genome, k) {
-  const n = needsOf(genome);
-  const temp = stepFit(Math.abs(k.temp - n.cOpt), n.cTol);
-  const water = stepFit(Math.abs(k.water - n.wNeed), n.wStore);   // storage = tolerance to wrong water
-  const light = stepFit(Math.abs(k.light - n.lNeed), LIGHT_TOL);
+  const n = needsOf(genome), f = {};
+  for (const [key, K] of Object.entries(KNOBS))
+    f[key] = fitAt(Math.abs(K.band(k[key]) - K.band(n[key].opt)), TOL_BANDS[n[key].tol]);
+  const { temp, water, light } = f;
   let soil;
   if (n.mineral === 0) soil = k.mineral === 0 ? 1 : 0.6;
   else soil = k.mineral === n.mineral ? 1 : k.mineral === 0 ? 0.7 : 0.3;
@@ -181,7 +211,7 @@ function targetFor(genome, k) {
 //  State
 // =====================================================================
 let S;
-const defaultKnobs = () => ({ temp: 3, water: 2, light: 1, mineral: 0 });
+const defaultKnobs = () => ({ temp: 20, water: 200, light: 40, mineral: 0 });
 function newState() {
   return {
     t: 6 * 3600,              // game time, starts at 06:00 on day 1
@@ -206,7 +236,7 @@ function save() { S.savedAt = Date.now(); localStorage.setItem(SAVE_KEY, JSON.st
 function easyGenome() {
   const g = randomGenome();
   const set = (id, k, v) => { const L = LOC[id], lv = decode(L, g[id]); lv[L.features.findIndex(f => f.k === k)] = v; g[id] = encode(L, lv); };
-  set('CLIMATE', 'tolerance', 2); set('WATER', 'storage', 2); set('SOIL', 'mineral', 0);
+  set('CLIMATE', 'tolerance', 2); set('WATER', 'storage', 2); set('LIGHT', 'tolerance', 2); set('SOIL', 'mineral', 0);
   return g;
 }
 function familiarGenome() {
@@ -271,17 +301,23 @@ function syncAttempts() {
     if (p.dead && a.outcome === 'alive') { a.outcome = 'died'; a.endedAt = p.diedAt; dirtyNotebook = true; }
   });
 }
-// For each knob separately, the value the attempt spent the most time on.
+// Two settings of knob k count as the same if they're within K.group slider steps.
+const nearKnob = (k, a, b) => KNOBS[k] ? Math.abs(KNOBS[k].index(a) - KNOBS[k].index(b)) <= KNOBS[k].group : a === b;
+// For each knob separately, the value the attempt spent the most time near (see nearKnob).
 function mainKnobs(a) {
   const end = a.endedAt ?? S.t, best = {};
   for (const k of Object.keys(a.segs[0].knobs)) {
     const tally = new Map();
-    let bestT = -1;
     a.segs.forEach((sg, j) => {
       const to = j + 1 < a.segs.length ? a.segs[j + 1].t : end, v = sg.knobs[k];
       tally.set(v, (tally.get(v) || 0) + Math.max(0, to - sg.t));
-      if (tally.get(v) > bestT) { bestT = tally.get(v); best[k] = v; }
     });
+    let bestT = -1;
+    for (const v of tally.keys()) {
+      let near = 0;
+      for (const [u, t] of tally) if (nearKnob(k, v, u)) near += t;
+      if (near > bestT || (near === bestT && tally.get(v) > tally.get(best[k]))) { bestT = near; best[k] = v; }
+    }
   }
   return best;
 }
@@ -344,7 +380,7 @@ function buildCases() {
       <div class="happy"><span class="pct"></span><span class="arrow"></span></div>
       <div class="status"></div>
       <div class="bar" title="Growth"><div></div></div>
-      ${Object.entries(KNOBS).map(([k, K]) => `<div class="knob"><span>${K.label}</span><input type="range" data-k="${k}" min="0" max="${K.names.length - 1}" step="1"><span class="v"></span></div>`).join('')}
+      ${Object.entries(KNOBS).map(([k, K]) => `<div class="knob"><span>${K.label}</span><input type="range" data-k="${k}" min="0" max="${K.values.length - 1}" step="1"><span class="v"></span></div>`).join('')}
       <div class="knob"><span>Soil</span><select data-k="mineral">${MINERALS.map((m, j) => `<option value="${j}">${j ? m : 'no additive'}</option>`).join('')}</select><span></span></div>
       <div class="acts"><button class="harvest">Harvest ${HARVEST_SEEDS} seeds</button><button class="clear">Uproot</button></div>
       <div class="debug"></div>`;
@@ -353,9 +389,10 @@ function buildCases() {
       harvest: el.querySelector('.harvest'), clear: el.querySelector('.clear'), debug: el.querySelector('.debug'),
       knobs: [...el.querySelectorAll('[data-k]')], P: null, builtStage: -1, canvas: null, shownPct: null, arrowDir: 0 };
     for (const inp of v.knobs) {
-      inp.value = c.knobs[inp.dataset.k];
+      const k = inp.dataset.k, K = KNOBS[k];   // undefined for the soil select
+      inp.value = K ? K.index(c.knobs[k]) : c.knobs[k];
       inp.oninput = () => {
-        c.knobs[inp.dataset.k] = +inp.value;
+        c.knobs[k] = K ? K.values[+inp.value] : +inp.value;
         recordKnobs(c);
         v.arrowDir = 0;            // hide the trend until the shown number actually moves
         updateKnobLabels(v, c); updateCase(i);
@@ -375,7 +412,7 @@ function buildCases() {
 }
 function updateKnobLabels(v, c) {
   const lab = v.knobs.map(k => k.nextElementSibling);
-  Object.keys(KNOBS).forEach((k, i) => { lab[i].textContent = KNOBS[k].names[c.knobs[k]]; });
+  Object.entries(KNOBS).forEach(([k, K], i) => { lab[i].textContent = K.text(c.knobs[k]) + (k === 'light' ? ' ' + K.zone(c.knobs[k]) : ''); });
 }
 function buildSlot(i) {
   const c = S.cases[i], v = views[i];
@@ -440,13 +477,13 @@ function updateCase(i) {
   v.clear.style.display = '';
   v.clear.textContent = p.dead ? 'Clear' : 'Uproot';
   if (document.body.classList.contains('dbg')) {
-    const f = fitsFor(p.genome, c.knobs), n = needsOf(p.genome), lev = (id, k, l) => LOC[id].features.find(x => x.k === k).levels[l];
+    const f = fitsFor(p.genome, c.knobs), n = needsOf(p.genome), tol = k => ['narrow', 'medium', 'wide'][n[k].tol];
     v.debug.innerHTML =
       `target ${(targetFor(p.genome, c.knobs) * 100).toFixed(0)}% · health ${(p.health * 100).toFixed(0)}%<br>` +
       `growth ${(p.stage * 100).toFixed(1)}% · ceiling ${(ceilingFor(p.H) * 100).toFixed(0)}%<br>` +
       `fit temp ${f.temp.toFixed(2)} water ${f.water.toFixed(2)} light ${f.light.toFixed(2)} soil ${f.soil.toFixed(2)}<br>` +
-      `wants ${KNOBS.temp.names[n.cOpt]} (${lev('CLIMATE', 'tolerance', n.cTol)}) · ${KNOBS.water.names[n.wNeed]} (${lev('WATER', 'storage', n.wStore)})<br>` +
-      `light ${KNOBS.light.names[n.lNeed]} · soil ${MINERALS[n.mineral]}`;
+      `wants ${Object.entries(KNOBS).map(([k, K]) => `${K.text(n[k].opt)} (${tol(k)})`).join(' · ')}<br>` +
+      `soil ${MINERALS[n.mineral]}`;
   }
 }
 
@@ -509,27 +546,36 @@ function thumbFor(genome, a, slot) {
   }
   return t.canvas;
 }
-const knobText = (k, kn) => k === 'mineral' ? (kn.mineral ? MINERALS[kn.mineral] : 'no additive') : KNOBS[k].names[kn[k]];
+const knobText = (k, kn) => k === 'mineral' ? (kn.mineral ? MINERALS[kn.mineral] : 'no additive') : KNOBS[k].text(kn[k]);
 const KNOB_KEYS = ['temp', 'water', 'light', 'mineral'];
 function outcomeText(a) {
   if (a.outcome === 'alive') return 'alive, case ' + (a.case + 1);
   return a.outcome === 'died' ? 'died' : 'uprooted';
 }
-// One step chart per knob: time across (planting to death/uproot/now), every possible value up the side.
-const KNOB_LEVELS = { temp: KNOBS.temp.names.length, water: KNOBS.water.names.length, light: KNOBS.light.names.length, mineral: MINERALS.length };
+// One step chart per knob: time across (planting to death/uproot/now), the knob's range up the side.
+// Slider knobs are plotted by slider position (so water reads in doublings) with the gene's band
+// centres as reference lines; soil lists its choices.
+function knobAxis(k) {
+  if (k === 'mineral') return { max: MINERALS.length - 1, h: (MINERALS.length - 1) * 9, pos: v => v,
+    ticks: MINERALS.map((m, j) => ({ pos: j, label: knobText(k, { mineral: j }) })) };
+  const K = KNOBS[k];
+  return { max: K.values.length - 1, h: K.levels.length * 10 + 4, pos: v => K.index(v),
+    ticks: K.levels.map((name, L) => ({ pos: K.index(K.snap(L)),
+      label: k === 'light' ? name : k === 'temp' && L % 2 ? '' : K.text(K.snap(L)) })) };
+}
 const KNOB_LABEL = { temp: 'Temp', water: 'Water', light: 'Light', mineral: 'Soil' };
 const openTimelines = new Set();   // attempt ids whose timeline is expanded, kept across notebook re-renders
 function timelineSVG(a) {
-  const t0 = a.plantedAt, t1 = Math.max(a.endedAt ?? S.t, t0 + 1), LW = 62, PW = 170, STEP = 9, W = LW + PW + 4;
+  const t0 = a.plantedAt, t1 = Math.max(a.endedAt ?? S.t, t0 + 1), LW = 62, PW = 170, W = LW + PW + 4;
   const X = t => LW + (t - t0) / (t1 - t0) * PW;
   let y = 0, out = '';
   for (const k of KNOB_KEYS) {
-    const n = KNOB_LEVELS[k], top = y + 11, Y = v => top + (n - 1 - v) * STEP + 4;   // highest value on top
-    const used = new Set(a.segs.map(sg => sg.knobs[k]));
+    const ax = knobAxis(k), top = y + 11, Y = v => top + 4 + (1 - ax.pos(v) / ax.max) * ax.h;   // highest value on top
+    const YP = p => top + 4 + (1 - p / ax.max) * ax.h;
     out += `<text class="ttl" x="0" y="${y + 8}">${KNOB_LABEL[k]}</text>`;
-    for (let v = 0; v < n; v++) {
-      out += `<line class="grid" x1="${LW}" x2="${LW + PW}" y1="${Y(v)}" y2="${Y(v)}"/>` +
-             `<text class="lvl${used.has(v) ? ' on' : ''}" x="${LW - 4}" y="${Y(v) + 3}" text-anchor="end">${knobText(k, { [k]: v })}</text>`;
+    for (const tk of ax.ticks) {
+      out += `<line class="grid" x1="${LW}" x2="${LW + PW}" y1="${YP(tk.pos)}" y2="${YP(tk.pos)}"/>` +
+             (tk.label ? `<text class="lvl" x="${LW - 4}" y="${YP(tk.pos) + 3}" text-anchor="end">${tk.label}</text>` : '');
     }
     // Merge consecutive segments where this knob kept the same value.
     const runs = [];
@@ -541,12 +587,12 @@ function timelineSVG(a) {
     runs.forEach((r, j) => {
       const last = j === runs.length - 1, to = last ? t1 : runs[j + 1].t;
       d += (j ? `V${Y(r.v)}` : `M${X(r.t)},${Y(r.v)}`) + `H${X(to)}`;
-      out += `<rect class="hit" x="${X(r.t)}" y="${top}" width="${Math.max(2, X(to) - X(r.t))}" height="${n * STEP}">` +
+      out += `<rect class="hit" x="${X(r.t)}" y="${top}" width="${Math.max(2, X(to) - X(r.t))}" height="${ax.h + 8}">` +
              `<title>${KNOB_LABEL[k]}: ${knobText(k, { [k]: r.v })}\n${fmtClock(r.t)} → ${last && a.endedAt == null ? 'now' : fmtClock(to)} (${fmtDur(to - r.t)})</title></rect>`;
       if (j) out += `<circle class="dot" cx="${X(r.t)}" cy="${Y(r.v)}" r="2.5"/>`;
     });
     out += `<path class="ln" d="${d}"/>`;
-    y = top + n * STEP + 4;
+    y = top + ax.h + 12;
   }
   out += `<line class="axis" x1="${LW}" x2="${LW + PW}" y1="${y}" y2="${y}"/>` +
          `<text class="lvl" x="${LW}" y="${y + 10}">planted</text>` +
@@ -585,7 +631,7 @@ function renderNotebook() {
     if (j === 0) tr.className = 'best';
     const pic = document.createElement('td'); pic.append(thumbFor(e.genome, a, 'row')); tr.append(pic);
     for (const k of KNOB_KEYS) {
-      const td = document.createElement('td'); td.className = 'k' + (j > 0 && kn[k] !== bestK[k] ? ' diff' : '');
+      const td = document.createElement('td'); td.className = 'k' + (j > 0 && !nearKnob(k, kn[k], bestK[k]) ? ' diff' : '');
       td.textContent = knobText(k, kn); tr.append(td);
     }
     const ch = document.createElement('td'), n = a.segs.length - 1; ch.className = 'tl';
