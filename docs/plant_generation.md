@@ -11,9 +11,11 @@ The old genome (loci, allele codes, permutations) is not kept; the new genome wi
 - **Three greys:** black, 50 % grey and white. Leaves may use a leaf colour instead of black, with a small per-leaf brightness variation (0, 8 or 16 % lighter); quantizing snaps to these plus their 50 % mixes with white.
 - **Line width never changes** with the size of the part.
 - **Flat parts:** filled with the leaf colour, no outline; decorations (veins, spots, bands) are white at 50 %.
-- **Fleshy parts:** white fill with an outline in the leaf colour; decorations in the leaf colour.
+- **Fleshy parts:** white fill with a 1 px outline outside the shape: in the leaf colour on leaves (decorations in the leaf colour too), **black on stems**.
+- **Woody stems:** black fill with a 1 px **white** outline outside the shape.
+- **Outlines** on stems are a crisp 1 px ring of pixels around a hard mask of the shape, not an anti-aliased stroke (see [Drawing stems](#drawing-stems)).
 - **Performance:** each leaf is built once (outline, cuts, marks) and cached as a sprite or mesh; frames only draw the cached pieces.
-- Prototype: `prototype/leaf-lab/` (leaves only).
+- Prototypes: `prototype/leaf-lab/` (leaves), `prototype/stem-lab/` (stems, growth and touch; placeholder leaves). Stems: see [Drawing stems](#drawing-stems).
 
 # Goals
 - Plants that **look plausible but different**. The game is about plants from other planets, so weird plants are welcome, but they should grow from a base grounded in real botany.
@@ -220,7 +222,7 @@ The type has a big influence on the look: it decides which builders run and whic
 - **Cross-trait:** swollen storage trunk (bottle tree, baobab), likely when dry.
 
 ### Herbaceous
-- **Stem:** soft, flexible; 0–1 branching levels.
+- **Stem:** soft, flexible; 0–2 branching levels (2 uncommon).
 - **Sub-forms:** rosette, upright, tuft (grass-like), cushion (dense low dome; favoured by cold and rocky), mat (ground cover).
 - **Leaves:** any shape, widest size range. Most leaf variety lives here.
 - **Roots:** fibrous.
@@ -256,7 +258,7 @@ The type has a big influence on the look: it decides which builders run and whic
 | | Woody | Herbaceous | Climber | Succulent | Geophyte |
 |---|---|---|---|---|---|
 | **Stem** | Thick, persistent, tapering | Soft, flexible | Very long, thin | Swollen or none | Short or none; flower stalk |
-| **Branching levels** | up to 3 | 0–1 | 0–1 | 0–2 | 0 |
+| **Branching levels** | up to 3 | 0–2 | 0–1 | 0–2 | 0 |
 | **Leaves** | Along branches or tips | Anywhere | Spaced along stem | Fleshy, spines or none | From the base |
 | **Roots** | Taproot or spreading | Fibrous | Thin, aerial | Shallow, wide | Storage organ |
 | **Rest** | Deciduous | Dies back to crown | Dies back to base | Shrivels slightly | Dies back to organ |
@@ -361,7 +363,7 @@ Storage cross-traits add **storage: swellings** to normal roots.
 ## Drawing
 - **Soil is black** (dithered soil maybe later).
 - **Roots are white with a black outline.** On black soil the outline vanishes into the ground, but it keeps crossing roots separate.
-- The same style marks roots **everywhere**: aerial, stilt and breathing roots above ground are white with an outline on the white background. Rule for the player: anything outlined is a root. Buttress roots are the exception: they're a flaring trunk base and use trunk style.
+- The same style marks roots **everywhere**: aerial, stilt and breathing roots above ground are white with an outline on the white background. Rule for the player: anything thin and outlined is a root (fleshy stems and leaves are outlined too, but they're thick bodies). Buttress roots are the exception: they're a flaring trunk base and use trunk style.
 - **Storage organs** are white with black patterns (bulb rings, tuber eyes, rhizome segments): the inverse of leaf patterns above ground.
 - At the soil surface, the stem's outline runs into the root's outline so the plant reads as one body.
 - The **seed** is white, so the first root is white from the first frame.
@@ -433,7 +435,7 @@ Roots are also a natural place for stress feedback (root rot from overwatering),
    - Needle and thread leaves have no veins; they would cover the whole blade.
 6. **Size:** tiny, small, medium, large, huge.
 7. **Stalk:** none (sessile), short, long, wrapping (perfoliate).
-8. **Arrangement:** alternate, opposite, whorled, basal rosette, tip clusters.
+8. **Arrangement:** alternate, opposite, whorled, basal rosette, tip clusters. Comes from the stem's nodes, see [Nodes and internodes](#nodes-and-internodes).
 9. **Angle:** upright, spreading, drooping.
 
 **Special leaves** (rare, each a real adaptation): spines, tendrils (cirrate tips or leaflets), scales, tank rosette (bromeliads), traps (carnivorous), none (the stem photosynthesizes).
@@ -473,10 +475,188 @@ The habitat intent survives as "small and divided" without becoming a smudge.
 ## Plain leaves
 Plain, unpatterned leaves are allowed. Patterns are used when they mean something (veins neutral, holes shade, hairs cold or dry); habitat, type and shape carry most of the distinction, unlike the old system, which forced a pattern on every leaf.
 
+# Stems and body plan
+The body plan is the skeleton every organ hangs on: size, stems, nodes and branching. It's where a plant feels most familiar or most alien.
+
+## Alien levels
+**Earth logic, alien magnitude** applies to every stem parameter, not only to planets. Each parameter has **Earth levels** and **alien levels**:
+- Alien levels have low base weights. They show up through the floor, the weirdness dials, breeding, and habitats that favour them.
+- A plant looks alien because of how its parts **combine** (a club-shaped stem, a 3-way fork and coiling tips), while each part still has a logic. Wild plants stay readable: their looks still hint at their needs.
+- This is not an Earth plant generator. Earth botany is the base the weirdness grows from.
+
+## Nodes and internodes
+- A stem is a chain of **nodes** (where leaves attach) and **internodes** (the bare stretches between them). Leaves, branches and flowers all grow from nodes: branches and flowers from the **axil**, the angle between leaf and stem.
+- So **branches copy the leaf arrangement:** opposite leaves give opposite branches (maple, lilac), alternate leaves give alternate branches.
+- The leaf **arrangement** (see [Leaves](#leaves-approved)) is not rolled on its own. It comes from two stem settings:
+
+  | Arrangement | Leaves per node | Internodes |
+  |---|---|---|
+  | Alternate | 1 | normal |
+  | Opposite | 2 | normal |
+  | Whorled | 3+ | normal |
+  | Basal rosette | any | squashed to nothing at the base |
+  | Tip clusters | any | squashed at the end of each shoot (rhododendron, aeonium, palm crown) |
+
+- **Bolting:** a rosette stretches its internodes again to raise a flower stalk, as lettuce and dandelions do.
+- **Front view:** opposite pairs rotate a quarter turn at each node (decussate), so pairs alternate between pointing sideways and facing the viewer (foreshortened). Alternate leaves spiral; in front view they alternate sides, now and then one in front of or behind the stem.
+
+## Stoutness
+One setting ties stem thickness, branching and leaf size together, after **Corner's rules** (1949): the thicker the stems, the bigger the leaves and the fewer the branches.
+
+| Level | Stems | Branching | Leaves | Examples |
+|---|---|---|---|---|
+| **Slender** | thin twigs | many | many, small | heather, birch, most shrubs |
+| **Medium** | | | | |
+| **Stout** | few, thick | little or none | few, huge | papaya, cycads, palms, tree ferns, giant groundsels |
+
+Stoutness biases stem thickness, branch depth and leaf size against leaf count (the "size vs count" rule in [Leaves](#plant-influences)). It's a weight: a stout plant with tiny leaves is rare, not impossible.
+
+## Branching
+**Pattern:**
+
+| Pattern | How it grows | Silhouette | Examples |
+|---|---|---|---|
+| **Leader** (monopodial) | The main tip keeps growing; side branches stay smaller | Cone or spire | Fir, spruce |
+| **Relay** (sympodial) | The tip stops (often in a flower); a side bud takes over | Zig-zag stems, rounded or spreading crown | Oak, most shrubs and herbs |
+| **Fork** (dichotomous) | The tip splits into two equal arms | Candelabra, umbrella | Dragon tree, quiver tree |
+
+**Other parameters:**
+
+| Parameter | Earth levels | Alien levels |
+|---|---|---|
+| **Depth** | 0–3, capped by type | |
+| **Angle** | steep (fastigiate), spreading, flat (tiered), drooping (weeping) | curling back down, then up |
+| **Placement** | low, even, high | one side only |
+| **Fork** | 2 arms | 3 arms |
+
+**Stem budget:** total stems are capped (the old engine used 36); branch counts scale down to fit. Without the cap, bushy plants turn into a blob where every level looks the same (lesson from [[plant_generator]]).
+
+## Stem shape
+| Parameter | Earth levels | Alien levels |
+|---|---|---|
+| **Curve** | straight, lean, arching, zig-zag | S-wave, spiral, coil, hooked tip, kinked |
+| **Taper** | thick base, even | club (thicker toward the tip), swollen middle, beaded (a swelling at every node) |
+| **Internode rhythm** | even | long-short alternating, lengthening toward the tip, shortening toward the tip |
+| **Growth direction** | up | sideways then up, down then curling up |
+| **Leaves per node** | 1, 2, 3+ | 5–8 (star-shaped whorls) |
+
+- Curve is one of the strongest familiar-or-alien levers. Zig-zag comes naturally from relay branching.
+- Every stem also has a small personal wobble (a lean and a soft bend, kept under the "lean" level), as in [[plant_generator]], so even straight plants aren't ruler-straight.
+
+## Stem kinds
+Every kind uses the same node model: all of them carry leaves at nodes and branch from axils.
+
+| | Woody | Herbaceous | Fleshy |
+|---|---|---|---|
+| **Touch** | stiff | soft, springy; can droop under its own weight | stiff, heavy |
+| **Thickens with age** | yes | no | swells with stored water |
+| **During rest** | stays (deciduous ones drop their leaves) | dies back to the crown | stays, shrivels slightly |
+| **Drawn** | black fill, white outline | leaf-colour fill, no outline | white fill, black outline (see [Drawing stems](#drawing-stems)) |
+
+- Herbaceous stems branch like woody ones (tomato, basil, sunflower), only less deep.
+- Fleshy stems belong to succulents and storage cross-traits. Succulence shows through shape: globes, columns, pads, beads, a swollen base or trunk.
+
+## Armature
+| Level | What it is | Where |
+|---|---|---|
+| **None** | | |
+| **Prickles** | Outgrowths of the skin (rose) | Scattered along the stem |
+| **Thorns** | Modified branches (hawthorn) | At the axils |
+| **Spines** | Modified leaves (cactus) | At the nodes; on cacti in rows along the ribs |
+| *Alien:* hooks, barbs | | |
+
+Favoured by arid, hot and open habitats. Drawn as short strokes from the stem's edge, in the stem's colour, never on top of the stem shape. For the player: an armed plant probably comes from somewhere dry or exposed.
+
+## Size
+**Levels:** tiny, small, medium, large, huge, relative to the case.
+
+Habitat first, type second:
+- **Habitat:** shade pushes toward tall and reaching; open and rocky toward low; rich soil toward big; lean soil and cold toward small; arid toward small or a stout storage body.
+- **Type:** trees and climbers lean big; cushions and rosettes small.
+
+A plant that reaches the **case ceiling** bends over and grows along it, like roots turning sideways at the bottom. It tells the player the plant wants a taller case.
+
+## Branching depth by type
+| Woody | Herbaceous | Climber | Succulent | Geophyte |
+|---|---|---|---|---|
+| up to 3 | 0–2 (2 uncommon) | 0–1 | 0–2 | 0 |
+
+## Sub-forms
+| Type | Sub-form | Stems | Branching | Internodes, leaves |
+|---|---|---|---|---|
+| **Woody** | Tree | One trunk, crown | Leader or relay, depth 2–3 | normal |
+| | Shrub | Many stems from the base | Relay, depth 1–2 | normal |
+| | Palm-like | One stout trunk, ring scars | None; rarely forks (dragon tree) | tip cluster |
+| | Creeping | Run along the ground, tips turn up | Relay, depth 1–2 | short |
+| **Herbaceous** | Rosette | Hidden | None until it bolts | squashed at the base |
+| | Upright | 1–3 stems | Relay at the top, depth 0–2 | normal |
+| | Tuft | Many unbranched shoots from the base | None | almost all leaf |
+| | Cushion | A dome covered in tiny leaves; branches implied, not built | | |
+| | Mat | Runners along the soil, rooting at the nodes | Short upright shoots | normal |
+| **Climber** | All | One long main stem pinned to the back wall (see [Climbers in the case](#climbers-in-the-case)) | Few side branches | long; tendrils at the nodes (as on grape) |
+| **Succulent** | Column, globe, candelabra | Ribbed, fleshy | None, or candelabra arms curving up | spines along the ribs |
+| | Pads | A chain of flat segments, 1–3 new pads at each tip (prickly pear) | | |
+| | Rosette | Hidden, or a stem with rosettes at the tips (aeonium) | | squashed |
+| | Strings | Trailing thin stems | | beads |
+| | Caudex | Swollen base, thin stems on top | | |
+| **Geophyte** | All | Almost none above ground; a leafless flower stalk | None | basal leaves |
+| | Rhizome | A horizontal stem in the soil window, leaf fans along it | | |
+| | Tuber | Rarely a leafy upright stem (potato) | | |
+
+## Habitat influences
+All weights:
+- **Light:** shade gives long internodes, thin stems, few branches, leader growth reaching up. Bright gives compact, short internodes, bushy.
+- **Niche:** open and rocky (wind) give low, stout or prostrate, cushions and creepers. Wetland gives upright, unbranched, jointed stems (reeds, horsetail). Perched gives small, hanging stems and **pseudobulbs** (swollen stem segments, as on orchids). Understory gives tall and reaching, or climbing.
+- **Temperature:** cold gives leader trees with a cone shape (they shed snow), low and compact plants. Hot and dry gives flat-topped umbrella crowns (acacia) and armature.
+- **Water:** arid gives thick storage stems, few leaves, green photosynthetic stems, armature. Moist gives lush, long, more branched.
+- **Humidity:** humid or saturated gives long internodes and hanging stems.
+- **Soil:** rich gives bigger and more branched; lean gives wiry and small.
+- **Seasonality:** dry rest gives swollen stems; cold rest favours deciduous woody plants.
+
+## Drawing stems
+- Stems are tapered strips along the skeleton, with rounded joints. Stems thinner than about 2 px are a single line at the constant line width.
+- **Woody:** black fill with a **thin white outline, outside the shape**, so it never eats into the stem. Same per-branch technique as fleshy stems below: each branch its own smooth body, drawn parent first, fused at the base. On the white background the outline is invisible; it shows where a branch crosses another branch, a leaf or the soil, so crossing branches stay separate shapes. Twigs are never thinner than 1 px. Prickles, thorns and hooks are part of the stem body, so the outline goes round them. **Herbaceous:** leaf-colour fill, no outline.
+- **Fleshy:** white fill with a **thin black outline, outside the shape**, so the shape keeps its full size. Each branch is its own smooth outlined body (centreline through its nodes, width per node), drawn parent first so branches sit in front. At a branch's base the parent's fill is repainted in a small disc, so the branch's outline disappears there and it grows out of the parent fused; elsewhere it keeps its outline, also where it crosses in front of the parent. Main stems of a clump fuse the same way at the shared base. Spines are drawn between a branch's outline and its fill, so branches in front cover the spines behind them.
+- **Outline width is set in screen pixels, not plant pixels:** 2 px is the sweet spot. There is no whole-frame quantize; plants render smooth at screen resolution.
+- **Outlines are made in the pixel grid, not stroked:** each outlined shape (fleshy or woody) becomes a hard pixel mask and its outline is exactly the ring of pixels around it. An anti-aliased 1 px stroke snaps to 1 or 2 px, dark or light, depending on where the edge falls, so the outline looked thicker on some branches than others.
+- **Organic, not regular:** fleshy bodies get a slow swell plus noise in their width, small bends, a pinch where they join (narrower at the soil line, strongly constricted where an arm leaves the trunk), and pads and caudices are lumpy, lopsided blobs. Clumps mix sizes and lean outward. Areoles are jittered, some missing, each with its own spine count, lengths and angles.
+- **Roots vs fleshy stems:** both are white with a black outline. Shape and place separate them: fleshy stems are thick, organic bodies that carry leaves or spines; roots sit in the soil, and aerial roots are thin and dangle. So "anything outlined is a root" no longer holds above ground: there it's "thin, dangling and outlined is a root".
+- Nothing is drawn on top of stem shapes for now. Ribs can come later as lines offset from the stem's centreline. Armature sits at the edge.
+- **Armature shapes** are filled shapes with sharp points, never stroked lines with round caps:
+  - **Prickles** (rose): a wide base flowing out of the stem, a convex upper edge, a hollowed lower edge, the point hooked back down toward the soil.
+  - **Thorns** (hawthorn): longer, a tapering cone with slightly concave sides, pointing out and up from the node.
+  - **Hooks** (alien): a crescent claw that curls right back.
+  - Prickles, thorns and hooks are part of the stem body: same fill, outlined with it.
+  - **Spines** (cactus): separate black needles, never wider than the outline, tapering to a point. They start inside the body, so they always meet the drawn edge. Each needle of an areole leaves from its own spot and they fan out, so they don't merge into a wedge.
+
+## Growth and rendering
+Vector geometry, not sprites: stems must bend when touched and grow smoothly.
+
+1. **Build once:** generate the fully grown plant as a skeleton (nodes, internodes, branches, leaves). Every part gets a **birth time**.
+2. **Grow by revealing:** at growth stage *t*, each part's size is a function of its age (*t − birth*). Internodes stretch from zero just behind the tip and then stop; leaves unfold from nothing; a branch starts when its node is old enough. Only the tip region is young, as on real shoots. A younger plant is always the start of the older one, so nothing jumps between stages.
+3. **Thickness** follows **Leonardo's rule**: a parent stem's cross-section equals the sum of its children's. Woody stems thicken as branches are added, with no separate rule.
+4. **Pose each frame:** every segment is a damped angular spring, as in [[plant_generator]]. Herbaceous stems are springy, woody and fleshy stems stiff, climbers pinned.
+5. **Draw** stems as strips and leaves from their cached sprites.
+6. **Quantize the whole frame** into fine pixels and snap it to the palette. On a buffer of a few hundred pixels per side this is cheap every frame.
+
+## What stems tell the player
+| Seen | Suggests |
+|---|---|
+| Long internodes, thin, reaching | Shade |
+| Compact, bushy | Bright light |
+| Low, stout, creeping, cushion | Wind, cold or rocky ground |
+| Thick fleshy stem | Stores water: don't overwater |
+| Armature | Dry or exposed |
+| Jointed, unbranched, upright | Wetland |
+| Pseudobulbs, hanging stems | Perched, humid |
+| Cone-shaped tree | Cold |
+| Umbrella crown | Hot and dry |
+
 # Still to design
 - Exact weights for the habitat generation chain.
 - Sub-form weights per habitat, and cross-trait chances.
-- Trait rules for stems, flowers, fruit and touch response.
+- Exact weights for the stem parameters (stoutness, branching, shape, armature, size).
+- Trait rules for flowers, fruit and touch response.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
 # Parked
@@ -484,3 +664,4 @@ Plain, unpatterned leaves are allowed. Patterns are used when they mean somethin
 - **Stress and feedback system:** a richer system than the current one; roots are a natural place for some of it.
 - **Side-wall climbing:** climbers reaching the top or side of the case follow that wall.
 - **Annuals:** herbaceous plants that flower, set seed and die as their seasonal strategy.
+- **Growth tell on stems:** young woody shoots start in leaf colour and turn black as they age, as real twigs turn from green to bark.
