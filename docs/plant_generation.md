@@ -1,10 +1,19 @@
 Design for the new plant generation system. Replaces the generation logic of [[plant_generator]]; the original notes are in [[plant_system_rework]]. Design only: nothing here is implemented yet.
 
-From [[plant_generator]] we keep the visual style (2D front view, black silhouette on white, colour only on flowers and fruit, pixel-quantized), the rendering pipeline, touch physics, and two proven ideas:
+From [[plant_generator]] we keep the 2D front view, black silhouette on white, colour only on flowers and fruit, touch physics, and two proven ideas:
 - **Keyed randomness:** every random choice is a hash of what it belongs to, never a shared random stream, so changing one trait doesn't reshuffle the rest of the plant.
 - **Few, clearly different levels per trait,** so players can learn what a trait does.
 
 The old genome (loci, allele codes, permutations) is not kept; the new genome will be designed later.
+
+# Art direction
+- **Vector, then fine pixels.** Plants are drawn as smooth vector shapes from math (no stored sprites, no per-part pixel art). The finished plant is then quantized as a whole into small, fine pixels.
+- **Three greys:** black, 50 % grey and white. Leaves may use a leaf colour instead of black, with a small per-leaf brightness variation (0, 8 or 16 % lighter); quantizing snaps to these plus their 50 % mixes with white.
+- **Line width never changes** with the size of the part.
+- **Flat parts:** filled with the leaf colour, no outline; decorations (veins, spots, bands) are white at 50 %.
+- **Fleshy parts:** white fill with an outline in the leaf colour; decorations in the leaf colour.
+- **Performance:** each leaf is built once (outline, cuts, marks) and cached as a sprite or mesh; frames only draw the cached pieces.
+- Prototype: `prototype/leaf-lab/` (leaves only).
 
 # Goals
 - Plants that **look plausible but different**. The game is about plants from other planets, so weird plants are welcome, but they should grow from a base grounded in real botany.
@@ -370,7 +379,7 @@ Storage cross-traits add **storage: swellings** to normal roots.
 
 Roots are also a natural place for stress feedback (root rot from overwatering), to be designed with the feedback system.
 
-# Leaves (draft, not yet approved)
+# Leaves (approved)
 ## Features
 1. **Composition:** simple, lobed (4 depths: shallow, -fid, -partite, -sect), compound (trifoliate, palmate, pinnate, bipinnate). Lobed and compound leaves have a layout, pinnate or palmate. Each leaflet is generated as a simple blade, so one shape generator covers everything.
 2. **Blade shape**, one parametric generator, no stored shapes. Half-width along the length `t` (0 base, 1 tip), mirrored on the midrib:
@@ -409,8 +418,19 @@ Roots are also a natural place for stress feedback (root rot from overwatering),
    | Deltoid, rhomboid, trullate | truncate or wedge base + straight sides |
 
 3. **Margin:** smooth, serrated, toothed, spiny, wavy.
-4. **Surface:** plain, veins (white lines cut out), holes, spots, hairy (fuzzy pixel outline), window (white translucent tip).
-5. **Thickness:** flat, fleshy, cylindrical, rolled.
+4. **Surface:** plain, veins, holes, spots, hairy.
+   - **Vein pattern** (when veined), a few strokes each:
+     - *pinnate:* midrib plus side veins (most leaves);
+     - *parallel:* 3–5 lines from base to tip (grasses, lilies; favoured on straps and narrow blades);
+     - *palmate:* 3–5 main veins fanning from the base (maple, climbers; favoured on round and wide blades);
+     - *arcuate:* midrib plus nested side veins curving up toward the tip (dogwood; favoured on ovals);
+     - *radial:* from the centre, always on peltate leaves.
+     Lobes and leaflets show a midrib only. Small leaves keep only the main veins.
+   - **Per-leaf placement:** the plant sets the pattern (holes or spots, roughly how many and how big); every leaf places its own from a seed made of the plant seed and the leaf index. No two leaves match, the same plant always looks the same, and positions are stored in leaf coordinates so they stay put as the leaf grows. Cost is memory only: each leaf is built once and cached as a sprite. Fallback if ever needed: 4–6 variants per plant.
+   - **Later (needs leaf growth):** spots and holes appear in steps as a leaf grows, each with its own size threshold, like real variegation and fenestration. The sprite is rebuilt only when a threshold is crossed.
+   - Holes need a blade wide enough to hold them (not on thread, needle or linear leaves).
+5. **Thickness:** flat, fleshy, rolled. Flat: leaf-colour fill, no outline. Fleshy: white fill, leaf-colour outline. Rolled: flat, with a 50 % band over one third of the width along the whole blade (the curled-under edge). Cylindrical was dropped: it read the same as fleshy.
+   - Needle and thread leaves have no veins; they would cover the whole blade.
 6. **Size:** tiny, small, medium, large, huge.
 7. **Stalk:** none (sessile), short, long, wrapping (perfoliate).
 8. **Arrangement:** alternate, opposite, whorled, basal rosette, tip clusters.
@@ -420,7 +440,7 @@ Roots are also a natural place for stress feedback (root rot from overwatering),
 
 ## Habitat influences
 - **Light:** shade gives large, broad, thin, smooth, flat leaves, holes more likely. Bright or blazing gives small, narrow, upright, thick, often hairy, more deeply lobed (real "sun leaves").
-- **Water:** arid or dry gives small, thick, fleshy, needles or spines, hairs or windows. Moist gives large, thin.
+- **Water:** arid or dry gives small, thick, fleshy, needles or spines, or hairs. Moist gives large, thin.
 - **Humidity:** humid or saturated gives drip tips, smooth margins, large blades. Dry air gives small, hairy or rolled.
 - **Temperature:** cold gives small, needles or scales, thick, hairy, **toothed margins** (cold climates have more toothed leaves, a real paleoclimate method). Hot gives small or finely divided (bipinnate, like acacias).
 - **Soil:** rich gives larger. Lean or gritty gives small, tough, leathery. Peat gives small, leathery, and is the main place for traps.
@@ -433,7 +453,7 @@ Roots are also a natural place for stress feedback (root rot from overwatering),
 | Woody | Simple or compound, medium, alternate or opposite; needles in cold; palm-like gets huge fans or pinnate fronds at the top |
 | Herbaceous | Widest variety; rosette basal, tuft linear, cushion tiny overlapping |
 | Climber | Heart, arrow, spear; palmately lobed; tendrils for tendril climbers |
-| Succulent | Fleshy, cylindrical, beads, or none (spines); rosettes; windows when blazing |
+| Succulent | Fleshy (round in section included), beads, or none (spines); rosettes |
 | Geophyte | Bulbs: straps from the base. Tubers: broad heart or peltate. Rhizomes: sword-shaped fans |
 
 ## Plant influences
@@ -441,15 +461,17 @@ Roots are also a natural place for stress feedback (root rot from overwatering),
 - **Plant size:** tiny plants lean toward small leaves (a tiny plant with one huge leaf stays possible).
 
 ## Complexity budget
-Leaves under about 7 px can't show their shape (lesson from [[plant_generator]]):
-- tiny or small leaves reduce composition and lobing to simple shapes;
-- compound leaves only when each leaflet stays above the minimum size;
-- teeth, holes and spots scale with leaf size or are dropped on very small leaves.
+Small leaves can't show their shape (lesson from [[plant_generator]]). Sizes in plant pixels (leaf length), as tuned in the leaf lab:
+- under 10: lobed and compound leaves become simple; teeth, holes, spots and veins are dropped;
+- under 12: serrated and wavy margins are smoothed;
+- under 14: only the main veins remain; fewer lobes or leaflets under 16;
+- under 20: bipinnate becomes pinnate (fewer pinnae under 32);
+- blades thinner than about 3 px show no veins.
 
 The habitat intent survives as "small and divided" without becoming a smudge.
 
-## Open question
-Allow plain, unpatterned leaves, with patterns used only when they mean something (veins neutral, holes shade, hairs cold or dry, windows blazing)? The old system forced a pattern on every leaf for distinctness; in the new system habitat, type and shape carry most of the distinction.
+## Plain leaves
+Plain, unpatterned leaves are allowed. Patterns are used when they mean something (veins neutral, holes shade, hairs cold or dry); habitat, type and shape carry most of the distinction, unlike the old system, which forced a pattern on every leaf.
 
 # Still to design
 - Exact weights for the habitat generation chain.

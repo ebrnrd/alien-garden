@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Leaf Lab</title>
+<style>
+  :root { --ink:#111; --mute:#777; --line:#ddd; --sel:#e23b2e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:8px 14px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:14px; margin:0 6px 0 0; }
+  header .grp { display:flex; gap:8px; align-items:center; padding-right:12px; border-right:1px solid #eee; }
+  header .grp:last-child { border-right:0; }
+  button { font:inherit; padding:4px 10px; border:1px solid #bbb; background:#fff; border-radius:4px; cursor:pointer; }
+  button:hover { background:#f0f0f0; }
+  label.inline { display:flex; align-items:center; gap:4px; color:#444; font-size:12px; }
+  select { font:inherit; font-size:12px; }
+  main { display:flex; gap:14px; padding:14px; align-items:flex-start; }
+  #grid { flex:1; min-width:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; }
+  .card { background:#fff; border:2px solid transparent; border-radius:6px; padding:6px 4px 4px; cursor:pointer; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:space-between; min-height:210px; overflow:hidden; }
+  .card.sel { border-color:var(--sel); }
+  .card .box { flex:1; display:flex; align-items:center; justify-content:center; max-width:100%; }
+  .card canvas { max-width:100%; height:auto; }
+  .card .d { font-size:10px; line-height:1.25; color:var(--mute); margin-top:4px; }
+  canvas { display:block; }
+  canvas.px { image-rendering:pixelated; }
+  aside { width:470px; flex-shrink:0; background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px; position:sticky; top:84px; max-height:calc(100vh - 98px); overflow:auto; }
+  aside h2 { font-size:12px; margin:12px 0 6px; color:#444; text-transform:uppercase; letter-spacing:.04em; }
+  .params { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 8px; }
+  .params label { display:flex; flex-direction:column; font-size:10px; color:var(--mute); }
+  .row { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .row .cell { display:flex; flex-direction:column; align-items:center; font-size:10px; color:var(--mute); gap:2px; }
+  .hint { color:var(--mute); font-size:11px; }
+  #notes { color:#b55; font-size:11px; min-height:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Leaf lab</h1>
+  <div class="grp">
+    <button id="bNew">New batch</button>
+    <label class="inline">Bias <select id="bias">
+      <option value="any">any</option><option value="woody">woody</option><option value="herb">herbaceous</option>
+      <option value="climber">climber</option><option value="succulent">succulent</option><option value="geophyte">geophyte</option>
+    </select></label>
+    <label class="inline" title="Blade length, in plant pixels">Leaf size <select id="size">
+      <option>16</option><option>24</option><option>32</option><option selected>48</option><option>64</option><option>96</option>
+    </select></label>
+    <label class="inline"><input type="checkbox" id="rot"> Rotate</label>
+    <label class="inline" title="Simplify leaves that are too small to show their details"><input type="checkbox" id="budget" checked> Complexity budget</label>
+  </div>
+  <div class="grp">
+    <label class="inline" title="Screen pixels per plant pixel">Scale <select id="scale"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label class="inline" title="Snap the finished drawing to a pixel grid and the plant's palette"><input type="checkbox" id="quant"> Quantize</label>
+  </div>
+  <div class="grp">
+    <label class="inline">Leaf colour <input type="color" id="leafCol" value="#000000"></label>
+    <label class="inline" title="Each leaf a little lighter or darker, from a few fixed shades"><input type="checkbox" id="shades" checked> Shade variation</label>
+    <label class="inline" title="Fleshy leaves' outline; always the same width, whatever the leaf size">Outline <select id="lw"><option>1</option><option selected>1.5</option><option>2</option><option>3</option></select></label>
+  </div>
+  <div class="grp">
+    <label class="inline">Flat extra <select id="flatDeco"></select></label>
+    <label class="inline">Fleshy extra <select id="fleshDeco"></select></label>
+    <label class="inline">Background <select id="bg"><option value="2">white</option><option value="1">grey</option><option value="0">black</option></select></label>
+  </div>
+</header>
+<main>
+  <div id="grid"></div>
+  <aside>
+    <div class="hint">Click a leaf in the grid to edit it here.</div>
+    <h2>Leaf</h2>
+    <div class="params" id="params"></div>
+    <div class="row" style="margin-top:8px"><button id="bReroll" title="Same parameters, new random details (spots)">New details</button><button id="bCopy">Copy as JSON</button></div>
+    <div id="notes"></div>
+    <h2>Preview</h2>
+    <div class="row"><div class="cell" id="bigCell"></div></div>
+    <h2>Size ladder</h2>
+    <div class="row" id="ladder"></div>
+    <h2>On a branch</h2>
+    <div class="row"><div class="cell" id="branchCell"></div></div>
+    <h2>Notes</h2>
+    <div class="hint">Leaves are smooth vector shapes. <b>Flat</b> leaves: filled with the leaf colour, no outline, veins and other marks in white at 50 %. <b>Fleshy</b> leaves: white fill, an outline in the leaf colour (always the same width), marks in the leaf colour. <b>Rolled</b> leaves: a 50 % band over one third of the width, the curled-under edge. <b>Shade variation</b> makes each leaf a little lighter, from three fixed shades. <b>Quantize</b> snaps the finished drawing to a pixel grid and the palette (black, grey, white, the leaf shades and their 50 % mixes). Extras: <b>inner line</b> = a second contour just inside the edge; <b>lit half</b> = one side lighter; <b>hatch</b> = fine diagonal lines.</div>
+  </aside>
+</main>
+<script>
+'use strict';
+// ---------------------------------------------------------------------------
+//  Parameters (all discrete levels, as in the design doc)
+// ---------------------------------------------------------------------------
+const PARAMS = [
+  ['comp', 'Composition', ['simple', 'lobed', 'compound']],
+  ['layout', 'Layout', ['pinnate', 'palmate']],
+  ['depth', 'Lobe depth', ['shallow', '-fid', '-partite', '-sect']],
+  ['count', 'Lobes / leaflets', ['few', 'some', 'many', 'lots']],
+  ['bi', 'Bipinnate', ['no', 'yes']],
+  ['aspect', 'Aspect', ['thread', 'needle', 'linear', 'lance', 'oval', 'round', 'wide']],
+  ['widest', 'Widest point', ['near base', 'middle', 'near tip']],
+  ['base', 'Base', ['tapered', 'wedge', 'rounded', 'truncate', 'heart', 'ears', 'arrow']],
+  ['tip', 'Tip', ['drip tip', 'pointed', 'blunt', 'rounded', 'notched', 'spine']],
+  ['curve', 'Curve', ['straight', 'slight', 'sickle']],
+  ['waist', 'Waist', ['none', 'pinched']],
+  ['attach', 'Attachment', ['edge', 'centre']],
+  ['margin', 'Margin', ['smooth', 'serrated', 'toothed', 'spiny', 'wavy']],
+  ['surface', 'Surface', ['plain', 'veins', 'holes', 'spots', 'hairy']],
+  ['venation', 'Vein pattern', ['pinnate', 'parallel', 'palmate', 'arcuate']],
+  ['thick', 'Thickness', ['flat', 'fleshy', 'rolled']],
+  ['stalk', 'Stalk', ['none', 'short', 'long']],
+];
+const GREYS = [0, 128, 255], GREY_NAMES = ['black', 'grey', 'white'];   // the whole palette
+const DECOS = [['none', 'no decoration'], ['inner', 'inner line'], ['half', 'lit half'], ['hatch', 'hatch']];
+const RATIO = [40, 16, 8, 4, 2.2, 1.15, 0.85];          // length : width per aspect level
+const WIDEST = [0.32, 0.5, 0.68];
+const KB = [1.8, 1.0, 0.5, 0.4, 0.5, 0.7, 0.7];       // base roundness exponent per base type
+const KT = [1.4, 1.0, 0.7, 0.45, 0.45, 1.0];           // tip roundness exponent per tip type
+const DEPTH = [0.3, 0.5, 0.75, 0.9];
+const PAIRS = [2, 3, 4, 6], FAN = [3, 5, 7, 9];
+
+// Random weights. Unlisted params use DEF. Same order as the levels above.
+const DEF = { comp:[5,3,2], layout:[6,4], depth:[1,1,1,1], count:[2,3,2,1], bi:[7,3], aspect:[1,2,3,4,4,3,1],
+  widest:[3,4,2], base:[2,3,3,1,2,1,1], tip:[2,4,2,2,1,1], curve:[7,2,1], waist:[9,1], attach:[12,1],
+  margin:[5,3,2,1,1], surface:[3,4,1,1,1], venation:[5,2,2,2], thick:[8,3,1], stalk:[3,4,2] };
+const BIAS = {
+  any: {},
+  woody: { comp:[6,2,2], aspect:[0,1,2,4,4,1,0], margin:[3,4,2,0,1], surface:[2,5,1,1,1], venation:[6,1,2,3], thick:[9,1,1], tip:[2,4,2,2,1,1] },
+  herb: { comp:[5,3,2] },
+  climber: { comp:[6,3,1], layout:[3,7], aspect:[0,0,0,2,4,3,1], base:[0,1,2,0,6,2,2], tip:[3,4,1,1,0,0], surface:[2,4,2,1,1], venation:[3,1,5,3] },
+  succulent: { comp:[1,0,0], aspect:[0,3,3,3,3,2,0], base:[1,2,3,2,0,0,0], tip:[0,4,2,4,0,3], margin:[6,0,0,3,0],
+               surface:[5,0,0,3,1], thick:[1,9,0], stalk:[8,1,0], attach:[1,0] },
+  geophyte: { comp:[8,1,1], aspect:[0,1,5,3,2,1,0], base:[4,2,2,0,3,0,1], tip:[0,3,2,4,1,0], attach:[9,1],
+              surface:[3,4,0,2,0], venation:[2,6,1,2], stalk:[5,3,2] },
+};
+
+// ---------------------------------------------------------------------------
+//  Small helpers
+// ---------------------------------------------------------------------------
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DEG = Math.PI / 180;
+const grey = i => { const v = GREYS[clamp(i, 0, 2)]; return `rgb(${v},${v},${v})`; };
+function pick(w, r) { const s = w.reduce((a, b) => a + b, 0); let x = r() * s;
+  for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
+function randomLeaf(bias) {
+  const r = Math.random, B = BIAS[bias] || {}, lf = { seed: Math.floor(r() * 1e9) };
+  for (const [k] of PARAMS) lf[k] = pick(B[k] || DEF[k], r);
+  // A little coherence, so the batch isn't full of shapes no plant would grow:
+  if (lf.comp === 1 && lf.aspect < 3) lf.aspect = pick([0, 0, 0, 2, 4, 4, 2], r);      // lobed blades need some width
+  if (lf.attach === 1 && lf.aspect < 4) lf.aspect = pick([0, 0, 0, 0, 2, 5, 3], r);    // peltate leaves are round-ish
+  if (lf.aspect < 2 && lf.base >= 4) lf.base = pick([3, 3, 2, 1, 0, 0, 0], r);        // no heart or arrow on needles
+  if (lf.aspect < 3 && lf.surface === 2) lf.surface = pick([3, 4, 0, 1, 1], r);       // no holes in blades too thin to hold them
+  if (lf.aspect < 2 && lf.surface === 1) lf.surface = pick([6, 0, 0, 2, 2], r);       // needles and threads: veins would cover them
+  // Vein pattern follows the shape: straps run parallel, round leaves fan out, ovals arc toward the tip
+  const SHAPE_VEIN = [[1, 6, 0, 0], [1, 6, 0, 0], [1, 4, 0.2, 0.5], [1.2, 1, 0.5, 1], [1, 0.5, 1, 1.5], [0.6, 0.3, 2.5, 1], [0.5, 0.2, 3, 0.6]];
+  lf.venation = pick((B.venation || DEF.venation).map((w, i) => w * SHAPE_VEIN[lf.aspect][i]), r);
+  return lf;
+}
+function describe(lf) {
+  const v = k => PARAMS.find(p => p[0] === k)[2][lf[k]];
+  let c = v('comp');
+  if (lf.comp === 1) c = `lobed ${v('layout')} (${v('depth')}, ${v('count')})`;
+  if (lf.comp === 2) c = lf.layout === 0 ? `${lf.bi ? 'bipinnate' : 'pinnate'} (${v('count')})` : `palmate compound (${v('count')})`;
+  const parts = [c, v('aspect'), v('base') + ' base', v('tip')];
+  if (lf.margin) parts.push(v('margin'));
+  if (lf.surface === 1 && lf.attach && lf.comp === 0) parts.push('radial veins');
+  else if (lf.surface === 1) parts.push(lf.comp === 0 ? v('venation') + ' veins' : 'veins');
+  else if (lf.surface) parts.push(v('surface'));
+  if (lf.thick) parts.push(v('thick'));
+  if (lf.attach && lf.comp === 0) parts.push("peltate");
+  return parts.join(' · ');
+}
+
+// Complexity budget: reduce what a leaf this small can't show (sizes in plant pixels).
+function simplify(lf, L) {
+  const o = { ...lf }, notes = [];
+  if (L < 10 && o.comp !== 0) { o.comp = 0; notes.push('too small for lobes/leaflets: simple'); }
+  if (L < 20 && o.comp === 2 && o.bi) { o.bi = 0; notes.push('bipinnate → pinnate'); }
+  if (L < 32 && o.comp === 2 && o.bi && o.count > 1) { o.count = 1; notes.push('fewer pinnae'); }
+  if (L < 16 && o.comp !== 0 && o.count > 1) { o.count = 1; notes.push('fewer lobes/leaflets'); }
+  if (L < 12 && (o.margin === 1 || o.margin === 4)) { o.margin = 0; notes.push('margin smoothed'); }
+  if (L < 10 && o.margin === 2) { o.margin = 0; notes.push('teeth dropped'); }
+  if (L < 10 && (o.surface === 2 || o.surface === 3 || o.surface === 1)) { o.surface = 0; notes.push('pattern dropped'); }
+  return { lf: o, notes };
+}
+
+// ---------------------------------------------------------------------------
+//  Scene: the leaf as vector pieces, in plant pixels, after all transforms
+// ---------------------------------------------------------------------------
+class Scene {
+  constructor(m) { this.M = m || new DOMMatrix(); this.st = [];
+    this.bodies = []; this.sides = []; this.rolls = []; this.lines = []; this.cuts = []; this.veins = []; this.spots = []; this.hairs = [];
+    this.x0 = Infinity; this.y0 = Infinity; this.x1 = -Infinity; this.y1 = -Infinity; }
+  save() { this.st.push(this.M); } restore() { this.M = this.st.pop(); }
+  translate(x, y) { this.M = this.M.translate(x, y); } rotate(deg) { this.M = this.M.rotate(deg); }
+  // Curve: the whole leaf (blade, lobes, rachis, leaflets, marks) is bent along one midrib, so every
+  // part follows it. Set once at the blade's base; points are bent in that frame.
+  setWarp(L, k) { this.B = this.M; this.Bi = this.M.inverse(); this.wL = L; this.wk = k; }
+  bend(x, y) {
+    const s = Math.max(0, -y) / this.wL, d = 2 * this.wk * s, n = Math.hypot(1, d);
+    return { x: this.wk * this.wL * s * s + x / n, y: y + x * d / n };   // offset along the bent midrib's normal
+  }
+  p(x, y) { let q = this.M.transformPoint({ x, y });
+    if (this.wk) { const l = this.Bi.transformPoint(q); q = this.B.transformPoint(this.bend(l.x, l.y)); }
+    this.x0 = Math.min(this.x0, q.x); this.x1 = Math.max(this.x1, q.x); this.y0 = Math.min(this.y0, q.y); this.y1 = Math.max(this.y1, q.y);
+    return [q.x, q.y]; }
+  path(pts) {
+    if (!this.wk) return pts.map(([x, y]) => this.p(x, y));
+    const out = [];                                   // split long straight segments so they bend too
+    pts.forEach(([x, y], i) => {
+      if (i) { const [px, py] = pts[i - 1], k = Math.ceil(Math.hypot(x - px, y - py) / 1.5);
+        for (let j = 1; j < k; j++) out.push(this.p(px + (x - px) * j / k, py + (y - py) * j / k)); }
+      out.push(this.p(x, y));
+    });
+    return out;
+  }
+  circle(cx, cy, rx, ry = rx) { const a = []; for (let i = 0; i < 28; i++) { const t = i / 28 * Math.PI * 2; a.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]); } return this.path(a); }
+}
+const toPath = pts => { const p = new Path2D(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
+
+// One blade: half-width profile along its length, mirrored. Base at the origin, pointing up (-y).
+function blade(sc, lf, L, W, o = {}) {
+  const fleshy = lf.thick === 1;
+  const base = o.base ?? lf.base, tip = o.tip ?? lf.tip;
+  let kb = KB[base], kt = KT[tip];
+  if (fleshy) { kb *= 0.7; kt = Math.max(0.45, kt * 0.7); }
+  if (W > 0 && L / (2 * W) >= 7) kb *= 0.45;                  // straps have near-parallel sides
+  const a = Math.log(0.5) / Math.log(WIDEST[lf.widest]);
+  let margin = o.margin ?? lf.margin;
+  if (fleshy && margin !== 3) margin = 0;
+  const toothPx = [0, 4, 7, 7, 9][margin];
+  const n = margin ? Math.max(3, Math.round(L / toothPx)) : 0;
+  const curve = 0;                                    // the bend is applied to the whole leaf by Scene.setWarp
+  const heart = base === 4 && !o.plain;
+  const trunc = base === 3 || heart;
+  if (heart) kb = Math.min(kb, 0.35);
+  const prof = t => {
+    const u = Math.pow(t, a);
+    let f = Math.pow(Math.max(0, Math.sin(Math.PI * u)), u < 0.5 ? kb : kt);
+    if (trunc && u < 0.5) f = Math.max(f, 0.75);
+    if (lf.waist && !o.noWaist) f *= 1 - 0.38 * Math.exp(-(((t - 0.5) / 0.12) ** 2));
+    if (n && t > 0.06 && t < 0.94) {
+      const fr = (t * n) % 1;
+      if (margin === 1) f *= 1 - 0.14 * fr;
+      else if (margin === 2) f *= 1 - 0.28 * fr;
+      else if (margin === 3) f *= 1 + 0.5 * Math.max(0, 1 - Math.abs(fr - 0.5) * 7);
+      else if (margin === 4) f *= 1 + 0.1 * Math.sin(2 * Math.PI * t * n);
+    }
+    return f;
+  };
+  const N = Math.max(60, n * 10), R = [], Lf = [], cen = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, c = curve * L * t * t;
+    let hw = W * prof(t);
+    if (t < 0.97) hw = Math.max(hw, 0.4);
+    R.push([c + hw, -t * L]); Lf.push([c - hw, -t * L]); cen.push([c, -t * L]);
+  }
+  // Heart base: two rounded lobes hang below the base line and meet in a notch where the stalk attaches.
+  let lobeR = [], lobeL = [], apex = [];
+  if (heart) {
+    const hw0 = R[0][0], rx = hw0 / 2, ry = Math.min(L * 0.12, hw0 * 0.45), nL = L * 0.06;
+    for (let i = 0; i <= 16; i++) { const th = Math.PI * (0.85 - 0.85 * i / 16);
+      lobeR.push([rx + rx * Math.cos(th), ry * Math.sin(th)]); }
+    lobeL = lobeR.map(([x, y]) => [-x, y]).reverse();
+    apex = [[0, -nL]];
+    sc.lines.push({ pts: sc.path([[0, 0], [0, -nL]]), w: Math.max(1.2, L / 36) });
+  }
+  sc.bodies.push(sc.path([...apex, ...lobeR, ...R, ...Lf.slice().reverse(), ...lobeL]));
+  sc.sides.push(sc.path([...apex, ...lobeR, ...R, ...cen.slice().reverse()]));
+  const tipPt = cen[N];
+
+  if (!o.plain) {                                               // base and tip extras, main blade only
+    if (base === 5 || base === 6) {                             // ears (hastate) / arrow (sagittate)
+      const ang = base === 5 ? 105 : 155;
+      for (const s of [-1, 1]) {
+        sc.save(); sc.translate(s * W * 0.3, -L * 0.04); sc.rotate(s * ang);
+        blade(sc, lf, L * 0.38, W * 0.32, { plain: true, base: 1, margin: 0, noCurve: true, noWaist: true, noMarks: true });
+        sc.restore();
+      }
+    }
+    if (tip === 0) {                                            // drip tip: a thin tail
+      sc.save(); sc.translate(tipPt[0], -L * 0.86);
+      blade(sc, lf, L * 0.32, Math.max(0.6, W * 0.13), { plain: true, base: 1, tip: 1, margin: 0, noCurve: true, noWaist: true, noMarks: true });
+      sc.restore();
+    } else if (tip === 5) {                                     // spine
+      sc.lines.push({ pts: sc.path([tipPt, [tipPt[0], tipPt[1] - Math.max(3, L * 0.14)]]), w: 1 });
+    } else if (tip === 4) {                                     // notched
+      sc.cuts.push(sc.path([[tipPt[0], -L * 0.9], [tipPt[0] + W * 0.25, -L * 1.04], [tipPt[0] - W * 0.25, -L * 1.04]]));
+    }
+  }
+  if (o.noMarks) return;
+
+  // Surface marks
+  const rnd = o.rnd || Math.random;
+  const hwAt = t => { const i = Math.round(clamp(t, 0, 1) * N); return R[i][0] - cen[i][0]; };
+  const cxAt = t => cen[Math.round(clamp(t, 0, 1) * N)][0];
+  const curveVein = (f, t0, t1, k = 16) => {                  // a vein along the blade: f(t, u) = offset in half-widths
+    const pts = []; for (let j = 0; j <= k; j++) { const t = t0 + (t1 - t0) * j / k; pts.push([cxAt(t) + f(t, j / k) * hwAt(t), -t * L]); }
+    sc.veins.push(sc.path(pts));
+  };
+  const midrib = () => sc.veins.push(sc.path(cen.filter((p, i) => i / N > 0.06 && i / N < 0.86)));
+  let maxHw = 0; for (let i = 0; i <= N; i++) maxHw = Math.max(maxHw, R[i][0] - cen[i][0]);
+
+  // Veins. Lobes and leaflets get a midrib only; the full pattern is for the main blade.
+  // Small leaves keep only the main veins (complexity budget).
+  const ven = o.midribOnly ? -1 : (lf.venation ?? 0);
+  if ((lf.surface === 1 || o.forceMidrib) && L >= 8 && maxHw >= 1.6) {   // blades thinner than ~3 px show no veins
+    if (ven <= 0 || ven === 3) midrib();
+    if (ven === 0 && L >= 14) {                                 // pinnate: side veins off the midrib
+      const m = Math.max(2, Math.round(L / 8));
+      for (let j = 0; j < m; j++) {
+        const t = 0.15 + 0.62 * j / Math.max(1, m - 1), i = Math.round(t * N), hw = R[i][0] - cen[i][0];
+        for (const s of [-1, 1]) sc.veins.push(sc.path([cen[i], [cen[i][0] + s * hw * 0.78, cen[i][1] - L * 0.12]]));
+      }
+    }
+    if (ven === 1) {                                            // parallel: lines from base to tip, following the edges
+      let k = L < 14 ? 3 : 5;
+      while (k > 1 && maxHw * 2 / (k + 1) < 2.2) k -= 2;        // keep about 2 px between lines
+      for (let j = 0; j < k; j++) { const f = k === 1 ? 0 : -0.68 + 1.36 * j / (k - 1); curveVein(() => f, 0.04, 0.93); }
+    }
+    if (ven === 2) {                                            // palmate: main veins fan out from the base
+      const k = L >= 14 && maxHw > L * 0.22 ? 5 : 3;
+      const ends = k === 5 ? [[0.86, 0], [0.55, 0.72], [0.28, 0.82]] : [[0.86, 0], [0.5, 0.74]];
+      const b0 = [cxAt(0.04), -0.04 * L];
+      for (const [te, fe] of ends) for (const s of fe ? [-1, 1] : [1]) {
+        const tx = cxAt(te) + s * fe * hwAt(te), ty = -te * L, c = [b0[0] + (tx - b0[0]) * 0.2, b0[1] + (ty - b0[1]) * 0.7];
+        const pts = []; for (let j = 0; j <= 14; j++) { const u = j / 14, v = 1 - u;
+          pts.push([v * v * b0[0] + 2 * v * u * c[0] + u * u * tx, v * v * b0[1] + 2 * v * u * c[1] + u * u * ty]); }
+        sc.veins.push(sc.path(pts));
+      }
+    }
+    if (ven === 3 && L >= 14) {                                 // arcuate: side veins curve up toward the tip
+      const m = Math.max(2, Math.round(L / 14));
+      for (let j = 0; j < m; j++) {
+        // nested arcs: lower veins run further out, so they never cross; all bend in toward the tip
+        const t0 = 0.1 + 0.4 * j / Math.max(1, m - 1), a = 0.78 - 0.32 * j / Math.max(1, m - 1);
+        for (const s of [-1, 1]) curveVein((t, u) => s * a * Math.sin(Math.min(1, u * 3) * Math.PI / 2), t0, 0.88);
+      }
+    }
+  }
+
+  // Holes and spots are placed at random on every leaf (from the leaf's own seed), so no two leaves match.
+  const fits = (placed, x, y, rx, ry) => placed.every(([px, py, pr, pq]) => ((x - px) / (rx + pr)) ** 2 + ((y - py) / (ry + pq)) ** 2 > 1.4);
+  if (lf.surface === 2) {                                       // holes
+    const nh = clamp(Math.round((L >= 14 ? 4 : 2) * (0.6 + rnd() * 0.8)), 1, 6), placed = [];
+    for (let tries = 0; tries < nh * 10 && placed.length < nh; tries++) {
+      const t = 0.22 + 0.6 * rnd(), hw = hwAt(t), r = Math.max(1, hw * (0.13 + 0.15 * rnd()));
+      const x = cxAt(t) + (rnd() < 0.5 ? -1 : 1) * hw * (0.25 + 0.3 * rnd()), y = -t * L;
+      if (!fits(placed, x, y, r, r * 1.4)) continue;
+      placed.push([x, y, r, r * 1.4]); sc.cuts.push(sc.circle(x, y, r, r * 1.4));
+    }
+  }
+  if (lf.surface === 3) {                                       // spots
+    const ns = Math.round(Math.max(3, L / 5) * (0.6 + rnd() * 0.8)), r0 = Math.max(0.9, L / 22), placed = [];
+    for (let tries = 0; tries < ns * 6 && placed.length < ns; tries++) {
+      const t = 0.12 + 0.75 * rnd(), hw = hwAt(t), r = r0 * (0.6 + 0.8 * rnd());
+      const x = cxAt(t) + (rnd() * 2 - 1) * Math.max(0, hw * 0.75 - r), y = -t * L;
+      if (!fits(placed, x, y, r, r)) continue;
+      placed.push([x, y, r, r]); sc.spots.push(sc.circle(x, y, r));
+    }
+  }
+  if (lf.thick === 2)                                           // rolled: one edge curls over; a band on a third of the width
+    sc.rolls.push(sc.path([...Lf, ...Lf.map((p, i) => [cen[i][0] - (cen[i][0] - p[0]) / 3, p[1]]).reverse()]));
+  if (lf.surface === 4) {                                       // hairs: short strokes out from the edge
+    const step = Math.max(4, Math.round(N / (L / 2.2)));
+    for (let i = 3; i < N - 2; i += step) for (const [P, s] of [[R[i], 1], [Lf[i], -1]]) {
+      const h = 2.2; sc.hairs.push(sc.path([P, [P[0] + s * h, P[1] - h * 0.5]]));
+    }
+  }
+}
+
+// Whole leaf: composition on top of the blade
+function buildLeaf(sc, lf, L, rnd) {
+  const lw = Math.max(1.2, L / 36);
+  const pet = [0, 0.25, 0.5][lf.stalk] * L;
+  if (pet) sc.lines.push({ pts: sc.path([[0, 0], [0, -pet]]), w: lw });
+  sc.translate(0, -pet);
+  const W = L / RATIO[lf.aspect] / 2;
+  const bendK = [0, 0.12, 0.35][lf.curve];
+  const palm = lf.comp > 0 && lf.layout === 1;                // palmate: each lobe/leaflet curves on its own
+  sc.setWarp(L, palm ? 0 : bendK);
+  // bend one palmate part from its own base, outward (away from the centre line); off again after
+  const partBend = (len, ang) => sc.setWarp(len, Math.abs(ang) < 1 ? 0 : Math.sign(ang) * bendK);
+
+  if (lf.comp === 0) {
+    if (lf.attach === 1) {                                      // peltate: the stalk meets the centre
+      sc.translate(0, L * 0.5);
+      sc.setWarp(L, bendK);
+      blade(sc, lf, L, W, { rnd, midribOnly: true });
+      if (lf.surface === 1) { sc.veins.length = 0;              // radial veins instead of a midrib
+        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2;
+          sc.veins.push(sc.path([[0, -L * 0.5], [Math.cos(a) * W * 0.8, -L * 0.5 + Math.sin(a) * L * 0.4]])); } }
+    } else blade(sc, lf, L, W, { rnd });
+    return;
+  }
+
+  if (lf.comp === 1) {                                          // lobed
+    const d = DEPTH[lf.depth];
+    if (lf.layout === 0) {                                      // pinnately lobed
+      blade(sc, lf, L, W * (1 - d), { rnd, forceMidrib: lf.surface === 1, midribOnly: true, margin: 0 });
+      const n = PAIRS[lf.count], a = Math.log(0.5) / Math.log(WIDEST[lf.widest]);
+      for (let i = 0; i < n; i++) {
+        const t = 0.14 + 0.66 * i / Math.max(1, n - 1), u = Math.pow(t, a);
+        const env = W * Math.pow(Math.max(0.05, Math.sin(Math.PI * u)), 0.7);
+        const ll = env / Math.sin(55 * DEG), lw2 = Math.max(0.7, ll / 2.4 / 2);
+        for (const s of [-1, 1]) { sc.save(); sc.translate(0, -t * L); sc.rotate(s * 55);
+          blade(sc, lf, ll, lw2, { rnd, plain: true, base: 1, noCurve: true, noWaist: true, forceMidrib: lf.surface === 1, midribOnly: true });
+          sc.restore(); }
+      }
+    } else {                                                    // palmately lobed
+      // a heart base swings the lowest lobes further back instead of adding round lobes
+      const n = FAN[lf.count], spread = Math.min(lf.base === 4 ? 230 : 170, 50 + 20 * n + (lf.base === 4 ? 60 : 0)), r = L * 0.5 * (1 - d);
+      for (let i = 0; i < n; i++) {
+        const ang = -spread / 2 + spread * i / (n - 1), li = L * (1 - 0.4 * Math.pow(Math.abs(ang) / (spread / 2), 1.5));
+        const wi = li / clamp(RATIO[lf.aspect], 1.6, 5) / 2;
+        sc.save(); sc.rotate(ang); partBend(li, ang);
+        blade(sc, lf, li, wi, { rnd, plain: true, base: 1, noCurve: true, noWaist: true, forceMidrib: lf.surface === 1, midribOnly: true });
+        sc.restore(); sc.setWarp(L, 0);
+      }
+      if (r > 0.5) sc.bodies.push(sc.circle(0, -r * 0.45, r));
+    }
+    return;
+  }
+
+  // compound
+  if (lf.layout === 0) {                                        // pinnate (or bipinnate)
+    const n = PAIRS[lf.count], top = L * 0.92;
+    sc.lines.push({ pts: sc.path([[0, 0], [0, -top]]), w: lw });
+    const leaflet = len => blade(sc, lf, len, len / clamp(RATIO[lf.aspect], 1.6, 40) / 2,
+                                 { rnd, plain: true, noCurve: true, noWaist: true, midribOnly: true });
+    const pinna = len => {                                       // a pinnate sub-leaf, for bipinnate
+      sc.lines.push({ pts: sc.path([[0, 0], [0, -len]]), w: lw * 0.8 });
+      for (let j = 0; j < 3; j++) { const tj = 0.25 + 0.3 * j;
+        for (const s of [-1, 1]) { sc.save(); sc.translate(0, -tj * len); sc.rotate(s * 60); leaflet(len * 0.42); sc.restore(); } }
+      sc.save(); sc.translate(0, -len); leaflet(len * 0.42); sc.restore();
+    };
+    for (let i = 0; i < n; i++) {
+      const t = 0.14 + 0.7 * i / Math.max(1, n - 1), ll = L * 0.4 * (1 - 0.35 * Math.abs(t - 0.45));
+      for (const s of [-1, 1]) { sc.save(); sc.translate(0, -t * top); sc.rotate(s * 55); lf.bi ? pinna(ll) : leaflet(ll); sc.restore(); }
+    }
+    sc.save(); sc.translate(0, -top); lf.bi ? pinna(L * 0.35) : leaflet(L * 0.36); sc.restore();
+  } else {                                                      // palmately compound
+    const n = FAN[lf.count] === 9 ? 7 : FAN[lf.count], spread = Math.min(160, 40 * (n - 1));
+    for (let i = 0; i < n; i++) {
+      const ang = -spread / 2 + spread * i / (n - 1), li = L * 0.85 * (1 - 0.3 * Math.abs(ang) / 90), stalk = L * 0.1;
+      sc.save(); sc.rotate(ang);
+      sc.lines.push({ pts: sc.path([[0, 0], [0, -stalk]]), w: lw });
+      sc.translate(0, -stalk); partBend(li * 0.9, ang);
+      blade(sc, lf, li * 0.9, li * 0.9 / clamp(RATIO[lf.aspect], 2.4, 40) / 2, { rnd, plain: true, base: 1, noCurve: true, noWaist: true, midribOnly: true });
+      sc.restore(); sc.setWarp(L, 0);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  Drawing the scene
+// ---------------------------------------------------------------------------
+// Erode a shape mask by r pixels: keep only pixels whose neighbours at distance r are all inside.
+function erode(mask, r) {
+  const c = document.createElement('canvas'); c.width = mask.width; c.height = mask.height;
+  const x = c.getContext('2d'); x.drawImage(mask, 0, 0);
+  x.globalCompositeOperation = 'destination-in';
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; x.drawImage(mask, Math.cos(a) * r, Math.sin(a) * r); }
+  return c;
+}
+function tint(mask, col) {
+  const c = document.createElement('canvas'); c.width = mask.width; c.height = mask.height;
+  const x = c.getContext('2d'); x.drawImage(mask, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+// Colours
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbStr = c => `rgb(${c.map(Math.round).join(',')})`;
+const mixWhite = (c, t) => c.map(v => v + (255 - v) * t);
+const SHADE_STEPS = [0, 0.08, 0.16];                // per-leaf variation: a little lighter than the leaf colour
+const shadeOf = (seed, k = 0) => mulberry32(((seed || 1) ^ 0x51) + k * 7919)() * 3 | 0;
+
+// Draws one leaf scene onto ctx (already scaled to plant pixels -> canvas pixels by `rs`).
+// Flat leaves:   leaf-colour fill, no outline, marks in white at 50 %.
+// Fleshy leaves: white fill, leaf-colour outline, marks in the leaf colour.
+function drawScene(ctx, sc, lf, o, rs, W, H, shade) {
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.setTransform(rs, 0, 0, rs, 0, 0); x.lineCap = x.lineJoin = 'round'; return [c, x]; };
+  const [layer, x] = mk();
+  const fleshy = lf.thick === 1;
+  const deco = fleshy ? o.fleshDeco : o.flatDeco, lw = o.lw;
+  const col = rgbStr(o.leafRgb[o.shades ? shade : 0]);
+  const fill = fleshy ? '#fff' : col, mark = fleshy ? col : '#fff';
+  const bodies = sc.bodies.map(toPath);
+  const open = pts => { const p = new Path2D(); pts.forEach(([a, b], i) => i ? p.lineTo(a, b) : p.moveTo(a, b)); return p; };
+  const stroke = (c, p, w, s) => { c.lineWidth = w; c.strokeStyle = s; c.stroke(p); };
+
+  // 1. fill
+  x.fillStyle = fill; bodies.forEach(p => x.fill(p));
+  // 2. marks: lines (veins, hatch, inner line, spots) and areas (lit half), each on its own
+  //    layer so overlapping strokes don't double up, then laid onto the leaf only.
+  const [lines, lx] = mk(), [areas, ax] = mk();
+  lx.fillStyle = ax.fillStyle = mark;
+  sc.veins.forEach(v => stroke(lx, open(v), lw * 0.8, mark));
+  sc.spots.forEach(s => lx.fill(toPath(s)));
+  if (deco === 'hatch') {
+    lx.strokeStyle = mark; lx.lineWidth = lw * 0.6; lx.beginPath();
+    for (let k = sc.x0 - (sc.y1 - sc.y0); k < sc.x1 + 4; k += lw * 2.6) { lx.moveTo(k, sc.y1 + 4); lx.lineTo(k + (sc.y1 - sc.y0) + 8, sc.y0 - 4); }
+    lx.stroke();
+  }
+  if (deco === 'inner') {                                       // a ring just inside the edge
+    const d = lw * 1.6 * rs;
+    lx.setTransform(1, 0, 0, 1, 0, 0);
+    lx.drawImage(tint(erode(layer, d), mark), 0, 0);
+    lx.globalCompositeOperation = 'destination-out'; lx.drawImage(erode(layer, d + lw * rs), 0, 0);
+    lx.globalCompositeOperation = 'source-over'; lx.setTransform(rs, 0, 0, rs, 0, 0);
+  }
+  if (deco === 'half') sc.sides.forEach(s => ax.fill(toPath(s)));
+  sc.rolls.forEach(s => ax.fill(toPath(s)));
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop';
+  x.globalAlpha = fleshy ? 1 : 0.5; x.drawImage(lines, 0, 0);
+  x.globalAlpha = 0.5; x.drawImage(areas, 0, 0);
+  x.globalAlpha = 1; x.setTransform(rs, 0, 0, rs, 0, 0);
+  // 3. outline (fleshy only), drawn behind so only the outer edge of the merged pieces shows; stalks too
+  x.globalCompositeOperation = 'destination-over';
+  if (fleshy) bodies.forEach(p => stroke(x, p, lw * 2, col));
+  sc.lines.forEach(l => stroke(x, open(l.pts), Math.max(l.w, 1), col));
+  // 4. cuts (holes, notches); fleshy leaves get an edge around them
+  for (const c of sc.cuts) {
+    const p = toPath(c);
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill(p);
+    if (fleshy) { x.globalCompositeOperation = 'source-atop'; stroke(x, p, lw * 2, col); }
+  }
+  // 5. hairs
+  x.globalCompositeOperation = 'source-over';
+  sc.hairs.forEach(h => stroke(x, open(h), Math.max(0.8, lw * 0.6), col));
+  ctx.drawImage(layer, 0, 0);
+}
+
+// Snap every pixel to the nearest palette colour (alpha is already flattened on the background).
+function quantize(ctx, W, H, pal) {
+  const img = ctx.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let best = pal[0], bd = Infinity;
+    for (const c of pal) { const e = (d[i] - c[0]) ** 2 + (d[i + 1] - c[1]) ** 2 + (d[i + 2] - c[2]) ** 2; if (e < bd) { bd = e; best = c; } }
+    d[i] = best[0]; d[i + 1] = best[1]; d[i + 2] = best[2]; d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// Render scenes (list of {sc, lf}) onto a display canvas. `pre` draws extra things first (in plant pixels).
+function renderTo(canvas, items, o, box, pre) {
+  const scale = o.scale, rs = o.quant ? 1 : scale;          // quantized: draw at plant pixels, then scale up
+  const W = Math.ceil(box.w * rs), H = Math.ceil(box.h * rs);
+  const work = document.createElement('canvas'); work.width = W; work.height = H;
+  const ctx = work.getContext('2d');
+  ctx.fillStyle = grey(o.bg); ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(rs, 0, 0, rs, -box.x * rs, -box.y * rs);
+  if (pre) pre(ctx);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const it of items) {
+    const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+    drawScene(tmp.getContext('2d'), shift(it.sc, -box.x, -box.y), it.lf, o, rs, W, H, it.shade || 0);
+    ctx.drawImage(tmp, 0, 0);
+  }
+  if (o.quant) {                                               // palette: background greys, leaf shades, and their 50 % mixes with white
+    const leaf = o.shades ? o.leafRgb : [o.leafRgb[0]];
+    quantize(ctx, W, H, [[0, 0, 0], [128, 128, 128], [255, 255, 255], ...leaf, ...leaf.map(c => mixWhite(c, 0.5))]);
+  }
+  canvas.width = box.w * scale; canvas.height = box.h * scale;
+  canvas.className = o.quant ? 'px' : '';
+  const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
+  c.drawImage(work, 0, 0, canvas.width, canvas.height);
+}
+// Move every point of a scene (so it fits its canvas)
+function shift(sc, dx, dy) {
+  const mv = pts => pts.map(([a, b]) => [a + dx, b + dy]);
+  const s = Object.assign(Object.create(Scene.prototype), sc);
+  for (const k of ['bodies', 'sides', 'rolls', 'cuts', 'veins', 'spots', 'hairs']) s[k] = sc[k].map(mv);
+  s.lines = sc.lines.map(l => ({ ...l, pts: mv(l.pts) }));
+  s.x0 += dx; s.x1 += dx; s.y0 += dy; s.y1 += dy;
+  return s;
+}
+function leafScene(lf0, L, ang, o) {
+  const { lf, notes } = o.budget ? simplify(lf0, L) : { lf: lf0, notes: [] };
+  const sc = new Scene(new DOMMatrix().rotate(ang));
+  sc.p(0, 0);
+  buildLeaf(sc, lf, L, mulberry32(lf.seed || 1));
+  return { sc, lf, notes };
+}
+function boxOf(scs, pad) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of scs) { x0 = Math.min(x0, s.x0); y0 = Math.min(y0, s.y0); x1 = Math.max(x1, s.x1); y1 = Math.max(y1, s.y1); }
+  return { x: Math.floor(x0 - pad), y: Math.floor(y0 - pad), w: Math.ceil(x1 - x0 + pad * 2) + 1, h: Math.ceil(y1 - y0 + pad * 2) + 1 };
+}
+function drawLeafCanvas(canvas, lf, L, ang, o) {
+  const it = leafScene(lf, L, ang, o);
+  it.shade = shadeOf(lf.seed);
+  renderTo(canvas, [it], o, boxOf([it.sc], o.lw * 2 + 4));
+  return it.notes;
+}
+// A short branch with alternate leaves
+function drawBranch(canvas, lf, L, o) {
+  const nodes = 5, gap = L * 0.55, stemLen = gap * nodes + L * 0.6, items = [];
+  const r = mulberry32((lf.seed || 1) ^ 0x77);
+  for (let k = 0; k < nodes; k++) {
+    const side = k % 2 ? 1 : -1, ny = -L * 0.6 - k * gap, ang = side * (48 + (r() * 2 - 1) * 10);
+    const { lf: l2 } = o.budget ? simplify(lf, L) : { lf };
+    const sc = new Scene(new DOMMatrix().translate(0, ny).rotate(ang)); sc.p(0, 0);
+    buildLeaf(sc, l2, L, mulberry32(((lf.seed || 1) ^ 0x3c6ef372) + (k + 1) * 2654435761));   // each leaf its own seed
+    items.push({ sc, lf: l2, shade: shadeOf(lf.seed, k + 1) });
+  }
+  const stem = new Scene(); stem.p(0, 0); stem.p(0, -stemLen);
+  const box = boxOf([stem, ...items.map(i => i.sc)], o.lw * 2 + 4);
+  const sw = Math.max(1.5, L / 14);
+  renderTo(canvas, items, o, box, ctx => { ctx.strokeStyle = rgbStr(o.leafRgb[0]); ctx.lineWidth = sw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -stemLen); ctx.stroke(); });
+}
+
+// ---------------------------------------------------------------------------
+//  UI
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+for (const id of ['flatDeco', 'fleshDeco']) DECOS.forEach(([v, t]) => $(id).add(new Option(t, v)));
+let leaves = [], sel = 0;
+const opt = () => { const base = hexRgb($('leafCol').value);
+  return { budget: $('budget').checked, scale: +$('scale').value, quant: $('quant').checked, lw: +$('lw').value,
+    leafRgb: SHADE_STEPS.map(t => mixWhite(base, t)), shades: $('shades').checked,
+    flatDeco: $('flatDeco').value, fleshDeco: $('fleshDeco').value, bg: +$('bg').value }; };
+const angleFor = lf => $('rot').checked ? ((mulberry32((lf.seed || 1) ^ 0x99)() * 2 - 1) * 70) : 0;
+
+function newBatch() { leaves = Array.from({ length: 24 }, () => randomLeaf($('bias').value)); sel = 0; renderAll(); }
+function renderGrid() {
+  const g = $('grid'); g.innerHTML = '';
+  const L = +$('size').value, o = opt();
+  leaves.forEach((lf, i) => {
+    const card = document.createElement('div'); card.className = 'card' + (i === sel ? ' sel' : '');
+    const box = document.createElement('div'); box.className = 'box';
+    const cv = document.createElement('canvas'); drawLeafCanvas(cv, lf, L, angleFor(lf), o);
+    box.appendChild(cv); card.appendChild(box);
+    const d = document.createElement('div'); d.className = 'd'; d.textContent = describe(lf); card.appendChild(d);
+    card.onclick = () => { sel = i; renderAll(); };
+    g.appendChild(card);
+  });
+}
+function renderEditor() {
+  const lf = leaves[sel], P = $('params'); P.innerHTML = '';
+  for (const [k, name, levels] of PARAMS) {
+    const lab = document.createElement('label'); lab.textContent = name;
+    const s = document.createElement('select'); levels.forEach((t, i) => s.add(new Option(t, i))); s.value = lf[k];
+    s.onchange = () => { lf[k] = +s.value; renderAll(); };
+    lab.appendChild(s); P.appendChild(lab);
+  }
+  const L = +$('size').value, o = opt();
+  const big = document.createElement('canvas');
+  const notes = drawLeafCanvas(big, lf, Math.max(L, 96), angleFor(lf), { ...o, scale: Math.max(o.scale, 3) });
+  big.style.maxWidth = '440px';
+  $('bigCell').innerHTML = ''; $('bigCell').appendChild(big);
+  $('notes').textContent = notes.length ? 'Budget: ' + notes.join(', ') : '';
+  $('ladder').innerHTML = '';
+  for (const s of [12, 16, 24, 32, 48, 64]) {
+    const c = document.createElement('div'); c.className = 'cell';
+    const cv = document.createElement('canvas'); drawLeafCanvas(cv, lf, s, 0, { ...o, scale: 2 });
+    c.appendChild(cv); c.appendChild(document.createTextNode(s + ' px')); $('ladder').appendChild(c);
+  }
+  const br = document.createElement('canvas'); drawBranch(br, lf, L, o);
+  br.style.maxWidth = '440px'; br.style.height = 'auto';
+  $('branchCell').innerHTML = ''; $('branchCell').appendChild(br);
+}
+function renderAll() { renderGrid(); renderEditor(); }
+
+$('bNew').onclick = newBatch;
+$('bias').onchange = newBatch;
+for (const id of ['size', 'rot', 'budget', 'scale', 'quant', 'leafCol', 'shades', 'lw', 'flatDeco', 'fleshDeco', 'bg'])
+  $(id).onchange = renderAll;
+$('bReroll').onclick = () => { leaves[sel].seed = Math.floor(Math.random() * 1e9); renderAll(); };
+$('bCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(leaves[sel]));
+newBatch();
+</script>
+</body>
+</html>
