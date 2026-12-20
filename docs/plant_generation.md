@@ -484,6 +484,17 @@ The body plan is the skeleton every organ hangs on: size, stems, nodes and branc
 - A plant looks alien because of how its parts **combine** (a club-shaped stem, a 3-way fork and coiling tips), while each part still has a logic. Wild plants stay readable: their looks still hint at their needs.
 - This is not an Earth plant generator. Earth botany is the base the weirdness grows from.
 
+## Signature traits
+A plant should read as **an ordinary plant with one striking thing**, not as four mild oddities. So parameters are rolled in two passes:
+1. **Typical levels first:** every parameter rolls from its sub-form's weights, sharpened so the common level wins more often.
+2. **Then 1–3 signatures:** a few parameters are pushed far, to an extreme Earth level (huge, flat, drooping, fork…) or to an alien level. For the branch parameters (see [Trunk and branches](#trunk-and-branches)) a signature means branches unlike the trunk.
+
+- A **weirdness** dial (default 30%) sets how many signatures a plant gets and how often they go alien.
+- Each parameter has a signature weight: curve, branch kind and branch curve are picked most often; size, fork arms and stem kind least.
+- Only parameters the sub-form uses can become signatures (see [Parameters a sub-form ignores](#parameters-a-sub-form-ignores)). The candidates are re-checked after each pick, because one signature (depth 0, say) can switch others off.
+- In the lab a signature is marked with ★ in the panel and listed under the plant.
+- **Known gap:** a signature can still change nothing visible (a branch signature on a plant that grew no branches, "straight" on an already straight stem). It should be re-rolled or skipped when it can't show.
+
 ## Nodes and internodes
 - A stem is a chain of **nodes** (where leaves attach) and **internodes** (the bare stretches between them). Leaves, branches and flowers all grow from nodes: branches and flowers from the **axil**, the angle between leaf and stem.
 - So **branches copy the leaf arrangement:** opposite leaves give opposite branches (maple, lilac), alternate leaves give alternate branches.
@@ -535,13 +546,44 @@ Stoutness biases stem thickness, branch depth and leaf size against leaf count (
 | Parameter | Earth levels | Alien levels |
 |---|---|---|
 | **Curve** | straight, lean, arching, zig-zag | S-wave, spiral, coil, hooked tip, kinked |
-| **Taper** | thick base, even | club (thicker toward the tip), swollen middle, beaded (a swelling at every node) |
+| **Taper** | thick base, even | club (thicker toward the tip), swollen middle, beaded (a swelling at every node), segmented (pinched at every other node), lobed (many lumps along the body) |
 | **Internode rhythm** | even | long-short alternating, lengthening toward the tip, shortening toward the tip |
 | **Growth direction** | up | sideways then up, down then curling up |
 | **Leaves per node** | 1, 2, 3+ | 5–8 (star-shaped whorls) |
 
 - Curve is one of the strongest familiar-or-alien levers. Zig-zag comes naturally from relay branching.
 - Every stem also has a small personal wobble (a lean and a soft bend, kept under the "lean" level), as in [[plant_generator]], so even straight plants aren't ruler-straight.
+
+## Trunk and branches
+Branches don't have to copy the trunk. Five branch parameters each default to **same** (copy the trunk) and are mostly set by [signatures](#signature-traits):
+
+| Branch parameter | Levels | Example |
+|---|---|---|
+| **Stem kind** | same, woody, herbaceous, fleshy | a fleshy trunk with woody twigs (bottle tree), a woody trunk with soft green shoots |
+| **Branching** | same, leader, relay, fork | a leader trunk whose branches fork |
+| **Curve** | same, any curve level | a straight trunk with coiling branches |
+| **Stoutness** | same, slender, medium, stout | a slender trunk with stout arms |
+| **Taper** | same, any taper level | an even trunk with club-shaped branches |
+
+The branch rules apply where a branch leaves the **trunk**; deeper branches inherit from their parent branch.
+
+**A branch of another kind** grows to its own kind's girth: it doesn't take the parent's fixed width or its shape gene. On a fat fleshy parent it starts at the parent's edge, not inside the body. A herbaceous branch on a leafless plant (a succulent, say) gets small leaves: green colour alone doesn't make a stem read as soft.
+
+**Inherited drift:** every branch gets a slightly changed copy of its parent's traits (branch angle, curve strength, length, girth, uprightness), and passes that copy on. Changes add up down a lineage, so one limb can be visibly longer, lazier or more curved than its neighbour, as on real trees. The weirdness dial scales the drift.
+
+**Bud sports:** rarely (about 3% of branches at the default weirdness, 1% at none, up to 7% at full) a branch mutates, and all its own branches inherit the mutation:
+
+| Sport | What changes |
+|---|---|
+| **Broom** | short internodes, two extra levels of dense twigs (a witches' broom) |
+| **Fleshy** | the limb turns fleshy |
+| **Spiral** | the limb spirals or coils |
+| **Giant** | longer and thicker |
+| **Weeping** | the limb arches over and hangs |
+
+Sports are listed under the plant in the lab. They are a natural hook for breeding later: cuttings from a sported limb could carry the sport.
+
+**Fleshy girth:** a fleshy stem thickens with the number of branches it carries much more weakly than a woody one (load^0.3 instead of Leonardo's square root), and is capped, so a branched fleshy plant doesn't turn into one huge cone.
 
 ## Stem kinds
 Every kind uses the same node model: all of them carry leaves at nodes and branch from axils.
@@ -565,7 +607,7 @@ Every kind uses the same node model: all of them carry leaves at nodes and branc
 | **Spines** | Modified leaves (cactus) | At the nodes; on cacti in rows along the ribs |
 | *Alien:* hooks, barbs | | |
 
-Favoured by arid, hot and open habitats. Drawn as short strokes from the stem's edge, in the stem's colour, never on top of the stem shape. For the player: an armed plant probably comes from somewhere dry or exposed.
+Favoured by arid, hot and open habitats. Drawn as filled sharp shapes at the stem's edge, never on top of the stem shape (see [Drawing stems](#drawing-stems)). For the player: an armed plant probably comes from somewhere dry or exposed.
 
 ## Size
 **Levels:** tiny, small, medium, large, huge, relative to the case.
@@ -603,6 +645,81 @@ A plant that reaches the **case ceiling** bends over and grows along it, like ro
 | | Rhizome | A horizontal stem in the soil window, leaf fans along it | | |
 | | Tuber | Rarely a leafy upright stem (potato) | | |
 
+## Succulent bodies
+### Shape genes
+Columns, candelabras, globes, pads and caudices get a **shape gene**, rolled once per plant. Every pad, globe or stem gets a slightly jittered copy, so a plant's bodies look related but never identical.
+
+| Gene | What it sets | Driven by |
+|---|---|---|
+| **Widest point** | low (bottle), middle (spindle) or high (club) | taper |
+| **Fullness** | full and boxy, or pointed at the ends | taper (swollen middle and beaded are full) |
+| **Width ratio** | width against length (globes: against height) | stoutness |
+| **Lumps** | slow swellings along the body; many and strong when lobed | taper |
+| **Waist** | a pinch in the middle (pads), or every other node (stems) | taper: segmented |
+| **Lopsidedness** | one side fuller than the other | random |
+| **Bend** | how the body's centreline arches, waves or hooks | curve |
+| **Tip** | round (most), pointed, flat (cut off) or notched (heart-shaped) | random; notched is likelier when lobed |
+| **Profile strength** | how strongly a stem follows its width profile | taper (even is weaker) |
+
+Pads and globes are randomized blobs built from these genes. Columns and candelabras use them as a width profile along the stem, plus lumps and the tip shape.
+
+### Body plan → pads
+Pads don't have nodes like other stems, so the body-plan parameters map onto them:
+
+| Parameter | On pads |
+|---|---|
+| **Stoutness** | how fat the pads are |
+| **Taper** | where each pad is widest |
+| **Curve** | how pads bend; zig-zag flips the bend on every other pad |
+| **Branching** | leader: a new pad at each rim spot; relay: one pad at a time, zig-zagging; fork: equal pads at the tip |
+| **Depth** | how many pads high the plant gets (up to 4) |
+| **Leaves per node** | how many pads grow from one pad |
+| **Placement** | where on the rim new pads grow: low, along the sides, near the tip, or one side only |
+| **Branch angle** | how new pads point: steep, spreading, flat, drooping, curling back |
+| **Internode rhythm** | how pad size changes up the plant: shrinking (default), growing, or alternating big and small |
+| **Growth direction** | the first pad leans sideways or down |
+
+### Leaves on fat bodies
+Leaves on a thin stem sit at the nodes. On a fat body, nodes lie on the centreline, so leaves growing only there look wrong, especially on wide plants. Leafy columns, candelabras, pads and globes spread their leaves over the body instead, in a **leaf-spot style** rolled per plant:
+
+| Style | Where the leaves grow |
+|---|---|
+| **Edges** | along both silhouettes, pointing out |
+| **Scatter** | all over the face |
+| **Crown** | only near the top of each stem; on pads, only on the youngest pads (as prickly pears leaf on new growth) |
+| **Mixed** | one at each node, the rest on the edges and the face |
+
+- Edge leaves grow from behind the silhouette, so their base is hidden. Face leaves sit on top of the body.
+- A leaf too big for the face goes to an edge: big leaves stacked down the middle read as a green stripe.
+- The count follows the body's size (at most 4 per stem segment, 3 per pad or globe), and a per-plant density varies it.
+- On pads and globes leaves stay on the upper part, away from the soil.
+- Thin branches of another kind on a fat body keep ordinary node leaves.
+
+## Parameters a sub-form ignores
+Some parameters do nothing on some sub-forms. The lab dims them in the panel, and they can't become [signatures](#signature-traits).
+
+| Sub-form | Ignores |
+|---|---|
+| Tree, climber | — |
+| Shrub, upright, creeping | growth direction |
+| Palm-like | branch angle, placement |
+| Rosette, tuft, bulb | branch angle, placement, squashed internodes |
+| Leaf rosette | the same, and stem kind |
+| Mat | growth direction, branching, depth, branch angle, placement, squashed internodes |
+| Column, candelabra | growth direction |
+| Globe | stem kind, branching, depth, branch angle, placement, internode rhythm, growth direction, leaves per node, squashed internodes |
+| Pads | stem kind, squashed internodes |
+| Caudex | stem kind, growth direction |
+
+Also, in every sub-form:
+- Fork arms are ignored unless the branching is fork.
+- Leaf shape, angle and thickness are ignored when there are no leaves.
+- Depth is ignored on palm-likes and rosette forms unless they fork.
+- The branch parameters are ignored on plants without branches: depth 0, globes, pads, mats, rosette forms, and palm-likes that don't fork.
+
+## Siblings
+A plant's **shape gene has its own seed**, separate from the plant's seed. Rolling a new seed with the same parameters (the lab's **New seed** button) keeps the shape gene, so the result is a **sibling**: the same body shape, with different branching, leaf positions, small per-pad variation and details. This is the base for seeds from one parent plant later; breeding will decide when the shape gene itself changes.
+
 ## Habitat influences
 All weights:
 - **Light:** shade gives long internodes, thin stems, few branches, leader growth reaching up. Bright gives compact, short internodes, bushy.
@@ -637,7 +754,7 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 3. **Thickness** follows **Leonardo's rule**: a parent stem's cross-section equals the sum of its children's. Woody stems thicken as branches are added, with no separate rule.
 4. **Pose each frame:** every segment is a damped angular spring, as in [[plant_generator]]. Herbaceous stems are springy, woody and fleshy stems stiff, climbers pinned.
 5. **Draw** stems as strips and leaves from their cached sprites.
-6. **Quantize the whole frame** into fine pixels and snap it to the palette. On a buffer of a few hundred pixels per side this is cheap every frame.
+6. **No quantize:** plants render as smooth vector shapes at screen resolution; only outlines are made in the pixel grid (see [Drawing stems](#drawing-stems)).
 
 ## What stems tell the player
 | Seen | Suggests |

@@ -30,6 +30,8 @@
   .params { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 8px; }
   .params label { display:flex; flex-direction:column; font-size:10px; color:var(--mute); }
   .params select.alien { color:#7a3fb0; font-weight:600; }
+  .params label.off { opacity:0.35; }
+  .params label.sig { color:#b45f00; font-weight:600; }
   .hint { color:var(--mute); font-size:11px; }
   #info { font-size:11px; color:#444; }
   input[type=range] { width:160px; }
@@ -45,7 +47,7 @@
       <option value="any">any</option><option value="woody">woody</option><option value="herbaceous">herbaceous</option>
       <option value="climber">climber</option><option value="succulent">succulent</option><option value="geophyte">geophyte</option>
     </select></label>
-    <label class="inline" title="Chance, per stem parameter, that an alien level is rolled">Weirdness <input type="range" id="weird" min="0" max="0.6" step="0.05" value="0.1" style="width:80px"><span id="weirdV">10%</span></label>
+    <label class="inline" title="How many signature traits a plant gets, and how often they go alien">Weirdness <input type="range" id="weird" min="0" max="0.6" step="0.05" value="0.3" style="width:80px"><span id="weirdV">30%</span></label>
   </div>
   <div class="grp">
     <button id="bGrow">▶ Grow</button>
@@ -69,6 +71,8 @@
     <div class="hint">Change any parameter: the plant is rebuilt with the same seed, so the rest stays put. <span style="color:#7a3fb0;font-weight:600">Purple</span> = an alien level.</div>
     <h2>Body plan</h2>
     <div class="params" id="params"></div>
+    <h2>Branches <span class="hint" style="text-transform:none;letter-spacing:0">(where they differ from the trunk)</span></h2>
+    <div class="params" id="bparams"></div>
     <div style="margin-top:8px;display:flex;gap:8px"><button id="bReroll" title="Same parameters, new seed">New seed</button><button id="bCopy">Copy as JSON</button></div>
     <h2>Plant</h2>
     <div id="info"></div>
@@ -104,7 +108,7 @@ const PDEF = [
   ['place', 'Placement', ['low', 'even', 'high', '*one side']],
   ['arms', 'Fork arms', ['2', '*3']],
   ['curve', 'Curve', ['straight', 'lean', 'arching', 'zig-zag', '*S-wave', '*spiral', '*coil', '*hooked tip', '*kinked']],
-  ['taper', 'Taper', ['thick base', 'even', '*club', '*swollen middle', '*beaded']],
+  ['taper', 'Taper', ['thick base', 'even', '*club', '*swollen middle', '*beaded', '*segmented', '*lobed']],
   ['rhythm', 'Internode rhythm', ['even', '*long-short', '*lengthening', '*shortening']],
   ['dir', 'Growth direction', ['up', '*sideways then up', '*down then up']],
   ['lpn', 'Leaves per node', ['1', '2', '3', '*6']],
@@ -114,6 +118,12 @@ const PDEF = [
   ['lshape', 'Leaf shape', ['needle', 'strap', 'lance', 'oval', 'round', 'heart']],
   ['langle', 'Leaf angle', ['upright', 'spreading', 'drooping']],
   ['lflesh', 'Leaf thickness', ['flat', 'fleshy']],
+  // branches: 'same' = as the trunk
+  ['b_kind', 'Stem kind', ['same', 'woody', 'herbaceous', 'fleshy']],
+  ['b_pattern', 'Branching', ['same', 'leader', 'relay', 'fork']],
+  ['b_curve', 'Curve', ['same', 'straight', 'lean', 'arching', 'zig-zag', '*S-wave', '*spiral', '*coil', '*hooked tip', '*kinked']],
+  ['b_stout', 'Stoutness', ['same', 'slender', 'medium', 'stout']],
+  ['b_taper', 'Taper', ['same', 'thick base', 'even', '*club', '*swollen middle', '*beaded', '*segmented', '*lobed']],
 ];
 const isAlien = v => v[0] === '*';
 const clean = v => v.replace('*', '');
@@ -138,11 +148,13 @@ const FORMS = {
   'climber':    { type: 'climber', kind: { herbaceous: 1, woody: 0.6 }, size: { large: 1, huge: 2 }, depth: { 1: 1 }, stout: { slender: 2, medium: 1 },
                   lshape: { heart: 3, oval: 1, lance: 0.6 }, lpn: { 1: 3, 2: 1 }, curve: { straight: 1, lean: 1, 'zig-zag': 1.5 } },
   'column':     { type: 'succulent', kind: { fleshy: 1 }, depth: { 0: 1 }, size: { small: 1, medium: 2, large: 1 }, arm: { spines: 4, none: 0.5 }, leaf: { none: 1 },
-                  curve: { straight: 3, lean: 1 }, taper: { even: 2, 'thick base': 0.5 } },
-  'globe':      { type: 'succulent', kind: { fleshy: 1 }, depth: { 0: 1 }, size: { tiny: 1, small: 2 }, arm: { spines: 4, none: 0.5 }, leaf: { none: 1 }, curve: { straight: 1 }, taper: { even: 1 } },
+                  curve: { straight: 3, lean: 1, arching: 0.4, 'zig-zag': 0.3 }, taper: { even: 2, 'thick base': 0.5 } },
+  'globe':      { type: 'succulent', kind: { fleshy: 1 }, depth: { 0: 1 }, size: { tiny: 1, small: 2 }, arm: { spines: 4, none: 0.5 }, leaf: { none: 1 }, curve: { straight: 2, lean: 1, arching: 0.3 }, taper: { even: 2, 'thick base': 1 } },
   'candelabra': { type: 'succulent', kind: { fleshy: 1 }, pattern: { leader: 1 }, depth: { 1: 1 }, size: { medium: 1, large: 2, huge: 1 }, arm: { spines: 4, none: 0.3 }, leaf: { none: 1 },
-                  curve: { straight: 3 }, taper: { even: 2 }, place: { high: 2, even: 1 } },
-  'pads':       { type: 'succulent', kind: { fleshy: 1 }, depth: { 2: 1, 3: 1.5 }, size: { small: 1, medium: 2 }, arm: { spines: 3, none: 1 }, leaf: { none: 1 } },
+                  curve: { straight: 3, lean: 1, arching: 0.4 }, taper: { even: 2, 'thick base': 0.6 }, place: { high: 2, even: 1, low: 0.4 } },
+  'pads':       { type: 'succulent', kind: { fleshy: 1 }, depth: { 1: 0.5, 2: 1, 3: 1.5 }, size: { small: 1, medium: 2 }, arm: { spines: 3, none: 1, prickles: 0.3 }, leaf: { none: 1 },
+                  pattern: { leader: 2, relay: 1, fork: 0.6 }, place: { high: 2, even: 1.5, low: 0.5 }, angle: { steep: 1, spreading: 2, flat: 0.6, drooping: 0.4 },
+                  lpn: { 1: 1.5, 2: 2, 3: 0.6 }, curve: { straight: 2, lean: 1.5, arching: 1, 'zig-zag': 0.6 }, taper: { even: 2, 'thick base': 1.5 } },
   'caudex':     { type: 'succulent', kind: { woody: 1 }, depth: { 0: 1, 1: 1 }, size: { tiny: 1, small: 2 }, stout: { slender: 2 }, leaf: { small: 1, medium: 1 }, pattern: { relay: 1 } },
   'leaf rosette': { type: 'succulent', kind: { fleshy: 1 }, squash: { base: 1 }, depth: { 0: 1 }, size: { tiny: 1, small: 2 }, lflesh: { fleshy: 1 }, leaf: { small: 1, medium: 2 },
                   lshape: { lance: 1, oval: 2, round: 1 }, langle: { upright: 1, spreading: 2 }, lpn: { 1: 1 } },
@@ -174,11 +186,21 @@ function pickW(weights, r) {
   let x = r * tot; for (const k of ks) { x -= weights[k]; if (x <= 0) return k; } return ks[ks.length - 1];
 }
 
-// Roll a full parameter set for a sub-form. Alien levels only come through `weird`.
+// Roll a full parameter set for a sub-form.
+// Every parameter first rolls a typical level (template weights, sharpened, so the common level wins
+// more often). Then 1–3 SIGNATURE traits are pushed far: an extreme level, an alien level, or, for the
+// branch parameters, branches unlike the trunk. weird sets how many signatures and how often they go
+// alien. A plant reads as "an ordinary plant with one striking thing", not as four mild oddities.
+const SIGW = { size: 0.5, stout: 1, kind: 0.4, pattern: 1, depth: 0.7, angle: 1, place: 0.6, arms: 0.3, curve: 1.3, taper: 1, rhythm: 0.6, dir: 0.6,
+  lpn: 0.5, squash: 0.7, arm: 0.6, leaf: 0.8, lshape: 0.6, langle: 0.5, lflesh: 0.4, b_kind: 1.3, b_pattern: 0.8, b_curve: 1.2, b_stout: 1, b_taper: 0.6 };
+const EXTREME = { size: ['tiny', 'huge'], stout: ['slender', 'stout'], kind: ['woody', 'herbaceous', 'fleshy'], pattern: ['fork', 'relay', 'leader'], depth: ['0', '3'],
+  angle: ['flat', 'drooping', 'steep'], place: ['low', 'high'], arms: ['2'], curve: ['arching', 'zig-zag'], taper: ['thick base'], lpn: ['3'], squash: ['tips', 'base'],
+  arm: ['prickles', 'thorns', 'spines'], leaf: ['tiny', 'huge'], lshape: ['needle', 'round', 'heart'], langle: ['upright', 'drooping'], lflesh: ['fleshy'] };
 function rollParams(form, seed, weird) {
-  const R = rndOf(seed), T = FORMS[form], P = { form };
+  const R = rndOf(seed), T = FORMS[form], P = { form, weird, gseed: seed };   // gseed: the shape gene's seed, kept by New seed
   for (const [k, , levels] of PDEF) {
     if (!levels) continue;
+    if (k.startsWith('b_')) { P[k] = 'same'; continue; }
     const w = Object.assign({}, T[k] || DEFAULTS[k]);
     // Corner's rules: stoutness pulls leaf size and depth
     if (k === 'leaf' && !T.leaf && P.stout) {
@@ -186,9 +208,27 @@ function rollParams(form, seed, weird) {
       for (const l in m) if (w[l]) w[l] *= m[l];
     }
     if (k === 'depth' && P.stout === 'stout') { if (w[2]) w[2] *= 0.3; if (w[3]) w[3] *= 0.2; }
-    const aliens = levels.filter(isAlien);
-    if (aliens.length && R('alien:' + k) < weird) P[k] = aliens[Math.floor(R('alienPick:' + k) * aliens.length)];
-    else P[k] = pickW(w, R('roll:' + k));
+    for (const l in w) w[l] = Math.pow(w[l], 1.6);
+    P[k] = pickW(w, R('roll:' + k));
+  }
+  // candidates are re-checked after each pick: a signature like depth 0 can switch others off
+  const cands = () => { const off = ignoredParams(P); return PDEF.filter(([k, , lv]) => lv && SIGW[k] && !off.has(k) && !(k === 'kind' && Object.keys(T.kind || {}).length === 1)); };
+  const nSig = 1 + (R('nsig2') < 0.3 + weird ? 1 : 0) + (R('nsig3') < weird - 0.25 ? 1 : 0);
+  P.sig = [];
+  for (let q = 0; q < nSig; q++) {
+    const pool = cands().filter(([k]) => !P.sig.includes(k) && !(k === 'depth' && P.sig.some(x => x.startsWith('b_')))); if (!pool.length) break;
+    const wts = {}; for (const [k] of pool) wts[k] = SIGW[k];
+    const k = pickW(wts, R('sig' + q)), levels = PDEF.find(d => d[0] === k)[2], aliens = levels.filter(isAlien);
+    const goAlien = R('sigA' + q) < 0.15 + weird * 1.3;
+    let opts;
+    if (k.startsWith('b_')) {   // branches unlike the trunk
+      const trunk = clean(P[k.slice(2)] || '');
+      opts = levels.filter(l => l !== 'same' && clean(l) !== trunk && (goAlien || !isAlien(l)));
+    } else opts = goAlien && aliens.length ? aliens : (EXTREME[k] || []).filter(l => l !== P[k]);
+    if (!opts.length) opts = aliens.length ? aliens : levels.filter(l => l !== P[k]);
+    if (!opts.length) continue;
+    P[k] = opts[Math.floor(R('sigL' + q) * opts.length)];
+    P.sig.push(k);
   }
   return P;
 }
@@ -210,6 +250,7 @@ const UP = -Math.PI / 2;
 
 function build(P, seed) {
   const R = rndOf(seed);
+  const RG = rndOf(P.gseed || seed);   // the shape gene: New seed keeps it, so a re-roll is a sibling with the same body shape
   const segs = [], leaves = [], arms = [], buds = [];
   const H = SIZE_H[P.size], SF = SIZE_F[P.size];
   const kind = clean(P.kind), curve = clean(P.curve), taper = clean(P.taper), rhythm = clean(P.rhythm), dir = clean(P.dir);
@@ -237,6 +278,42 @@ function build(P, seed) {
     return () => init;   // spreading: keeps its first heading
   }
 
+  // ---- trunk vs branches, inherited drift, bud sports ----------------------
+  const bOf = k => { const v = P['b_' + k]; return v && v !== 'same' ? clean(v) : null; };
+  const bKind = bOf('kind'), bCurve = bOf('curve'), bPattern = bOf('pattern'), bStout = bOf('stout');
+  const bStoutK = { slender: 1.35, medium: 1, stout: 0.45 }[bStout || P.stout];
+  const WEIRD = P.weird ?? 0.3;
+  const D0 = { a: 0, c: 1, l: 1, w: 1, g: 1 };
+  const SPORTS = ['broom', 'fleshy', 'spiral', 'giant', 'weeping'];
+  const sportsFound = [];
+  const tipW = (k, order) => TIP_W[k][order === 0 ? P.stout : (bStout || P.stout)] * SF;
+  // What a new branch gets from the axis it grows on: the branch rules (if it leaves the trunk),
+  // a drifted copy of the parent's traits (angle, curve strength, length, girth, uprightness), and
+  // rarely a bud sport: a branch that mutated, which all its own branches inherit.
+  function inherit(o, path) {
+    const fromTrunk = o.order === 0;
+    let kindC = fromTrunk && bKind ? bKind : o.kind;
+    let curveC = fromTrunk && bCurve ? bCurve : (o.curve || curve);
+    const patC = fromTrunk && bPattern ? bPattern : o.pattern;
+    const d = o.drift || D0, amp = 0.6 + WEIRD;
+    const j = k => (R(path + ':d' + k) - 0.5) * 2 * amp;
+    const drift = { a: d.a * 0.6 + 0.18 * j('a'), c: Math.max(0.2, d.c * (1 + 0.3 * j('c'))), l: Math.max(0.4, d.l * (1 + 0.18 * j('l'))),
+                    w: Math.max(0.5, d.w * (1 + 0.12 * j('w'))), g: Math.max(0.2, d.g * (1 + 0.3 * j('g'))) };
+    let sport = o.sport || null;
+    if (!sport && !o.wFix && R(path + ':sport') < 0.01 + 0.06 * WEIRD) {
+      sport = SPORTS[Math.floor(R(path + ':sportK') * SPORTS.length)];
+      sportsFound.push(sport);
+      if (sport === 'giant') { drift.l *= 1.7; drift.w *= 1.6; }
+      if (sport === 'broom') drift.l *= 0.75;
+      if (sport === 'fleshy') kindC = 'fleshy';
+      if (sport === 'spiral') curveC = R(path + ':spC') < 0.5 ? 'spiral' : 'coil';
+      if (sport === 'weeping') { curveC = 'arching'; drift.c = 2.2; drift.g *= 0.6; }
+    }
+    // a herbaceous shoot on a leafless plant (a succulent, say) gets small leaves: colour alone doesn't make it soft
+    const lp = o.leafPx ?? (kindC === 'herbaceous' && leafPx === 0 && kind !== 'herbaceous' ? LEAF_PX.small : undefined);
+    return { kind: kindC, curve: curveC, pattern: patC, drift, sport, leafPx: lp };
+  }
+
   function addSeg(s) { s.id = segs.length; s.kids = []; if (s.parent >= 0) segs[s.parent].kids.push(s.id); segs.push(s); return s; }
 
   // Grow one axis: a chain of internodes ending in nodes.
@@ -255,6 +332,8 @@ function build(P, seed) {
     const relayK = 2 + Math.floor(R(o.path + ':relayK') * 3);
     let relaySign = R(o.path + ':relaySign') < 0.5 ? -1 : 1, ceilinged = false, last = -1;
     const wander = R(o.path + ':wander') * 10;
+    const cv = o.curve || curve, dr = o.drift || D0, ck = dr.c, maxDepth = depth + (o.sport === 'broom' ? 2 : 0);
+    const segKind = o.kind || kind;
     for (let i = 0; i < n && segs.length < SEG_BUDGET; i++) {
       const u = n > 1 ? i / (n - 1) : 1;
       // internode length: rhythm × squash
@@ -262,6 +341,7 @@ function build(P, seed) {
       if (rhythm === 'long-short') L *= i % 2 ? 0.45 : 1.55;
       if (rhythm === 'lengthening') L *= 0.4 + 1.2 * u;
       if (rhythm === 'shortening') L *= 1.6 - 1.2 * u;
+      if (o.sport === 'broom') L *= 0.55;
       const sq = o.squash || 'none';
       const squashed = (sq === 'base' && u < o.rosetteEnd) || (sq === 'tips' && u > 0.72);
       if (squashed) L = Math.min(L, 0.35);
@@ -273,13 +353,13 @@ function build(P, seed) {
         h += relaySign * 0.45; relaySign = -relaySign;
       }
       // curve: turns that accumulate
-      let pull = o.gtrop;
+      let pull = o.gtrop * dr.g;
       let tgt = target(u);
-      if (curve === 'lean') tgt += side * 0.35;
-      if (curve === 'arching') tgt += side * 2.0 * u * u;
-      if (curve === 'spiral') { h += side * (0.2 + 0.55 * u); pull *= 0.15; }
-      if (curve === 'hooked tip' && u > 0.72) { h += side * 0.75; pull = 0; }
-      if (curve === 'kinked' && R(o.path + ':kink' + i) < 0.25) h += (R(o.path + ':kinkS' + i) < 0.5 ? -1 : 1) * 0.7;
+      if (cv === 'lean') tgt += side * 0.35 * ck;
+      if (cv === 'arching') tgt += side * 2.0 * u * u * ck;
+      if (cv === 'spiral') { h += side * (0.2 + 0.55 * u) * ck; pull *= 0.15; }
+      if (cv === 'hooked tip' && u > 0.72) { h += side * 0.75 * ck; pull = 0; }
+      if (cv === 'kinked' && R(o.path + ':kink' + i) < 0.25) h += (R(o.path + ':kinkS' + i) < 0.5 ? -1 : 1) * 0.7 * ck;
       if (o.climb) tgt += 0.55 * Math.sin(u * 9 + wander);
       if (ceilinged) tgt = Math.cos(h) >= 0 ? 0.05 : Math.PI - 0.05;
       h += wrapA(tgt - h) * pull;
@@ -290,9 +370,9 @@ function build(P, seed) {
       if (!o.runner && y > GROUND - 2 && Math.sin(h) > 0) h += wrapA(UP - h) * 0.6;
       // curve: offsets that don't accumulate
       let off = 0;
-      if (curve === 'zig-zag') off = (i % 2 ? 1 : -1) * 0.28;
-      if (curve === 'S-wave') off = 0.5 * Math.sin(u * Math.PI * 3);
-      if (curve === 'coil') off = 1.15 * Math.sin(i * 1.35);
+      if (cv === 'zig-zag') off = (i % 2 ? 1 : -1) * 0.28 * ck;
+      if (cv === 'S-wave') off = 0.5 * Math.sin(u * Math.PI * 3) * ck;
+      if (cv === 'coil') off = 1.15 * Math.sin(i * 1.35) * Math.min(ck, 1.3);
       if (o.runner || squashed) off = 0;
       if (o.wFix) off += (R(o.path + ':jit' + i) - 0.5) * 0.24;          // thick fleshy stems: never ruler-straight
       const sh = h + off;
@@ -301,6 +381,14 @@ function build(P, seed) {
       let wn = 1;
       if (isFleshy) {
         wn = 1 + 0.15 * Math.sin(i * 1.3 + R(o.path + ':wph') * 6.28) + 0.16 * (R(o.path + ':wn' + i) - 0.5);
+        const gn = o.gene;
+        if (gn) {
+          // width profile along the stem: bottle (widest low), spindle, club (widest high), by how much (gs)
+          const uu = 0.08 + 0.84 * u, prof = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(uu, gn.pk))), gn.ex);
+          wn *= (1 - gn.gs * 0.65 * (1 - prof)) * (1 + gn.gs * 0.25);
+          wn *= 1 + gn.lobeA * 3 * Math.sin(2 * Math.PI * gn.lobeN * u * 0.6 + gn.ph[0]);   // slow lumps along the body
+          if (gn.waist && i % 2 && i < n - 1) wn *= 1 - gn.waist * 0.75;                       // segmented: pinched every other node
+        }
         if (i === 0) wn *= o.order === 0 ? 0.86 : 0.62;
         if (i === 1 && o.order > 0) wn *= 0.88;
         if (i === n - 1) wn *= 0.9;
@@ -308,8 +396,9 @@ function build(P, seed) {
       // the soil stops a curve from diving in
       let birth = o.birth + i * PL;
       if (stalk) birth += o.boltDelay;
-      const s = addSeg({ parent: prev, rel: prev < 0 ? sh - UP : wrapA(sh - prevAbs), len: L, birth, kind: o.kind || kind, axis: ax, order: o.order, u,
-                         bx: x, by: y, pinned: !!o.pinned, shape: o.shape, wFix: o.wFix, runner: !!o.runner, wn });
+      const s = addSeg({ parent: prev, rel: prev < 0 ? sh - UP : wrapA(sh - prevAbs), len: L, birth, kind: segKind, axis: ax, order: o.order, u,
+                         bx: x, by: y, pinned: !!o.pinned, shape: o.shape, wFix: o.wFix, runner: !!o.runner, wn, gene: o.gene,
+                         wt: tipW(segKind, o.order), wk: dr.w, sport: o.sport, offW: i === 0 ? o.offW || 0 : 0 });
       if (prev >= 0 && !segs[prev].next && !segs[prev].stub) segs[prev].next = s.id;
       if (prev >= 0 && segs[prev].axis === ax) segs[prev].next = s.id;
       x += Math.cos(sh) * L; y += Math.sin(sh) * L;
@@ -320,12 +409,14 @@ function build(P, seed) {
       const k = o.leavesPerNode || lpn;
       const phase = k === 1 ? i * 2.3998 : k === 2 ? (i % 2) * Math.PI / 2 : i * Math.PI / k;
       for (let j = 0; j < k; j++) az.push(phase + j * 2 * Math.PI / k + 0.12);
-      const leafy = leafPx > 0 && (sq === 'tips' ? u > 0.7 : true) && !o.noLeaves && u >= (o.bareBelow || 0);
-      if (leafy) {
+      const lpx = o.leafPx ?? leafPx;
+      const leafy = lpx > 0 && (sq === 'tips' ? u > 0.7 : true) && !o.noLeaves && u >= (o.bareBelow || 0);
+      if (leafy && o.wFix && isFleshy) bodyLeaves(s, o.path + ':' + i, L, o.wFix * wn, u, birth, lpx, o.leafK || 1);
+      else if (leafy) {
         az.forEach((phi, j) => {
           const c = Math.cos(phi), sn = Math.sin(phi);
           let a = LEAF_ANG[P.langle];
-          let size = leafPx * (o.leafK || 1) * (0.85 + 0.3 * R(o.path + ':ls' + i + ':' + j));
+          let size = lpx * (o.leafK || 1) * (0.85 + 0.3 * R(o.path + ':ls' + i + ':' + j));
           if (squashed && sq === 'base') { a = a * (1.35 - 0.7 * u / o.rosetteEnd); size *= 0.75 + 0.45 * (1 - u / o.rosetteEnd); }
           if (stalk) { if (o.scape) return; size *= 0.3; }
           // project the leaf onto the front view
@@ -359,8 +450,8 @@ function build(P, seed) {
         continue;
       }
       // lateral branches (leader, relay): one per leaf azimuth, by chance
-      if (o.order < depth && o.pattern !== 'fork' && !squashed && !stalk && o.branchZone(u)) {
-        const pb = (o.pattern === 'leader' ? 0.55 : 0.32) * stoutK / Math.sqrt(k) * (o.branchK || 1);
+      if (o.order < maxDepth && o.pattern !== 'fork' && !squashed && !stalk && o.branchZone(u)) {
+        const pb = (o.pattern === 'leader' ? 0.55 : 0.32) * (o.order === 0 ? stoutK : bStoutK) / Math.sqrt(k) * (o.branchK || 1) * (o.sport === 'broom' ? 2.5 : 1);
         az.forEach((phi, j) => {
           const c = Math.cos(phi);
           if (clean(P.place) === 'one side' && Math.sign(c) !== oneSide) return;
@@ -370,28 +461,73 @@ function build(P, seed) {
           const projA = Math.atan2(c * Math.sin(a), Math.cos(a));
           const projL = Math.max(0.6, Math.sqrt(Math.cos(a) ** 2 + (c * Math.sin(a)) ** 2));
           const lf = o.pattern === 'leader' ? 0.4 + 0.8 * (1 - u) : 0.55 + 0.35 * R(o.path + ':bl' + i + j);
-          const bs = c >= 0 ? 1 : -1, hd = sh + projA;
-          queue.push({ main: o.main, mains: o.mains, parent: s.id, parentAbs: sh, x, y, heading: hd, nodes: Math.max(o.wFix ? 3 : 1, Math.round(n * (o.wFix ? 0.8 : lf) * 0.8)), inter: o.inter * 0.92 * projL,
-                 order: o.order + 1, birth: birth + PL * 2, path: o.path + '/' + i + '.' + j, gtrop: o.branchGtrop || 0.14, pattern: o.pattern, side: bs,
-                 branchZone: () => true, kind: o.kind, wFix: o.wFix ? o.wFix * 0.8 : undefined, squash: sq === 'tips' ? 'tips' : 'none',
-                 target: o.branchTarget ? o.branchTarget(bs) : null });
+          const bs = c >= 0 ? 1 : -1, path = o.path + '/' + i + '.' + j, inh = inherit(o, path), hd = sh + projA + bs * inh.drift.a;
+          const sameKind = (inh.kind || kind) === segKind;   // a branch of another kind grows to its own kind's girth
+          queue.push({ main: o.main, mains: o.mains, parent: s.id, parentAbs: sh, x, y, heading: hd, nodes: Math.max(o.wFix ? 3 : 1, Math.round(n * (o.wFix ? 0.8 : lf) * 0.8 * inh.drift.l)), inter: o.inter * 0.92 * projL,
+                 order: o.order + 1, birth: birth + PL * 2, path, gtrop: sameKind ? o.branchGtrop || 0.14 : 0.14, pattern: inh.pattern, side: bs,
+                 offW: o.wFix && !sameKind ? 0.42 : 0,   // a thin branch of another kind starts at a fat parent's edge, not inside it
+                 branchZone: () => true, kind: inh.kind, curve: inh.curve, drift: inh.drift, sport: inh.sport, leafPx: inh.leafPx, wFix: o.wFix && sameKind ? o.wFix * (0.6 + 0.35 * R(o.path + ':bw' + i + j)) : undefined, squash: sq === 'tips' ? 'tips' : 'none',
+                 gene: o.gene && sameKind ? jitterGene(o.gene, R, o.path + '/' + i + '.' + j) : undefined,
+                 target: o.branchTarget && sameKind ? o.branchTarget(bs) : null });
         });
       }
     }
     // fork: the tip splits into equal arms
-    if (o.pattern === 'fork' && o.order < depth && last >= 0) {
+    if (o.pattern === 'fork' && o.order < maxDepth && last >= 0) {
       const m = +clean(P.arms), spread = m === 2 ? 0.42 : 0.6;
       for (let j = 0; j < m; j++) {
-        const d = (j - (m - 1) / 2) * spread * (m === 2 ? 2 : 1);
-        queue.push({ main: o.main, mains: o.mains, parent: last, parentAbs: prevAbs, x, y, heading: prevAbs + d, nodes: Math.max(2, Math.round(n * 0.7)), inter: o.inter * 0.9,
-               order: o.order + 1, birth: segs[last].birth + PL, path: o.path + '/f' + j, gtrop: 0.08, pattern: 'fork', side: d >= 0 ? 1 : -1,
-               branchZone: () => false, target: (h0 => () => h0)(prevAbs + d), squash: o.squash === 'tips' ? 'tips' : 'none', wFix: o.wFix ? o.wFix * 0.85 : undefined, kind: o.kind });
+        const d = (j - (m - 1) / 2) * spread * (m === 2 ? 2 : 1), path = o.path + '/f' + j, inh = inherit(o, path), hd = prevAbs + d + (d >= 0 ? 1 : -1) * inh.drift.a;
+        const sameKind = (inh.kind || kind) === segKind;
+        queue.push({ main: o.main, mains: o.mains, parent: last, parentAbs: prevAbs, x, y, heading: hd, nodes: Math.max(2, Math.round(n * 0.7 * inh.drift.l)), inter: o.inter * 0.9,
+               order: o.order + 1, birth: segs[last].birth + PL, path, gtrop: 0.08, pattern: inh.pattern, side: d >= 0 ? 1 : -1,
+               branchZone: inh.pattern === 'fork' ? () => false : () => true, target: (h0 => () => h0)(hd), squash: o.squash === 'tips' ? 'tips' : 'none', wFix: o.wFix && sameKind ? o.wFix * 0.85 : undefined,
+               kind: inh.kind, curve: inh.curve, drift: inh.drift, sport: inh.sport, leafPx: inh.leafPx,
+               gene: o.gene && sameKind ? jitterGene(o.gene, R, o.path + '/f' + j) : undefined });
       }
     }
     if (o.bud && last >= 0) buds.push({ seg: last, birth: segs[last].birth + DUR });
     return last;
   }
 
+  // Leaves on a fat fleshy body (column, candelabra arm, pad, globe): not only at the nodes, which sit
+  // on the centreline. Per plant, a leaf-spot style:
+  //   edges   along both silhouettes, pointing out
+  //   scatter all over the face
+  //   crown   only near the top of each stem, or on the youngest pads
+  //   mixed   one at each node, the rest on the edges and the face
+  // t is where along the segment (0 base, 1 node), f where across it (-1 one edge, 0 middle, 1 the other).
+  const leafSpot = pickW({ edges: 1.2, scatter: 1, crown: 0.8, mixed: 1.5 }, R('leafSpot'));
+  const leafDens = 0.6 + 0.8 * R('leafDens');
+  function bodyLeaves(s, path, L, W, u, birth, lpx, leafK) {
+    if (lpx <= 0 || (leafSpot === 'crown' && u < 0.6)) return;
+    const n = Math.max(1, Math.min(s.shape ? 3 : 4, Math.round((L + W) / (Math.max(lpx, 7) * 1.5) * leafDens)));
+    for (let q = 0; q < n; q++) {
+      const r = k => R(path + ':bl' + q + k);
+      let t = leafSpot === 'crown' ? 0.55 + 0.4 * r('t') : (s.shape ? 0.4 + 0.55 * r('t') : 0.15 + 0.8 * r('t')), f;   // on a pad or globe, not down by the soil
+      const size = lpx * leafK * (0.75 + 0.4 * r('ls'));
+      // a leaf too big for the face goes to an edge: big leaves stacked down the middle make a green stripe
+      let edge = leafSpot === 'edges' || (leafSpot !== 'scatter' && r('e') < 0.5) || size > W * 0.55;
+      if (leafSpot === 'mixed' && q === 0 && !edge) { t = s.shape ? 0.9 : 1; f = (r('f') - 0.5) * 0.8; edge = false; }
+      else f = edge ? (r('s') < 0.5 ? -1 : 1) * (0.88 + 0.1 * r('f')) : (r('f') - 0.5) * 1.5;
+      let a = LEAF_ANG[P.langle] * (0.8 + 0.4 * r('a'));
+      if (edge) a = Math.max(a, 0.9);   // an edge leaf points out, not back along the body
+      const c = Math.max(-1, Math.min(1, f * 1.1));
+      const projA = Math.atan2(c * Math.sin(a), Math.cos(a)) + (r('j') - 0.5) * 0.4;
+      const projL = Math.sqrt(Math.cos(a) ** 2 + (c * Math.sin(a)) ** 2);
+      // edge leaves grow from behind the silhouette (their base is hidden), face leaves sit on top
+      leaves.push({ seg: s.id, t, f, rel: projA, len: size * Math.max(0.6, projL), wid: size, birth: birth + DUR * (0.4 + 0.6 * t), front: !edge,
+                    shade: Math.floor(r('sh') * 3), stalk: 0 });
+    }
+  }
+  // armature on a pad, globe or caudex body
+  const armsOnBlob = (sg, path, na, birth) => {
+    if (armType === 'none') return;
+    const type = { hooks: 'hook', prickles: 'prickle', thorns: 'thorn', spines: 'spine' }[armType];
+    for (let q = 0; q < na; q++) {
+      const key = path + ':pa' + q;
+      arms.push({ seg: sg.id, t: 0.15 + 0.75 * R(key + 't'), side: R(key + 's') < 0.5 ? -1 : 1, type, birth, pad: true, v: R(key + 'v') });
+    }
+  };
   // ---- sub-form builders -------------------------------------------------
   const cx = CW / 2 + (R('cx') - 0.5) * 16;
   const zone = { low: u => u < 0.55, even: u => u > 0.12, high: u => u > 0.5, 'one side': u => u > 0.12 }[clean(P.place)];
@@ -434,59 +570,92 @@ function build(P, seed) {
   } else if (f === 'column' || f === 'candelabra') {
     const m = f === 'column' && R('clump') < 0.4 ? 2 + Math.floor(R('clumpN') * 3) : 1;
     const n = 5 + Math.floor(R('cn') * 3);
-    const w0 = H * (0.16 + 0.1 * R('cw'));
+    const w0 = H * (0.16 + 0.1 * R('cw')) * { slender: 0.7, medium: 1, stout: 1.45 }[P.stout];
+    const G = rollGene(RG, 'colG', P, 'col');
+    const ang = clean(P.angle), plc = clean(P.place);
+    const brA = { steep: 0.75, spreading: 1.15, flat: 1.45, drooping: 1.5, 'curl back': 1.5 }[ang];
+    const brZ = { low: u => u > 0.12 && u < 0.45, even: u => u > 0.25 && u < 0.8, high: u => u > 0.5 && u < 0.85, 'one side': u => u > 0.25 && u < 0.8 }[plc];
+    const brT = bs => {
+      const sideA = bs > 0 ? 0 : Math.PI, down = bs > 0 ? 0.7 : Math.PI - 0.7;
+      if (ang === 'steep') return () => UP;
+      if (ang === 'drooping') return u => u < 0.35 ? down : UP;
+      if (ang === 'curl back') return u => u < 0.45 ? (bs > 0 ? 1.2 : Math.PI - 1.2) : UP;
+      if (ang === 'flat') return u => u < 0.4 ? sideA : UP;
+      return u => u < 0.2 ? (bs > 0 ? -0.1 : Math.PI + 0.1) : UP;
+    };
     for (let j = 0; j < m; j++) {
       // a clump: stems of different heights and girths, leaning out from a shared base
       const sd = j % 2 ? 1 : -1, d = j === 0 ? (R('c0') - 0.5) * 0.15 : sd * (0.12 + 0.3 * R('cd' + j));
-      const w = w0 * (j === 0 ? 1 : 0.65 + 0.3 * R('cwj' + j)), hh = H * (j === 0 ? 1 : 0.4 + 0.45 * R('ch' + j));
+      const w = w0 * (j === 0 ? 1 : 0.55 + 0.4 * R('cwj' + j)), hh = H * (j === 0 ? 1 : 0.4 + 0.45 * R('ch' + j));
       axis({ ...base, x: cx + (j === 0 ? 0 : sd * w0 * (0.25 + 0.2 * R('cx' + j))), heading: UP + d, nodes: n, inter: (hh - w / 2) / n, path: 'col' + j, mains: m, wFix: w,
-             side: d >= 0 ? 1 : -1, target: u => UP + d * (0.6 - 0.4 * u), gtrop: 0.12, sideOnly: true, branchK: f === 'candelabra' ? 1.1 : 0, branchZone: u => u > 0.25 && u < 0.8, branchAngle: 1.45,
-             branchTarget: bs => u => u < 0.2 ? (bs > 0 ? -0.1 : Math.PI + 0.1) : UP, branchGtrop: 0.32 });
+             side: d >= 0 ? 1 : -1, target: u => UP + d * (0.6 - 0.4 * u), gtrop: 0.12, sideOnly: true, branchK: f === 'candelabra' ? 1.1 : depth > 0 ? 0.7 : 0, branchZone: brZ, branchAngle: brA,
+             branchTarget: brT, branchGtrop: ang === 'steep' ? 0.2 : 0.32, gene: jitterGene(G, R, 'col' + j) });
     }
   } else if (f === 'globe') {
-    // a cluster of globes: one mother, offsets of different sizes fused at the base
-    const m = 1 + Math.floor(R('gm') * 4), w0 = H * 0.9;
+    // a cluster of globes: one mother, offsets of different sizes fused at the base; every globe its own shape
+    const G = rollGene(RG, 'glbG', P, 'globe');
+    const m = 1 + Math.floor(R('gm') * 4), h0 = H * 0.72, W0 = h0 * G.ratio;
     for (let j = 0; j < m; j++) {
-      const sd = j % 2 ? 1 : -1, sf = j === 0 ? 1 : 0.4 + 0.35 * R('gs' + j);
-      const w = w0 * sf, d = j === 0 ? (R('g0') - 0.5) * 0.2 : sd * (0.35 + 0.45 * R('gd' + j));
-      const off = j === 0 ? 0 : sd * (w0 * 0.3 + w * 0.15 + (j > 2 ? w0 * 0.2 : 0));
-      axis({ ...base, x: cx + off, heading: UP + d, nodes: 2, inter: w * (0.12 + 0.12 * R('gh' + j)), path: 'glb' + j, mains: m, wFix: w, side: sd,
-             target: () => UP + d, gtrop: 0.1, birth: j * PL * 4, branchZone: () => false });
+      const sd = j % 2 ? 1 : -1, sf = j === 0 ? 1 : 0.4 + 0.35 * R('gs' + j), gene = jitterGene(G, R, 'glb' + j);
+      const hh = h0 * sf, W = hh * gene.ratio, d = j === 0 ? (R('g0') - 0.5) * 0.2 : sd * (0.35 + 0.45 * R('gd' + j));
+      const off = j === 0 ? 0 : sd * (W0 * 0.3 + W * 0.2 + (j > 2 ? W0 * 0.2 : 0));
+      const lean = { lean: 0.25, arching: 0.4 }[clean(P.curve)] || 0;
+      const sg = addSeg({ parent: -1, rel: d + lean * sd, len: hh, birth: j * PL * 4, kind: 'fleshy', axis: 2000 + j, order: 0, u: 0, bx: cx + off, by: GROUND + 1,
+                          shape: 'pad', wFix: W, wn: 1, gene });
+      armsOnBlob(sg, 'glb' + j, 4 + Math.floor(R('glb' + j + ':na') * 6), j * PL * 4);
+      bodyLeaves(sg, 'glb' + j, hh, W, 1, j * PL * 4, leafPx, 1);
     }
   } else if (f === 'pads') {
-    const padL = H * 0.34, maxD = Math.min(3, Math.max(1, depth + 1));
+    // Body plan → pads:  stoutness = fatness, taper = where a pad is widest, curve = how pads bend,
+    // branching = leader (a pad per rim spot) / relay (one pad at a time, zig-zag) / fork (equal pads at the tip),
+    // leaves per node = how many pads grow from one pad, placement = where on the rim,
+    // branch angle = how the new pads point, rhythm = how pad size changes up the plant.
+    const G = rollGene(RG, 'padG', P, 'pad');
+    const padL = H * 0.34, maxD = Math.max(1, Math.min(4, depth + 1));
+    const ang = clean(P.angle), plc = clean(P.place), pat = P.pattern;
+    const sizeK = ord => rhythm === 'lengthening' ? Math.pow(1.08, ord) : rhythm === 'shortening' ? Math.pow(0.72, ord) : rhythm === 'long-short' ? (ord % 2 ? 0.62 : 1.15) : Math.pow(0.86, ord);
     const pad = (parent, parentAbs, x, y, hd, ord, birth, path, att) => {
       if (segs.length > 120) return;
-      const L = padL * Math.pow(0.86, ord) * (0.85 + 0.3 * R(path + ':L'));
-      const W = L * (0.5 + 0.22 * R(path + ':W'));
+      const gene = jitterGene(G, R, path);
+      if (curve === 'zig-zag' && ord % 2) gene.bend = -gene.bend;
+      const L = padL * sizeK(ord) * (0.8 + 0.4 * R(path + ':L'));
+      const W = L * gene.ratio;
       const s = addSeg({ parent, rel: parent < 0 ? hd - UP : wrapA(hd - parentAbs), len: L, birth, kind: 'fleshy', axis: 1000 + segs.length, order: ord, u: 0, bx: x, by: y,
-                         shape: 'pad', wFix: W, wn: 1, att, ph: [R(path + ':p1') * 6.28, R(path + ':p2') * 6.28, R(path + ':p3') * 6.28], asym: (R(path + ':as') - 0.5) * 0.25 });
-      if (armType !== 'none') {
-        const na = 2 + Math.floor(R(path + ':na') * 3);
-        for (let q = 0; q < na; q++) {
-          const key = path + ':pa' + q;
-          arms.push({ seg: s.id, t: 0.15 + 0.75 * R(key + 't'), side: R(key + 's') < 0.5 ? -1 : 1, type: armType === 'hooks' ? 'hook' : 'spine', birth, pad: true, v: R(key + 'v') });
-        }
-      }
+                         shape: 'pad', wFix: W, wn: 1, att, gene });
+      armsOnBlob(s, path, 2 + Math.floor(R(path + ':na') * 3), birth);
+      bodyLeaves(s, path, L, W, (ord + 1) / maxD, birth, leafPx, 1);   // crown style: leaves on the youngest pads only
       if (ord + 1 >= maxD) return;
-      const k = 1 + Math.floor(R(path + ':k') * 1.9);
+      const k = pat === 'relay' ? 1 : pat === 'fork' ? +clean(P.arms) : { 1: 1 + Math.floor(R(path + ':k') * 1.9), 2: 2, 3: 2 + Math.floor(R(path + ':k') * 1.9), 6: 3 + Math.floor(R(path + ':k') * 2.9) }[lpn];
       for (let j = 0; j < k; j++) {
-        // new pads sprout from the upper rim, not exactly from the tip
-        const lat = k === 1 ? (R(path + ':lat') - 0.5) * 0.7 : (j / (k - 1) - 0.5) * 1.1;
-        const t = 0.78 + 0.14 * R(path + ':t' + j) - Math.abs(lat) * 0.15;
-        const ca = Math.cos(hd), sa = Math.sin(hd);
-        const bx = x + ca * L * t - sa * lat * W * 0.5, by = y + sa * L * t + ca * lat * W * 0.5;
+        // where on the rim: t along the pad, f across it (-1 one edge, 1 the other)
+        let t, f;
+        const spread = k === 1 ? 0 : j / (k - 1) - 0.5;
+        if (pat === 'fork') { t = 0.86 + 0.08 * R(path + ':t' + j); f = spread * 0.9; }
+        else if (pat === 'relay') { t = 0.72 + 0.18 * R(path + ':t' + j); f = (ord % 2 ? 1 : -1) * (0.45 + 0.35 * R(path + ':f')); }
+        else if (plc === 'even') { t = 0.4 + 0.5 * R(path + ':t' + j); f = (k === 1 ? (R(path + ':f') < 0.5 ? -1 : 1) : Math.sign(spread) || 1) * (0.7 + 0.25 * R(path + ':f' + j)); }
+        else if (plc === 'low') { t = 0.25 + 0.3 * R(path + ':t' + j); f = (k === 1 ? (R(path + ':f') < 0.5 ? -1 : 1) : Math.sign(spread) || 1) * (0.75 + 0.2 * R(path + ':f' + j)); }
+        else { t = 0.78 + 0.14 * R(path + ':t' + j); f = k === 1 ? (R(path + ':lat') - 0.5) * 0.7 : spread * 1.1; }
+        if (plc === 'one side') f = oneSide * Math.abs(f || 0.5);
+        t -= Math.abs(f) * 0.1;
+        const sg = Math.sign(f) || 1;
+        // how the new pad points
+        let nh = hd + f * ({ steep: 0.6, spreading: 1.4, flat: 2.0, drooping: 2.4, 'curl back': 2.8 }[ang]) + (R(path + ':a' + j) - 0.5) * 0.5;
+        if (ang === 'steep') nh += wrapA(UP - nh) * 0.6;
+        else if (ang === 'spreading') nh += wrapA(UP - nh) * 0.4;
+        else if (ang === 'drooping') nh += wrapA((sg > 0 ? 0.9 : Math.PI - 0.9) - nh) * 0.5;
+        const ca = Math.cos(hd), sa = Math.sin(hd), hw = blobHalf(s, t, sg, W) * Math.abs(f);
+        const bx = x + ca * L * t - sa * hw * sg, by = y + sa * L * t + ca * hw * sg;
         if (by < CEIL + 12) continue;
-        let nh = hd + lat * 1.4 + (R(path + ':a' + j) - 0.5) * 0.5;
-        nh += wrapA(UP - nh) * 0.4;
-        pad(s.id, hd, bx, by, nh, ord + 1, birth + PL * (3 + j), path + '/' + j, { t, lat: lat * 0.5 });
+        if (by + Math.sin(nh) * L * 0.8 > GROUND - 2) nh += wrapA(UP - nh) * 0.7;   // never into the soil
+        pad(s.id, hd, bx, by, nh, ord + 1, birth + PL * (3 + j), path + '/' + j, { t, f });
       }
     };
-    pad(-1, UP, cx, GROUND + 1, UP + (R('pa') - 0.5) * 0.3, 0, 0, 'pad');
+    const d0 = dir === 'sideways then up' ? oneSide * 0.9 : dir === 'down then up' ? oneSide * 1.25 : 0;
+    pad(-1, UP, cx, GROUND + 1, UP + d0 + (R('pa') - 0.5) * 0.3, 0, 0, 'pad');
   } else if (f === 'caudex') {
     const cw = H * (0.45 + 0.2 * R('cdw')), ch = cw * 0.75;
     const b = addSeg({ parent: -1, rel: (R('cdr') - 0.5) * 0.3, len: ch, birth: 0, kind: 'fleshy', axis: 0, order: 0, u: 0, bx: cx, by: GROUND + ch * 0.15, shape: 'caudex', wFix: cw,
-                      ph: [R('cd1') * 6.28, R('cd2') * 6.28, R('cd3') * 6.28], asym: (R('cda') - 0.5) * 0.3 });
+                      gene: jitterGene(rollGene(RG, 'cdG', P, 'caudex'), R, 'cd') });
     const m = 2 + Math.floor(R('cst') * 3);
     for (let j = 0; j < m; j++) {
       const d = (j / (m - 1) - 0.5) * 0.9;
@@ -511,7 +680,7 @@ function build(P, seed) {
   let arrangement = P.squash === 'base' || ['rosette', 'tuft', 'bulb', 'leaf rosette'].includes(f) ? 'basal rosette' : P.squash === 'tips' || f === 'palm-like' ? 'tip clusters' :
     lpn === 1 ? 'alternate' : lpn === 2 ? 'opposite' : 'whorled';
   if (!leaves.length) arrangement = 'none';
-  return { P, seed, segs, leaves, arms, buds, wTip, stems: plantState.axes, arrangement, cx,
+  return { P, seed, segs, leaves, arms, buds, wTip, stems: plantState.axes, arrangement, cx, sports: sportsFound, maxW: H * 0.28,
            state: { th: new Float32Array(segs.length), om: new Float32Array(segs.length), lth: new Float32Array(leaves.length), lom: new Float32Array(leaves.length), prevAbs: null } };
 }
 
@@ -525,22 +694,25 @@ function pose(plant, t, physics) {
   const ax = new Float32Array(n), ay = new Float32Array(n), ex = new Float32Array(n), ey = new Float32Array(n), abs = new Float32Array(n);
   for (let i = 0; i < n; i++) g[i] = smooth((t - segs[i].birth) / segs[i].dur);
   // Leonardo: a stem's cross-section = the sum of its children's
-  const woody = clean(P.kind) === 'woody';
   for (let i = n - 1; i >= 0; i--) {
     let sum = 0; for (const c of segs[i].kids) sum += area[c];
-    area[i] = (woody ? g[i] : 1) * Math.max(1, sum);
+    area[i] = (segs[i].kind === 'woody' ? g[i] : 1) * Math.max(1, sum);
   }
-  const taper = clean(P.taper);
+  const taper0 = clean(P.taper), bTaper = P.b_taper && P.b_taper !== 'same' ? clean(P.b_taper) : null;
   for (let i = 0; i < n; i++) {
-    const s = segs[i];
+    const s = segs[i], taper = s.order > 0 && bTaper ? bTaper : taper0;
     let m = 1;
-    if (taper === 'thick base') m = 1 + 0.5 * (1 - s.u);
-    if (taper === 'club') m = 0.55 + 1.1 * s.u;
-    if (taper === 'swollen middle') m = 1 + 1.1 * Math.sin(Math.PI * s.u);
+    if (s.shape) {}   // pads, globes, caudex: taper is part of their own shape gene
+    else if (taper === 'thick base') m = 1 + 0.5 * (1 - s.u);
+    else if (taper === 'club') m = 0.55 + 1.1 * s.u;
+    else if (taper === 'swollen middle') m = 1 + 1.1 * Math.sin(Math.PI * s.u);
+    else if (taper === 'segmented') m = 0.7 + 0.3 * Math.abs(Math.cos(s.u * Math.PI * 3));
+    else if (taper === 'lobed') m = 1 + 0.35 * Math.sin(s.u * Math.PI * 4) ** 2;
     const kw = s.kind === 'fleshy' && !s.wFix ? 2.4 : 1;
-    const ramp = woody && !s.wFix ? 1 : 0.3 + 0.7 * g[i];
-    w[i] = (s.wn || 1) * (s.wFix ? s.wFix * m * ramp : plant.wTip * kw * Math.sqrt(area[i]) * m * ramp * (s.stub ? 0.7 : 1));
-    if (s.kind !== segs[0].kind && !s.wFix && clean(P.kind) === 'fleshy' && s.kind === 'woody') w[i] = plant.wTip * 0.35;
+    const ramp = s.kind === 'woody' && !s.wFix ? 1 : 0.3 + 0.7 * g[i];
+    // fleshy stems grow with their branch load more gently than woody ones (else a fleshy trunk balloons)
+    const load = s.kind === 'fleshy' ? Math.pow(area[i], 0.3) : Math.sqrt(area[i]);
+    w[i] = (s.wn || 1) * (s.wk || 1) * (s.wFix ? s.wFix * m * ramp : Math.min(plant.maxW, (s.wt ?? plant.wTip) * kw * load * m * ramp * (s.stub ? 0.7 : 1)));
   }
   const th = physics ? plant.state.th : null;
   for (let i = 0; i < n; i++) {
@@ -550,10 +722,11 @@ function pose(plant, t, physics) {
     if (s.parent < 0) { ax[i] = s.bx; ay[i] = s.by; }
     else if (segs[s.parent].shape === 'caudex') { ax[i] = ex[s.parent]; ay[i] = ey[s.parent] + w[s.parent] * 0.08; }
     else if (s.att) {   // attached on the parent's body (pads sprout from the rim), scaled with the parent's growth
-      const p = segs[s.parent], pa2 = abs[s.parent], pl = p.len * g[s.parent], lat = s.att.lat * w[s.parent];
+      const p = segs[s.parent], pa2 = abs[s.parent], pl = p.len * g[s.parent], sg = Math.sign(s.att.f) || 1;
+      const lat = (s.att.f != null ? Math.abs(s.att.f) * blobHalf(p, s.att.t, sg, w[s.parent]) * sg : s.att.lat * w[s.parent]) + blobBend(p, s.att.t, pl);
       ax[i] = ax[s.parent] + Math.cos(pa2) * pl * s.att.t - Math.sin(pa2) * lat; ay[i] = ay[s.parent] + Math.sin(pa2) * pl * s.att.t + Math.cos(pa2) * lat;
     }
-    else { ax[i] = ex[s.parent]; ay[i] = ey[s.parent]; }
+    else { const o = s.offW ? w[s.parent] * s.offW : 0; ax[i] = ex[s.parent] + Math.cos(abs[i]) * o; ay[i] = ey[s.parent] + Math.sin(abs[i]) * o; }
     const L = s.len * g[i];
     ex[i] = ax[i] + Math.cos(abs[i]) * L; ey[i] = ay[i] + Math.sin(abs[i]) * L;
   }
@@ -664,19 +837,75 @@ function stemShape(arr, s, ps, i, plant) {   // one Path2D per piece, so overlap
 
 // ---- fleshy bodies --------------------------------------------------------
 // Half-width of a pad or caudex at t (0 base → 1 tip) on one side: a lumpy, slightly lopsided blob.
+// Shape genes. Each fleshy plant rolls one body gene; every pad, globe or stem gets its own jittered
+// copy, so a plant's parts look related but are never the same shape. Taper, stoutness and curve
+// steer the gene; the alien tapers (segmented, lobed, beaded, club, swollen middle) push it far.
+function rollGene(R, key, P, fam) {
+  const taper = clean(P.taper), stout = P.stout, curve = clean(P.curve);
+  const r = k => R(key + ':' + k), rng = (k, a, b) => a + (b - a) * r(k);
+  const g = { fam };
+  // where it is widest: low for thick base, high for club
+  g.pk = taper === 'thick base' ? rng('pk', 0.5, 0.8) : taper === 'club' ? rng('pk', 1.7, 2.6) : rng('pk', 0.75, 1.5);
+  // fullness: a low exponent is full and boxy, a high one makes pointed ends
+  g.ex = taper === 'swollen middle' || taper === 'beaded' ? rng('ex', 0.22, 0.4) : rng('ex', 0.3, 1.15);
+  // width / length (for globes: width / height)
+  g.ratio = fam === 'globe' ? { slender: rng('ra', 0.7, 1.0), medium: rng('ra', 0.95, 1.35), stout: rng('ra', 1.3, 1.8) }[stout]
+                            : { slender: rng('ra', 0.3, 0.46), medium: rng('ra', 0.45, 0.7), stout: rng('ra', 0.7, 1.05) }[stout];
+  if (taper === 'beaded' && fam === 'pad') g.ratio = rng('rb', 0.8, 1.05);
+  g.lobeN = 1 + Math.floor(r('ln') * 2); g.lobeA = rng('la', 0, 0.06);
+  g.waist = 0; g.wpos = rng('wp', 0.35, 0.65);
+  if (taper === 'segmented') g.waist = rng('w', 0.35, 0.6);
+  if (taper === 'lobed') { g.lobeN = 4 + Math.floor(r('ln2') * 4); g.lobeA = rng('la2', 0.16, 0.3); }
+  g.asym = rng('as', -0.14, 0.14);
+  // centreline bend
+  const bs = r('bs') < 0.5 ? -1 : 1;
+  g.bend = bs * ({ straight: 0, lean: 0.08, arching: 0.2, 'zig-zag': 0.14, spiral: 0.35, coil: 0.42, kinked: 0.22 }[curve] || 0);
+  g.sw = curve === 'S-wave' ? bs * 0.16 : 0;
+  g.hook = curve === 'hooked tip' ? bs * 0.5 : 0;
+  g.tip = pickW({ round: 4, point: 1, flat: 1, notch: taper === 'lobed' ? 1.5 : 0.35 }, r('tip'));
+  g.ph = [r('p1') * 6.28, r('p2') * 6.28, r('p3') * 6.28];
+  g.gs = taper === 'even' ? rng('gs', 0, 0.75) : rng('gs', 0.5, 1);   // how strongly a stem follows its width profile
+  return g;
+}
+function jitterGene(g, R, key) {
+  const r = k => (R(key + ':j' + k) - 0.5) * 2;
+  return { ...g, pk: Math.max(0.45, g.pk * (1 + 0.28 * r('pk'))), ex: Math.max(0.2, g.ex * (1 + 0.35 * r('ex'))), ratio: g.ratio * (1 + 0.22 * r('ra')), gs: Math.max(0, Math.min(1, (g.gs || 0) + 0.2 * r('gs'))),
+           lobeA: Math.max(0, g.lobeA + 0.04 * r('la')), wpos: g.wpos + 0.12 * r('wp'), waist: g.waist ? Math.max(0.15, g.waist + 0.12 * r('w')) : 0,
+           asym: g.asym + 0.1 * r('as'), bend: g.bend * (1 + 0.5 * r('b')) + 0.05 * r('b2'), sw: g.sw * (1 + 0.4 * r('sw')), hook: g.hook * (1 + 0.4 * r('hk')),
+           tip: R(key + ':jtip') < 0.25 ? pickW({ round: 3, point: 1, flat: 1, notch: 0.4 }, R(key + ':jtip2')) : g.tip,
+           ph: [R(key + ':p1') * 6.28, R(key + ':p2') * 6.28, R(key + ':p3') * 6.28] };
+}
+// Half-width of a pad, globe or caudex at t (0 base → 1 tip) on one side.
 function blobHalf(s, t, side, W) {
-  const pad = s.shape === 'pad', p = pad ? 1.3 : 0.9;
-  const body = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, t)), p))), pad ? 0.7 : 0.6);
-  const ph = s.ph || [0, 0, 0];
-  const noise = 1 + 0.07 * Math.sin(2 * Math.PI * 2 * t + ph[0] + side) + 0.05 * Math.sin(2 * Math.PI * 3 * t + ph[1] * side) + 0.03 * Math.sin(2 * Math.PI * 5 * t + ph[2]) + (s.asym || 0) * side;
-  return W / 2 * body * noise;
+  t = Math.min(1, Math.max(0, t));
+  const g = s.gene;
+  if (!g) {   // no gene: the old fixed blob
+    const pad = s.shape === 'pad', p = pad ? 1.3 : 0.9;
+    const body = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, p))), pad ? 0.7 : 0.6);
+    return W / 2 * body;
+  }
+  const tt = g.tip === 'flat' ? t * 0.88 : t;    // a flat tip: the outline is cut off before it closes
+  let body = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(tt, g.pk))), g.ex);
+  if (g.waist) body *= 1 - g.waist * Math.exp(-(((t - g.wpos) / 0.11) ** 2));
+  const noise = 1 + g.lobeA * Math.sin(2 * Math.PI * g.lobeN * t + g.ph[0] + side * g.ph[1]) + 0.018 * Math.sin(2 * Math.PI * 5 * t + g.ph[2] * side) + g.asym * side;
+  return W / 2 * body * Math.max(0.15, noise);
+}
+// Sideways offset of a blob's centreline at t (arching, S-wave, hooked tip).
+function blobBend(s, t, L) {
+  const g = s.gene; if (!g) return 0;
+  return L * (g.bend * 4 * t * (1 - t) + g.sw * Math.sin(2 * Math.PI * t) + g.hook * Math.max(0, t - 0.6) ** 2 * 6);
+}
+// Distance along the blob at t: a notched tip pulls the middle of the tip back (heart shape).
+function blobAlong(s, t, L) {
+  const g = s.gene;
+  return L * t - (g && g.tip === 'notch' ? 0.16 * L * Math.max(0, (t - 0.8) / 0.2) ** 2 : 0);
 }
 function blobPath(s, ps, i) {
   const x0 = ps.ax[i], y0 = ps.ay[i], a = ps.abs[i], L = s.len * ps.g[i];
   const W = s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i];
   if (L < 0.3) return null;
-  const ca = Math.cos(a), sa = Math.sin(a), N = 28, p = new Path2D();
-  const pt = (t, side) => { const h = blobHalf(s, t, side, W); return [x0 + ca * L * t - sa * h * side, y0 + sa * L * t + ca * h * side]; };
+  const ca = Math.cos(a), sa = Math.sin(a), N = 40, p = new Path2D();
+  const pt = (t, side) => { const h = blobHalf(s, t, side, W) * side + blobBend(s, t, L), al = blobAlong(s, t, L); return [x0 + ca * al - sa * h, y0 + sa * al + ca * h]; };
   for (let k = 0; k <= N; k++) { const [x, y] = pt(k / N, 1); k ? p.lineTo(x, y) : p.moveTo(x, y); }
   for (let k = N; k >= 0; k--) { const [x, y] = pt(k / N, -1); p.lineTo(x, y); }
   p.closePath();
@@ -726,7 +955,13 @@ function axisBody(ids, ps, plant) {
   const p = new Path2D();
   p.moveTo(L[0][0], L[0][1]);
   for (let k = 1; k < n; k++) p.lineTo(L[k][0], L[k][1]);
-  p.arc(S[n - 1][0], S[n - 1][1], SW[n - 1] / 2, ang[n - 1] + Math.PI / 2, ang[n - 1] - Math.PI / 2, true);   // rounded tip
+  // tip: rounded, or from the stem's gene pointed, flat or notched
+  const e = S[n - 1], aT = ang[n - 1], hT = SW[n - 1] / 2, tip = (plant.segs[ids[0]].gene || {}).tip || 'round';
+  if (tip === 'point') p.lineTo(e[0] + Math.cos(aT) * hT * 1.4, e[1] + Math.sin(aT) * hT * 1.4);
+  else if (tip === 'notch') { p.lineTo(e[0] + Math.cos(aT) * hT * 0.4 + Math.cos(aT + Math.PI / 2) * hT * 0.5, e[1] + Math.sin(aT) * hT * 0.4 + Math.sin(aT + Math.PI / 2) * hT * 0.5);
+                              p.lineTo(e[0] - Math.cos(aT) * hT * 0.25, e[1] - Math.sin(aT) * hT * 0.25);
+                              p.lineTo(e[0] + Math.cos(aT) * hT * 0.4 - Math.cos(aT + Math.PI / 2) * hT * 0.5, e[1] + Math.sin(aT) * hT * 0.4 - Math.sin(aT + Math.PI / 2) * hT * 0.5); }
+  else if (tip !== 'flat') p.arc(e[0], e[1], hT, aT + Math.PI / 2, aT - Math.PI / 2, true);   // rounded tip
   for (let k = n - 1; k >= 0; k--) p.lineTo(Rr[k][0], Rr[k][1]);
   p.arc(S[0][0], S[0][1], SW[0] / 2, ang[0] - Math.PI / 2, ang[0] + Math.PI / 2, true);                     // rounded base
   p.closePath();
@@ -816,13 +1051,14 @@ function drawOutlined(lx, plant, ps, armGeom, olPx) {
     const needles = plant.arms.filter(ar => ids.includes(ar.seg)).map(armGeom).filter(g => g && g.needle);
     if (needles.length) put(raster(c => { for (const g of needles) c.fill(g.needle); }, b, 127), b, 1);
     // 2. fuse the base: repaint what it grows out of, inside a small disc
-    const par = s0.parent >= 0 && segs[s0.parent].kind === s0.kind ? segs[s0.parent].axis : null;
+    const par = s0.parent >= 0 && segs[s0.parent].kind !== 'herbaceous' && groups.has(segs[s0.parent].axis) ? segs[s0.parent].axis : null;
+    const UFILL = par != null && segs[s0.parent].kind === 'woody' ? 1 : par != null ? 2 : FILL;   // repaint with the parent's own fill
     const under = par != null ? [par] : s0.parent < 0 ? roots.filter(r => segs[groups.get(r)[0]].kind === s0.kind) : [];
     if (under.length) {
       const cw = ps.w[first], pw = s0.parent >= 0 ? ps.w[s0.parent] : cw;
       const D = Math.min(pw * 0.5, cw * 0.6) + cw * 0.55 + (olPx / rs) * 1.5, cx = ps.ax[first], cy = ps.ay[first];
       const bd = boxOf(cx - D, cy - D, cx + D, cy + D, 1);
-      if (bd) put(raster(c => { c.beginPath(); c.arc(cx, cy, D, 0, Math.PI * 2); c.clip(); for (const u of under) for (const p of pieces(u)) c.fill(p); }, bd, woody ? 90 : 127), bd, FILL);
+      if (bd) put(raster(c => { c.beginPath(); c.arc(cx, cy, D, 0, Math.PI * 2); c.clip(); for (const u of under) for (const p of pieces(u)) c.fill(p); }, bd, woody ? 90 : 127), bd, UFILL);
     }
     // 3. fill
     put(m, b, FILL);
@@ -861,11 +1097,24 @@ function render(plant, t, ctx, rs, o, physics) {
 
   // leaves: positions (also used for touch)
   const leafPos = [];
+  // a point on a fat body: t along the segment, f across it (-1..1 of the half-width)
+  const surfPt = (i, t, f) => {
+    const s = segs[i], a = ps.abs[i], ca = Math.cos(a), sa = Math.sin(a), sd = f >= 0 ? 1 : -1;
+    if (s.shape) {
+      const Lb = s.len * ps.g[i], W = s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i];
+      const off = blobBend(s, t, Lb) + sd * blobHalf(s, t, sd, W) * Math.abs(f), al = blobAlong(s, t, Lb);
+      return [ps.ax[i] + ca * al - sa * off, ps.ay[i] + sa * al + ca * off];
+    }
+    const off = f * ps.w[i] / 2 * 0.92;
+    return [ps.ax[i] + (ps.ex[i] - ps.ax[i]) * t - sa * off, ps.ay[i] + (ps.ey[i] - ps.ay[i]) * t + ca * off];
+  };
   const drawLeaf = (i, front) => {
     const l = leaves[i]; if (l.front !== front) return;
     const gl = smooth((t - l.birth) / l.dur); if (gl <= 0 || ps.g[l.seg] <= 0) return;
     const a = ps.abs[l.seg] + l.rel + (physics ? plant.state.lth[i] : 0);
-    const x = ps.ex[l.seg], y = ps.ey[l.seg], st = l.stalk * gl;
+    let x = ps.ex[l.seg], y = ps.ey[l.seg];
+    if (l.t !== undefined) [x, y] = surfPt(l.seg, l.t, l.f);
+    const st = l.stalk * gl;
     const bx = x + Math.cos(a) * st, by = y + Math.sin(a) * st;
     const len = l.len * gl, wid = l.wid * gl;
     leafPos[i] = { cx: bx + Math.cos(a) * len / 2, cy: by + Math.sin(a) * len / 2, r: Math.max(2, len / 2), a };
@@ -910,8 +1159,10 @@ function render(plant, t, ctx, rs, o, physics) {
     if (geoCache.has(ar)) return geoCache.get(ar);
     const i = ar.seg, s = segs[i]; let g = null;
     if (t >= ar.birth && ps.g[i] > 0) {
-      const a = ps.abs[i], x = ps.ax[i] + (ps.ex[i] - ps.ax[i]) * ar.t, y = ps.ay[i] + (ps.ey[i] - ps.ay[i]) * ar.t;
-      let hw = ps.w[i] / 2; if (s.shape === 'pad') hw = blobHalf(s, ar.t, ar.side, ps.w[i]);
+      const a = ps.abs[i]; let x = ps.ax[i] + (ps.ex[i] - ps.ax[i]) * ar.t, y = ps.ay[i] + (ps.ey[i] - ps.ay[i]) * ar.t;
+      let hw = ps.w[i] / 2;
+      if (s.shape) { const Lb = s.len * ps.g[i], b = blobBend(s, ar.t, Lb), al = blobAlong(s, ar.t, Lb), W = s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i];
+                     hw = blobHalf(s, ar.t, ar.side, W); x = ps.ax[i] + Math.cos(a) * al - Math.sin(a) * b; y = ps.ay[i] + Math.sin(a) * al + Math.cos(a) * b; }
       const nrm = a + ar.side * Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a), nx = Math.cos(nrm), ny = Math.sin(nrm);
       const v = ar.v ?? fr(ar.t * 97.13 + i * 0.618), sz = 0.85 + 0.3 * v;
       // rooted this deep inside the body: the drawn edge has swell and noise, so it can sit inside hw
@@ -1001,11 +1252,34 @@ function newPlant(seed) {
 }
 function setCurrent(p) { cur = p; buildPanel(); showInfo(); }
 
+// Parameters a sub-form doesn't use (dimmed in the panel). Leaf shape, angle and thickness are
+// dimmed when there are no leaves, fork arms unless the branching is fork.
+const IGNORED = {
+  tree: [], shrub: ['dir'], upright: ['dir'], 'palm-like': ['angle', 'place'], creeping: ['dir'], climber: [],
+  rosette: ['angle', 'place', 'squash'], tuft: ['angle', 'place', 'squash'], bulb: ['angle', 'place', 'squash'], 'leaf rosette': ['kind', 'angle', 'place', 'squash'],
+  mat: ['dir', 'pattern', 'depth', 'angle', 'place', 'squash'],
+  column: ['dir'], candelabra: ['dir'],
+  globe: ['kind', 'pattern', 'depth', 'angle', 'place', 'rhythm', 'dir', 'lpn', 'squash'],
+  pads: ['kind', 'squash'],
+  caudex: ['kind', 'dir'],
+};
+function ignoredParams(P) {
+  const off = new Set(IGNORED[P.form] || []);
+  if (P.pattern !== 'fork') off.add('arms');
+  if (['palm-like', 'rosette', 'tuft', 'bulb', 'leaf rosette'].includes(P.form) && P.pattern !== 'fork') off.add('depth');
+  if ((P.leaf === 'none' && P.b_kind !== 'herbaceous') || off.has('leaf')) for (const k of ['lshape', 'langle', 'lflesh']) off.add(k);
+  // no branches, no branch rules
+  if (P.depth === '0' || ['globe', 'pads', 'mat', 'rosette', 'tuft', 'bulb', 'leaf rosette'].includes(P.form) || (P.form === 'palm-like' && P.pattern !== 'fork'))
+    for (const [k] of PDEF) if (k.startsWith('b_')) off.add(k);
+  return off;
+}
 function buildPanel() {
-  const box = $('params'); box.innerHTML = '';
+  const box = $('params'), bbox = $('bparams'); box.innerHTML = bbox.innerHTML = '';
+  const off = ignoredParams(cur.P), sig = cur.P.sig || [];
   for (const [k, label, levels] of PDEF) {
     const lv = levels || Object.keys(FORMS);
-    const lab = document.createElement('label'); lab.textContent = label;
+    const lab = document.createElement('label'); lab.textContent = sig.includes(k) ? '★ ' + label : label;
+    if (sig.includes(k)) { lab.classList.add('sig'); lab.title = 'Signature trait'; }
     const sel = document.createElement('select');
     for (const v of lv) { const op = document.createElement('option'); op.value = v; op.textContent = (isAlien(v) ? '✦ ' : '') + clean(v) + (k === 'form' ? ' (' + FORMS[v].type + ')' : ''); sel.appendChild(op); }
     sel.value = cur.P[k];
@@ -1015,12 +1289,15 @@ function buildPanel() {
       if (k === 'form') P = rollParams(sel.value, cur.seed, +$('weird').value);
       setCurrent(build(P, cur.seed));
     };
-    lab.appendChild(sel); box.appendChild(lab);
+    if (off.has(k)) { lab.classList.add('off'); lab.title = 'Not used by this sub-form'; }
+    lab.appendChild(sel); (k.startsWith('b_') ? bbox : box).appendChild(lab);
   }
 }
 function showInfo() {
   $('info').innerHTML = `Type <b>${FORMS[cur.P.form].type}</b>, sub-form <b>${cur.P.form}</b> · arrangement <b>${cur.arrangement}</b><br>` +
-    `${cur.stems} stems (budget ${STEM_BUDGET}) · ${cur.segs.length} internodes · ${cur.leaves.length} leaves · seed ${cur.seed}`;
+    `${cur.stems} stems (budget ${STEM_BUDGET}) · ${cur.segs.length} internodes · ${cur.leaves.length} leaves · seed ${cur.seed}` +
+    `<br>Signature: <b>${(cur.P.sig || []).map(k => PDEF.find(d => d[0] === k)[1] + (k.startsWith('b_') ? ' (branches)' : '')).join(', ') || 'none'}</b>` +
+    (cur.sports.length ? ` · bud sports: <b>${cur.sports.join(', ')}</b>` : '');
 }
 function drawBatch() {
   const g = $('grid'); g.innerHTML = '';
