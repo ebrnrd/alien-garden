@@ -286,6 +286,9 @@ function build(P, seed) {
   const D0 = { a: 0, c: 1, l: 1, w: 1, g: 1 };
   const SPORTS = ['broom', 'fleshy', 'spiral', 'giant', 'weeping'];
   const sportsFound = [];
+  // Sports are rare: about one branched plant in ten at the default weirdness (about 4% at none, 20% at full) carries one,
+  // on a single limb. Whether it does, and which limb, comes from the plant's seed, so siblings differ.
+  const sportPlant = R('sportPlant') < 0.06 + 0.25 * (P.weird ?? 0.3);
   const tipW = (k, order) => TIP_W[k][order === 0 ? P.stout : (bStout || P.stout)] * SF;
   // What a new branch gets from the axis it grows on: the branch rules (if it leaves the trunk),
   // a drifted copy of the parent's traits (angle, curve strength, length, girth, uprightness), and
@@ -300,7 +303,7 @@ function build(P, seed) {
     const drift = { a: d.a * 0.6 + 0.18 * j('a'), c: Math.max(0.2, d.c * (1 + 0.3 * j('c'))), l: Math.max(0.4, d.l * (1 + 0.18 * j('l'))),
                     w: Math.max(0.5, d.w * (1 + 0.12 * j('w'))), g: Math.max(0.2, d.g * (1 + 0.3 * j('g'))) };
     let sport = o.sport || null;
-    if (!sport && !o.wFix && R(path + ':sport') < 0.01 + 0.06 * WEIRD) {
+    if (!sport && !o.wFix && sportPlant && !sportsFound.length && R(path + ':sport') < 0.15) {
       sport = SPORTS[Math.floor(R(path + ':sportK') * SPORTS.length)];
       sportsFound.push(sport);
       if (sport === 'giant') { drift.l *= 1.7; drift.w *= 1.6; }
@@ -810,31 +813,6 @@ function leafPath(shape) {
   return (leafPathCache[shape] = p);
 }
 
-function stemShape(arr, s, ps, i, plant) {   // one Path2D per piece, so overlapping pieces never cancel out
-  const np = () => { const p = new Path2D(); arr.push(p); return p; };
-  let path;
-  const x0 = ps.ax[i], y0 = ps.ay[i], x1 = ps.ex[i], y1 = ps.ey[i], a = ps.abs[i];
-  const L = Math.hypot(x1 - x0, y1 - y0);
-  if (s.shape === 'pad' || s.shape === 'caudex') {
-    if (L < 0.2) return;
-    const ry = s.shape === 'pad' ? L * 0.31 : ps.w[i] / 2 * ps.g[i];
-    np().ellipse((x0 + x1) / 2, (y0 + y1) / 2, L / 2, Math.max(0.5, ry), a, 0, Math.PI * 2);
-    return;
-  }
-  const w0 = ps.w[i];
-  const nx = s.next != null && ps.g[s.next] > 0 ? s.next : -1;
-  const w1 = nx >= 0 ? ps.w[nx] : w0 * (s.wFix ? 1 : 0.7);
-  const c = Math.cos(a + Math.PI / 2), sn = Math.sin(a + Math.PI / 2);
-  path = np(); path.moveTo(x0 + c * w0 / 2, y0 + sn * w0 / 2);
-  path.lineTo(x1 + c * w1 / 2, y1 + sn * w1 / 2);
-  path.lineTo(x1 - c * w1 / 2, y1 - sn * w1 / 2);
-  path.lineTo(x0 - c * w0 / 2, y0 - sn * w0 / 2);
-  path.closePath();
-  np().arc(x1, y1, w1 / 2, 0, Math.PI * 2);
-  np().arc(x0, y0, w0 / 2, 0, Math.PI * 2);
-  if (clean(plant.P.taper) === 'beaded' && L > 0.5) { const r = Math.max(w1 * 0.95, 1.2); np().arc(x1, y1, r, 0, Math.PI * 2); }
-}
-
 // ---- fleshy bodies --------------------------------------------------------
 // Half-width of a pad or caudex at t (0 base → 1 tip) on one side: a lumpy, slightly lopsided blob.
 // Shape genes. Each fleshy plant rolls one body gene; every pad, globe or stem gets its own jittered
@@ -872,7 +850,7 @@ function jitterGene(g, R, key) {
   return { ...g, pk: Math.max(0.45, g.pk * (1 + 0.28 * r('pk'))), ex: Math.max(0.2, g.ex * (1 + 0.35 * r('ex'))), ratio: g.ratio * (1 + 0.22 * r('ra')), gs: Math.max(0, Math.min(1, (g.gs || 0) + 0.2 * r('gs'))),
            lobeA: Math.max(0, g.lobeA + 0.04 * r('la')), wpos: g.wpos + 0.12 * r('wp'), waist: g.waist ? Math.max(0.15, g.waist + 0.12 * r('w')) : 0,
            asym: g.asym + 0.1 * r('as'), bend: g.bend * (1 + 0.5 * r('b')) + 0.05 * r('b2'), sw: g.sw * (1 + 0.4 * r('sw')), hook: g.hook * (1 + 0.4 * r('hk')),
-           tip: R(key + ':jtip') < 0.25 ? pickW({ round: 3, point: 1, flat: 1, notch: 0.4 }, R(key + ':jtip2')) : g.tip,
+           tip: g.tip,   // the tip shape is a plant-wide trait: every pad, globe and stem of a plant (and its siblings) shares it
            ph: [R(key + ':p1') * 6.28, R(key + ':p2') * 6.28, R(key + ':p3') * 6.28] };
 }
 // Half-width of a pad, globe or caudex at t (0 base → 1 tip) on one side.
@@ -913,8 +891,8 @@ function blobPath(s, ps, i) {
 }
 // One smooth body for a whole fleshy axis: its centreline through the nodes (Catmull-Rom), its
 // width at each node, a rounded tip. Replaces per-internode quads, which look mechanical.
-function axisBody(ids, ps, plant) {
-  const minW = plant.segs[ids[0]].kind === 'woody' ? 1 : 0;   // woody twigs never thinner than one pixel
+function axisBody(ids, ps, plant, minW0) {
+  const minW = minW0 ?? (plant.segs[ids[0]].kind === 'woody' ? 1 : 0);   // woody twigs never thinner than one pixel
   const pts = [], ws = [];
   for (let k = 0; k < ids.length; k++) {
     const i = ids[k]; if (ps.g[i] <= 0) break;
@@ -997,7 +975,23 @@ function drawOutlined(lx, plant, ps, armGeom, olPx) {
     cache.set(ax, out);
     return out;
   };
-  const order = [...groups.keys()].sort((a, b) => groups.get(a)[0] - groups.get(b)[0]);
+  // Draw order: parents first (a branch fuses into what's under it), but branches that leave the same
+  // point (one node, the caudex top, the shared base of a clump) are shuffled, per plant, so the left one
+  // isn't always the one at the back.
+  const byFirst = [...groups.keys()].sort((a, b) => groups.get(a)[0] - groups.get(b)[0]);
+  const sibs = new Map(), key = new Map(), Rz = rndOf(plant.seed + ':z');
+  for (const ax of byFirst) { const p = segs[groups.get(ax)[0]].parent; if (!sibs.has(p)) sibs.set(p, []); sibs.get(p).push(ax); }
+  for (const [p, list] of sibs) {
+    const ks = list.map(ax => groups.get(ax)[0]);
+    for (let k = ks.length - 1; k > 0; k--) { const j = Math.floor(Rz(p + ':' + k) * (k + 1)); [ks[k], ks[j]] = [ks[j], ks[k]]; }
+    list.forEach((ax, k) => key.set(ax, ks[k]));
+  }
+  // a branch never goes before the axis it grows from
+  for (const ax of byFirst) {
+    const p = segs[groups.get(ax)[0]].parent, pa = p >= 0 && groups.has(segs[p].axis) ? segs[p].axis : null;
+    if (pa != null && pa !== ax) key.set(ax, Math.max(key.get(ax), key.get(pa) + 1e-3 * (1 + groups.get(ax)[0] / 1e4)));
+  }
+  const order = byFirst.sort((a, b) => key.get(a) - key.get(b));
   if (!order.length) return;
   // Painted in the pixel grid, not as a vector stroke: an anti-aliased 1 px stroke snaps to 1 or 2 px,
   // dark or light, depending on where the edge falls, so the outline looked thicker on some branches.
@@ -1027,6 +1021,11 @@ function drawOutlined(lx, plant, ps, armGeom, olPx) {
     return m;
   };
   const put = (m, b, v) => { for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (m[y * b.w + x]) label[(b.y + y) * W + b.x + x] = v; };
+  // A main stem that rises from the soil is cut at the ground line: its base (a globe's bottom, a column's
+  // rounded foot) sinks into the soil. Everything else, branches hanging below the soil line included,
+  // is drawn over the soil.
+  const gRow = Math.round(GROUND * rs);
+  const cutSoil = (m, b) => { for (let y = Math.max(0, gRow - b.y); y < b.h; y++) m.fill(0, y * b.w, (y + 1) * b.w); return m; };
   const roots = [];
   for (const ax of order) {
     const pcs = pieces(ax); if (!pcs.length) continue;
@@ -1041,15 +1040,18 @@ function drawOutlined(lx, plant, ps, armGeom, olPx) {
     // 1. outline: the ring of pixels just outside the shape
     const woody = s0.kind === 'woody', RING = woody ? 2 : 1, FILL = woody ? 1 : 2;
     // woody twigs can be 1 px wide: a lower threshold keeps thin diagonals unbroken
+    const rooted = s0.parent < 0;
     const m = raster(c => { for (const p of pcs) c.fill(p); }, b, woody ? 90 : 127);
+    if (rooted) cutSoil(m, b);
     const ring = new Uint8Array(m.length);
     for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (m[y * b.w + x])
       for (const [dx, dy] of kern) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < b.w && Y < b.h && !m[Y * b.w + X]) ring[Y * b.w + X] = 1; }
+    if (rooted) cutSoil(ring, b);   // no outline along the cut
     put(ring, b, RING);
     // spines go between outline and fill: they leave from the edge, and the branches in front cover them.
     // They are filled needles, never wider than the outline, cut out with the same hard threshold as the stems.
     const needles = plant.arms.filter(ar => ids.includes(ar.seg)).map(armGeom).filter(g => g && g.needle);
-    if (needles.length) put(raster(c => { for (const g of needles) c.fill(g.needle); }, b, 127), b, 1);
+    if (needles.length) { const nm = raster(c => { for (const g of needles) c.fill(g.needle); }, b, 127); put(rooted ? cutSoil(nm, b) : nm, b, 1); }
     // 2. fuse the base: repaint what it grows out of, inside a small disc
     const par = s0.parent >= 0 && segs[s0.parent].kind !== 'herbaceous' && groups.has(segs[s0.parent].axis) ? segs[s0.parent].axis : null;
     const UFILL = par != null && segs[s0.parent].kind === 'woody' ? 1 : par != null ? 2 : FILL;   // repaint with the parent's own fill
@@ -1058,7 +1060,8 @@ function drawOutlined(lx, plant, ps, armGeom, olPx) {
       const cw = ps.w[first], pw = s0.parent >= 0 ? ps.w[s0.parent] : cw;
       const D = Math.min(pw * 0.5, cw * 0.6) + cw * 0.55 + (olPx / rs) * 1.5, cx = ps.ax[first], cy = ps.ay[first];
       const bd = boxOf(cx - D, cy - D, cx + D, cy + D, 1);
-      if (bd) put(raster(c => { c.beginPath(); c.arc(cx, cy, D, 0, Math.PI * 2); c.clip(); for (const u of under) for (const p of pieces(u)) c.fill(p); }, bd, woody ? 90 : 127), bd, UFILL);
+      if (bd) { const um = raster(c => { c.beginPath(); c.arc(cx, cy, D, 0, Math.PI * 2); c.clip(); for (const u of under) for (const p of pieces(u)) c.fill(p); }, bd, woody ? 90 : 127);
+                put(rooted ? cutSoil(um, bd) : um, bd, UFILL); }
     }
     // 3. fill
     put(m, b, FILL);
@@ -1132,22 +1135,26 @@ function render(plant, t, ctx, rs, o, physics) {
   };
   for (let i = 0; i < leaves.length; i++) drawLeaf(i, false);
 
-  // stems go into the soil: clip them at the ground line (leaves and fruit may still hang below it)
-  ctx.save(); ctx.beginPath(); ctx.rect(-50, -50, CW + 100, GROUND + 50); ctx.clip();
+  // stems are drawn over the soil; only the base of a main stem rising from the soil is cut at the ground line
   // stems: woody black, herbaceous leaf colour, fleshy white with an outline outside the shape
-  const byKind = { woody: [], herbaceous: [], fleshy: [] };
-  const thin = { woody: new Path2D(), herbaceous: new Path2D() };
+  // herbaceous: one smooth body per axis, a spline through its nodes (no corners at the nodes),
+  // never thinner than the line width; fleshy and woody are drawn per axis by drawOutlined
+  const herbAx = new Map(), herbParts = [];
   for (let i = 0; i < segs.length; i++) {
-    const s = segs[i]; if (ps.g[i] <= 0) continue;
-    if (s.kind !== 'herbaceous') continue;   // fleshy and woody: drawn per axis by drawOutlined
-    if (ps.w[i] < 1.15 && !s.shape) { thin[s.kind].moveTo(ps.ax[i], ps.ay[i]); thin[s.kind].lineTo(ps.ex[i], ps.ey[i]); continue; }
-    stemShape(byKind[s.kind], s, ps, i, plant);
+    const s = segs[i]; if (s.kind !== 'herbaceous' || ps.g[i] <= 0) continue;
+    if (s.stub) { const p = new Path2D(); p.arc(ps.ex[i], ps.ey[i], Math.max(0.7, ps.w[i] / 2), 0, Math.PI * 2); herbParts.push(p); continue; }
+    if (!herbAx.has(s.axis)) herbAx.set(s.axis, []);
+    herbAx.get(s.axis).push(i);
+  }
+  const beaded = clean(P.taper) === 'beaded';
+  const herbRooted = [];
+  for (const ids of herbAx.values()) {
+    const body = axisBody(ids, ps, plant, LW); if (body) (segs[ids[0]].parent < 0 ? herbRooted : herbParts).push(body);
+    if (beaded) for (const i of ids) if (ps.g[i] >= 1) { const p = new Path2D(); p.arc(ps.ex[i], ps.ey[i], Math.max(1.2, ps.w[i] * 0.62), 0, Math.PI * 2); herbParts.push(p); }
   }
   const stemCol = { woody: '#000', herbaceous: leafCol, fleshy: '#000' };
-  for (const k of ['woody', 'herbaceous']) {
-    ctx.fillStyle = stemCol[k]; for (const p of byKind[k]) ctx.fill(p);
-    ctx.strokeStyle = stemCol[k]; ctx.lineWidth = LW; ctx.stroke(thin[k]);
-  }
+  ctx.fillStyle = leafCol; for (const p of herbParts) ctx.fill(p);
+  ctx.save(); ctx.beginPath(); ctx.rect(-50, -50, CW + 100, GROUND + 50); ctx.clip(); for (const p of herbRooted) ctx.fill(p); ctx.restore();
   // armature, as filled shapes in plant units (sharp points, no round caps):
   //   prickle (rose): broad base on the stem, short, its point hooked back down toward the soil
   //   thorn (hawthorn): a modified twig at the node, long, tapering, pointing out and up
@@ -1212,7 +1219,6 @@ function render(plant, t, ctx, rs, o, physics) {
   drawOutlined(ctx, plant, ps, armGeom, olPx);
   ctx.fillStyle = leafCol;
   for (const ar of arms) if (segs[ar.seg].kind === 'herbaceous') { const g = armGeom(ar); if (g) ctx.fill(g.body || g.needle); }
-  ctx.restore();
   // climber attachment: short rootlets at the pinned nodes
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i]; if (!s.pinned || s.runner || ps.g[i] < 1 || i % 2) continue;

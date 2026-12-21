@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem lab generator flow</title>
+<meta name="claude:search" content="A flow chart of the stem lab plant generator, step by step: rolling parameters from a seed, building the plant skeleton, posing it at a growth stage, touch physics and drawing. Each stage is a vertical chain of steps and decisions with the function and line it lives in. Black on white with a leaf-green accent, like a botanical technical plate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d110e);--ink:light-dark(#121512,#e6ece6);--soft:light-dark(#5b625b,#9aa59b);--line:light-dark(#d6dbd6,#2b332c);--leaf:light-dark(#2e5e34,#7fc48a);--leafbg:light-dark(#e9f1ea,#16231a);--alien:light-dark(#7a3fb0,#c39af0);--card:light-dark(#ffffff,#121813);--soil:light-dark(#121512,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:8px}
+h3{font-size:18px;margin:0 0 4px}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--leafbg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--leaf)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-bottom:1px solid var(--line)}
+.lede{max-width:70ch;color:var(--soft);margin:14px 0 0}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:8px;flex-wrap:nowrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{border-color:var(--leaf);color:var(--leaf)}
+figure{margin:28px 0 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{color:var(--soft);font-size:14px;margin-top:10px;max-width:80ch}
+.stage{border-top:1px solid var(--line)}
+.stage .meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;margin-bottom:6px}
+.when{font-size:14px;font-weight:600;color:var(--leaf)}
+.intro{max-width:75ch;margin:6px 0 22px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr);max-width:860px}
+.node{position:relative;background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:12px 16px 12px}
+.node p{margin:0;font-size:15px}
+.node .ref{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.node.dec{border-style:dashed;border-color:var(--leaf);background:var(--leafbg)}
+.node.dec>h3::before{content:"◆ ";color:var(--leaf)}
+.node.loop{border-color:var(--leaf);border-width:2px}
+.node.loop>h3{color:var(--leaf)}
+.node.end{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.node.end .ref{color:inherit;opacity:.75}
+.node.end code{background:transparent;border:1px solid currentColor}
+.arrow{height:26px;position:relative;margin-left:28px}
+.arrow::before{content:"";position:absolute;left:0;top:2px;bottom:8px;border-left:2px solid var(--ink)}
+.arrow::after{content:"";position:absolute;left:-5px;bottom:2px;border:6px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
+.arrow span{position:absolute;left:16px;top:3px;font-size:13px;color:var(--soft)}
+.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:10px}
+.branch{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;background:var(--card)}
+.branch b{display:block;color:var(--leaf);font-size:14px}
+.sub{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr);padding-left:14px;border-left:2px solid var(--leaf)}
+.sub .node{border-width:1px}
+.alien{color:var(--alien);font-weight:600}
+.note{max-width:75ch;border-left:3px solid var(--leaf);padding:4px 0 4px 14px;margin:24px 0 0;color:var(--soft);font-size:15px}
+footer{color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:no-preference){nav a{transition:border-color .15s,color .15s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>How the stem lab grows a plant</h1>
+  <p class="lede">Every plant comes from one <b>seed</b> (a short random string). The seed rolls a parameter set, the parameters and seed build a skeleton once, and then, every frame, the skeleton is posed at the current growth stage, pushed by the mouse and drawn. Each box below is one step, with the function and line in <code>prototype/stem-lab/index.html</code> where it lives. Dashed green boxes are decisions; thick green boxes are loops.</p>
+
+  <figure>
+    <svg viewBox="0 0 1200 330" role="img" aria-label="Pipeline: a seed rolls parameters, parameters and seed build a skeleton once; every frame the skeleton is posed, pushed by touch physics and drawn.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="20" y="60" width="150" height="80" rx="40"/>
+        <rect x="230" y="50" width="190" height="100" rx="10"/>
+        <rect x="480" y="50" width="200" height="100" rx="10"/>
+        <rect x="760" y="210" width="190" height="90" rx="10"/>
+        <rect x="990" y="210" width="190" height="90" rx="10"/>
+        <rect x="760" y="40" width="190" height="90" rx="10"/>
+        <rect x="740" y="6" width="456" height="314" rx="16" stroke-dasharray="6 6" style="stroke:var(--leaf)"/>
+        <rect x="205" y="6" width="500" height="174" rx="16" stroke-dasharray="6 6" style="stroke:var(--soft)"/>
+        <line x1="170" y1="100" x2="226" y2="100" marker-end="url(#ah)"/>
+        <line x1="420" y1="100" x2="476" y2="100" marker-end="url(#ah)"/>
+        <path d="M680,100 C720,100 720,85 756,85" marker-end="url(#ah)"/>
+        <line x1="855" y1="130" x2="855" y2="206" marker-end="url(#ah)"/>
+        <line x1="950" y1="255" x2="986" y2="255" marker-end="url(#ah)"/>
+        <path d="M1085,210 C1085,140 1040,85 954,85" marker-end="url(#ah)" stroke-dasharray="4 4"/>
+        <path d="M325,150 L325,250 L560,250" />
+        <path d="M560,250 L560,150" marker-end="url(#ah)"/>
+      </g>
+      <g fill="currentColor" font-family="Inter, sans-serif" font-size="15" text-anchor="middle">
+        <text x="95" y="96" font-weight="600">Seed</text><text x="95" y="116" font-size="12" fill-opacity=".7">"k3f9x2"</text>
+        <text x="325" y="92" font-weight="600">Roll parameters</text><text x="325" y="114" font-size="13">rollParams()</text><text x="325" y="134" font-size="12" fill-opacity=".7">form, size, curve… + signatures</text>
+        <text x="580" y="92" font-weight="600">Build skeleton</text><text x="580" y="114" font-size="13">build()</text><text x="580" y="134" font-size="12" fill-opacity=".7">segments, leaves, arms, buds</text>
+        <text x="855" y="78" font-weight="600">Pose at time t</text><text x="855" y="100" font-size="13">pose()</text><text x="855" y="118" font-size="12" fill-opacity=".7">lengths, widths, positions</text>
+        <text x="855" y="248" font-weight="600">Draw</text><text x="855" y="270" font-size="13">render()</text>
+        <text x="1085" y="248" font-weight="600">Touch physics</text><text x="1085" y="270" font-size="13">step()</text>
+        <text x="455" y="205" font-size="13" text-anchor="middle">same seed (or gseed) also feeds build</text>
+        <text x="455" y="30" font-size="13" fill-opacity=".7">once per plant</text>
+        <text x="968" y="30" font-size="13" style="fill:var(--leaf)">every frame (60 per second)</text>
+        <text x="975" y="162" font-size="12" fill-opacity=".7">bends feed the</text><text x="975" y="178" font-size="12" fill-opacity=".7">next frame's pose</text>
+        <text x="187" y="90" font-size="12" fill-opacity=".7">seed</text>
+        <text x="448" y="88" font-size="12" fill-opacity=".7">P</text>
+        <text x="726" y="124" font-size="12" fill-opacity=".7">plant</text>
+      </g>
+    </svg>
+    <figcaption>The whole pipeline. Rolling and building happen once per plant; posing, physics and drawing repeat every frame, so growth and touch never rebuild the plant.</figcaption>
+  </figure>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#entry">Where a plant starts</a><a href="#random">Keyed randomness</a><a href="#roll">1 · Roll parameters</a><a href="#build">2 · Build</a><a href="#axis">2b · One stem: axis()</a><a href="#bodies">2c · Succulent bodies</a><a href="#pose">3 · Pose</a><a href="#physics">4 · Physics</a><a href="#render">5 · Draw</a><a href="#ui">6 · Panel and loop</a>
+</nav>
+
+<main id="flows"></main>
+
+<footer class="band"><div class="wrap">Line numbers refer to the uncommitted state of <code>prototype/stem-lab/index.html</code> on 20 December 2026; they drift as the file changes, the function names don't.</div></footer>
+
+<script>
+{
+// A step: {t: title, p: text, r: code reference, k: 'dec' | 'loop' | 'end', a: arrow label, b: [[branch title, text]], sub: [steps]}
+const S = [
+{ id: 'entry', h: 'Where a plant starts', when: 'User action', intro: 'Four buttons and controls start a plant. They differ only in which seed and which parameters they keep.', steps: [
+  { t: 'New plant / New batch', p: 'Makes a fresh random seed (a base-36 string), picks a sub-form from the Type filter with that seed, rolls parameters, builds. New batch does this 12 times for the grid.', r: 'newPlant() @1254, randomForm() @1249' },
+  { t: 'New seed', k: 'dec', p: 'Keeps the current parameters P (including gseed, the shape gene\'s seed) and builds with a new seed: a sibling.', r: '$(\'bReroll\') @1344',
+    b: [['Kept', 'every parameter, signatures, the shape gene (body outline, width profile, tip)'], ['Re-rolled', 'branch chances, lengths, drift, bud sport, leaf spots, draw order of siblings, per-pad jitter']] },
+  { t: 'Change a parameter in the panel', p: 'Copies P with the one new value and rebuilds with the same seed, so everything else stays put. Changing the sub-form re-rolls all parameters for the new form with the same seed.', r: 'buildPanel() @1282' },
+  { t: 'Plant object', k: 'end', p: 'build() returns the plant: P, seed, segs, leaves, arms, buds, sports, plus physics state. The UI keeps it as cur and the grid as batch.', r: 'setCurrent() @1259' },
+]},
+{ id: 'random', h: 'Keyed randomness', when: 'Used everywhere', intro: 'There is no random-number stream. Every random choice is a hash of the seed plus a key naming what it is for, so choices don\'t depend on the order they are made in.', steps: [
+  { t: 'R = rndOf(seed)', p: 'R(key) hashes seed + "|" + key (FNV-1a plus mixing) to a number in 0…1. Same seed and key, same number, always.', r: 'h32() @177, rndOf @183' },
+  { t: 'Keys are paths', p: 'A branch\'s choices use its path, like "trunk/3.1/2.0:b4:1". Adding or changing one branch doesn\'t shift the dice of any other branch.', r: 'axis() paths, inherit() @296' },
+  { t: 'Weighted pick', p: 'pickW(weights, r) picks a level from a weight table with one random number.', r: 'pickW() @184' },
+  { t: 'Separate streams', k: 'end', p: 'rndOf(gseed) for the shape gene (kept by New seed), rndOf(seed + ":z") for draw order, rndOf(seed) for everything else.', r: 'build() @251, drawOutlined() @955' },
+]},
+{ id: 'roll', h: '1 · Roll parameters', when: 'Once per plant · rollParams(form, seed, weird) @199', intro: 'Turns a sub-form and a seed into a full parameter set P: 19 body-plan parameters, 5 branch parameters, plus form, weird, gseed and the list of signatures.', steps: [
+  { t: 'Start P', p: 'P = { form, weird, gseed: seed }. The template T = FORMS[form] holds the sub-form\'s type and its own weights for the parameters it cares about.', r: 'FORMS @132, PDEF @100' },
+  { t: 'For each parameter in PDEF', k: 'loop', p: 'Typical levels first.', r: 'rollParams() @201', sub: [
+    { t: 'Branch parameter?', k: 'dec', p: 'b_kind, b_pattern, b_curve, b_stout, b_taper start as "same" (copy the trunk).' },
+    { t: 'Take weights', p: 'From the template if it has them, else from DEFAULTS.', r: 'DEFAULTS @164' },
+    { t: 'Corner\'s rules', p: 'Stout plants favour large and huge leaves and shallow branching; slender ones favour tiny and small leaves.' },
+    { t: 'Sharpen and pick', p: 'Every weight is raised to the power 1.6, so the common level wins more often, then one level is picked with R("roll:" + key).' },
+  ]},
+  { t: 'How many signatures?', k: 'dec', p: '1, plus 1 more if R < 0.3 + weird, plus 1 more if R < weird − 0.25. At the default 30%: often 1–2.', r: 'rollParams() @216' },
+  { t: 'For each signature', k: 'loop', p: 'Push a few parameters far, so the plant reads as an ordinary plant with one striking thing.', sub: [
+    { t: 'Candidates', p: 'Parameters with a signature weight (SIGW) that this sub-form doesn\'t ignore, not already picked; stem kind only if the form allows more than one kind. Re-checked after each pick.', r: 'cands @215, ignoredParams() @1272' },
+    { t: 'Pick one, weighted', p: 'Curve, branch kind and branch curve are picked most; size, fork arms, stem kind least.', r: 'SIGW @194' },
+    { t: 'Go alien?', k: 'dec', p: 'If R < 0.15 + weird × 1.3.', b: [['Branch parameter', 'any level unlike the trunk\'s (alien levels only when going alien)'], ['Alien', 'one of the parameter\'s <span class="alien">alien</span> levels (curl back, spiral, club…)'], ['Not alien', 'an extreme Earth level from EXTREME (huge, flat, drooping, fork…)']] },
+    { t: 'Record it', p: 'P[key] = new level, key pushed to P.sig (shown with ★ in the panel).' },
+  ]},
+  { t: 'P', k: 'end', p: 'Plain JSON: Copy as JSON gives exactly this plus the seed.' },
+]},
+{ id: 'build', h: '2 · Build the skeleton', when: 'Once per plant · build(P, seed) @251', intro: 'Builds the fully grown plant as a list of segments (internodes, pads, bodies), each with a parent, a relative angle, a length and a birth time. Growth later reveals it by birth time.', steps: [
+  { t: 'Constants from P', p: 'Height H and scale SF from size; tip width from kind and stoutness; stoutK (fewer branches when stout) and nodeK (fewer, longer internodes when stout); a random one-side direction; plant x position cx.', r: 'build() @252–263' },
+  { t: 'Per-plant rolls', p: 'Leaf-spot style (edges, scatter, crown, mixed) and leaf density; whether this plant carries a bud sport at all (about 1 in 10 at the default weirdness); the gene stream RG = rndOf(gseed).', r: 'sportPlant @291, leafSpot @502' },
+  { t: 'Which sub-form?', k: 'dec', p: 'Each sub-form places its main stems or bodies, then hands them to axis() or builds a body directly.', r: 'build() @540–668', b: [
+    ['Tree', 'one trunk, bare below 30%, branches above'],
+    ['Shrub / upright', '3–6 (shrub) or 1–3 stems fanning from the base'],
+    ['Palm-like', 'one trunk, no branches, leaves squashed into a tip cluster'],
+    ['Creeping', 'two stems along the soil, branches turning up'],
+    ['Rosette / tuft / bulb / leaf rosette', 'squashed base nodes, then a bolting flower stalk with a bud (none for leaf rosette)'],
+    ['Mat', 'two runners pinned on the soil, a short shoot at most nodes'],
+    ['Climber', 'one long stem pinned to the back wall, wandering'],
+    ['Column / candelabra', '1 stem, or a clump of 2–4, fixed width from the shape gene; candelabra arms from a zone'],
+    ['Globe', '1–4 fused blobs, each its own jittered gene'],
+    ['Pads', 'recursive pad(): body plan → pads, see 2c'],
+    ['Caudex', 'one swollen blob, 2–4 woody stems on top'],
+  ]},
+  { t: 'Grow the queue', k: 'loop', p: 'Main stems call axis() right away; every branch is pushed onto a queue and grown in order, breadth first, so the stem budget (40 stems, shared between main stems) reaches every level before the twigs use it up.', r: 'while (queue.length) @670' },
+  { t: 'Normalize birth times', p: 'Birth times are raw "plastochrons". They are rescaled so germination ends at t = 0.07 and everything is fully grown by t = 0.95.', r: 'build() @672–680' },
+  { t: 'Plant', k: 'end', p: 'segs, leaves, arms, buds, sports found, the leaf arrangement name, and empty physics state.', r: 'return @686' },
+]},
+{ id: 'axis', h: '2b · One stem: axis(o)', when: 'Called for every stem · axis() @323', intro: 'An axis is one stem: a chain of internodes, each ending in a node. o carries everything the stem inherited: heading, number of nodes, internode length, kind, curve, drift, sport, gene, fixed width, zones and targets.', steps: [
+  { t: 'Budget left?', k: 'dec', p: 'If the plant has 40 stems, or this main stem has used its share, the axis is not grown.', r: 'axis() @325–328' },
+  { t: 'For each internode i', k: 'loop', p: 'u = i / (n − 1) runs 0 at the base to 1 at the tip.', sub: [
+    { t: 'Length', p: 'Base length × rhythm (long-short, lengthening, shortening) × broom sport (short). Squashed parts (rosette base, tip clusters) shrink to almost nothing.' },
+    { t: 'Relay step?', k: 'dec', p: 'On relay stems, every 2–4 nodes the tip "stops": a grey stub is left and the heading turns, giving zig-zags.' },
+    { t: 'Heading', p: 'Pulled toward a target (up for main stems, the branch angle for branches) by gravitropism. Then the curve: lean, arching, spiral, hooked tip, kinked, climber wander. Then the case: turn along the ceiling, away from the walls, never into the soil.' },
+    { t: 'Offsets', p: 'Non-accumulating wiggles: zig-zag, S-wave, coil; fat fleshy stems get a small jitter so they are never ruler-straight.' },
+    { t: 'Width noise (fleshy)', p: 'A slow swell plus noise; with a shape gene, its width profile, lumps and segment waists; pinched where it joins its parent.' },
+    { t: 'addSeg', p: 'Stores the internode: parent, angle relative to the parent, length, birth time, kind, order, u, width hints.', r: 'addSeg() @320' },
+    { t: 'Leaves at the node', k: 'dec', p: 'k = leaves per node, at azimuths around the stem (spiral, decussate pairs, whorls), projected to the front view.', b: [['Thin stem', 'leaves at the node, front or behind the stem by azimuth'], ['Fat fleshy stem', 'bodyLeaves(): spread over the edges and face by the plant\'s leaf-spot style']] },
+    { t: 'Armature', p: 'Prickles scattered, thorns at some nodes, spines in jittered areoles, hooks. Stored as arms with a position along the segment and a side.' },
+    { t: 'Runner?', k: 'dec', p: 'Mat runners queue a short upright shoot at most nodes and skip branching.' },
+    { t: 'Lateral branches', k: 'dec', p: 'In the branch zone, one chance per leaf azimuth: about 55% (leader) or 32% (relay) × stoutness × 1/√k × broom. Placement can keep only one side.', sub: [
+      { t: 'inherit()', p: 'Branch rules if it leaves the trunk (b_kind, b_curve, b_pattern); a drifted copy of the parent\'s angle, curve strength, length, girth and uprightness; maybe the plant\'s one bud sport.', r: 'inherit() @296' },
+      { t: 'Same kind?', k: 'dec', p: 'A same-kind branch of a fat stem gets a thinner fixed width and a jittered gene. Another kind gets its own girth, starts at the parent\'s edge, and small leaves if it is herbaceous on a leafless plant.' },
+      { t: 'Queue it', p: 'Pushed to the queue with its heading, node count, length, birth time 2 plastochrons later and path.' },
+    ]},
+  ]},
+  { t: 'Fork?', k: 'dec', p: 'On fork stems the tip splits into 2 (or 3, alien) equal arms, each queued with its own drift.', r: 'axis() @478' },
+  { t: 'Bud', k: 'end', p: 'Flower stalks end in a bud (the white circle). Relay stubs left grey buds on the way.', r: 'axis() @491' },
+]},
+{ id: 'bodies', h: '2c · Succulent bodies', when: 'Inside build · rollGene() @821', intro: 'Columns, candelabras, globes, pads and caudices share one body system.', steps: [
+  { t: 'rollGene(RG, key, P, family)', p: 'One gene per plant from the gene seed: widest point (from taper), fullness, width ratio (from stoutness), lumps, waist (segmented), lopsidedness, centreline bend (from curve), tip (round, point, flat, notch), profile strength.', r: 'rollGene() @821' },
+  { t: 'jitterGene(gene, R, path)', p: 'Every pad, globe or stem gets a slightly changed copy (from the plant seed, so siblings vary here). The tip shape is never changed: it is plant-wide.', r: 'jitterGene() @848' },
+  { t: 'Pads: pad(parent, …)', k: 'loop', p: 'Recursive. Stoutness = fatness, rhythm = how pad size changes, curve = bend; branching picks how many new pads and where (leader: a pad per rim spot, relay: one zig-zagging, fork: equal pads at the tip); placement picks the rim zone, branch angle how they point. Never into the soil, never above the ceiling, at most 120 segments.', r: 'pads @611' },
+  { t: 'Body leaves and armature', p: 'armsOnBlob() scatters armature over the body; bodyLeaves() adds leaves on the upper part (crown style: youngest pads only).', r: 'armsOnBlob() @526, bodyLeaves() @504' },
+  { t: 'Shape at draw time', k: 'end', p: 'blobHalf() gives the half-width at any point along a pad or globe, blobBend() the centreline offset, blobAlong() the notch. blobPath() turns them into the outline.', r: 'blobHalf() @857, blobPath() @881' },
+]},
+{ id: 'pose', h: '3 · Pose at growth stage t', when: 'Every frame · pose(plant, t, physics) @694', intro: 'Turns the fixed skeleton into lengths, widths and positions for one moment of growth. Nothing is rebuilt, so a younger plant is always the start of the older one.', steps: [
+  { t: 'Growth of each segment', p: 'g = smoothstep((t − birth) / duration): 0 before its birth, 1 once fully stretched.', r: 'pose() @698' },
+  { t: 'Load (Leonardo\'s rule)', p: 'From the tips back to the base, each segment\'s area is the sum of its children\'s. Woody area also scales with growth, so trunks thicken as branches are added.', r: 'pose() @700' },
+  { t: 'Width', p: 'Taper factor (trunk or branch taper) × kind (fleshy wider) × √load (woody) or load^0.3 (fleshy), capped at 28% of plant height. Fat succulent stems use their fixed width instead. Young parts start thinner.', r: 'pose() @705–719' },
+  { t: 'Positions', p: 'From the base out: absolute angle = parent\'s angle + own relative angle + physics bend. A segment starts at its parent\'s end, on the caudex top, on a pad\'s rim, or at a fat parent\'s edge.', r: 'pose() @721–735' },
+  { t: 'Pose', k: 'end', p: 'Arrays g, w, ax, ay (start), ex, ey (end), abs (angle) per segment.' },
+]},
+{ id: 'physics', h: '4 · Touch physics', when: 'Every frame, main view only · step() @743', intro: 'Every segment and leaf is a damped angular spring, as in the old engine.', steps: [
+  { t: 'Mouse moving over the plant?', k: 'dec', p: 'For each segment the mouse touches, the sideways part of its motion pushes that segment and up to 7 below it, weaker each step down.', r: 'step() @748' },
+  { t: 'Leaves under the mouse', p: 'Get their own push.' },
+  { t: 'Springs', p: 'Stiffness by kind (fleshy stiffest, herbaceous softest) and thickness, damped 10% a frame, bend capped. Grown climber segments are pinned.', r: 'step() @770' },
+  { t: 'Leaf lag', k: 'end', p: 'Leaves lag behind their stem\'s rotation, then spring back. The bends are read by the next frame\'s pose.', r: 'step() @779' },
+]},
+{ id: 'render', h: '5 · Draw', when: 'Every frame · render(plant, t, ctx, scale, options, physics) @1084', intro: 'Draws back to front on a canvas at screen resolution. Vector shapes, no quantize; only the fleshy and woody outlines are made in the pixel grid.', steps: [
+  { t: 'Background, soil, seed', p: 'White case, black soil (bottom third), the seed and first root while young.' },
+  { t: 'Back leaves', p: 'Leaves behind the stems, at their node or at a point on a fat body (surfPt). Flat leaves in 3 shades of the leaf colour, fleshy leaves white with a leaf-colour outline.', r: 'drawLeaf() @1114, surfPt() @1104' },
+  { t: 'Herbaceous stems', p: 'One smooth spline body per stem (axisBody), leaf colour, no outline, at least the line width. Main stems rising from the soil are cut at the ground line; everything else is drawn over the soil.', r: 'render() @1142, axisBody() @894' },
+  { t: 'Fleshy and woody stems: drawOutlined()', k: 'loop', p: 'Painted into a pixel label grid, one stem at a time.', r: 'drawOutlined() @955', sub: [
+    { t: 'Draw order', p: 'Parents before their branches; branches from the same point shuffled per plant.' },
+    { t: 'Shape', p: 'axisBody() (Catmull-Rom spline through the nodes, width per node, tip from the gene) or blobPath() for pads, globes, caudex; prickles, thorns and hooks are part of the shape.' },
+    { t: 'Hard mask', p: 'The shape is rasterized and thresholded to on/off pixels. Main stems from the soil are cut at the ground line here.', r: 'raster() @1014, cutSoil() @1028' },
+    { t: 'Outline ring', p: 'Every pixel within the outline width (screen pixels) outside the mask. Fleshy: black ring, white fill; woody: white ring, black fill.' },
+    { t: 'Spines', p: 'Needles painted between ring and fill, so branches in front cover them.' },
+    { t: 'Fuse the base', p: 'The parent\'s fill is repainted in a small disc at the branch base, so the branch grows out of the parent with no outline there.' },
+    { t: 'Fill, then compose', p: 'After all stems, the label grid becomes one image drawn over the canvas.' },
+  ]},
+  { t: 'Herbaceous armature, climber rootlets', p: 'Leaf-colour armature on soft stems; short rootlets at pinned climber nodes.' },
+  { t: 'Front leaves, buds, node markers', k: 'end', p: 'Leaves in front of the stems, buds (white = flower stalk tip, grey = spent relay tip), red node dots if enabled. Leaf positions are saved for touch.', r: 'render() @1229' },
+]},
+{ id: 'ui', h: '6 · Panel and loop', when: 'The page around it', intro: 'What the lab shows and lets you change.', steps: [
+  { t: 'frame()', k: 'loop', p: 'Every animation frame: advance growth if Grow is playing (9 seconds to grow), render the current plant at the zoom scale into a work canvas, run touch physics, copy it to the screen without smoothing.', r: 'frame() @1321' },
+  { t: 'Panel', p: 'One dropdown per parameter. ★ marks signatures, ✦ and purple mark alien levels, dimmed ones are ignored by this sub-form (IGNORED plus the rules in ignoredParams).', r: 'buildPanel() @1282, IGNORED @1263' },
+  { t: 'Info line', p: 'Type, sub-form, arrangement, stem and internode counts, seed, signatures and any bud sport.', r: 'showInfo() @1302' },
+  { t: 'Batch grid', k: 'end', p: 'Up to 12 plants drawn fully grown at scale 1 with a 1 px outline; clicking one makes it current.', r: 'drawBatch() @1308' },
+]},
+];
+const esc = s => String(s);   // all text here is written in this file, not loaded
+const node = st => {
+  const cls = 'node' + (st.k ? ' ' + st.k : '');
+  const br = st.b ? `<div class="branches">${st.b.map(([h, p]) => `<div class="branch"><b>${h}</b>${p}</div>`).join('')}</div>` : '';
+  const sub = st.sub ? `<div class="sub">${flow(st.sub)}</div>` : '';
+  return `<div class="${cls}"><h3>${esc(st.t)}</h3><p>${st.p}</p>${st.r ? `<span class="ref"><code>${esc(st.r)}</code></span>` : ''}${br}${sub}</div>`;
+};
+const flow = steps => steps.map((st, i) => (i ? `<div class="arrow">${st.a ? `<span>${st.a}</span>` : ''}</div>` : '') + node(st)).join('');
+document.getElementById('flows').innerHTML = S.map(s => `
+  <section class="band stage" id="${s.id}"><div class="wrap">
+    <div class="meta"><h2>${s.h}</h2><span class="when">${s.when}</span></div>
+    <p class="intro">${s.intro}</p>
+    <div class="flow">${flow(s.steps)}</div>
+  </div></section>`).join('');
+}
+</script>
+</body>
+</html>

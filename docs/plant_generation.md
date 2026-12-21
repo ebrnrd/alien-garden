@@ -15,10 +15,12 @@ The old genome (loci, allele codes, permutations) is not kept; the new genome wi
 - **Woody stems:** black fill with a 1 px **white** outline outside the shape.
 - **Outlines** on stems are a crisp 1 px ring of pixels around a hard mask of the shape, not an anti-aliased stroke (see [Drawing stems](#drawing-stems)).
 - **Performance:** each leaf is built once (outline, cuts, marks) and cached as a sprite or mesh; frames only draw the cached pieces.
-- Prototypes: `prototype/leaf-lab/` (leaves), `prototype/stem-lab/` (stems, growth and touch; placeholder leaves). Stems: see [Drawing stems](#drawing-stems).
+- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat; real structure, placeholder leaves, flowers and fruit), `prototype/leaf-lab/` (leaves), `prototype/stem-lab/` (stems, growth and touch; frozen reference). Stems: see [Drawing stems](#drawing-stems).
 
 # Goals
-- Plants that **look plausible but different**. The game is about plants from other planets, so weird plants are welcome, but they should grow from a base grounded in real botany.
+- **Every plant is alien.** There is no split between Earth plants and alien plants, in the design or in the code. Some plants look close to Earth plants because chance made them so, others look strange. "Alien" is a feeling the player gets, never a category the generator picks.
+- **Hard-code as little as possible.** Chance and nudges decide; the only fixed rules are the ones that define a type.
+- Plants still follow a logic the player can recognise: leaves, stems, flowers, branches growing from a main stem, habitats shaping looks the way real botany does. That shared logic is what makes strange plants readable.
 - **Randomness stays essential.** Influences change the odds, they never decide the result. Two plants from the same habitat should still look clearly different.
 - Players can **apply real-world plant knowledge** to plants they've never seen: a plant whose traits resemble a cactus probably wants what a cactus wants.
 
@@ -50,8 +52,10 @@ The old genome (loci, allele codes, permutations) is not kept; the new genome wi
 Used at every step, not only for types:
 1. Each option has a **base weight**.
 2. Every influencing variable **multiplies** the weights (1 = no opinion).
-3. The product is softened with the **rule strength** exponent: `weight ^ 0.5` by default. Without it, many multipliers in a row produce extremes.
+3. The product (base weight included) is softened with the **rule strength** exponent: `weight ^ 0.5` by default. Without it, many multipliers in a row produce extremes.
 4. Every option keeps a **floor** (2% for types) after normalizing, so rare oddities stay possible.
+
+Because the base weight is softened too, a base weight needs to be about squared to have the effect it would have alone (base 4 against 1 gives 2 against 1).
 
 Rule strength and the floor are the two **weirdness dials**. Planets will later be able to change them (an extreme world loosens the rules).
 
@@ -130,7 +134,160 @@ Examples of biases (all weights, not rules):
 - Light follows niche: understory pulls toward shade, open and rocky toward bright.
 - Soil follows water and niche: arid or rocky pulls toward gritty, wetland toward peat.
 
-The exact chain weights are still to be written. Odd habitats keep a small chance and produce odd but wild plants. A descriptive name can be derived afterwards for the notebook ("humid understory", "cold rocky slope").
+Odd habitats keep a small chance and produce odd but wild plants. A descriptive name can be derived afterwards for the notebook ("humid understory", "cold rocky slope").
+
+### Chain weights
+Every step uses the [combine rule](#how-influences-combine) with **rule strength 0.7** and a **1 % floor**. The habitat chain is stricter than the later steps (0.5): at 0.5, 18 % of habitats had a contradiction (dry soil in a wetland, say), too many for "rarely". At 0.7 about 1 habitat in 10 has one; those are the odd but wild habitats. The floor barely matters here: the softening is what keeps odd pairings possible.
+
+In the tables, rows are levels of an earlier variable and columns are the options being picked. A level that isn't listed has no opinion (all 1).
+
+**Temperature** comes first and has no influences (planets will add them later):
+
+| frigid | cold | cool | mild | warm | hot | scorching |
+|---|---|---|---|---|---|---|
+| 0.25 | 0.8 | 1.6 | 2.4 | 2.2 | 1.2 | 0.35 |
+
+**Seasonality**, base none 1.8, dry rest 0.6, cold rest 0.6:
+
+| Temperature | none | dry rest | cold rest |
+|---|---|---|---|
+| frigid | 0.3 | 0.1 | 4 |
+| cold | 0.4 | 0.2 | 3.5 |
+| cool | 0.7 | 0.4 | 2.5 |
+| mild | 1.2 | 1 | 0.8 |
+| warm | 1.3 | 1.6 | 0.2 |
+| hot | 1 | 2.2 | 0.08 |
+| scorching | 0.8 | 2.5 | 0.05 |
+
+**Water**, base arid 0.35, dry 0.9, moderate 2, moist 1.7, waterlogged 0.6:
+
+| | arid | dry | moderate | moist | waterlogged | Reason |
+|---|---|---|---|---|---|---|
+| **Temp:** frigid | 1.3 | 1.2 | 1 | 0.9 | 1 | Polar deserts, but also tundra bogs |
+| cold | 1 | 1 | 1 | 1.1 | 1.2 | |
+| cool | 0.6 | 0.9 | 1 | 1.2 | 1.2 | |
+| mild | 0.7 | 0.9 | 1.1 | 1.1 | 1 | |
+| hot | 1.8 | 1.4 | 0.9 | 0.9 | 0.8 | |
+| scorching | 4 | 2 | 0.6 | 0.4 | 0.3 | |
+| **Season:** none | 0.7 | 0.8 | 1 | 1.4 | 1.2 | Rainforests |
+| dry rest | 2.5 | 2.2 | 1 | 0.4 | 0.3 | |
+| cold rest | 1 | 1 | 1.1 | 1.1 | 1 | |
+
+**Humidity**, base dry air 0.7, moderate 1.8, humid 1.4, saturated 0.6:
+
+| | dry air | moderate | humid | saturated | Reason |
+|---|---|---|---|---|---|
+| **Water:** arid | 5 | 1 | 0.2 | 0.05 | |
+| dry | 2.5 | 1.2 | 0.5 | 0.15 | |
+| moderate | 1 | 1.2 | 1 | 0.5 | |
+| moist | 0.4 | 1 | 1.8 | 2 | |
+| waterlogged | 0.3 | 0.9 | 1.8 | 2.2 | |
+| **Temp:** frigid | 1.5 | 1.1 | 0.7 | 0.5 | Cold air holds little water |
+| cold | 1.2 | 1.1 | 0.9 | 0.7 | |
+| warm | 0.9 | 0.9 | 1.1 | 1.3 | |
+| hot | 0.9 | 0.8 | 1.1 | 1.6 | Hot and wet is steamy |
+| scorching | 1.8 | 1 | 0.6 | 0.5 | |
+| **Season:** dry rest | 1.4 | 1 | 0.8 | 0.6 | |
+
+**Niche**, base open 1.4, understory 1.4, rocky 0.7, wetland 0.7, perched 0.7:
+
+| | open | understory | rocky | wetland | perched | Reason |
+|---|---|---|---|---|---|---|
+| **Water:** arid | 1.2 | 0.2 | 1.8 | 0.02 | 0.3 | No forest, no marsh |
+| dry | 1.2 | 0.5 | 1.5 | 0.05 | 0.5 | |
+| moderate | 1 | 1 | 1 | 0.3 | 1 | |
+| moist | 0.8 | 1.4 | 0.7 | 1.5 | 1.2 | |
+| waterlogged | 0.5 | 0.8 | 0.3 | 6 | 0.6 | |
+| **Humidity:** dry air | 1.2 | 0.6 | 1.3 | 0.8 | 0.2 | Epiphytes need moist air |
+| moderate | 1 | 1 | 1 | 1 | 0.7 | |
+| humid | 0.9 | 1.3 | 0.8 | 1.1 | 1.8 | |
+| saturated | 0.7 | 1.6 | 0.6 | 1.1 | 3 | Cloud forests |
+| **Temp:** frigid | 1.4 | 0.3 | 1.8 | 1 | 0.1 | Above the tree line |
+| cold | 1.2 | 0.6 | 1.5 | 1 | 0.3 | |
+| cool | 1 | 1 | 1 | 1 | 0.7 | |
+| warm | 1 | 1.1 | 0.9 | 1 | 1.3 | |
+| hot | 1 | 1 | 1 | 1 | 1.3 | |
+| scorching | 1.2 | 0.5 | 1.5 | 0.6 | 0.4 | |
+
+**Light**, base deep shade 0.6, partial 1.2, bright 1.4, blazing 0.7:
+
+| | deep shade | partial | bright | blazing | Reason |
+|---|---|---|---|---|---|
+| **Niche:** open | 0.1 | 0.6 | 1.4 | 2.2 | |
+| understory | 4 | 2 | 0.3 | 0.03 | Under a canopy |
+| rocky | 0.2 | 0.7 | 1.3 | 2 | |
+| wetland | 0.3 | 0.9 | 1.4 | 1.3 | |
+| perched | 0.5 | 2 | 1.2 | 0.4 | Dappled light in the branches |
+| **Humidity:** dry air | 0.6 | 0.8 | 1.1 | 1.8 | Clear skies |
+| humid | 1.1 | 1.1 | 1 | 0.8 | |
+| saturated | 1.4 | 1.2 | 0.9 | 0.6 | Clouds and fog |
+| **Temp:** hot | 0.8 | 0.9 | 1 | 1.4 | |
+| scorching | 0.5 | 0.7 | 1 | 2 | |
+
+**Soil**, base gritty 0.8, lean 1, loam 1.4, rich 1, peat 0.5:
+
+| | gritty | lean | loam | rich | peat | Reason |
+|---|---|---|---|---|---|---|
+| **Water:** arid | 4 | 1.8 | 0.6 | 0.2 | 0.02 | |
+| dry | 2 | 1.6 | 0.9 | 0.5 | 0.05 | |
+| moderate | 0.8 | 1 | 1.2 | 1 | 0.4 | |
+| moist | 0.4 | 0.7 | 1 | 1.6 | 1.4 | |
+| waterlogged | 0.2 | 0.4 | 0.6 | 1.2 | 5 | Nothing rots, so peat builds up |
+| **Niche:** open | 1 | 1.1 | 1.2 | 0.9 | 0.8 | |
+| understory | 0.4 | 0.7 | 1 | 2 | 1.2 | Leaf litter |
+| rocky | 4 | 2 | 0.5 | 0.3 | 0.3 | |
+| wetland | 0.2 | 0.4 | 0.7 | 1.2 | 4 | |
+| perched | 2.5 | 1.5 | 0.4 | 0.5 | 1.2 | Bark and moss: airy, fast-draining (orchid mix) |
+| **Temp:** frigid | 0.9 | 1.2 | 0.8 | 0.4 | 2 | Slow decay |
+| cold | 0.9 | 1.1 | 0.9 | 0.6 | 1.6 | |
+| cool | 1 | 1 | 1 | 1 | 1.2 | |
+| warm | 1 | 1.1 | 1 | 0.9 | 0.7 | Tropical soils are often poor |
+| hot | 1.1 | 1.1 | 1 | 0.8 | 0.5 | |
+| scorching | 1.5 | 1.2 | 0.8 | 0.4 | 0.2 | |
+
+### Resulting mix
+Simulated over 100,000 habitats:
+
+| Variable | Mix |
+|---|---|
+| Temperature | frigid 5 %, cold 11 %, cool 18 %, mild 23 %, warm 22 %, hot 14 %, scorching 6 % |
+| Seasonality | none 49 %, dry rest 26 %, cold rest 25 % |
+| Water | arid 11 %, dry 20 %, moderate 30 %, moist 28 %, waterlogged 12 % |
+| Humidity | dry air 24 %, moderate 35 %, humid 28 %, saturated 13 % |
+| Niche | open 29 %, understory 24 %, rocky 20 %, wetland 14 %, perched 13 % |
+| Light | deep shade 14 %, partial 30 %, bright 32 %, blazing 24 % |
+| Soil | gritty 23 %, lean 23 %, loam 21 %, rich 18 %, peat 15 % |
+
+- Mild to warm habitats are the most common, so most plants are easy to start with; frigid and scorching are rare.
+- All 175 combinations of temperature, water and niche occur.
+- About 10 % of habitats have at least one odd pairing. Each kind stays around 1 %: dry soil in a wetland 0.6 %, waterlogged rocks 0.7 %, arid soil with humid air 1 %, open or rocky ground in deep shade 1.9 %, a hot place with a cold rest 0.8 %, a perched plant in blazing light 1.3 %.
+
+Sample habitats (temperature, seasonality, water, humidity, niche, light, soil), with their type odds:
+
+| Habitat | Likeliest types |
+|---|---|
+| mild, dry rest, dry, dry air, rocky, blazing, gritty | succulent 60 %, geophyte 20 % |
+| hot, none, waterlogged, moderate, wetland, bright, peat | herbaceous 49 % |
+| mild, none, moderate, moderate, understory, bright, rich | climber 32 %, herbaceous 28 %, woody 26 % |
+| cold, cold rest, moist, saturated, perched, partial, lean | herbaceous 52 % |
+| mild, none, moderate, humid, perched, blazing, rich | herbaceous 35 %; odd (perched in blazing light) |
+
+The weights live in `prototype/habitat-sim/sim.js`; run it with Node to print the mix, the odd pairings and the type mix after a change.
+
+### Tolerance
+After the chain, each care variable except soil rolls its **tolerance** (narrow, medium, wide; base 1, 2, 1) with the same rule. A habitat that makes it narrower multiplies narrow by 2 and wide by 0.6; one that makes it wider does the opposite.
+
+| Tolerance of | Narrower when | Wider when |
+|---|---|---|
+| **Temperature** | no rest (tropical plants never meet a cold spell) | cold or dry rest (they live through big swings) |
+| **Water** | waterlogged (bog plants need constant wet) | dry rest |
+| **Humidity** | saturated, perched | dry air |
+| **Light** | deep shade, understory (shade plants scorch) | open ground |
+
+Soil is a pick, not a slider, so it has no tolerance roll. How close a soil has to be (an idea: fit falls with the distance along gritty → lean → loam → rich → peat) is to be designed with the case.
+
+### Exact optimum
+As in [[cultivation]], each slider variable's exact optimum is its band centre plus an offset of up to ±0.25 of a band, rolled from the seed with the variable's key and rounded to the slider step. The band gets the player close; the exact value gets them to 100 %. The humidity slider's scale is still to set.
 
 # Growth types
 Five types, by growth form:
@@ -148,7 +305,9 @@ Five types, by growth form:
 
 | Woody | Herbaceous | Climber | Succulent | Geophyte |
 |---|---|---|---|---|
-| 1.0 | 1.2 | 0.8 | 0.8 | 0.8 |
+| 2.2 | 1.4 | 0.9 | 0.6 | 0.45 |
+
+Tuned against the [habitat chain](#generation-chain): the first guesses (1.0, 1.2, 0.8, 0.8, 0.8) gave woody 13.5 % and geophyte 24 %, because many habitats are seasonal and few favour woody plants.
 
 **Multipliers** (W woody, H herbaceous, C climber, S succulent, G geophyte):
 
@@ -194,11 +353,11 @@ Rule strength 0.5, floor 2%. Worked examples:
 
 | Habitat | W | H | C | S | G |
 |---|---|---|---|---|---|
-| **Desert:** hot, arid, dry air, blazing, gritty, dry rest, rocky | 2% | 3% | 2% | **74%** | 19% |
-| **Jungle floor:** warm, moist, saturated, deep shade, rich, no rest, understory | 11% | 29% | **51%** | 2% | 7% |
-| **Cold meadow:** cold, moderate water and air, bright, loam, cold rest, open | 18% | **34%** | 6% | 9% | **33%** |
+| **Desert:** hot, arid, dry air, blazing, gritty, dry rest, rocky | 4% | 4% | 2% | **74%** | 16% |
+| **Jungle floor:** warm, moist, saturated, deep shade, rich, no rest, understory | 15% | 29% | **50%** | 2% | 4% |
+| **Cold meadow:** cold, moderate water and air, bright, loam, cold rest, open | 27% | **35%** | 6% | 7% | 24% |
 
-All numbers are first guesses. Tune them by generating a few thousand habitats and checking the overall mix. Target: roughly herbaceous 30%, woody 20%, geophyte 18%, succulent 17%, climber 15%.
+Target mix: roughly herbaceous 30%, woody 20%, geophyte 18%, succulent 17%, climber 15%. Over 100,000 habitats from the [generation chain](#generation-chain) it comes out at herbaceous 29.7 %, woody 20.1 %, geophyte 16.7 %, succulent 17.9 %, climber 15.6 %. The multipliers are still first guesses.
 
 ## Type templates
 The type has a big influence on the look: it decides which builders run and which features are possible. Every template defines:
@@ -273,7 +432,237 @@ The only rules that are never broken, because breaking them would contradict the
 Everything else is a weight.
 
 ### Cross-traits
-Each type has a small base chance (5–15%) to borrow a trait from another type: woodiness, storage (swollen trunk, tuberous roots, fleshy parts) or climbing. The habitat shifts it: a dry rest raises storage, an understory raises woody climbers. Cross-traits are a main source of plausible-but-surprising plants. Exact chances are still to be written.
+Each type has a small base chance (5–15%) to borrow a trait from another type: woodiness, storage (swollen trunk, tuberous roots, fleshy parts) or climbing. The habitat shifts it: a dry rest raises storage, an understory raises woody climbers. Cross-traits are a main source of plausible-but-surprising plants. Chances: see [Cross-trait chances](#cross-trait-chances).
+
+## Picking the sub-form
+Right after the type, the plant picks one of its type's sub-forms with the [combine rule](#how-influences-combine), **rule strength 0.5** and a **3 % floor** (so every sub-form stays possible in every habitat). The habitat is the only influence for now.
+
+| Type | Sub-forms |
+|---|---|
+| Woody | tree, shrub, palm-like, creeping, arch, stilt, woody spring |
+| Herbaceous | rosette, upright, tuft, cushion, mat, fountain, tentacle, soft spring |
+| Climber | twiner, tendril (climber), scrambler, root climber, trailing: how it holds on (see [Climbers in the case](#climbers-in-the-case)); net, ladder |
+| Succulent | column, candelabra, globe, pads, leaf rosette, strings, caudex, balloon stack, spring |
+| Geophyte | bulb, corm, tuber, rhizome: the storage organ, which also sets the look above ground; lantern, periscope |
+
+Climbers and geophytes are split by what matters most for them (the grip, the organ) instead of by shape. Their shape comes from the [stem sub-forms](#sub-forms) (one long pinned stem; basal leaves and a flower stalk, or leaf fans on a rhizome).
+
+Blank cells have no opinion (1). The last sub-forms of each type are the [new body plans](#new-body-plans).
+
+**Woody**, base tree 2.6, shrub 1.5, palm-like 0.5, creeping 0.4, arch 0.35, stilt 0.3, woody spring 0.25:
+
+| | tree | shrub | palm-like | creeping | arch | stilt | woody spring |
+|---|---|---|---|---|---|---|---|
+| **Temp:** frigid | 0.3 | 1.2 | 0.05 | 4 |  |  | 1.3 |
+| cold | 0.7 | 1.2 | 0.1 | 2.5 |  |  | 1.3 |
+| cool | 1.1 |  | 0.3 |  |  |  |  |
+| warm |  |  | 1.6 | 0.6 |  |  |  |
+| hot |  |  | 2.2 | 0.5 |  |  |  |
+| scorching | 0.6 | 1.2 | 1.8 | 0.6 |  |  |  |
+| **Season:** none |  |  | 1.5 | 0.8 |  |  |  |
+| dry rest |  | 1.2 | 0.8 |  |  |  |  |
+| cold rest | 1.2 |  | 0.2 | 1.2 |  |  |  |
+| **Water:** arid | 0.3 | 1.5 |  | 1.2 |  | 0.2 |  |
+| dry | 0.7 | 1.3 |  |  | 1.2 | 0.4 |  |
+| moist | 1.2 |  |  | 0.8 |  | 1.3 |  |
+| waterlogged | 1.2 |  | 1.5 | 0.5 |  | 4 |  |
+| **Niche:** open | 0.8 | 1.2 | 1.2 | 1.3 | 1.3 | 0.7 | 1.4 |
+| understory | 1.4 | 1.4 |  | 0.4 | 0.6 |  | 0.6 |
+| rocky | 0.5 | 1.2 | 0.5 | 3 | 1.8 | 0.4 | 1.8 |
+| wetland | 1.3 | 1.2 | 1.4 | 0.4 | 0.5 | 4 | 0.5 |
+| perched | 0.2 | 2 | 0.1 | 2 | 0.2 | 0.1 |  |
+| **Soil:** gritty | 0.8 | 1.2 |  |  | 1.3 |  |  |
+| lean |  | 1.2 |  |  | 1.5 |  |  |
+| rich | 1.2 |  |  |  | 0.7 |  |  |
+| peat |  |  |  |  |  | 1.5 |  |
+
+**Herbaceous**, base rosette 1.2, upright 1.6, tuft 1.2, cushion 0.5, mat 0.8, fountain 0.4, tentacle 0.35, soft spring 0.3:
+
+| | rosette | upright | tuft | cushion | mat | fountain | tentacle | soft spring |
+|---|---|---|---|---|---|---|---|---|
+| **Temp:** frigid | 1.3 | 0.5 | 1.2 | 4 | 1.5 |  |  |  |
+| cold | 1.2 | 0.7 | 1.2 | 2.5 | 1.3 |  |  |  |
+| warm |  | 1.1 |  | 0.4 |  |  |  |  |
+| hot |  |  | 1.3 | 0.3 | 0.8 |  |  |  |
+| scorching | 1.2 | 0.7 | 1.5 | 0.4 | 0.6 |  |  |  |
+| **Season:** dry rest | 1.2 |  | 1.3 |  | 0.8 |  |  |  |
+| cold rest | 1.2 |  |  | 1.3 |  |  |  |  |
+| **Water:** arid | 1.3 | 0.5 | 1.3 | 1.5 | 0.6 | 0.4 |  |  |
+| dry | 1.2 | 0.8 | 1.3 | 1.2 | 0.8 |  |  |  |
+| moist |  | 1.2 |  | 0.7 | 1.3 | 1.3 |  |  |
+| waterlogged | 0.7 | 1.5 | 2 | 0.3 |  |  |  |  |
+| **Humidity:** dry air |  |  |  |  |  | 0.5 | 0.5 | 1.2 |
+| humid |  |  |  |  |  | 1.5 | 1.5 |  |
+| saturated |  |  |  |  |  | 2.5 | 1.8 |  |
+| **Niche:** open |  | 1.2 | 1.6 | 0.8 |  |  | 0.5 | 1.3 |
+| understory | 1.3 | 1.3 | 0.6 | 0.2 | 1.5 |  | 1.3 |  |
+| rocky | 1.4 | 0.6 |  | 3 | 1.2 |  |  | 1.5 |
+| wetland | 0.7 | 1.6 | 2 | 0.3 | 1.2 |  |  |  |
+| perched | 2.5 | 0.5 | 1.2 | 0.3 |  |  | 2.5 | 1.3 |
+| **Light:** deep shade | 1.3 | 1.2 | 0.5 | 0.3 | 1.5 |  | 1.5 |  |
+| partial |  |  |  |  |  | 1.2 | 1.2 |  |
+| blazing |  | 0.8 | 1.3 | 1.5 | 0.8 |  | 0.5 |  |
+
+**Climber**, base twiner 1.4, tendril 1.2, scrambler 0.8, root climber 0.8, trailing 0.5, net 0.4, ladder 0.35:
+
+| | twiner | tendril | scrambler | root climber | trailing | net | ladder |
+|---|---|---|---|---|---|---|---|
+| **Water:** arid |  |  | 1.5 | 0.4 | 1.3 |  |  |
+| dry |  |  | 1.3 | 0.6 | 1.2 |  |  |
+| **Humidity:** dry air |  |  | 1.3 | 0.5 |  | 0.6 |  |
+| humid |  |  |  | 1.5 |  | 1.3 |  |
+| saturated |  |  |  | 2 | 1.3 | 1.8 |  |
+| **Niche:** open | 0.8 |  | 2 | 0.3 | 0.8 | 0.5 | 0.6 |
+| understory | 1.2 | 1.2 |  | 1.6 | 0.6 | 1.6 | 1.5 |
+| rocky | 0.7 | 0.8 | 1.5 | 1.4 | 2 |  |  |
+| wetland | 1.2 |  |  | 0.6 | 0.8 |  | 1.2 |
+| perched | 0.5 | 0.6 | 0.4 | 1.2 | 4 | 0.5 | 0.4 |
+| **Light:** deep shade | 1.2 |  | 0.7 | 1.4 |  |  | 1.3 |
+| partial |  |  |  |  |  |  | 1.2 |
+| blazing |  |  | 1.3 | 0.7 |  |  |  |
+
+**Succulent**, base column 1, candelabra 0.7, globe 1, pads 0.8, leaf rosette 1.6, strings 0.5, caudex 0.6, balloon stack 0.5, spring 0.45:
+
+| | column | candelabra | globe | pads | leaf rosette | strings | caudex | balloon stack | spring |
+|---|---|---|---|---|---|---|---|---|---|
+| **Temp:** frigid | 0.4 | 0.2 | 1.3 |  | 2 | 0.5 | 0.5 |  |  |
+| cold | 0.5 | 0.3 | 1.3 |  | 2 | 0.6 | 0.6 |  |  |
+| hot | 1.4 | 1.6 | 1.2 | 1.3 | 0.9 |  | 1.3 |  |  |
+| scorching | 1.5 | 1.8 | 1.2 | 1.3 | 0.8 |  | 1.4 |  |  |
+| **Season:** dry rest |  |  |  |  |  |  | 2 | 1.8 |  |
+| **Water:** arid | 1.5 | 1.4 | 1.5 | 1.1 | 0.8 | 0.5 | 1.3 | 1.6 | 1.2 |
+| dry |  |  |  |  |  |  |  | 1.2 | 1.3 |
+| moderate |  |  | 0.7 |  | 1.3 | 1.3 |  |  |  |
+| moist |  |  | 0.6 |  | 1.3 | 1.6 |  | 0.5 |  |
+| **Humidity:** humid | 0.7 |  | 0.7 |  | 1.2 | 1.6 |  |  |  |
+| saturated | 0.6 |  | 0.6 |  | 1.2 | 2 |  |  |  |
+| **Niche:** open | 1.3 | 1.5 | 0.8 | 1.3 |  |  |  | 1.2 | 1.5 |
+| understory |  | 0.5 |  | 1.2 | 1.3 | 1.5 |  |  | 0.5 |
+| rocky | 0.8 | 0.6 | 2 |  | 1.6 |  | 1.5 |  | 2 |
+| perched | 0.3 | 0.1 | 0.3 | 0.8 | 1.5 | 4 | 0.5 |  | 0.3 |
+| **Light:** deep shade | 0.7 |  |  |  | 1.3 | 1.5 |  |  |  |
+| partial |  |  |  |  | 1.2 | 1.3 |  |  |  |
+| blazing | 1.3 | 1.3 | 1.3 |  |  |  |  |  |  |
+
+**Geophyte**, base bulb 1.2, corm 0.8, tuber 1, rhizome 1, lantern 0.35, periscope 0.35:
+
+| | bulb | corm | tuber | rhizome | lantern | periscope |
+|---|---|---|---|---|---|---|
+| **Season:** none | 0.4 | 0.4 | 1.2 | 1.8 |  |  |
+| dry rest | 1.5 | 2.5 | 1.2 | 0.6 |  |  |
+| cold rest | 2.5 |  | 1 | 1.2 |  |  |
+| **Water:** arid | 1.3 | 1.5 |  | 0.3 | 0.3 | 0.5 |
+| dry |  |  |  |  | 0.6 |  |
+| moist | 0.8 | 0.7 | 1.5 | 1.5 | 1.3 | 1.3 |
+| waterlogged | 0.4 | 0.3 | 1.2 | 4 | 3 |  |
+| **Niche:** open | 1.3 | 1.3 |  |  |  | 0.5 |
+| understory |  |  | 1.5 | 1.3 |  | 2 |
+| rocky | 1.4 | 1.2 |  | 0.6 | 0.5 |  |
+| wetland |  |  |  | 3 | 2.5 |  |
+| perched | 0.3 | 0.3 | 2 | 1.5 |  |  |
+| **Light:** deep shade |  |  |  |  |  | 3 |
+| partial |  |  |  |  |  | 1.3 |
+| blazing |  |  |  |  |  | 0.3 |
+| **Soil:** gritty | 1.3 | 1.3 |  | 0.6 |  |  |
+| rich |  |  | 1.3 |  |  |  |
+| peat |  |  |  | 1.8 |  |  |
+
+### Resulting mix
+Over 100,000 plants, within each type:
+
+| Type | Mix |
+|---|---|
+| Woody | tree 24 %, shrub 27 %, palm-like 11 %, creeping 10 %, arch 10 %, stilt 9 %, woody spring 9 % |
+| Herbaceous | rosette 18 %, upright 17 %, tuft 19 %, cushion 7 %, mat 13 %, fountain 10 %, tentacle 9 %, soft spring 8 % |
+| Climber | twiner 18 %, tendril 16 %, scrambler 15 %, root climber 16 %, trailing 14 %, net 10 %, ladder 10 % |
+| Succulent | column 11 %, candelabra 9 %, globe 12 %, pads 11 %, leaf rosette 17 %, strings 10 %, caudex 11 %, balloon stack 10 %, spring 9 % |
+| Geophyte | bulb 22 %, corm 17 %, tuber 20 %, rhizome 22 %, lantern 10 %, periscope 9 % |
+
+The new body plans together make up about **24 % of all plants**: about one plant in five has a body plan with no Earth match. The rarest sub-form overall (ladder climbers, about 1.5 % of all plants) still shows up about once in 65 plants. The weights live in `prototype/habitat-sim/sim.js` with the habitat chain; it prints these mixes too.
+
+In the three worked habitats:
+- **Desert:** woody plants are mostly shrubs (39 %), arches (18 %) or creeping (17 %); herbs are tufts and rosettes; climbers scramble (28 %); succulents lean to globes (19 %) and caudices (15 %); geophytes are corms and bulbs (70 %).
+- **Jungle floor:** woody plants are trees (38 %), palm-like (18 %) or stilts (10 %); herbs include fountains and tentacles (29 % together); climbers are root climbers (24 %) and nets (14 %); succulents are leaf rosettes and strings (46 %); geophytes are tubers, rhizomes and periscopes (75 %).
+- **Cold meadow:** creeping woody plants (23 %), cushions (16 %), bulbs (32 %); palm-likes almost gone (3 %).
+
+## Cross-trait chances
+After the sub-form, the plant may borrow **one** trait from another type. Each cross-trait has a base chance, multiplied by the habitat (softened with `^0.5`, capped at 40 %), and only applies to the listed sub-forms, where it makes sense. A plant gets at most one.
+
+| Type | Cross-trait | Base | Only on | Raised by | Lowered by |
+|---|---|---|---|---|---|
+| Woody | storage trunk (bottle tree, baobab) | 6 % | tree, shrub, palm-like | dry rest ×3, arid or dry ×2 | moist ×0.4, waterlogged ×0.3, cold rest ×0.5 |
+| Herbaceous | woody base (subshrub, like lavender) | 8 % | upright, cushion, mat | arid or dry ×2, dry rest ×1.8, open or rocky ×1.5 | moist ×0.6, waterlogged ×0.3, wetland ×0.4 |
+| | storage roots (like dahlia) | 5 % | rosette, upright, tuft, mat | dry rest ×2.5, cold rest ×2 | no rest ×0.4 |
+| Climber | woody (liana, like wisteria) | 15 % | all but trailing | understory ×2, no rest ×1.5 | frigid ×0.3, cold ×0.5, cold rest ×0.6, perched ×0.5 |
+| | tuberous root (like sweet potato) | 6 % | all but root climber | dry rest ×3, cold rest ×1.5 | no rest ×0.4 |
+| | succulent (like string of pearls) | 5 % | twiner, trailing, root climber | arid or dry ×3, perched ×2 | moist ×0.3, waterlogged ×0.1 |
+| Succulent | woody (succulent tree) | 6 % | column, candelabra, pads, leaf rosette | open ×1.5, hot or scorching ×1.3 | perched ×0.3, rocky ×0.7, frigid ×0.3, cold ×0.5 |
+| | climbing (like dragon fruit) | 5 % | column, strings | understory ×3, perched ×2, humid ×1.5, saturated ×1.8 | open ×0.4, dry air ×0.5 |
+| Geophyte | climbing (tuberous vine, like yam) | 6 % | tuber | understory ×2.5, humid or saturated ×1.3 | open or wetland ×0.5 |
+
+Result over 100,000 plants: **6.4 % of plants carry a cross-trait** (the new body plans take none for now). Lianas are the commonest (12 % of climbers, as in real forests); the rest stay between 1 and 5 % of their type. Climbing succulents and climbing geophytes are the rarest (about 1.5 % of their type), because they only apply to one or two sub-forms.
+
+## New body plans
+The older sub-forms are all shapes found on Earth. Each type has two more with no Earth match but a clear logic, so some plants are strange at the root, not only in their details. They are ordinary sub-forms: base weights and habitat nudges in the [sub-form weights](#picking-the-sub-form), the same floor, the same stem parameters. Each has its own builder in `prototype/shared/stem-engine.js`.
+
+| Type | Body plan | What it looks like | Logic (likely when) |
+|---|---|---|---|
+| Woody | **Arch** | Stems arc over and root where their tips touch the soil, then arc again: a chain of loops | Spreading over poor ground without a big trunk (open, rocky, lean soil) |
+| | **Stilt** | A trunk lifted on a cage of prop roots, standing above the soil | Keeping the trunk out of water (wetland, waterlogged) |
+| Herbaceous | **Fountain** | One stem rises, then breaks into many thin threads arching back down | Shedding water and catching light from every side (humid, saturated) |
+| | **Tentacle** | A few thick, soft stems with no clear top, tips curling and searching | Feeling for support or prey (perched, humid, shade) |
+| Climber | **Net** | Stems cross and fuse where they touch, weaving a net on the back wall | Holding a wide area of a support (understory, saturated) |
+| | **Ladder** | Two parallel stems joined by rungs of fused tendrils | Climbing in pairs for strength (understory, tall habitats) |
+| Succulent | **Balloon stack** | Round inflated bodies stacked on each other, each smaller than the last | Storing water in bladders (arid, dry rest) |
+| | **Spring** | A stem coiled like a spring: standing, leaning or lying on the soil. Also woody (**woody spring**) and soft-stemmed (**soft spring**) | Giving in the wind and springing back (rocky, open; the fleshy one also dry) |
+| Geophyte | **Lantern** | The storage organ grows above the soil on a short neck, roots hanging down into the soil | Keeping the organ out of wet soil (waterlogged, wetland) |
+| | **Periscope** | A single leafless stalk from the organ, topped by one huge leaf | Reaching past the shade with one big leaf (deep shade, moist) |
+
+How each one is built, and which stem parameters it uses:
+- **Arch:** 2–4 arches in a chain, each about 80 % of the one before; a second arch may leave the other way. Short upright shoots rise from the rising half of each arch. Uses size, stoutness, branching, depth, placement, curve (straight, zig-zag, kinked, S-wave, lean), taper, leaves, armature.
+- **Stilt:** 3–6 prop roots arch from the soil to a hub about a fifth of the plant's height up; the trunk starts there and branches like a tree. The roots are drawn before the trunk, so the trunk fuses into them.
+- **Fountain:** a short, thick stem, then 5–9 thin threads leaving its top on every side and falling back down; some end in a flower bud. Leaves along the threads.
+- **Tentacle:** 3–5 thick soft stems that thin to the tip, swaying, with curled tips; leaves only at the foot.
+- **Net:** 3–4 vines climb the back wall, wandering widely; where two pass within a few pixels, they fuse (a knot and a short bridge).
+- **Ladder:** two vines climb side by side, wandering alike, joined by a rung every 2–3 nodes; leaves grow on the outer sides, so the rungs stay visible.
+- **Balloon stack:** 3–5 round bodies, each about 74 % of the one below, stacked with a small lean; now and then a small bud balloon on the side. Curve sets the lean (straight, lean, zig-zag).
+- **Spring:** a stem coiled into 2–5 loops (a prolate cycloid), its tip rising at the end. The **growth direction** setting chooses the coil's axis: *up* is a standing spring (it sways when touched), *sideways then up* lies on the soil and roots where its loops touch down (it stays put), *down then up* leans to one side. The succulent spring mostly lies down; woody and soft springs mostly stand. A leaning coil bulges away from the soil. Every coil starts exactly at the soil line and is sized to fit the case. **No two loops match:** each has its own size, spacing and roundness, blended smoothly into the next, while the whole coil swells or tapers and its axis wanders. Spacing is kept tighter than loop size, so loops only now and then open into a wave. The tip turns up gradually. Each loop is drawn over the one before, so the crossings show.
+- **Lantern:** a short neck, the storage organ on top, 3–9 roots hanging from the organ down into the soil, and a rosette of leaves with a flower stalk on top. Roots and leaves are placed on the outline of the organ, whatever its shape, so they never float beside it. The hanging roots carry no armature.
+- **Periscope:** one tall leafless stalk (rarely a second, shorter one) topped by a single leaf about twice the plant's normal leaf size. Leaf shape still rolls.
+
+### Body genes
+Every builder (old and new) rolls a handful of **body genes**: continuous values that set proportion and gesture, so two plants of the same sub-form and the same stem settings still look different. They come from the shape-gene seed, so siblings share them, and the lab lists them under the plant.
+
+| Sub-form | Body genes |
+|---|---|
+| Tree | trunks (1, or 2–3 in about one tree in six), bare trunk share, crown spread, height, lean |
+| Shrub, upright | stems, spread, ragged (uneven stem lengths), outer stems taller or shorter, height, how far stems bow out |
+| Palm-like | trunks (a clump in one in four), height, lean, crown leaf size |
+| Creeping | left and right run lengths, rise, shoot density |
+| Rosette, tuft, bulb, leaf rosette | leaves, flower stalk height, extra flower stalks, leaf size |
+| Mat | runners (2–4), runner length |
+| Climbers | vines (1–3), wander, wander frequency, height |
+| Caudex | stems (1–5), spread |
+| Arch | arches (2–5), arch size, tightness (tall and narrow or low and wide), how much each arch shrinks, start position, shoot density and length |
+| Stilt | prop roots (3–8), hub height, root spread, root bow, height, bare trunk, crown spread |
+| Fountain | stem height, threads (4–14), thread length, ragged, droop, fan width, tiers (1–3 nodes that throw threads), outer threads longer or shorter, lopsided |
+| Tentacle | tentacles (2–7), length, ragged, curl, sway and its frequency, splay, thickness, leafy foot |
+| Net | vines (2–6), wander, spread, fuse distance, height |
+| Ladder | gap, rail freedom (how much the rails wander apart), rung step, rung skew, rung sag, crossed rungs, missing rungs, height |
+| Balloon stack | balloons (2–7), base size, shrink, wobble, side buds, off-centre stacking |
+| Spring | loop size, turns, pitch, loop variety (how much loop sizes differ), spacing variety, swell (loops grow or shrink along the coil), wander (not when lying), how far the last loop goes, tip length, tilt (when leaning) |
+| Lantern | neck, organ size, hanging roots (3–9), root spread, root sag, where the roots leave the organ, leaves, stalk height, leaf size |
+| Periscope | stalks (1–3), height, leaf size, leaf tilt, nod (how far the top bends over), lean |
+
+Column, candelabra, globe and pads already had their own shape genes (see [Drawing stems](#drawing-stems)).
+
+### Anchoring and roots
+- Wherever a plant meets the soil it gets placeholder roots: the main root at the plant's real base (not the middle of the case), plus a small fan of rootlets at every other contact (an arch touching down, each prop root, each loop of a lying spring, each hanging root of a lantern).
+- **Anchored** parts stay put once grown, like a climber pinned to the wall: arches (held at both ends), prop roots, a lying spring's loops, a lantern's neck, organ and hanging roots. What grows from them still sways.
+- A stilt's trunk grows out of the top of a prop root, so it can't come loose from the cage. Prop and hanging roots don't thicken with what sits on them.
+- **The case:** any stem that would leave the case through a side wall or the top stops at the glass. Before this, many climbers and mats (and most arches) grew out of view.
+
+Not done yet: cross-traits on the new body plans, and roots for any of them below the soil. Their habitat tells are in [What the skeleton tells the player](#what-the-skeleton-tells-the-player).
 
 ## Climbers in the case
 Climbers cling to the **back wall** of the case, the surface the player looks at.
@@ -476,20 +865,30 @@ The habitat intent survives as "small and divided" without becoming a smudge.
 Plain, unpatterned leaves are allowed. Patterns are used when they mean something (veins neutral, holes shade, hairs cold or dry); habitat, type and shape carry most of the distinction, unlike the old system, which forced a pattern on every leaf.
 
 # Stems and body plan
-The body plan is the skeleton every organ hangs on: size, stems, nodes and branching. It's where a plant feels most familiar or most alien.
+The body plan is the skeleton every organ hangs on: size, stems, nodes and branching. It's where a plant feels most familiar or most strange.
 
-## Alien levels
-**Earth logic, alien magnitude** applies to every stem parameter, not only to planets. Each parameter has **Earth levels** and **alien levels**:
-- Alien levels have low base weights. They show up through the floor, the weirdness dials, breeding, and habitats that favour them.
-- A plant looks alien because of how its parts **combine** (a club-shaped stem, a 3-way fork and coiling tips), while each part still has a logic. Wild plants stay readable: their looks still hint at their needs.
-- This is not an Earth plant generator. Earth botany is the base the weirdness grows from.
+## No alien levels
+Every parameter has **one list of levels**. Levels that would look unusual on Earth (a coiling stem, a club-shaped trunk, a crown on one side) are ordinary levels with lower base weights, and the habitat nudges them like any other:
+- coils on perched plants and in humid air (holding on);
+- kinked and spiral stems in windy, rocky and cold places;
+- jointed (segmented) stems in wetlands, like giant horsetails;
+- beaded stems (a swelling at every node) on perched and dry plants, like orchid pseudobulbs;
+- club-shaped and swollen stems where water must be stored;
+- hooked tips in shade (searching);
+- crowns on one side in open and rocky places (wind-shaped, like flag trees);
+- branches that curl back down in humid air and on perched plants.
+
+So a strange plant is still a clue to its home. A plant looks strange because of chance and because of how its parts **combine**, never because the generator flagged it. The code keeps no list of "alien" or "extreme" levels.
+
+**Earth logic, alien magnitude** stays the guide for writing weights: start from what real botany does, then let rarer shapes carry the same logic further. It's not an Earth plant generator; Earth botany is the logic underneath, not the look on top.
 
 ## Signature traits
-A plant should read as **an ordinary plant with one striking thing**, not as four mild oddities. So parameters are rolled in two passes:
-1. **Typical levels first:** every parameter rolls from its sub-form's weights, sharpened so the common level wins more often.
-2. **Then 1–3 signatures:** a few parameters are pushed far, to an extreme Earth level (huge, flat, drooping, fork…) or to an alien level. For the branch parameters (see [Trunk and branches](#trunk-and-branches)) a signature means branches unlike the trunk.
+A plant should read as **a plant with one striking thing**, not as four mild oddities. So parameters are rolled in two passes:
+1. **Usual levels first:** every parameter rolls from its base weights, its sub-form and the habitat (see [Rolling the skeleton](#rolling-the-skeleton)).
+2. **Then 1–3 signatures:** a few parameters are pushed to a level that was **unlikely for this plant**. The new level is drawn from the plant's own odds, flattened (`odds ^ 0.5 × (1 − odds)`): rare levels get a real chance, the likely ones lose out, and levels the habitat favours stay likelier than the rest. There is no list of extreme levels. For the branch parameters (see [Trunk and branches](#trunk-and-branches)) a signature means branches unlike the trunk.
 
-- A **weirdness** dial (default 30%) sets how many signatures a plant gets and how often they go alien.
+- A **weirdness** dial (default 30%) sets how many signatures a plant gets.
+- Parameters that define the type (stem kind, and the sub-form's fixed ones) never become signatures.
 - Each parameter has a signature weight: curve, branch kind and branch curve are picked most often; size, fork arms and stem kind least.
 - Only parameters the sub-form uses can become signatures (see [Parameters a sub-form ignores](#parameters-a-sub-form-ignores)). The candidates are re-checked after each pick, because one signature (depth 0, say) can switch others off.
 - In the lab a signature is marked with ★ in the panel and listed under the plant.
@@ -533,25 +932,26 @@ Stoutness biases stem thickness, branch depth and leaf size against leaf count (
 
 **Other parameters:**
 
-| Parameter | Earth levels | Alien levels |
-|---|---|---|
-| **Depth** | 0–3, capped by type | |
-| **Angle** | steep (fastigiate), spreading, flat (tiered), drooping (weeping) | curling back down, then up |
-| **Placement** | low, even, high | one side only |
-| **Fork** | 2 arms | 3 arms |
+| Parameter | Levels |
+|---|---|
+| **Depth** | 0–3, capped by type |
+| **Angle** | steep (fastigiate), spreading, flat (tiered), drooping (weeping), curl back (down, then up) |
+| **Placement** | low, even, high, one side |
+| **Fork** | 2 arms, 3 arms |
 
 **Stem budget:** total stems are capped (the old engine used 36); branch counts scale down to fit. Without the cap, bushy plants turn into a blob where every level looks the same (lesson from [[plant_generator]]).
 
 ## Stem shape
-| Parameter | Earth levels | Alien levels |
-|---|---|---|
-| **Curve** | straight, lean, arching, zig-zag | S-wave, spiral, coil, hooked tip, kinked |
-| **Taper** | thick base, even | club (thicker toward the tip), swollen middle, beaded (a swelling at every node), segmented (pinched at every other node), lobed (many lumps along the body) |
-| **Internode rhythm** | even | long-short alternating, lengthening toward the tip, shortening toward the tip |
-| **Growth direction** | up | sideways then up, down then curling up |
-| **Leaves per node** | 1, 2, 3+ | 5–8 (star-shaped whorls) |
+| Parameter | Levels |
+|---|---|
+| **Curve** | straight, lean, arching, zig-zag, S-wave, spiral, coil, hooked tip, kinked |
+| **Taper** | thick base, even, club (thicker toward the tip), swollen middle, beaded (a swelling at every node), segmented (pinched at every other node), lobed (many lumps along the body) |
+| **Internode length** | short, normal, long |
+| **Internode rhythm** | even, long-short alternating, lengthening toward the tip, shortening toward the tip |
+| **Growth direction** | up, sideways then up, down then curling up |
+| **Leaves per node** | 1, 2, 3, 6 (star-shaped whorls) |
 
-- Curve is one of the strongest familiar-or-alien levers. Zig-zag comes naturally from relay branching.
+- Curve is one of the strongest levers on how familiar or strange a plant looks. Zig-zag comes naturally from relay branching.
 - Every stem also has a small personal wobble (a lean and a soft bend, kept under the "lean" level), as in [[plant_generator]], so even straight plants aren't ruler-straight.
 
 ## Trunk and branches
@@ -571,7 +971,7 @@ The branch rules apply where a branch leaves the **trunk**; deeper branches inhe
 
 **Inherited drift:** every branch gets a slightly changed copy of its parent's traits (branch angle, curve strength, length, girth, uprightness), and passes that copy on. Changes add up down a lineage, so one limb can be visibly longer, lazier or more curved than its neighbour, as on real trees. The weirdness dial scales the drift.
 
-**Bud sports:** rarely (about 3% of branches at the default weirdness, 1% at none, up to 7% at full) a branch mutates, and all its own branches inherit the mutation:
+**Bud sports:** rarely a branch mutates, and all its own branches inherit the mutation. A sport is meant to feel special: about one branched plant in ten carries one at the default weirdness (about 4% at none, 20% at full), and never more than one limb per plant. Like a real sport it isn't passed on by seed, so siblings differ: one may have it, the others not.
 
 | Sport | What changes |
 |---|---|
@@ -605,7 +1005,7 @@ Every kind uses the same node model: all of them carry leaves at nodes and branc
 | **Prickles** | Outgrowths of the skin (rose) | Scattered along the stem |
 | **Thorns** | Modified branches (hawthorn) | At the axils |
 | **Spines** | Modified leaves (cactus) | At the nodes; on cacti in rows along the ribs |
-| *Alien:* hooks, barbs | | |
+| **Hooks** | Claws that curl right back | Along the stem; climbers in the understory |
 
 Favoured by arid, hot and open habitats. Drawn as filled sharp shapes at the stem's edge, never on top of the stem shape (see [Drawing stems](#drawing-stems)). For the player: an armed plant probably comes from somewhere dry or exposed.
 
@@ -658,7 +1058,7 @@ Columns, candelabras, globes, pads and caudices get a **shape gene**, rolled onc
 | **Waist** | a pinch in the middle (pads), or every other node (stems) | taper: segmented |
 | **Lopsidedness** | one side fuller than the other | random |
 | **Bend** | how the body's centreline arches, waves or hooks | curve |
-| **Tip** | round (most), pointed, flat (cut off) or notched (heart-shaped) | random; notched is likelier when lobed |
+| **Tip** | round (most), pointed, flat (cut off) or notched (heart-shaped); the same on every body of the plant and its siblings | random; notched is likelier when lobed |
 | **Profile strength** | how strongly a stem follows its width profile | taper (even is weaker) |
 
 Pads and globes are randomized blobs built from these genes. Columns and candelabras use them as a width profile along the stem, plus lumps and the tip shape.
@@ -730,6 +1130,367 @@ All weights:
 - **Soil:** rich gives bigger and more branched; lean gives wiry and small.
 - **Seasonality:** dry rest gives swollen stems; cold rest favours deciduous woody plants.
 
+### Rolling the skeleton
+After the [sub-form](#picking-the-sub-form) and any [cross-trait](#cross-trait-chances), the plant rolls its **skeleton**: the stem settings plus the leaf settings that depend on the stem (leaf size, count and arrangement). **Leaf details** (shape, margin, surface, thickness, angle) come after, in their own step: they mostly follow the habitat, not the stem. Until that step is designed, leaf shape, angle and thickness are rolled from simple placeholder weights.
+
+Roll order (each parameter can be pulled by the ones before it):
+
+```
+size → stoutness → stem kind → internode length → branching → depth → branch angle → placement → fork arms
+→ curve → taper → internode rhythm → growth direction → leaves per node → squashed internodes → armature → leaf size
+→ cross-trait changes → signatures
+```
+
+Each level's weight:
+
+```
+weight = (sub-form weight × earlier traits) ^ 1.2  ×  (habitat nudges) ^ 0.8
+```
+
+- **Every level is in the same list.** There are no Earth and alien levels: a coil or a club-shaped stem is a level with a lower base weight, nudged by the habitat like any other (see [No alien levels](#no-alien-levels)).
+- **Base weight:** the parameter's default weights (table below).
+- **Sub-form weight:** the sub-form's own preferences. They are **nudges, not limits**: a level the sub-form doesn't list keeps 0.15 × its base weight, so a tree can still, rarely, coil. Only the parameters that define the type or the sub-form are limited to the listed levels: stem kind always, plus squashed internodes on rosette forms and palm-likes, leaf thickness on leaf rosettes and strings, depth on mats.
+- **Earlier traits:** Corner's rules (stout pulls leaf size up and depth down, slender pulls leaf size down) and plant size (tiny plants rarely get large leaves).
+- **Habitat nudges:** the tables below.
+- Every allowed level keeps a **0.3 % floor**. The floor is kept low on purpose: when it was 1 %, rare levels sat on the floor and the habitat nudges couldn't show through.
+- [Signatures](#signature-traits) are rolled last, from the plant's own odds.
+
+Changes from the stem lab, found by simulating:
+- **The sub-form's sharpening drops from ^1.6 to ^1.2, and habitat is softened less (^0.8 instead of ^0.5).** With the old values the sub-form drowned the habitat out: large leaves were no more common in shade than in sun.
+- **Corner's rule on slender stems is weaker** (small leaves ×1.8, large ×0.6, instead of ×2.5 and ×0.3). Shade makes stems slender, and the old rule then cancelled shade's big leaves. Real shade plants have both.
+- **Sub-form weights became nudges** (see above), and the formerly "alien" levels got real base weights and habitat nudges.
+
+New parameter: **internode length** (short, normal, long), so shade can show as long, stretched stems and bright light as compact ones. Leaf size gets a rare **none** level outside succulents (leafless green stems, like broom or ephedra), mostly in arid habitats.
+
+The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Leaves, flowers and fruit are placeholders. The generator itself is `prototype/shared/plant-gen.js`; the drawing is the stem lab's engine, moved to `prototype/shared/stem-engine.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
+
+### Habitat nudges
+Blank cells have no opinion (1). Stem kind and squashed internodes have no table: the sub-form, cross-traits and signatures set them.
+
+**Size:**
+
+| | tiny | small | medium | large | huge |
+|---|---|---|---|---|---|
+| **Light:** deep shade | 0.7 |  |  | 1.5 | 1.5 |
+| blazing | 1.3 | 1.3 |  | 0.8 | 0.6 |
+| **Niche:** open | 1.3 | 1.3 |  | 0.7 | 0.5 |
+| understory | 0.7 |  |  | 1.4 | 1.4 |
+| rocky | 1.8 | 1.5 |  | 0.5 | 0.3 |
+| wetland | 0.6 |  | 1.3 | 1.5 |  |
+| perched | 1.5 | 1.6 |  | 0.5 | 0.3 |
+| **Soil:** gritty | 1.4 | 1.2 |  | 0.8 | 0.6 |
+| lean | 1.3 | 1.2 |  |  | 0.7 |
+| rich | 0.7 |  |  | 1.4 | 1.4 |
+| peat |  | 1.2 |  |  | 0.7 |
+| **Temp:** frigid | 2.5 | 1.5 |  | 0.4 | 0.2 |
+| cold | 1.6 | 1.3 |  | 0.7 | 0.4 |
+| warm |  |  |  | 1.2 |  |
+| **Water:** arid | 1.4 | 1.3 |  | 0.7 | 0.5 |
+| dry | 1.2 |  |  |  | 0.8 |
+| moist |  |  |  | 1.3 | 1.3 |
+
+**Stoutness:**
+
+| | slender | medium | stout |
+|---|---|---|---|
+| **Light:** deep shade | 2 |  | 0.6 |
+| partial | 1.3 |  |  |
+| blazing |  |  | 1.3 |
+| **Water:** arid | 0.5 |  | 2.5 |
+| dry | 0.7 |  | 1.6 |
+| moist | 1.2 |  |  |
+| **Niche:** open |  |  | 1.3 |
+| understory | 1.5 |  | 0.8 |
+| rocky | 0.8 |  | 1.6 |
+| wetland | 1.5 |  |  |
+| **Soil:** gritty | 1.2 |  |  |
+| lean | 1.4 |  |  |
+| rich |  |  | 1.2 |
+| **Temp:** frigid |  |  | 1.8 |
+| cold |  |  | 1.3 |
+| **Season:** dry rest | 0.7 |  | 1.8 |
+
+**Internode length:**
+
+| | short | normal | long |
+|---|---|---|---|
+| **Light:** deep shade | 0.5 |  | 3 |
+| partial |  |  | 1.4 |
+| bright | 1.3 |  |  |
+| blazing | 1.8 |  | 0.5 |
+| **Humidity:** humid |  |  | 1.3 |
+| saturated |  |  | 1.6 |
+| **Niche:** open | 1.4 |  |  |
+| understory |  |  | 1.6 |
+| rocky | 1.8 |  | 0.6 |
+| wetland |  |  | 1.3 |
+| **Temp:** frigid | 2 |  |  |
+| cold | 1.5 |  |  |
+| **Water:** arid | 1.6 |  |  |
+| moist |  |  | 1.3 |
+| **Soil:** lean | 1.2 |  |  |
+| rich |  |  | 1.3 |
+
+**Branching:**
+
+| | leader | relay | fork |
+|---|---|---|---|
+| **Light:** deep shade | 2 |  |  |
+| bright |  | 1.3 |  |
+| blazing |  | 1.3 | 1.3 |
+| **Temp:** frigid | 3.5 |  |  |
+| cold | 3 |  |  |
+| cool | 1.6 |  |  |
+| warm | 0.8 |  |  |
+| hot | 0.6 |  | 1.5 |
+| scorching | 0.5 |  | 2 |
+| **Water:** arid | 0.7 |  | 2 |
+| dry |  |  | 1.5 |
+| **Niche:** understory | 1.5 |  |  |
+
+**Depth:**
+
+| | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| **Light:** deep shade | 1.8 | 1.3 | 0.7 | 0.4 |
+| bright |  |  | 1.2 | 1.3 |
+| blazing |  |  | 1.2 | 1.2 |
+| **Water:** arid | 1.3 |  |  | 0.6 |
+| moist |  |  | 1.2 | 1.3 |
+| **Soil:** lean |  |  |  | 0.7 |
+| rich |  |  | 1.3 | 1.4 |
+| **Niche:** wetland | 4 |  | 0.4 | 0.2 |
+
+**Branch angle:**
+
+| | steep | spreading | flat | drooping | curl back |
+|---|---|---|---|---|---|
+| **Temp:** frigid |  |  |  | 2.5 |  |
+| cold |  |  |  | 2 |  |
+| cool |  |  |  | 1.3 |  |
+| warm |  |  | 1.2 |  |  |
+| hot |  |  | 1.8 |  |  |
+| scorching |  |  | 2.2 |  |  |
+| **Water:** arid |  |  | 2.5 | 0.6 |  |
+| dry |  |  | 1.8 | 0.8 |  |
+| **Light:** deep shade | 0.6 |  |  |  |  |
+| blazing | 1.3 |  |  |  |  |
+| **Humidity:** humid |  |  |  | 1.6 | 1.6 |
+| saturated |  |  |  | 2.2 | 2.2 |
+| **Niche:** open | 1.2 |  |  |  |  |
+| perched |  |  |  | 2.5 | 2 |
+
+**Placement:**
+
+| | low | even | high | one side |
+|---|---|---|---|---|
+| **Light:** deep shade |  |  | 1.8 |  |
+| partial |  |  | 1.2 |  |
+| **Water:** arid |  |  | 1.5 |  |
+| dry |  |  | 1.3 |  |
+| **Temp:** hot |  |  | 1.3 |  |
+| scorching |  |  | 1.5 |  |
+| **Niche:** open | 1.3 |  |  | 3 |
+| understory |  |  | 1.5 | 0.5 |
+| rocky |  |  |  | 4 |
+| wetland |  |  |  | 0.6 |
+
+**Fork arms:**
+
+| | 2 | 3 |
+|---|---|---|
+| **Water:** arid |  | 1.6 |
+| **Temp:** scorching |  | 1.4 |
+
+**Curve:**
+
+| | straight | lean | arching | zig-zag | S-wave | spiral | coil | hooked tip | kinked |
+|---|---|---|---|---|---|---|---|---|---|
+| **Niche:** open |  | 1.5 |  |  |  | 2.5 | 0.5 |  |  |
+| understory |  |  |  |  | 2.5 |  |  |  | 0.6 |
+| rocky |  | 1.6 | 1.3 | 1.2 |  | 2.5 | 0.5 |  | 4 |
+| wetland | 3 | 0.6 |  |  | 2 |  | 0.5 |  | 0.5 |
+| perched |  |  |  |  |  |  | 5 | 2 | 0.6 |
+| **Light:** deep shade |  | 1.4 | 1.6 |  | 1.6 |  |  | 4 |  |
+| partial |  |  |  |  |  |  |  | 1.5 |  |
+| bright |  |  |  |  |  |  |  | 0.5 |  |
+| blazing |  |  |  |  |  |  |  | 0.3 |  |
+| **Humidity:** dry air |  |  |  |  |  |  | 0.5 |  |  |
+| humid |  |  |  |  |  |  | 1.8 |  |  |
+| saturated |  |  | 1.4 |  |  |  | 2.5 |  |  |
+| **Temp:** frigid |  | 1.4 |  |  |  | 2.5 |  |  | 1.5 |
+| cold |  |  |  |  |  | 1.6 |  |  | 1.4 |
+| hot |  |  |  |  |  | 0.7 |  |  |  |
+| scorching |  |  |  |  |  | 0.7 |  |  |  |
+
+**Taper:**
+
+| | thick base | even | club | swollen middle | beaded | segmented | lobed |
+|---|---|---|---|---|---|---|---|
+| **Water:** arid | 1.6 |  | 3 | 3 | 2 | 0.3 | 2.5 |
+| dry |  |  | 2 | 2 | 2 | 0.5 |  |
+| moist |  |  | 0.5 | 0.5 |  |  | 0.5 |
+| waterlogged |  |  | 0.3 | 0.3 | 0.5 | 3 | 0.3 |
+| **Season:** dry rest | 1.6 |  | 1.8 | 2.2 | 1.5 |  |  |
+| **Niche:** understory |  |  | 0.6 |  |  |  | 0.6 |
+| rocky |  |  |  |  |  |  | 2 |
+| wetland |  | 1.5 |  |  |  | 5 |  |
+| perched |  |  |  | 1.5 | 5 |  |  |
+| **Temp:** scorching |  |  |  |  |  |  | 1.5 |
+
+**Internode rhythm:**
+
+| | even | long-short | lengthening | shortening |
+|---|---|---|---|---|
+| **Season:** dry rest |  | 1.8 |  |  |
+| cold rest |  | 1.8 |  |  |
+| **Light:** deep shade |  |  | 2 |  |
+| blazing |  |  |  | 1.5 |
+| **Temp:** frigid |  |  |  | 1.8 |
+| cold |  |  |  | 1.4 |
+
+**Growth direction:**
+
+| | up | sideways then up | down then up |
+|---|---|---|---|
+| **Niche:** open |  | 1.8 |  |
+| rocky |  | 1.8 | 1.5 |
+| perched |  |  | 3 |
+| **Temp:** frigid |  | 1.6 |  |
+
+**Leaves per node:**
+
+| | 1 | 2 | 3 | 6 |
+|---|---|---|---|---|
+| **Niche:** wetland |  |  | 2 | 2.5 |
+| **Light:** deep shade |  |  |  | 1.5 |
+
+**Armature:**
+
+| | none | prickles | thorns | spines | hooks |
+|---|---|---|---|---|---|
+| **Water:** arid | 0.4 | 1.5 | 3 | 4 |  |
+| dry | 0.7 | 1.4 | 2.2 | 2 |  |
+| moist | 1.3 |  |  |  |  |
+| waterlogged | 1.5 |  |  |  |  |
+| **Temp:** frigid | 1.3 |  |  |  |  |
+| cold | 1.3 |  |  |  |  |
+| hot |  |  | 1.5 | 1.5 |  |
+| scorching |  |  | 1.8 | 2 |  |
+| **Niche:** open |  | 1.3 | 1.6 | 1.3 |  |
+| understory | 1.4 |  |  |  | 2 |
+| rocky |  |  | 1.3 | 1.6 |  |
+| perched | 1.5 |  |  |  |  |
+| **Light:** blazing |  |  | 1.3 | 1.3 |  |
+| **Humidity:** humid |  |  |  |  | 1.4 |
+
+**Leaf size:**
+
+| | none | tiny | small | medium | large | huge |
+|---|---|---|---|---|---|---|
+| **Light:** deep shade |  | 0.3 | 0.5 |  | 3 | 3 |
+| partial |  | 0.7 |  | 1.2 | 1.6 | 1.4 |
+| bright |  | 1.2 | 1.3 |  | 0.8 |  |
+| blazing |  | 2 | 1.6 |  | 0.5 | 0.3 |
+| **Water:** arid | 5 | 2 | 1.4 |  | 0.5 | 0.3 |
+| dry | 2 | 1.5 | 1.3 |  | 0.7 | 0.5 |
+| moist |  |  |  |  | 1.4 | 1.4 |
+| waterlogged |  |  |  |  | 1.2 |  |
+| **Humidity:** dry air |  | 1.4 | 1.3 |  |  | 0.6 |
+| humid |  |  |  |  | 1.3 |  |
+| saturated |  |  |  |  | 1.5 | 1.6 |
+| **Temp:** frigid |  | 2.5 | 1.5 |  | 0.4 | 0.2 |
+| cold |  | 1.6 | 1.3 |  | 0.6 | 0.4 |
+| hot |  | 1.2 | 1.2 |  |  |  |
+| scorching |  | 1.6 | 1.3 |  |  | 0.5 |
+| **Soil:** gritty |  | 1.3 | 1.3 |  |  |  |
+| lean |  |  | 1.3 |  |  |  |
+| rich |  |  |  |  | 1.3 | 1.3 |
+| peat |  |  | 1.4 |  | 0.8 |  |
+
+**Base weights** (before the sub-form and the habitat):
+
+| Parameter | Base weights |
+|---|---|
+| Size | tiny 0.5, small 1, medium 1.5, large 1, huge 0.5 |
+| Stoutness | slender 1, medium 1.5, stout 0.6 |
+| Stem kind | woody 1 |
+| Internode length | short 0.6, normal 2, long 0.6 |
+| Branching | leader 1, relay 1.5, fork 0.3 |
+| Depth | 0 1, 1 1, 2 1, 3 0.4 |
+| Branch angle | steep 1, spreading 2, flat 0.7, drooping 0.6, curl back 0.2 |
+| Placement | low 0.6, even 2, high 1, one side 0.15 |
+| Fork arms | 2 1, 3 0.25 |
+| Curve | straight 2, lean 1.5, arching 0.6, zig-zag 0.6, S-wave 0.3, spiral 0.2, coil 0.15, hooked tip 0.2, kinked 0.2 |
+| Taper | thick base 2, even 1, club 0.2, swollen middle 0.25, beaded 0.2, segmented 0.2, lobed 0.15 |
+| Internode rhythm | even 2, long-short 0.12, lengthening 0.15, shortening 0.15 |
+| Growth direction | up 2, sideways then up 0.15, down then up 0.06 |
+| Leaves per node | 1 2, 2 1.5, 3 0.4, 6 0.06 |
+| Squashed internodes | none 1 |
+| Armature | none 6, prickles 0.5, thorns 0.5, spines 0.3, hooks 0.08 |
+| Leaf size | none 0.05, tiny 0.6, small 1.5, medium 1.5, large 0.8, huge 0.3 |
+| Leaf shape | needle 0.3, strap 0.4, lance 1.5, oval 1.5, round 0.6, heart 0.8 |
+| Leaf angle | upright 1, spreading 2, drooping 0.6 |
+| Leaf thickness | flat 1 |
+
+### Cross-traits on the skeleton
+Applied after the roll:
+
+| Cross-trait | Skeleton change |
+|---|---|
+| Woody: storage trunk | Fleshy trunk with woody branches; taper thick base or swollen middle; at least medium stoutness |
+| Herbaceous: woody base | Woody main stem, soft herbaceous branches |
+| Climber: woody | Woody stem (liana) |
+| Climber: succulent | Fleshy stem and leaves |
+| Succulent: woody | Woody trunk with fleshy branches; a leaf rosette becomes rosettes at the tips of a woody stem (like aeonium) |
+| Succulent: climbing | Climbs the back wall like a climber |
+| Geophyte: climbing | A climbing stem from the tuber |
+| Storage roots, tuberous root | Roots only |
+
+### What the skeleton tells the player
+Simulated over 200,000 wild plants at the default weirdness, signatures included. **Reliability:** of the plants that show the tell, how many come from that habitat. **Likelier:** how many times more often the tell appears in that habitat than outside it. **Same sub-form:** the same, comparing only plants of the same sub-form (a tree against other trees), which is how a player compares.
+
+| Tell | Shown by | Habitat | Reliability | Share of all plants from that habitat | Likelier | Same sub-form |
+|---|---|---|---|---|---|---|
+| Long internodes | 22.6% | shade (deep or partial) | 63% | 44% | ×2.1 | ×2.0 |
+| Short internodes and bushy (depth 2+) | 5.0% | bright or blazing light | 70% | 56% | ×1.8 | ×1.7 |
+| Low and stout, creeping, cushion or mat | 19.1% | open, rocky or cold | 68% | 55% | ×1.7 | ×1.3 |
+| Thick fleshy stem | 14.8% | arid or dry soil | 63% | 31% | ×3.9 | ×1.1 |
+| Armature | 32.9% | dry soil, open or rocky | 71% | 56% | ×1.9 | ×1.4 |
+| Reed-like: soft, upright, unbranched, straight, medium+ | 1.0% | wetland | 54% | 14% | ×7.1 | ×3.2 |
+| Hanging (drooping or curling-back branches, trailing, strings) | 22.5% | perched or humid air | 59% | 46% | ×1.7 | ×1.5 |
+| Cone tree (leader, flat or drooping branches) | 0.6% | cool or colder | 44% | 33% | ×1.6 | ×1.4 |
+| Umbrella crown (tree, branches high and flat) | 0.6% | warm or hotter and dry | 14% | 17% | ×0.8 | ×1.7 |
+| Leafless | 7.4% | arid or dry soil | 67% | 31% | ×4.5 | ×1.3 |
+| Huge or large leaves | 25.1% | shade (deep or partial) | 53% | 44% | ×1.4 | ×1.4 |
+| Segmented (jointed) stems | 6.3% | wetland or waterlogged | 48% | 20% | ×3.7 | ×3.3 |
+| Beaded stems | 6.5% | perched, dry, or dry rest | 63% | 52% | ×1.6 | ×1.7 |
+| Club or swollen stems | 11.2% | dry soil or dry rest | 56% | 43% | ×1.7 | ×1.7 |
+| Coiling stems | 2.5% | perched or humid air | 66% | 46% | ×2.3 | ×2.3 |
+| Kinked or spiral stems | 6.5% | open, rocky or cold | 72% | 55% | ×2.1 | ×1.8 |
+| Crown on one side (flag) | 3.7% | open or rocky | 74% | 49% | ×2.9 | ×2.9 |
+| Hooked tip | 2.8% | shade (deep or partial) | 63% | 44% | ×2.1 | ×2.2 |
+| Body plan: arch | 2.0% | open or rocky | 66% | 49% | ×2.0 | — |
+| Body plan: stilt | 1.8% | wetland or waterlogged | 41% | 20% | ×2.8 | — |
+| Body plan: fountain | 2.9% | humid or saturated air | 59% | 41% | ×2.0 | — |
+| Body plan: tentacle | 2.7% | perched or humid air | 67% | 46% | ×2.3 | — |
+| Body plan: net | 1.6% | understory or saturated air | 62% | 33% | ×3.3 | — |
+| Body plan: ladder | 1.6% | understory or wetland | 63% | 38% | ×2.8 | — |
+| Body plan: balloon stack | 1.8% | dry soil or dry rest | 80% | 43% | ×5.2 | — |
+| Body plan: spring (any kind) | 5.6% | open or rocky | 59% | 49% | ×1.5 | — |
+| Body plan: lantern | 1.7% | wetland or waterlogged | 35% | 20% | ×2.1 | — |
+| Body plan: periscope | 1.5% | shade (deep or partial) | 54% | 44% | ×1.5 | — |
+
+- The new body plans are tells too: a balloon stack is about five times likelier in its home, a net or a stilt about three times. Springs (all three kinds) and periscopes are the weakest (×1.5): woody and soft springs lean only gently to open, rocky ground, and periscopes are strongly tied to deep shade while the tell counts partial shade too.
+- Every tell points the right way when comparing like with like, the unusual shapes included: a coiling stem is about twice as likely on a perched or humid-air plant, a jointed stem more than three times as likely in a wetland.
+- Thick fleshy stems and leaflessness barely vary inside a sub-form (a column is always fleshy). Their message comes from the type, and it's strong (×3.7, ×4.6).
+- The umbrella crown is a good clue among trees (×1.8), but few trees grow in hot, dry places, so across all plants it looks neutral.
+- Weakest: large leaves (×1.4). Leaf shape and thickness (next step) will carry most of the shade message.
+- Unusual shapes are common enough to matter: unusual curves (S-wave, spiral, coil, hooked tip, kinked) on about 15 % of plants, unusual tapers (club, swollen middle, beaded, segmented, lobed) on about 26 %.
+- Not covered yet: deciduous behaviour (with seasonality).
+
+The check lives in `prototype/habitat-sim/stems.js` (`node prototype/habitat-sim/stems.js [weirdness]`).
+
 ## Drawing stems
 - Stems are tapered strips along the skeleton, with rounded joints. Stems thinner than about 2 px are a single line at the constant line width.
 - **Woody:** black fill with a **thin white outline, outside the shape**, so it never eats into the stem. Same per-branch technique as fleshy stems below: each branch its own smooth body, drawn parent first, fused at the base. On the white background the outline is invisible; it shows where a branch crosses another branch, a leaf or the soil, so crossing branches stay separate shapes. Twigs are never thinner than 1 px. Prickles, thorns and hooks are part of the stem body, so the outline goes round them. **Herbaceous:** leaf-colour fill, no outline.
@@ -742,7 +1503,7 @@ All weights:
 - **Armature shapes** are filled shapes with sharp points, never stroked lines with round caps:
   - **Prickles** (rose): a wide base flowing out of the stem, a convex upper edge, a hollowed lower edge, the point hooked back down toward the soil.
   - **Thorns** (hawthorn): longer, a tapering cone with slightly concave sides, pointing out and up from the node.
-  - **Hooks** (alien): a crescent claw that curls right back.
+  - **Hooks**: a crescent claw that curls right back.
   - Prickles, thorns and hooks are part of the stem body: same fill, outlined with it.
   - **Spines** (cactus): separate black needles, never wider than the outline, tapering to a point. They start inside the body, so they always meet the drawn edge. Each needle of an areole leaves from its own spot and they fan out, so they don't merge into a wedge.
 
@@ -770,9 +1531,9 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 | Umbrella crown | Hot and dry |
 
 # Still to design
-- Exact weights for the habitat generation chain.
-- Sub-form weights per habitat, and cross-trait chances.
-- Exact weights for the stem parameters (stoutness, branching, shape, armature, size).
+- Fit rule for soil (how wrong a soil texture is), and the humidity slider's scale.
+- Sub-forms the engine doesn't build yet (they borrow the closest builder in the plant lab): cushion, strings, the climber grips, and the corm, tuber and rhizome geophytes.
+- Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
 - Trait rules for flowers, fruit and touch response.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 

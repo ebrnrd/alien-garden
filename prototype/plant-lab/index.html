@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Plant Lab</title>
+<style>
+  :root { --ink:#111; --mute:#777; --line:#ddd; --sel:#e23b2e; --sig:#b45f00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:8px 14px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:14px; margin:0 6px 0 0; }
+  header .grp { display:flex; gap:8px; align-items:center; padding-right:12px; border-right:1px solid #eee; }
+  header .grp:last-child { border-right:0; }
+  button { font:inherit; padding:4px 10px; border:1px solid #bbb; background:#fff; border-radius:4px; cursor:pointer; }
+  button:hover { background:#f0f0f0; }
+  label.inline { display:flex; align-items:center; gap:4px; color:#444; font-size:12px; }
+  select { font:inherit; font-size:12px; }
+  main { display:flex; gap:14px; padding:14px; align-items:flex-start; }
+  #left { flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; }
+  #caseWrap { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px; display:flex; justify-content:center; }
+  #case { cursor:crosshair; }
+  canvas { display:block; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; }
+  .card { background:#fff; border:2px solid transparent; border-radius:6px; padding:4px; cursor:pointer; text-align:center; }
+  .card.sel { border-color:var(--sel); }
+  .card canvas { width:100%; height:auto; }
+  .card .d { font-size:10px; color:var(--mute); line-height:1.25; }
+  aside { width:440px; flex-shrink:0; background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px; position:sticky; top:60px; max-height:calc(100vh - 74px); overflow:auto; }
+  aside h2 { font-size:12px; margin:14px 0 6px; color:#444; text-transform:uppercase; letter-spacing:.04em; }
+  aside h2:first-child { margin-top:0; }
+  .params { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 8px; }
+  .params label { display:flex; flex-direction:column; font-size:10px; color:var(--mute); }
+  .params label.off { opacity:0.35; }
+  .params label.sig { color:var(--sig); font-weight:600; }
+  .params select.locked { background:#fff4d6; }
+  .hint { color:var(--mute); font-size:11px; }
+  #info { font-size:12px; color:#333; }
+  #info b { color:#000; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Plant lab</h1>
+  <div class="grp">
+    <button id="bNew" title="A new plant from a new seed (locks apply)">New plant</button>
+    <button id="bBatch" title="12 new plants (locks apply)">New batch</button>
+    <label class="inline" title="How many signature traits a plant gets">Weirdness <input type="range" id="weird" min="0" max="0.6" step="0.05" value="0.3" style="width:80px"><span id="weirdV">30%</span></label>
+  </div>
+  <div class="grp">
+    <button id="bGrow">▶ Grow</button>
+    <label class="inline">Growth <input type="range" id="growth" min="0" max="1" step="0.001" value="1"></label>
+  </div>
+  <div class="grp">
+    <label class="inline" title="Zoom of the main view">Scale <select id="scale"><option>2</option><option selected>3</option><option>4</option></select></label>
+    <label class="inline" title="Width of the fleshy and woody stem outline, in screen pixels">Outline <input type="range" id="outline" min="1" max="4" step="1" value="2" style="width:60px"><span id="outlineV">2 px</span></label>
+    <label class="inline">Leaf colour <input type="color" id="leafCol" value="#2e5e34"></label>
+    <label class="inline"><input type="checkbox" id="showLeaves" checked> Leaves</label>
+    <label class="inline" title="Mark the nodes"><input type="checkbox" id="showNodes"> Nodes</label>
+  </div>
+</header>
+<main>
+  <div id="left">
+    <div id="caseWrap"><canvas id="case"></canvas></div>
+    <div class="hint">Brush the plant with the mouse. Leaves, flowers (the white buds) and fruit are placeholders: only the structure is real.</div>
+    <div id="grid"></div>
+  </div>
+  <aside>
+    <h2>Habitat locks</h2>
+    <div class="hint">Every plant starts from a habitat. Fix any variable to explore it; the rest still roll, nudged by what you fixed.</div>
+    <div class="params" id="habLocks" style="margin-top:6px"></div>
+    <div class="row"><button id="bLockCur" title="Lock all habitat variables to the selected plant's">Lock to this plant's habitat</button><button id="bUnlock">Unlock all</button></div>
+    <h2>Type locks</h2>
+    <div class="params" id="typeLocks"></div>
+    <h2>Plant</h2>
+    <div id="info"></div>
+    <div class="row"><button id="bSibling" title="Same parameters, new seed: a sibling">New seed (sibling)</button><button id="bSameHab" title="A new plant from the same habitat">Same habitat, new plant</button><button id="bCopy">Copy as JSON</button></div>
+    <h2>Structure</h2>
+    <div class="hint">Rolled from the habitat. Hover a parameter for its odds. Change one to rebuild with the same seed. ★ = signature.</div>
+    <div class="params" id="params" style="margin-top:6px"></div>
+    <h2>Branches <span class="hint" style="text-transform:none;letter-spacing:0">(where they differ from the trunk)</span></h2>
+    <div class="params" id="bparams"></div>
+  </aside>
+</main>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script>
+'use strict';
+const G = PlantGen;
+const $ = id => document.getElementById(id);
+const opts = () => ({ outline: +$('outline').value, leafCol: $('leafCol').value, showLeaves: $('showLeaves').checked, showNodes: $('showNodes').checked, scale: +$('scale').value });
+let cur = null, growT = 1, playing = false, batch = [];
+const work = document.createElement('canvas');
+const HAB_NAMES = { temp: 'Temperature', season: 'Seasonality', water: 'Water', hum: 'Humidity', niche: 'Niche', light: 'Light', soil: 'Soil' };
+const newSeed = () => Math.floor(Math.random() * 1e9).toString(36);
+
+// ---- locks ------------------------------------------------------------------
+function makeSelect(options, value, onchange) {
+  const sel = document.createElement('select');
+  for (const [v, t] of options) { const op = document.createElement('option'); op.value = v; op.textContent = t; sel.appendChild(op); }
+  sel.value = value; sel.onchange = () => onchange(sel.value); return sel;
+}
+const locks = { habitat: {}, type: '', sub: '' };
+function buildLocks() {
+  const box = $('habLocks'); box.innerHTML = '';
+  for (const v of G.ORDER) {
+    const lab = document.createElement('label'); lab.textContent = HAB_NAMES[v];
+    const sel = makeSelect([['', '🎲 random'], ...G.LV[v].map(l => [l, l])], locks.habitat[v] || '', val => { if (val) locks.habitat[v] = val; else delete locks.habitat[v]; buildLocks(); });
+    if (locks.habitat[v]) sel.className = 'locked';
+    lab.appendChild(sel); box.appendChild(lab);
+  }
+  const tbox = $('typeLocks'); tbox.innerHTML = '';
+  const tl = document.createElement('label'); tl.textContent = 'Type';
+  const ts = makeSelect([['', '🎲 from habitat'], ...G.TYPES.map(t => [t, G.TYPE_NAMES[t]])], locks.type, val => { locks.type = val; if (val && locks.sub && G.typeOfSub(locks.sub) !== val) locks.sub = ''; buildLocks(); });
+  if (locks.type) ts.className = 'locked';
+  tl.appendChild(ts); tbox.appendChild(tl);
+  const sl = document.createElement('label'); sl.textContent = 'Sub-form';
+  const subs = (locks.type ? [locks.type] : G.TYPES).flatMap(t => Object.keys(G.SF[t].base).map(s => [s, locks.type ? s : `${s} (${G.TYPE_NAMES[t]})`]));
+  const ss = makeSelect([['', '🎲 from habitat'], ...subs], locks.sub, val => { locks.sub = val; buildLocks(); });
+  if (locks.sub) ss.className = 'locked';
+  sl.appendChild(ss); tbox.appendChild(sl);
+}
+
+// ---- plants -----------------------------------------------------------------
+function grow(seed, o = {}) {
+  const g = G.generate(seed, { weird: +$('weird').value, habitat: o.habitat || locks.habitat, type: o.type ?? (locks.type || undefined), sub: o.sub ?? (locks.sub || undefined) });
+  return withPlant(g, g.P, seed);
+}
+function withPlant(g, P, seed) {
+  const plant = build(P, seed);
+  plant.gen = g;
+  return plant;
+}
+function setCurrent(p) { cur = p; buildPanel(); showInfo(); }
+
+const pct = x => x >= 0.995 ? '100%' : x >= 0.1 ? Math.round(x * 100) + '%' : (x * 100).toFixed(1) + '%';
+function buildPanel() {
+  const box = $('params'), bbox = $('bparams'); box.innerHTML = bbox.innerHTML = '';
+  const P = cur.P, off = G.ignoredParams(P), sig = P.sig || [], odds = cur.gen.odds;
+  const all = [...Object.entries(G.PARAMS), ...Object.entries(G.BRANCH)];
+  for (const [k, levels] of all) {
+    const lab = document.createElement('label'); lab.textContent = (sig.includes(k) ? '★ ' : '') + G.LABELS[k];
+    if (sig.includes(k)) lab.classList.add('sig');
+    const o = odds[k];
+    const sel = makeSelect(levels.map(v => [v, v]), P[k], val => setCurrent(withPlant(cur.gen, { ...cur.P, [k]: val }, cur.seed)));
+    if (o) lab.title = 'Odds for this plant: ' + o[0].map((l, i) => [l, o[1][i]]).sort((a, b) => b[1] - a[1]).map(([l, p]) => `${l} ${pct(p)}`).join(' · ') + (sig.includes(k) ? '\n★ Signature: pushed to an unlikely level after the roll.' : '');
+    if (off.has(k)) { lab.classList.add('off'); lab.title = 'Not used by this builder'; }
+    lab.appendChild(sel); (k.startsWith('b_') ? bbox : box).appendChild(lab);
+  }
+}
+function habText(h) { return G.ORDER.map(v => h[v]).join(', '); }
+function showInfo() {
+  const g = cur.gen, P = cur.P;
+  const drawnAs = P.form !== g.sub && !g.sub.endsWith('spring') ? ` <span class="hint">(drawn with the ${P.form} builder for now)</span>` : '';
+  $('info').innerHTML =
+    `Habitat: <b>${habText(g.habitat)}</b><br>` +
+    `Type <b>${G.TYPE_NAMES[g.type]}</b>, sub-form <b>${g.sub}</b>${drawnAs}` +
+    (g.cross ? ` · cross-trait <b>${g.cross}</b>` : '') + '<br>' +
+    `Signatures: <b>${(P.sig || []).map(k => G.LABELS[k] + (k.startsWith('b_') ? ' (branches)' : '') + ' → ' + P[k]).join(', ') || 'none'}</b>` +
+    (cur.sports.length ? ` · bud sports: <b>${cur.sports.join(', ')}</b>` : '') + '<br>' +
+    (cur.genes && Object.keys(cur.genes).length ? `Body genes: <span class="hint">${Object.entries(cur.genes).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : v.toFixed(2)}`).join(' · ')}</span><br>` : '') +
+    `<span class="hint">${cur.stems} stems · ${cur.segs.length} internodes · ${cur.leaves.length} leaves · arrangement ${cur.arrangement} · seed ${cur.seed}</span>`;
+}
+function drawBatch() {
+  const g = $('grid'); g.innerHTML = '';
+  batch.forEach(p => {
+    const card = document.createElement('div'); card.className = 'card' + (p === cur ? ' sel' : '');
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    render(p, 1, c.getContext('2d'), 1, { ...opts(), outline: 1, showNodes: false }, false);
+    const d = document.createElement('div'); d.className = 'd';
+    const h = p.gen.habitat;
+    d.innerHTML = `<b>${p.gen.sub}</b>${p.gen.cross ? ' + ' + p.gen.cross : ''}<br>${h.temp}, ${h.water}, ${h.niche}, ${h.light}`;
+    card.append(c, d); card.onclick = () => { setCurrent(p); growT = 1; $('growth').value = 1; drawBatch(); };
+    g.appendChild(card);
+  });
+}
+
+// ---- main view --------------------------------------------------------------
+const caseC = $('case');
+function frame() {
+  const o = opts(), rs = o.scale;
+  if (playing) { growT = Math.min(1, growT + 1 / (60 * 9)); $('growth').value = growT; if (growT >= 1) { playing = false; $('bGrow').textContent = '▶ Grow'; } }
+  work.width = CW * rs; work.height = CH * rs;
+  const ps = render(cur, growT, work.getContext('2d'), rs, o, true);
+  step(cur, ps, growT);
+  mouse.vx = mouse.vy = 0;
+  caseC.width = CW * o.scale; caseC.height = CH * o.scale;
+  const c = caseC.getContext('2d'); c.imageSmoothingEnabled = false;
+  c.drawImage(work, 0, 0, caseC.width, caseC.height);
+  requestAnimationFrame(frame);
+}
+caseC.addEventListener('mousemove', e => {
+  const r = caseC.getBoundingClientRect(), k = CW / r.width;
+  const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+  if (mouse.over) { mouse.vx += x - mouse.x; mouse.vy += y - mouse.y; }
+  mouse.x = x; mouse.y = y; mouse.over = true;
+});
+caseC.addEventListener('mouseleave', () => { mouse.over = false; });
+
+const startGrow = () => { growT = 0; playing = true; $('bGrow').textContent = '❚❚ Pause'; };
+const newBatch = () => { batch = Array.from({ length: 12 }, () => grow(newSeed())); setCurrent(batch[0]); growT = 1; $('growth').value = 1; drawBatch(); };
+$('bNew').onclick = () => { const p = grow(newSeed()); batch.unshift(p); batch = batch.slice(0, 12); setCurrent(p); startGrow(); drawBatch(); };
+$('bBatch').onclick = newBatch;
+$('bSibling').onclick = () => { const s = newSeed(); const p = withPlant(cur.gen, cur.P, s); setCurrent(p); startGrow(); };
+$('bSameHab').onclick = () => { const p = grow(newSeed(), { habitat: cur.gen.habitat }); batch.unshift(p); batch = batch.slice(0, 12); setCurrent(p); startGrow(); drawBatch(); };
+$('bLockCur').onclick = () => { locks.habitat = { ...cur.gen.habitat }; buildLocks(); };
+$('bUnlock').onclick = () => { locks.habitat = {}; locks.type = locks.sub = ''; buildLocks(); };
+$('bCopy').onclick = () => navigator.clipboard.writeText(JSON.stringify({ seed: cur.seed, habitat: cur.gen.habitat, type: cur.gen.type, sub: cur.gen.sub, cross: cur.gen.cross, ...cur.P }, null, 1));
+$('bGrow').onclick = () => {
+  if (playing) { playing = false; $('bGrow').textContent = '▶ Grow'; return; }
+  if (growT >= 1) growT = 0;
+  playing = true; $('bGrow').textContent = '❚❚ Pause';
+};
+$('growth').oninput = e => { growT = +e.target.value; playing = false; $('bGrow').textContent = '▶ Grow'; };
+$('weird').oninput = e => { $('weirdV').textContent = Math.round(e.target.value * 100) + '%'; };
+for (const id of ['leafCol', 'showLeaves']) $(id).addEventListener('input', drawBatch);
+$('outline').addEventListener('input', () => { $('outlineV').textContent = $('outline').value + ' px'; });
+
+buildLocks();
+newBatch();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
