@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Fleshy style study</title>
+<style>
+  body { width:700px; margin:20px auto; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:0 0 12px; }
+  .c label { display:flex; gap:6px; align-items:center; }
+  .g { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+  .k { border:1px solid #ccc; border-radius:6px; background:#fff; padding:0; overflow:hidden; cursor:pointer; text-align:left; font:inherit; }
+  .k.on { box-shadow:0 0 0 2px #e23b2e; }
+  .k span { display:block; padding:4px 10px 8px; font-size:12px; color:#444; }
+  canvas { display:block; image-rendering:pixelated; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="c">
+  <label>Shadow <input type="range" id="D" min="0" max="1" step="0.05" value="0.5" style="width:80px"></label>
+  <label>Leaf inks <select id="I"></select></label>
+  <label><input type="checkbox" id="M" checked>Stems black and white</label>
+  <label><input type="checkbox" id="O" checked>Edge line</label>
+  <label><input type="checkbox" id="S" checked>Sway</label>
+  <a href="./">Leaf test</a>
+</div>
+<div class="g" id="G"></div>
+<div class="b"><canvas id="C"></canvas></div>
+<script>
+'use strict';
+// A fleshy body is a chain of balls along a centreline: the topmost ball at each pixel gives the surface
+// direction there, so any shape (finger, pad, globe, column with arms) shades like a round volume.
+const $ = i => document.getElementById(i);
+const INK = [['Deep green and lime','#1f7a12','#b9f500'],['Forest and pale green','#1d4a2a','#a9d8a0'],['Wine and pink','#5b1136','#ff9fc0'],['Red and yellow','#e84400','#ffe92e'],['Navy and cyan','#12256e','#6fe0ee'],['Black on white','#000000','#ffffff']];
+$('I').innerHTML = INK.map((x, i) => `<option value="${i}">${x[0]}</option>`).join('');
+const MODES = [['none','0. Now: flat, edge line only'],['rim','A. Darker toward every edge'],['side','B. Shadow on one side'],['both','C. Both: round, lit from the top left'],['base','D. Dark at the base, light at the tip'],['bold','E. Like C, with hard-edged shadow']];
+let mode = 'rim';
+const B = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(x => (x + .5) / 16);
+const LX = -.5, LY = -.62, LZ = .6, clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+function tone(m, nx, ny, nz, t, k) {
+  const e = Math.sqrt(Math.max(0, 1 - nz * nz)), lam = nx * LX + ny * LY + nz * LZ;
+  const from = .85 - k * .75, rim = Math.pow(clamp((e - from) / (1.02 - from)), 1.35), side = clamp((.15 + k * .75 - lam) / 1.05);
+  if (m === 'rim') return rim;
+  if (m === 'side') return side;
+  if (m === 'both') return clamp(side * .95 + rim * .4);
+  if (m === 'base') return clamp((.25 + k * .7 - t) * 1.7 + rim * .25);
+  if (m === 'bold') { const v = side * .95 + rim * .4; return v > .5 ? 1 : v > .3 ? .5 : 0; }
+  return 0;
+}
+// balls: [x, y, r, t] in pixels of the grid; ink: [dark, light] codes
+function body(buf, W, H, balls, m, ink) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y, r] of balls) { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); }
+  x0 = Math.max(0, Math.floor(x0) - 2); y0 = Math.max(0, Math.floor(y0) - 2); x1 = Math.min(W - 1, Math.ceil(x1) + 2); y1 = Math.min(H - 1, Math.ceil(y1) + 2);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w < 1 || h < 1) return;
+  const z = new Float32Array(w * h), id = new Int32Array(w * h).fill(-1);
+  balls.forEach(([x, y, r], q) => {
+    for (let j = Math.max(y0, Math.ceil(y - r)); j <= Math.min(y1, y + r); j++) for (let i = Math.max(x0, Math.ceil(x - r)); i <= Math.min(x1, x + r); i++) {
+      const d = r * r - (i - x) ** 2 - (j - y) ** 2, k = (j - y0) * w + i - x0; if (d >= 0 && (id[k] < 0 || d > z[k])) { z[k] = d; id[k] = q; }
+    }
+  });
+  const ax = 0, ay = 0,   // the dither grid is fixed to the screen
+     K = +$('D').value, E = $('O').checked, at = (i, j) => i >= 0 && j >= 0 && i < w && j < h && id[j * w + i] >= 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = j * w + i, X = i + x0, Y = j + y0, nb = at(i - 1, j) + at(i + 1, j) + at(i, j - 1) + at(i, j + 1);
+    if (id[k] < 0) continue;
+    if (nb < 4 && E) { buf[Y * W + X] = ink[0]; continue; }
+    const [x, y, r, t] = balls[id[k]], d = tone(m, (X - x) / r, (Y - y) / r, Math.sqrt(z[k]) / r, t, K);
+    buf[Y * W + X] = d > B[(((Y - ay) % 4 + 4) % 4) * 4 + ((X - ax) % 4 + 4) % 4] ? ink[0] : ink[1];
+  }
+}
+// a chain of balls along a bending line; prof(t) gives the half-width, 0..1 of w
+function chain(x, y, a, len, w, prof, bend = 0) {
+  const n = Math.max(6, Math.ceil(len * 1.2)), out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, A = a + bend * t; if (i) { x += Math.cos(A) * len / n; y += Math.sin(A) * len / n; } out.push([x, y, Math.max(.7, w * prof(t)), t]); }
+  return out;
+}
+const PR = {
+  finger: t => t > .8 ? Math.sqrt(1 - ((t - .8) / .2) ** 2 * .85) * (.75 + .25 * t) : .6 + .4 * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2),
+  spoon: t => .22 + .78 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(t, .97), 1.7)), .8),
+  drop: t => .12 + .88 * Math.pow(Math.sin(Math.PI * Math.pow(t * .97, .85)), .9),
+  pad: t => Math.pow(Math.sin(Math.PI * (.06 + .88 * Math.pow(t, 1.2))), .7),
+  bead: t => Math.sqrt(Math.max(.02, 1 - (2 * t - 1) ** 2)),
+  column: t => (t > .9 ? Math.sqrt(1 - ((t - .9) / .1) ** 2 * .9) : 1) * (.93 + .07 * Math.sin(t * 9)),
+};
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function paint(c, b, W, H, P) {
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.style.width = W * P + 'px'; c.style.height = H * P + 'px';
+  const k = INK[$('I').value], C = [null, hex(k[1]), hex(k[2]), [255, 255, 255], [0, 0, 0], [255, 255, 255]], x = c.getContext('2d'), m = x.createImageData(W, H);
+  for (let i = 0; i < b.length; i++) { const q = C[b[i]]; if (q) { m.data[i * 4] = q[0]; m.data[i * 4 + 1] = q[1]; m.data[i * 4 + 2] = q[2]; m.data[i * 4 + 3] = 255; } }
+  x.putImageData(m, 0, 0);
+}
+const LEAF = [1, 2], stemInk = () => $('M').checked ? [4, 5] : [1, 2];
+const cards = MODES.map(([id, name]) => { const k = document.createElement('button'); k.className = 'k'; k.innerHTML = '<canvas></canvas><span></span>'; k.lastChild.textContent = name; k.onclick = () => { mode = id; drawCards(); }; $('G').appendChild(k); return [id, k]; });
+function drawCards() {
+  const P = 1, W = Math.floor(344 / P), H = Math.floor(130 / P), s = 1 / P;
+  for (const [id, k] of cards) {
+    k.className = 'k' + (id === mode ? ' on' : ''); const b = new Uint8Array(W * H), go = (ink, ...a) => body(b, W, H, chain(...a), id, ink);
+    go(LEAF, 14 * s, 100 * s, -.5, 88 * s, 23 * s, PR.spoon, -.2);
+    go(LEAF, 112 * s, 112 * s, -1.35, 80 * s, 12 * s, PR.finger, .5);
+    go(LEAF, 150 * s, 34 * s, .2, 34 * s, 9 * s, PR.drop, .2);
+    go(LEAF, 156 * s, 74 * s, -.2, 22 * s, 11 * s, PR.bead);
+    go(LEAF, 160 * s, 106 * s, -.3, 15 * s, 4.5 * s, PR.finger);
+    go(stemInk(), 224 * s, 150 * s, -1.57, 128 * s, 19 * s, PR.column, .08);
+    go(stemInk(), 292 * s, 122 * s, -1.4, 100 * s, 34 * s, PR.pad, -.1);
+    paint(k.firstChild, b, W, H, P);
+  }
+}
+function scene(T) {
+  const P = 1, W = Math.floor(700 / P), H = Math.floor(360 / P), s = 1 / P, b = new Uint8Array(W * H), g = Math.round(330 * s), st = stemInk(), go = (ink, balls) => body(b, W, H, balls, mode, ink);
+  const sw = $('S').checked ? q => Math.sin(T / 900 + q) * .05 : () => 0;
+  // column with two arms: one fused body
+  const col = chain(90 * s, 350 * s, -1.6, 290 * s, 23 * s, PR.column, .1 + sw(0) * .5), at = q => col[Math.floor(col.length * q)];
+  go(st, [...col, ...chain(at(.38)[0], at(.38)[1], -.1, 105 * s, 13 * s, PR.column, -1.75 + sw(1)), ...chain(at(.52)[0], at(.52)[1], 3.2, 88 * s, 12 * s, PR.column, 1.8 + sw(2))]);
+  // globes
+  go(st, chain(247 * s, 345 * s, -1.57, 92 * s, 49 * s, PR.bead)); go(st, chain(204 * s, 345 * s, -1.5, 48 * s, 25 * s, PR.bead)); go(st, chain(288 * s, 344 * s, -1.4, 36 * s, 19 * s, PR.bead));
+  // pads
+  const pad = (x, y, a, L, w) => { const c = chain(x * s, y * s, a, L * s, w * s, PR.pad); go(st, c); return c[c.length - 1].map(v => v / s); };
+  const a1 = -1.5 + sw(3) * .4, p1 = pad(385, 345, a1, 100, 33), p2 = pad(p1[0] - 8, p1[1] - 2, a1 - .45 + sw(3), 78, 27), p3 = pad(p1[0] + 16, p1[1] + 12, a1 + .75 + sw(4), 62, 22); pad(p2[0] + 5, p2[1], a1 + .1 + sw(5), 50, 18); pad(p3[0], p3[1], a1 + .2 + sw(6), 36, 13);
+  // leaf rosette, back to front
+  const R = []; for (let i = 0; i < 13; i++) { const f = (i % 2 ? 1 : -1) * Math.ceil(i / 2) / 6; R.push([f, i]); }
+  R.sort((p, q) => Math.abs(q[0]) - Math.abs(p[0])).reverse();
+  for (const [f, i] of R) go(LEAF, chain((520 + f * 12) * s, 334 * s, -1.57 + f * 1.45 + sw(i), (86 - Math.abs(f) * 14) * s, 15 * s, PR.spoon, -f * .35));
+  for (const f of [-.75, .7, -.3, .35, 0]) go(LEAF, chain((520 + f * 16) * s, 338 * s, -1.57 + f * 1.5 + sw(f * 9), 50 * s, 12 * s, PR.spoon, -f * .5));
+  // thin stem with finger leaves and beads
+  const stem = chain(630 * s, 345 * s, -1.65, 250 * s, 3 * s, () => 1, .35 + sw(7)); go(st, stem);
+  for (let i = 1; i < 10; i++) { const q = stem[Math.floor(stem.length * (.12 + i * .095))], d = i % 2 ? 1 : -1; go(LEAF, chain(q[0], q[1], -1.5 + d * 1.05 + sw(i) * 1.5, (44 - i * 2.4) * s, (8.5 - i * .35) * s, i % 3 ? PR.finger : PR.drop, -d * .5)); }
+  for (let y = g; y < H; y++) b.fill(4, y * W, (y + 1) * W);
+  paint($('C'), b, W, H, P);
+}
+for (const i of ['D', 'I', 'M', 'O']) $(i).addEventListener('input', () => { drawCards(); });
+drawCards(); let tl = -99; (function f(T) { if (T - tl > 40) { tl = T; scene(T); } requestAnimationFrame(f); })(0);
+</script>
+</body>
+</html>

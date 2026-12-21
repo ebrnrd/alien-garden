@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Leaf style study</title>
+<style>
+  :root { --border-strong:#ccc; --radius:6px; --fill-accent:#e23b2e; --text-secondary:#444; }
+  body { width:700px; margin:20px auto; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+</style>
+</head>
+<body>
+<style>
+.ls-c{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 12px;font-size:13px;color:var(--text-secondary)}
+.ls-c label{display:flex;gap:6px;align-items:center}
+.ls-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ls-k{border:0.5px solid var(--border-strong);border-radius:var(--radius);background:#fff;padding:0;overflow:hidden;cursor:pointer;text-align:left;height:auto;display:block}
+.ls-k.on{box-shadow:0 0 0 2px var(--fill-accent)}
+.ls-k canvas{display:block;image-rendering:pixelated}
+.ls-k span{display:block;padding:4px 10px 8px;font-size:12px;color:#444}
+.ls-b{border:0.5px solid var(--border-strong);border-radius:var(--radius);background:#fff;overflow:hidden;margin-bottom:12px}
+.ls-b canvas{display:block;margin:0 auto;image-rendering:pixelated}
+</style>
+<h2 class="sr-only">Ways to draw a leaf with hard pixels and two inks, each at large, medium and small size, plus a swaying sprig that uses the chosen one.</h2>
+<div class="ls-c">
+<label>Inks <select id="lsI"></select></label>
+<label><input type="checkbox" id="lsO" checked>Edge line</label>
+<label><input type="checkbox" id="lsS" checked>Sway</label>
+<label>Shading <input type="range" id="lsK" min="0.1" max="1" step="0.05" value="0.6" style="width:90px"></label>
+<button id="lsN">New leaves</button>
+<a href="fleshy.html">Fleshy leaves and stems</a>
+</div>
+<div class="ls-b"><canvas id="lsC"></canvas></div>
+<div class="ls-g" id="lsG"></div>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);
+const INK=[['Black on white','#000000','#ffffff'],['Deep green and lime','#1f7a12','#b9f500'],['Forest and pale green','#1d4a2a','#a9d8a0'],['Wine and pink','#5b1136','#ff9fc0'],['Red and yellow','#e84400','#ffe92e'],['Navy and cyan','#12256e','#6fe0ee']];
+const ST=[['solid:valley','1A. Solid, dark valley'],['solid:crease','1B. Solid, light crease'],['solid:fold','1C. Solid, folded'],['veins:valley','2A. Veins, dark valley'],['veins:crease','2B. Veins, light crease'],['veins:fold','2C. Veins, folded'],['solid','1. Flat, dashed midrib'],['veins','2. Flat, carved veins'],['line','3. Line drawing (fleshy)'],['fade','4. Dither, base to tip'],['bands','5. Dither between the veins'],['maze','6. Grown maze'],['spots','7. Grown spots'],['net','8. Grown net'],['half','9. Halftone dots'],['glyph','10. Symbol tiles'],['melt','11. Maze melting into dither'],['open','12. Dissolving into the paper']];
+let seed=7,sel='solid:valley';
+const rnd=(a,b)=>{let h=2166136261^(a*374761393)^(b*668265263)^(seed*2246822519);h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;h=Math.imul(h,2654435761);return((h^h>>>15)>>>0)/4294967296};
+$('lsI').innerHTML=INK.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('');$('lsI').value=1;
+const N=96;
+function grow(F,K,steps){
+ let u=new Float32Array(N*N).fill(1),v=new Float32Array(N*N),r=12345;const R=()=>(r=(r*1103515245+12345)%2147483648)/2147483648;
+ for(let q=0;q<60;q++){const x=R()*N|0,y=R()*N|0;for(let j=0;j<5;j++)for(let i=0;i<5;i++){const k=((y+j)%N)*N+(x+i)%N;u[k]=.5;v[k]=.25+R()*.1}}
+ let u2=new Float32Array(N*N),v2=new Float32Array(N*N);
+ for(let s=0;s<steps;s++){for(let y=0;y<N;y++){const a=((y+N-1)%N)*N,b=((y+1)%N)*N,c=y*N;for(let x=0;x<N;x++){const l=(x+N-1)%N,g=(x+1)%N,k=c+x,U=u[k],V=v[k],w=U*V*V;
+ u2[k]=U+.16*(u[a+x]+u[b+x]+u[c+l]+u[c+g]-4*U)-w+F*(1-U);v2[k]=V+.08*(v[a+x]+v[b+x]+v[c+l]+v[c+g]-4*V)+w-(F+K)*V}}
+ [u,u2]=[u2,u];[v,v2]=[v2,v]}
+ const o=[...v].sort((a,b)=>a-b),m=o[N*N*.03|0],M=o[N*N*.97|0];return v.map(z=>(z-m)/(M-m||1));
+}
+const TX={maze:grow(.037,.06,3500),spots:grow(.035,.065,3500)};
+const tex=(t,x,y)=>{x=((x%N)+N)%N;y=((y%N)+N)%N;const i=x|0,j=y|0,f=x-i,g=y-j,I=(i+1)%N,J=(j+1)%N;return(t[j*N+i]*(1-f)+t[j*N+I]*f)*(1-g)+(t[J*N+i]*(1-f)+t[J*N+I]*f)*g};
+const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(x=>(x+.5)/16);
+const SH={
+oval:{w:.27,f:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,.8)),.85)},
+heart:{w:.4,f:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,.5)),.75),k:.34},
+lance:{w:.15,f:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,.75)),.9)},
+round:{w:.45,f:t=>Math.sqrt(Math.max(0,1-(2*t-1)**2))},
+oak:{w:.36,f:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,.9)),.6)*(.62+.38*Math.cos(2*Math.PI*(4.2*t+.35)))}};
+const GL=[[],[[0,0]],[[0,0],[1,1],[2,2]],[[1,0],[0,1],[1,1],[2,1],[1,2]],[[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]],[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2],[3,3]]].map(l=>new Set(l.map(p=>p[1]*4+p[0])));
+function leaf(b,W,H,bx,by,a,L,sh,st,id,edge){
+ const S=SH[sh],ca=Math.cos(a),sa=Math.sin(a),bend=(rnd(id,1)-.5)*.22*L,nv=Math.max(2,Math.min(7,Math.round(L/7)+(rnd(id,2)<.5?0:1))),slant=.7+rnd(id,3)*.7,ox=rnd(id,4)*N,oy=rnd(id,5)*N,wk=.85+rnd(id,6)*.3,lop=(rnd(id,7)-.5)*.16;
+ const inside=(x,y)=>{const dx=x-bx,dy=y-by,u=dx*ca+dy*sa,t=u/L;if(t<=-(S.k||0)||t>=1)return null;const v=-dx*sa+dy*ca-bend*Math.sin(Math.PI*Math.max(t,0));if(S.k){const T=(t+S.k*.45)/(1+S.k*.45);if(T<=0||Math.abs(v)/L<.0+(-t)*.9)return null;const h=S.w*L*wk*S.f(T)*(1+(v<0?lop:-lop));return Math.abs(v)<=h?[Math.max(t,.001),v,h]:null}const h=S.w*L*wk*S.f(t)*(1+(v<0?lop:-lop));return Math.abs(v)<=Math.max(h,.6)?[t,v,h]:null};
+ const x0=Math.max(1,Math.floor(bx-L*1.1)),x1=Math.min(W-2,Math.ceil(bx+L*1.1)),y0=Math.max(1,Math.floor(by-L*1.1)),y1=Math.min(H-2,Math.ceil(by+L*1.1)),ax=0,ay=0,lit=-(-sa*.6+ca*.8),out=[];
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+  const p=inside(x,y);
+  const rim=!inside(x-1,y)||!inside(x+1,y)||!inside(x,y-1)||!inside(x,y+1);
+  if(!p)continue;
+  const [t,v,h]=p,av=Math.abs(v),e=av/Math.max(h,1),gx=((x-ax)%4+4)%4,gy=((y-ay)%4+4)%4,th=B[gy*4+gx];
+  let q=(t*nv-av/L*slant*nv*1.6+20)%1,vd=Math.min(q,1-q)*L/nv;const big=L>16,mid=av<.55&&t<.93,side1=big&&vd<.55&&e<.9&&h>3;
+  let d=1;
+  if(st.includes(':')){
+    const cv=st.split(':')[1],k=+$('lsK').value,side=v<0?-lit:lit;
+    let l=cv==='valley'?Math.pow(e,1.3)*k*(.55+.45*Math.min(1,t*2.2)):cv==='crease'?Math.pow(Math.max(0,1-e/.75),1.4)*k*1.1*(1-t*.35):(.5+.5*Math.max(-1,Math.min(1,side*1.6)))*k*(.35+.65*e);
+    d=1-l>th?1:0;if(mid||(st[0]==='v'&&side1))d=0;
+  }
+  else if(st==='solid'){const p=t*L/11+rnd(id,9),q2=Math.floor(p),f=p-q2,s0=rnd(id*97+q2,8)*.4;d=mid&&big&&t<.86&&rnd(id*97+q2,11)>.18&&f>s0&&f<s0+.2+.35*rnd(id*97+q2,12)?0:1}
+  else if(st==='veins')d=mid||side1?0:1;
+  else if(st==='line')d=(mid||side1)&&L>12?1:0;
+  else if(st==='fade')d=(1.12-t*1.05-e*.12)>th?1:0;
+  else if(st==='bands'){const m=Math.min(1,vd/(L/nv)*2);d=mid?0:(big?1.15-m*.95:1.05-e*.9)>th?1:0}
+  else if(st==='half'){const c=5,cx=((x-ax)%c+c)%c-2,cy=((y-ay)%c+c)%c-2,k=1.05-e*.6-t*.35;d=cx*cx+cy*cy<=k*k*8?1:0;if(mid)d=0}
+  else if(st==='glyph'){const c=4,k=Math.max(0,Math.min(5,Math.round((1.1-e*.55-t*.45+(rnd(Math.floor((x-ax)/c)+50,Math.floor((y-ay)/c)+90+id)-.5)*.35)*5)));d=GL[k].has(gy*4+gx)?1:0}
+  else if(st==='net'){const c=6.5,X=t*L/c+ox,Y=v/c+oy,i=Math.floor(X),j=Math.floor(Y);let a1=9,a2=9;for(let m=-1;m<2;m++)for(let n=-1;n<2;n++){const D=Math.hypot(i+n+.15+.7*rnd(i+n,j+m+7)-X,j+m+.15+.7*rnd(i+n+500,j+m+7)-Y);if(D<a1){a2=a1;a1=D}else if(D<a2)a2=D}d=a2-a1<.17||mid?1:0}
+  else if(st==='melt'){const z=tex(TX.maze,ox+t*L*1.5,oy+v*1.5);d=1.25-z*.9-(t-.25)*1.1+(z>.5?-.25:.2)>th?1:0}
+  else if(st==='open'){const k=1.55-e*e*.95-t*.75;if(mid&&t<.75)d=2;else if(k<th){continue}else d=vd<.55&&big&&e<.8?0:1}
+  else{const sc=1.7,z=tex(TX[st],ox+t*L*sc,oy+v*sc);d=(z>(st==='spots'?.3:.42)?0:1);if(mid&&big)d=0}
+  if(rim&&st!=='open'&&(edge||st==='line'))d=1;
+  out.push(y*W+x,d?1:2);
+ }
+ for(let i=0;i<out.length;i+=2)b[out[i]]=out[i+1];
+}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function paint(c,b,W,H,P){if(c.width!==W||c.height!==H){c.width=W;c.height=H}c.style.width=W*P+'px';c.style.height=H*P+'px';const k=INK[$('lsI').value],C=[null,hex(k[1]),hex(k[2]),[255,255,255],[0,0,0]],x=c.getContext('2d'),m=x.createImageData(W,H);for(let i=0;i<b.length;i++){const q=C[b[i]];if(q){m.data[i*4]=q[0];m.data[i*4+1]=q[1];m.data[i*4+2]=q[2];m.data[i*4+3]=255}}x.putImageData(m,0,0)}
+const NM=Object.keys(SH);
+const cards=ST.map(([id,name])=>{const k=document.createElement('button');k.className='ls-k';k.innerHTML='<canvas></canvas><span></span>';k.lastChild.textContent=name;k.onclick=()=>{sel=id;cardsDraw()};$('lsG').appendChild(k);return[id,k]});
+function cardsDraw(){const P=1,W=Math.floor(230/P),H=Math.floor(128/P),E=$('lsO').checked;cards.forEach(([id,k],i)=>{k.className='ls-k'+(id===sel?' on':'');const b=new Uint8Array(W*H),s=n=>NM[rnd(i,n)*NM.length|0];const m=s(20),wide=m==='round'||m==='heart'||m==='oak';leaf(b,W,H,(m==='heart'?26:8)/P,(wide?84:92)/P,-.38,(m==='heart'?92:wide?104:125)/P,m,id,i+1,E);leaf(b,W,H,138/P,58/P,-.5,54/P,s(21),id,i+40,E);leaf(b,W,H,150/P,104/P,-.35,26/P,s(22),id,i+80,E);paint(k.firstChild,b,W,H,P)})}
+function sprig(T){
+ const P=1,W=Math.floor(660/P),H=Math.floor(380/P),b=new Uint8Array(W*H),E=$('lsO').checked,main=seed===7?'oval':NM[rnd(3,30)*NM.length|0],todo=[];
+ const sway=$('lsS').checked?Math.sin(T/900)*.09:0;
+ const stem=(x,y,a,len,w,bend,order,id)=>{const n=Math.round(len/P);let nl=0;for(let i=0;i<=n;i++){const t=i/n,A=a+bend*t+Math.sin(t*5+id)*.12+sway*(order?1.4:1)*t;x+=Math.cos(A);y+=Math.sin(A);const r=Math.max(.6,w/P*(1-t*.7));for(let j=-Math.ceil(r);j<=r;j++)for(let k=-Math.ceil(r);k<=r;k++)if(j*j+k*k<=r*r){const X=Math.round(x+k),Y=Math.round(y+j);if(X>=0&&Y>=0&&X<W&&Y<H)b[Y*W+X]=4}
+  const step=order?3:5;if(Math.floor(t*step)>nl){nl++;const sd=(nl+id)%2?1:-1;if(!order&&nl>1&&nl<5)todo.push(['s',x,y,A+sd*.8,len*.45,w*.5,-sd*.35,1,id*7+nl]);const last=t>.97;todo.push(['l',x,y,last?A:A+sd*(1+rnd(id,nl)*.35),(46+rnd(id+3,nl)*34)*(1-.25*t)/P,id*31+nl])}}
+ };
+ stem(W*.3,H-1,-1.55,310,5,.25,0,1);stem(W*.66,H-1,-1.5,230,4,-.2,0,2);
+ for(let i=0;i<todo.length;i++){const q=todo[i];if(q[0]==='s')stem(...q.slice(1))}
+ for(const q of todo)if(q[0]==='l')leaf(b,W,H,q[1],q[2],q[3]+sway*1.5,q[4],main,sel,q[5],E);
+ paint($('lsC'),b,W,H,P);
+}
+$('lsI').onchange=$('lsO').onchange=cardsDraw;$('lsK').oninput=cardsDraw;$('lsN').onclick=()=>{seed=1+Math.floor(Math.random()*1e6);cardsDraw()};
+window.lsPick=s=>{sel=s;cardsDraw()};
+cardsDraw();let tl=0;(function f(T){if(T-tl>40){tl=T;sprig(T)}requestAnimationFrame(f)})(0);
+})();
+</script>
+</body>
+</html>

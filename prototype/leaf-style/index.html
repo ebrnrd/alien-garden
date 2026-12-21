@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Leaf test</title>
+<style>
+  body { width:812px; margin:16px auto; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 10px; }
+  .c label { display:flex; gap:5px; align-items:center; }
+  select, button { font:inherit; }
+  canvas { display:block; image-rendering:pixelated; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; margin-bottom:12px; }
+  #M { cursor:pointer; }
+  h2 { font-size:13px; margin:0 0 6px; }
+  .h { color:#666; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="c">
+  <label>Shape <select id="shape"></select></label>
+  <label>Decoration <select id="deco"></select></label>
+  <label>Shading <select id="shade"></select></label>
+  <label>Leaf <select id="ground"><option value="dark">dark</option><option value="light">light</option></select></label>
+  <label>Inks <select id="inks"></select></label>
+  <button id="rand">Random leaf</button>
+</div>
+<div class="c">
+  <label>Shading strength <input type="range" id="k" min="0.1" max="1" step="0.05" value="0.6" style="width:80px"></label>
+  <label>Pattern size <input type="range" id="pat" min="0.7" max="2" step="0.1" value="1" style="width:80px"></label>
+  <label title="Small leaves lose their decoration first, then their shading"><input type="checkbox" id="simp" checked>Simplify small leaves</label>
+  <label title="Leaves behind the stem have no decoration and no shading"><input type="checkbox" id="plain">Plain back leaves</label>
+  <label><input type="checkbox" id="edge" checked>Edge line</label>
+  <label><input type="checkbox" id="sway" checked>Sway</label>
+</div>
+<div class="c">
+  <label title="Each whole leaf evenly darker or lighter, a different amount on each">Coat <select id="coat"><option value="near">unlike its neighbours</option><option value="rand">random per leaf</option><option value="off">off</option></select></label>
+  <label>Direction <select id="cdir"><option value="both">darker or lighter</option><option value="darker">only darker</option><option value="lighter">only lighter</option></select></label>
+  <label>Heaviest coat <input type="range" id="cmax" min="0.1" max="0.9" step="0.05" value="0.65" style="width:80px"></label>
+  <span class="h">Fleshy leaves only take about a third of it.</span>
+</div>
+<div class="c">
+  <label>Leaves on the plant <input type="range" id="n" min="10" max="700" step="10" value="50" style="width:160px"><span id="nv"></span></label>
+  <span class="h" id="ms"></span>
+</div>
+<div class="b"><canvas id="C" width="812" height="400"></canvas></div>
+<h2>This leaf with each step of the coat, lightest to darkest</h2>
+<div class="b"><canvas id="K" width="812" height="90"></canvas></div>
+<h2>Every decoration with every shading <span class="h">(click one to put it on the plant)</span></h2>
+<div class="b"><canvas id="M" width="812" height="646"></canvas></div>
+<p class="h">Earlier studies: <a href="first-study.html">first leaf styles</a>, <a href="fleshy.html">fleshy leaves and stems</a>.</p>
+<script src="../shared/leaf-render.js"></script>
+<script>
+'use strict';
+const LR = LeafRender, $ = i => document.getElementById(i), WHITE = 0xffffffff, BLACK = 0xff000000;
+const INKS = [['Deep green and lime', '#1f7a12', '#b9f500'], ['Forest and pale green', '#1d4a2a', '#a9d8a0'], ['Black and white', '#000000', '#ffffff'], ['Wine and pink', '#5b1136', '#ff9fc0'], ['Red and yellow', '#e84400', '#ffe92e'], ['Navy and cyan', '#12256e', '#6fe0ee']];
+const fill = (id, list) => { $(id).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
+fill('shape', Object.keys(LR.SHAPES).map(s => [s, s])); fill('deco', Object.entries(LR.DECOS)); fill('shade', Object.entries(LR.SHADES)); fill('inks', INKS.map((x, i) => [i, x[0]]));
+$('deco').value = 'veins'; $('shade').value = 'valley';
+const inks = () => { const k = INKS[$('inks').value]; return [LR.ink(k[1]), LR.ink(k[2])]; };
+const spec = o => ({ shape: $('shape').value, deco: $('deco').value, shade: $('shade').value, ground: $('ground').value, k: +$('k').value, pat: +$('pat').value, simplify: $('simp').checked, ...o });
+function surface(id) { const c = $(id), x = c.getContext('2d'), im = x.createImageData(c.width, c.height); return { W: c.width, H: c.height, x, im, px: new Uint32Array(im.data.buffer), show() { x.putImageData(im, 0, 0); } }; }
+
+// ---- the grid of combinations
+const M = surface('M'), LX = 96, TY = 22, CWd = (812 - LX) / 7, CH = 78, D = Object.keys(LR.DECOS), S = Object.keys(LR.SHADES);
+function drawMatrix() {
+  M.px.fill(WHITE); const [a, b] = inks();
+  D.forEach((d, j) => S.forEach((s, i) => LR.draw(M.px, M.W, M.H, LR.bake(spec({ L: $('shape').value === 'heart' ? 60 : 74, deco: d, shade: s, seed: 3 + j * 7 + i, angle: -0.3 })), LX + i * CWd + ($('shape').value === 'heart' ? 24 : 14), TY + j * CH + 50, -0.3, a, b, $('edge').checked)));
+  M.show(); const x = M.x; x.font = '11px system-ui, sans-serif'; x.fillStyle = '#444'; x.textBaseline = 'middle';
+  S.forEach((s, i) => x.fillText(LR.SHADES[s], LX + i * CWd + 6, 12)); D.forEach((d, j) => x.fillText(LR.DECOS[d], 10, TY + j * CH + CH / 2));
+  const i = S.indexOf($('shade').value), j = D.indexOf($('deco').value); x.strokeStyle = '#e23b2e'; x.lineWidth = 2; x.strokeRect(LX + i * CWd + 1, TY + j * CH + 1, CWd - 3, CH - 3);
+}
+$('M').onclick = e => { const r = $('M').getBoundingClientRect(), i = Math.floor((e.clientX - r.left - LX) / CWd), j = Math.floor((e.clientY - r.top - TY) / CH); if (S[i] && D[j]) { $('shade').value = S[i]; $('deco').value = D[j]; refresh(); } };
+
+// ---- the same leaf with every step of the coat
+const K = surface('K');
+function drawSteps() {
+  K.px.fill(WHITE); const [a, b] = inks(), map = LR.bake(spec({ L: 110, seed: 9, angle: -0.12 }));
+  for (let i = 0; i < LR.COATS; i++) LR.draw(K.px, K.W, K.H, map, 28 + i * 158, 52, -0.12, a, b, $('edge').checked, 1, LR.coatAt(i / (LR.COATS - 1), map.tone, +$('cmax').value, $('shade').value === 'bulge', $('cdir').value));
+  K.show();
+}
+
+// ---- the plant: a stand-in with branches, N leaves
+const C = surface('C'), GY = 385; let leaves = [], bakeMs = 0;
+const R = (a, b) => LR.hash(a, b, 41);
+const AX = [[250, GY, -1.62, 330, 6, 0.16], [545, GY, -1.5, 270, 5, -0.2]];
+for (let i = 0; i < 9; i++) AX.push({ on: i < 5 ? 0 : 1, at: 0.25 + (i < 5 ? i / 5 : (i - 5) / 4) * 0.6, side: i % 2 ? 1 : -1, len: 135 - (i % 5) * 14 });
+// where the branches are, for a given sway
+function axes(sw) {
+  const pts = [];
+  AX.forEach((o, q) => {
+    let [x, y, a, len, w, bend] = o.on === undefined ? o : (() => { const p = pts[o.on][Math.floor((pts[o.on].length - 1) * o.at)]; return [p[0], p[1], p[2] + o.side * 0.85, o.len, 2.6, -o.side * 0.45]; })(); const P = [];
+    for (let i = 0; i <= len; i++) { const t = i / len, A = a + (bend + sw * (q < 2 ? 1 : 1.5)) * t; x += Math.cos(A); y += Math.sin(A); P.push([x, y, A, Math.max(0.6, w * (1 - t * 0.75))]); } pts.push(P);
+  });
+  return pts;
+}
+function setCoats() {
+  const mode = $('coat').value, max = +$('cmax').value, dir = $('cdir').value, pts = axes(0);
+  const list = leaves.map(l => { const p = pts[l.ax][Math.floor((pts[l.ax].length - 1) * l.t)], a = p[2] + l.rel; return { x: p[0] + Math.cos(a) * l.sp.L / 2, y: p[1] + Math.sin(a) * l.sp.L / 2, L: l.sp.L, back: l.back, fleshy: l.sp.shade === 'bulge', tone: l.map.tone }; });
+  const c = mode === 'near' ? LR.coats(list, max, 7, dir) : list.map((p, i) => mode === 'off' ? 0 : LR.coatAt(R(i, 8), p.tone, max, p.fleshy, dir));
+  leaves.forEach((l, i) => { l.coat = c[i]; });
+}
+function buildPlant() {
+  const n = +$('n').value, t0 = performance.now(); $('nv').textContent = n; leaves = [];
+  for (let i = 0; i < n; i++) {
+    const ax = i % 11 < 2 ? i % 11 : 2 + (i * 7) % 9, t = i < 11 ? 1 : 0.12 + 0.86 * R(i, 1), sd = R(i, 2) < 0.5 ? -1 : 1, rel = i < 11 ? 0 : sd * (0.8 + R(i, 3) * 0.6);
+    const L = (30 + R(i, 4) * 44) * (1.15 - 0.45 * t) * Math.min(1, Math.sqrt(90 / n) + 0.25), back = i >= 11 && R(i, 5) < 0.4;
+    leaves.push({ ax, t, rel, back, sp: spec({ L: Math.round(L), seed: i + 5, angle: (ax < 2 ? -1.57 : -1.57 + AX[ax].side * 0.75) + rel, ...(back && $('plain').checked ? { deco: 'none', shade: 'flat' } : {}) }) });
+  }
+  leaves.sort((a, b) => b.back - a.back);
+  for (const l of leaves) l.map = LR.bake(l.sp);
+  setCoats(); bakeMs = performance.now() - t0;
+}
+let avg = 0, last = -99, frames = 0;
+function frame(T) {
+  requestAnimationFrame(frame); if (T - last < 30) return; last = T;
+  C.px.fill(WHITE); C.px.fill(BLACK, GY * C.W); const sw = $('sway').checked ? Math.sin(T / 900) * 0.09 : 0, pts = axes(sw);
+  const [a, b] = inks(), edge = $('edge').checked; let spent = 0;
+  const put = l => { const p = pts[l.ax][Math.floor((pts[l.ax].length - 1) * l.t)]; LR.draw(C.px, C.W, C.H, l.map, p[0], p[1], p[2] + l.rel + sw * 1.5, a, b, edge, 1, l.coat); };
+  let t0 = performance.now(), i = 0; for (; i < leaves.length && leaves[i].back; i++) put(leaves[i]); spent += performance.now() - t0;
+  for (const P of pts) for (const [x, y, , r] of P) { const q = Math.ceil(r); for (let j = -q; j <= q; j++) for (let k = -q; k <= q; k++) if (j * j + k * k <= r * r) { const X = Math.round(x + k), Y = Math.round(y + j); if (X >= 0 && Y >= 0 && X < C.W && Y < C.H) C.px[Y * C.W + X] = BLACK; } }
+  t0 = performance.now(); for (; i < leaves.length; i++) put(leaves[i]); spent += performance.now() - t0;
+  C.show(); avg = avg ? avg * 0.93 + spent * 0.07 : spent;
+  if (frames++ % 12 === 0) $('ms').textContent = `Drawing the leaves: ${avg.toFixed(2)} ms per frame (16 ms is the whole budget at 60 fps). Preparing them once: ${Math.round(bakeMs)} ms.`;
+}
+function refresh() { avg = 0; buildPlant(); drawSteps(); drawMatrix(); }
+for (const i of ['shape', 'deco', 'shade', 'ground', 'inks', 'k', 'pat', 'simp', 'plain', 'edge']) $(i).addEventListener('change', refresh);
+for (const i of ['coat', 'cdir', 'cmax']) $(i).addEventListener('input', () => { setCoats(); drawSteps(); });
+$('n').addEventListener('input', () => { avg = 0; buildPlant(); });
+$('rand').onclick = () => { for (const i of ['shape', 'deco', 'shade', 'ground', 'inks']) { const o = $(i).options; $(i).value = o[Math.floor(Math.random() * o.length)].value; } refresh(); };
+refresh(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
