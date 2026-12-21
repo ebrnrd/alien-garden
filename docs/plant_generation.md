@@ -771,87 +771,16 @@ Storage cross-traits add **storage: swellings** to normal roots.
 
 Roots are also a natural place for stress feedback (root rot from overwatering), to be designed with the feedback system.
 
-# Leaves (approved)
-The features and influences below were agreed first; the look was redone later and is described in [How a leaf is drawn](#how-a-leaf-is-drawn). How the pipeline picks decoration and shading isn't decided yet.
+# Leaves
+Approved 2026-12-21, and used in the plant lab. The leaf's own traits come first, then how leaves move, then how the plant and the habitat choose them.
 
-## Features
-1. **Composition:** simple, lobed (4 depths: shallow, -fid, -partite, -sect), compound (trifoliate, palmate, pinnate, bipinnate). Lobed and compound leaves have a layout, pinnate or palmate. Each leaflet is generated as a simple blade, so one shape generator covers everything.
-2. **Blade shape**, one parametric generator, no stored shapes. Half-width along the length `t` (0 base, 1 tip), mirrored on the midrib:
-   ```
-   halfWidth(t) = width × body(t) × base(t) × tip(t) × lobes(t)
-   ```
+- **Pure chance:** pattern, veins, shading and colours.
+- **Nudged by the plant and its habitat:** [size and count](#leaf-size-and-count), then shape ([from the plant](#leaf-shape-from-the-plant), [from the habitat](#leaf-shape-from-the-habitat)).
+- **From the stem:** where leaves grow (alternate, opposite, whorled, rosette) and their angle (upright, spreading, drooping), see [Nodes and internodes](#nodes-and-internodes).
+- **Same plant, same leaves:** every leaf's details come from the plant's seed and the leaf's number, so no two leaves match, but a plant always looks the same.
 
-   | Parameter | Levels |
-   |---|---|
-   | Aspect | thread, needle, linear, lance, oval, round, wide |
-   | Widest point | near base, middle, near tip |
-   | Base | tapered, wedge, rounded, truncate, heart, ears, arrow |
-   | Tip | drip tip, pointed, blunt, rounded, notched, spine |
-   | Curve | straight, slight, sickle |
-   | Waist | none, pinched |
-   | Attachment | edge, centre (peltate) |
-
-   These combine to rebuild the whole-leaf shapes of [[plant_system_rework]]:
-
-   | Shape | Parameters |
-   |---|---|
-   | Ovate / elliptic / obovate | oval + widest near base / middle / near tip |
-   | Lanceolate / oblanceolate | lance + widest near base / near tip |
-   | Linear, lorate | linear + pointed / rounded tip |
-   | Ensiform | linear + pointed tip + slight curve |
-   | Acicular / filiform | needle / thread |
-   | Orbicular | round + rounded base and tip |
-   | Reniform | wide + heart base + rounded tip |
-   | Cordate / obcordate | heart base / notched tip + widest near tip |
-   | Sagittate / hastate | arrow base / ears base |
-   | Spatulate | widest near tip + long tapered base |
-   | Falcate | lance + sickle curve |
-   | Flabellate | palmate fan, widest at the tip |
-   | Pandurate | obovate + waist |
-   | Peltate | round + centre attachment |
-   | Deltoid, rhomboid, trullate | truncate or wedge base + straight sides |
-
-3. **Margin:** smooth, serrated, toothed, spiny, wavy.
-4. **Decoration:** what is on the leaf's surface. One per leaf, always crisp, never dithered.
-
-   | Decoration | Look |
-   |---|---|
-   | None | plain |
-   | Dashed midrib | a sparse, broken line down the middle |
-   | Veins | midrib plus side veins |
-   | Maze | a grown labyrinth pattern |
-   | Spots | grown, uneven spots |
-   | Net | irregular cells |
-   | Halftone dots | dots that get bigger where the leaf is darker |
-   | Symbols | small signs that get denser where the leaf is darker |
-
-   Halftone dots and symbols are special: they print the leaf's shading with bigger marks, instead of sitting on top of it.
-   - **Vein pattern** (when veined; replaced by the [new veins](#veins-new-version-draft) once approved): *pinnate* (midrib plus side veins, most leaves); *parallel* (3–5 lines from base to tip, on straps and narrow blades); *palmate* (3–5 main veins fanning from the base, on round and wide blades); *arcuate* (side veins curving up toward the tip, on ovals); *radial* (from the centre, on peltate leaves). Lobes and leaflets show a midrib only. The new renderer only draws pinnate so far.
-   - **Per-leaf placement:** the plant sets the pattern and its size; every leaf places its own from a seed made of the plant seed and the leaf index. No two leaves match, the same plant always looks the same, and marks stay put on the leaf.
-   - **Holes** cut the shape, so they are not a decoration. They need a blade wide enough to hold them (not thread, needle or linear). Hairs need a new look in this style.
-   - **Later (needs leaf growth):** spots and holes appear in steps as a leaf grows, like real variegation and fenestration.
-5. **Shading:** how the leaf bends in space, shown by dithering. One per leaf.
-
-   | Shading | What it tells |
-   |---|---|
-   | Flat | a flat, thin leaf |
-   | Dark crease | dips toward the midrib |
-   | Light crease | rises at the midrib |
-   | Folded | bent along the midrib: one half lit, one in shadow (light comes from the top left) |
-   | Puffy between veins | quilted surface |
-   | Fleshy bulge | thick and full of water: light body, dark toward the edge |
-   | Dark base | cupped, in shadow where it meets the stem |
-
-   **Thickness** (flat, fleshy, rolled) shows through the shading: fleshy leaves always use the fleshy bulge. Rolled leaves have their own shading, rolled edges.
-6. **Size:** tiny, small, medium, large, huge.
-7. **Stalk:** none (sessile), short, long, wrapping (perfoliate).
-8. **Arrangement:** alternate, opposite, whorled, basal rosette, tip clusters. Comes from the stem's nodes, see [Nodes and internodes](#nodes-and-internodes).
-9. **Angle:** upright, spreading, drooping.
-
-**Special leaves** (rare, each a real adaptation): spines, tendrils (cirrate tips or leaflets), scales, tank rosette (bromeliads), traps (carnivorous), none (the stem photosynthesizes).
-
-## Shape and size, new version (draft)
-Being tried in `prototype/leaf-shapes/` (generator: `prototype/shared/leaf-shape.js`). Once approved it replaces the composition, blade shape, margin and size lists above. **Variation, surprise and beauty come first; Earth leaves are only a reference**, and the habitat will nudge these choices gently.
+## Shape and size
+On the leaf sheet, `prototype/leaf-shapes/` (generator: `prototype/shared/leaf-shape.js`). **Variation, surprise and beauty come first; Earth leaves are only a reference.** The shares below are the generator's own odds, before the plant and the habitat nudge them.
 
 A leaf is a **structure** made of **blades**. Everything is a continuous value, no stored shapes.
 - **Structure:** one blade (54%); pair, trio, feather, fan, double feather, triple trio (simplified from the botanical compound leaves); and wheel, chain and forking, which are mostly our own.
@@ -863,10 +792,10 @@ A leaf is a **structure** made of **blades**. Everything is a continuous value, 
 - **Per leaf:** besides holes, the wobble of the outline also differs from leaf to leaf.
 - **Gesture:** curve, snaking, waist, lopsided halves, and a slight wobble on every outline so nothing looks regular.
 - **Budget for loud features:** cuts, holes, strong edges, forks and structures other than one blade share a small budget, so a leaf has one or two of them. One plant in ten ignores it.
-- **Size** (length in plant pixels, share of plants): tiny 5–8 (11%), small 8–14 (21%), medium 14–24 (31%), large 24–40 (23%), huge 40–65 (10%), giant 65–100 (4%). Bigger than before, so patterns have room; the bigger the leaves, the fewer.
+- **Size** (length in plant pixels; share on the leaf sheet, real plants choose theirs in [Leaf size and count](#leaf-size-and-count)): tiny 5–8 (11%), small 8–14 (21%), medium 14–24 (31%), large 24–40 (23%), huge 40–65 (10%), giant 65–100 (4%). Bigger than before, so patterns have room; the bigger the leaves, the fewer.
 - **Small leaves** simplify: double structures become single, then a trio; edges go smooth, then cuts disappear.
 
-## Veins, new version (draft)
+## Veins
 On the same leaf sheet (`prototype/shared/leaf-veins.js`). Veins are a trait of their own, separate from decoration, so any pattern can sit under them. They are lines grown over each blade, not a pattern laid on top: they end at the edge or a little before it, and every leaf's are slightly different.
 - **Layout:** no veins (about a fifth of flat leaves), midrib only, feather, curved (sweeping up with the edge), parallel, fan, forking, lightning, wandering, ribs (bands with no midrib), web (round leaves only).
 - **Line style:** fine, tapered, bold, double, dashed, dotted, soft (a blurred dithered band instead of a line).
@@ -877,8 +806,8 @@ On the same leaf sheet (`prototype/shared/leaf-veins.js`). Veins are a trait of 
 - **Puffy leaves** now bulge between their real veins, so a leaf with no veins can't be puffy.
 - **Small leaves:** under 24 screen pixels only the midrib is left, under 13 nothing.
 
-## Decoration, new version (draft)
-On the same leaf sheet (`prototype/shared/leaf-deco.js`). Every pattern is made from maths, never from images, and drawn in the leaf's other colour. About three leaves in four get one.
+## Decoration
+On the same leaf sheet (`prototype/shared/leaf-deco.js`). Every pattern is made from maths, never from images, and drawn in the leaf's other colour. About three leaves in four get one; plain leaves are welcome too.
 - **Painted:** painted areas (centre, edge, dipped tip, base, one half), blotches.
 - **Grown:** maze, grown spots, worms, sponge (the same growth process with different settings).
 - **Waves:** stripes, marble, ripples, contour lines, crossing waves, echo (repeats the veins, or the outline when there are none).
@@ -899,7 +828,7 @@ Rules:
 - **Busy shapes** (lace, scattered holes, double feathers) mostly stay plain or painted. Needles get only stripes or paint.
 - Shading is lighter under a pattern, so the marks stay readable.
 
-## Shading, new version (draft)
+## Shading
 On the same leaf sheet (`prototype/shared/leaf-shade.js`). Shading shows how a leaf bends in space, only by dithering. One form per plant. The coat stays a separate second layer.
 
 | Form | What it looks like |
@@ -926,7 +855,7 @@ On the same leaf sheet (`prototype/shared/leaf-shade.js`). Shading shows how a l
 - **Dark or light leaf** is rolled per plant, half and half for now.
 - **Small blades** (under 28 screen pixels) use a simpler form; under 13 flat ones have no shading and fleshy ones stay round.
 
-## Leaf colours (draft)
+## Leaf colours
 On the same leaf sheet (`prototype/shared/leaf-color.js`). Every plant rolls one **pair**, a dark and a light colour, always chosen together. **Leaves stay mostly calm, because flowers and fruit are the main source of colour on most plants.** The backbone comes from the visual references: colours that sit next to each other, like deep green with lime or red with yellow.
 
 | Pair | What it is | How often |
@@ -943,13 +872,13 @@ On the same leaf sheet (`prototype/shared/leaf-color.js`). Every plant rolls one
 - Which of the two covers most of the leaf is the separate dark leaf or light leaf roll.
 - All leaves of a plant use the same pair; the coat makes single leaves darker or lighter.
 
-## Stalks (draft)
+## Stalks
 Part of the leaf's shape, always in the plant's dark colour.
 - **Length:** a bit under half of the simple leaves have none; most others are 5% to 35% of the leaf's length. About 8% of plants get **very long stalks** (70% to 170% of the leaf, at most 100% on the biggest leaves), which change the whole silhouette.
 - **Thickness** follows the leaf's weight: big, wide and fleshy leaves get stouter stalks. The middle stalk of a feather leaf does too.
-- They bend and hang, see [Leaf physics](#leaf-physics-draft).
+- They bend and hang, see [Leaf physics](#leaf-physics).
 
-## Differences within one plant (draft)
+## Differences within one plant
 On the same leaf sheet (`prototype/shared/leaf-vary.js`). Every leaf has a fixed **place**, from the bottom of the plant (oldest) to the top (youngest), and the plant decides what changes along the way. The place never changes, so a leaf keeps its look for life and is prepared only once.
 
 **Always, a little:**
@@ -969,7 +898,7 @@ On the same leaf sheet (`prototype/shared/leaf-vary.js`). Every leaf has a fixed
 
 The simple end is the top on half of the plants and the bottom on the other half. All of these keep the plant's shape, pattern and colours, so its leaves still read as one plant.
 
-## Leaf physics (draft)
+## Leaf physics
 On the same leaf sheet: brush the plant with the cursor (`prototype/shared/leaf-move.js`, drawing in `leaf-render.js`). **Plants stay still until touched.** At rest nothing is redrawn.
 
 **A leaf can move in four ways:** turn at its base, bend its stalk, bend its blade, and tilt around its length (it looks narrower and catches the light, so it gets a little lighter or darker). Each one springs back and settles.
@@ -992,7 +921,7 @@ On the same leaf sheet: brush the plant with the cursor (`prototype/shared/leaf-
 - **Cost:** under 4 ms per frame for the heaviest plant tested, only while something moves.
 
 ## Whole plants that move
-Approved by the user 2026-12-21. In `prototype/leafy-stems/`: brush any plant. Stems move as in `prototype/shared/stem-engine.js` (`step`), leaves as in [Leaf physics](#leaf-physics-draft); a moving stem carries its leaves, which lag and swing after it. The plant lab and the stem page use the same stems.
+Approved by the user 2026-12-21. In `prototype/leafy-stems/`: brush any plant. Stems move as in `prototype/shared/stem-engine.js` (`step`), leaves as in [Leaf physics](#leaf-physics); a moving stem carries its leaves, which lag and swing after it. The plant lab and the stem page use the same stems.
 
 | Stem | Moves |
 |---|---|
@@ -1010,28 +939,6 @@ Approved by the user 2026-12-21. In `prototype/leafy-stems/`: brush any plant. S
 - **A branch starts no wider than the stem it grows from**, then swells to its own width. A fat branch on a thin stem looks like a drop or a club, not like something stuck on. Its foot is round and hidden inside the parent.
 - **Stems that would sag into the soil lie along it**, and at a wall of the case they turn up. Only what is meant to root goes under.
 - **Leaf thickness** in the plant's data is the thickness that is drawn. The old *Leaf shape* setting (needle, strap, lance…) no longer does anything: the leaf generator decides, so it can't be a signature trait.
-
-## Habitat influences
-- **Light:** shade gives large, broad, thin, smooth, flat leaves, holes more likely. Bright or blazing gives small, narrow, upright, thick, often hairy, more deeply lobed (real "sun leaves").
-- **Water:** arid or dry gives small, thick, fleshy, needles or spines, or hairs. Moist gives large, thin.
-- **Humidity:** humid or saturated gives drip tips, smooth margins, large blades. Dry air gives small, hairy or rolled.
-- **Temperature:** cold gives small, needles or scales, thick, hairy, **toothed margins** (cold climates have more toothed leaves, a real paleoclimate method). Hot gives small or finely divided (bipinnate, like acacias).
-- **Soil:** rich gives larger. Lean or gritty gives small, tough, leathery. Peat gives small, leathery, and is the main place for traps.
-- **Niche:** wetland gives straps, arrowheads, peltate floating leaves. Rocky gives small, thick, rosettes. Perched gives thick tank rosettes. Understory gives big, heart-shaped, holes. Open gives narrow, linear, divided.
-- **Seasonality:** cold or dry rest favours thin, broad, deciduous leaves or small leaflets. No rest favours thick, long-lived leaves.
-
-## Type influences
-| Type | Leaf biases |
-|---|---|
-| Woody | Simple or compound, medium, alternate or opposite; needles in cold; palm-like gets huge fans or pinnate fronds at the top |
-| Herbaceous | Widest variety; rosette basal, tuft linear, cushion tiny overlapping |
-| Climber | Heart, arrow, spear; palmately lobed; tendrils for tendril climbers |
-| Succulent | Fleshy (round in section included), beads, or none (spines); rosettes |
-| Geophyte | Bulbs: straps from the base. Tubers: broad heart or peltate. Rhizomes: sword-shaped fans |
-
-## Plant influences
-- **Size vs count:** many small leaves or few big ones; leaf size and density pull against each other.
-- **Plant size:** tiny plants lean toward small leaves (a tiny plant with one huge leaf stays possible).
 
 ## Leaf size and count
 Approved 2026-12-21 in `prototype/leafy-stems/` (rules: `prototype/shared/leaf-plan.js`). The skeleton offers a place for a leaf at every node: 30 on a typical plant, up to about 1,900. The plan picks which places are used. It never changes the skeleton.
@@ -1119,19 +1026,11 @@ A leaf = **shape × decoration × shading × coat**, in the plant's dark and lig
 - **Speed:** each leaf's darkness map is worked out once; every frame only turns the map and dithers it. Finished pixels are never stored, because the dots must not move with the leaf. In the leaf test, 150 leaves take about 2 ms per frame and 700 about 4 ms (16 ms is the budget). Preparing leaves costs about 0.4 s for 700, once, so it needs spreading out or sharing prepared leaves. The coat is applied while drawing, so shared leaves can still differ.
 - **Clutter:** bold patterns (maze above all) on crowded plants still run together a little, so they should be rarer on leafy plants.
 
-## Complexity budget
-Small leaves can't show their detail. The renderer simplifies them by length in screen pixels: under 28 a decoration drops to a dashed midrib (veins), spots, or nothing; under 16 there is no decoration; under 13 no shading except the fleshy bulge.
-
-For the shape, sizes in plant pixels (leaf length; the lab shows 3 screen pixels per plant pixel), as tuned in the older leaf lab:
-- under 10: lobed and compound leaves become simple; teeth and holes are dropped;
-- under 12: serrated and wavy margins are smoothed;
-- under 16: fewer lobes or leaflets;
-- under 20: bipinnate becomes pinnate (fewer pinnae under 32).
-
-The habitat intent survives as "small and divided" without becoming a smudge.
-
-## Plain leaves
-Plain, unpatterned leaves are allowed. Patterns are used when they mean something; habitat, type and shape carry most of the distinction, unlike the old system, which forced a pattern on every leaf.
+## Ideas not used yet
+Kept for later.
+- **Edge extras:** hairs (dry, bright or cold places), coloured rims, beads. Skipped for now.
+- **Special leaves,** rare: traps (mostly on peat), tendrils at the tip of a leaf, tank rosettes that hold water (perched), scales (cold).
+- **Changes as a leaf grows:** spots and holes appear in steps.
 
 # Stems and body plan
 The body plan is the skeleton every organ hangs on: size, stems, nodes and branching. It's where a plant feels most familiar or most strange.
@@ -1166,7 +1065,7 @@ A plant should read as **a plant with one striking thing**, not as four mild odd
 ## Nodes and internodes
 - A stem is a chain of **nodes** (where leaves attach) and **internodes** (the bare stretches between them). Leaves, branches and flowers all grow from nodes: branches and flowers from the **axil**, the angle between leaf and stem.
 - So **branches copy the leaf arrangement:** opposite leaves give opposite branches (maple, lilac), alternate leaves give alternate branches.
-- The leaf **arrangement** (see [Leaves](#leaves-approved)) is not rolled on its own. It comes from two stem settings:
+- The leaf **arrangement** (see [Leaves](#leaves)) is not rolled on its own. It comes from two stem settings:
 
   | Arrangement | Leaves per node | Internodes |
   |---|---|---|
@@ -1188,7 +1087,7 @@ One setting ties stem thickness, branching and leaf size together, after **Corne
 | **Medium** | | | | |
 | **Stout** | few, thick | little or none | few, huge | papaya, cycads, palms, tree ferns, giant groundsels |
 
-Stoutness biases stem thickness, branch depth and leaf size against leaf count (the "size vs count" rule in [Leaves](#plant-influences)). It's a weight: a stout plant with tiny leaves is rare, not impossible.
+Stoutness biases stem thickness, branch depth and leaf size against leaf count (see [Leaf size and count](#leaf-size-and-count)). It's a weight: a stout plant with tiny leaves is rare, not impossible.
 
 ## Branching
 **Pattern:**
@@ -1825,7 +1724,7 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 | Umbrella crown | Hot and dry |
 
 # Still to design
-- Leaves, in this order: shape and size (drafted), veins (drafted), decoration (drafted), shading (drafted), colour pair (drafted), stalks and differences within a plant (drafted), physics (drafted), edge extras (skipped for now), size and count on real stems (done), shape from the plant type and stem (done) and from the habitat (done); then signature leaf traits, and calmer patterns on plants with many leaves.
+- Leaves: done and approved, except [Ideas not used yet](#ideas-not-used-yet). Set aside: signature leaf traits, and calmer patterns on plants with many leaves.
 - Fit rule for soil (how wrong a soil texture is), and the humidity slider's scale.
 - Sub-forms the engine doesn't build yet (they borrow the closest builder in the plant lab): cushion, strings, the climber grips, and the corm, tuber and rhizome geophytes.
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
