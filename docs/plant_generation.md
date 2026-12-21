@@ -12,11 +12,11 @@ The style is **digital-organic**: organic shapes and generative patterns, drawn 
 - **Every plant needs two leaf colours: one dark and one light.** Leaves can't be drawn without both. There are no tones in between: every shade is a dither, a mix of dark and light pixels. So a colour choice is always a **pair**, and the two must be far enough apart in brightness for patterns and shading to show.
 - **The dither grid is fixed to the screen.** When a leaf sways, its shape moves and turns but the dots stay where they are. This is a deliberate part of the look.
 - **Leaves:** no white outline. The only line is a thin edge in the dark colour. See [How a leaf is drawn](#how-a-leaf-is-drawn).
-- **Woody stems:** black fill with a 1 px **white** outline outside the shape. **Fleshy stems:** white fill with a 1 px black outline outside the shape. Both outlines are a crisp ring of pixels around a hard mask of the shape, not a soft stroke (see [Drawing stems](#drawing-stems)).
+- **Stems:** the same look as leaves: two colours, a pattern on some, dithered shading, a thin edge in the dark colour. Woody stems have their own colours, mostly dark. See [Drawing stems](#drawing-stems).
 - **Line width never changes** with the size of the part.
-- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat; real structure, placeholder leaves, flowers and fruit), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-lab/` (leaf shapes, in the older smooth look), `prototype/stem-lab/` (stems, growth and touch; frozen reference).
+- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat; real structure, placeholder leaves, flowers and fruit), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/stem-lab/` (stems, growth and touch; frozen reference). The plant lab still draws stems the old way, in black and white. `prototype/leaf-lab/` is obsolete.
 
-Open: how leaf colours sit next to flower and fruit colours; which of the two colours soft stems use; whether fleshy stems get the same dithered shading as fleshy leaves, in black and white or in the plant's colours.
+Open: how leaf and stem colours sit next to flower and fruit colours.
 
 # Goals
 - **Every plant is alien.** There is no split between Earth plants and alien plants, in the design or in the code. Some plants look close to Earth plants because chance made them so, others look strange. "Alien" is a feeling the player gets, never a category the generator picks.
@@ -753,7 +753,7 @@ Storage cross-traits add **storage: swellings** to normal roots.
 ## Drawing
 - **Soil is black** (dithered soil maybe later).
 - **Roots are white with a black outline.** On black soil the outline vanishes into the ground, but it keeps crossing roots separate.
-- The same style marks roots **everywhere**: aerial, stilt and breathing roots above ground are white with an outline on the white background. Rule for the player: anything thin and outlined is a root (fleshy stems and leaves are outlined too, but they're thick bodies). Buttress roots are the exception: they're a flaring trunk base and use trunk style.
+- The same style marks roots **everywhere**: aerial, stilt and breathing roots above ground are white with an outline on the white background. Rule for the player: anything thin and outlined is a root (stems and leaves have a thin edge too, but they are coloured, never plain white). Buttress roots are the exception: they're a flaring trunk base and use trunk style.
 - **Storage organs** are white with black patterns (bulb rings, tuber eyes, rhizome segments): the inverse of leaf patterns above ground.
 - At the soil surface, the stem's outline runs into the root's outline so the plant reads as one body.
 - The **seed** is white, so the first root is white from the first frame.
@@ -826,7 +826,7 @@ The features and influences below were agreed first; the look was redone later a
    | Symbols | small signs that get denser where the leaf is darker |
 
    Halftone dots and symbols are special: they print the leaf's shading with bigger marks, instead of sitting on top of it.
-   - **Vein pattern** (when veined): *pinnate* (midrib plus side veins, most leaves); *parallel* (3–5 lines from base to tip, on straps and narrow blades); *palmate* (3–5 main veins fanning from the base, on round and wide blades); *arcuate* (side veins curving up toward the tip, on ovals); *radial* (from the centre, on peltate leaves). Lobes and leaflets show a midrib only. The new renderer only draws pinnate so far.
+   - **Vein pattern** (when veined; replaced by the [new veins](#veins-new-version-draft) once approved): *pinnate* (midrib plus side veins, most leaves); *parallel* (3–5 lines from base to tip, on straps and narrow blades); *palmate* (3–5 main veins fanning from the base, on round and wide blades); *arcuate* (side veins curving up toward the tip, on ovals); *radial* (from the centre, on peltate leaves). Lobes and leaflets show a midrib only. The new renderer only draws pinnate so far.
    - **Per-leaf placement:** the plant sets the pattern and its size; every leaf places its own from a seed made of the plant seed and the leaf index. No two leaves match, the same plant always looks the same, and marks stay put on the leaf.
    - **Holes** cut the shape, so they are not a decoration. They need a blade wide enough to hold them (not thread, needle or linear). Hairs need a new look in this style.
    - **Later (needs leaf growth):** spots and holes appear in steps as a leaf grows, like real variegation and fenestration.
@@ -842,13 +842,154 @@ The features and influences below were agreed first; the look was redone later a
    | Fleshy bulge | thick and full of water: light body, dark toward the edge |
    | Dark base | cupped, in shadow where it meets the stem |
 
-   **Thickness** (flat, fleshy, rolled) shows through the shading: fleshy leaves always use the fleshy bulge. Rolled leaves need their own shading, not drawn yet.
+   **Thickness** (flat, fleshy, rolled) shows through the shading: fleshy leaves always use the fleshy bulge. Rolled leaves have their own shading, rolled edges.
 6. **Size:** tiny, small, medium, large, huge.
 7. **Stalk:** none (sessile), short, long, wrapping (perfoliate).
 8. **Arrangement:** alternate, opposite, whorled, basal rosette, tip clusters. Comes from the stem's nodes, see [Nodes and internodes](#nodes-and-internodes).
 9. **Angle:** upright, spreading, drooping.
 
 **Special leaves** (rare, each a real adaptation): spines, tendrils (cirrate tips or leaflets), scales, tank rosette (bromeliads), traps (carnivorous), none (the stem photosynthesizes).
+
+## Shape and size, new version (draft)
+Being tried in `prototype/leaf-shapes/` (generator: `prototype/shared/leaf-shape.js`). Once approved it replaces the composition, blade shape, margin and size lists above. **Variation, surprise and beauty come first; Earth leaves are only a reference**, and the habitat will nudge these choices gently.
+
+A leaf is a **structure** made of **blades**. Everything is a continuous value, no stored shapes.
+- **Structure:** one blade (54%); pair, trio, feather, fan, double feather, triple trio (simplified from the botanical compound leaves); and wheel, chain and forking, which are mostly our own.
+- **Outline:** needle, ribbon, lance, oval, wide; or spreading from the stalk: disc, fan, star. Fleshy (20%): bead, finger, paddle, drop, claw, plank.
+- **Base:** plain, heart, arrow. **Tip:** plain, tail, notched, forked.
+- **Edge:** smooth, wavy, scalloped, saw, spiky, ragged, fringed.
+- **Cuts:** one depth from shallow to nearly separate, replacing the four botanical names.
+- **Holes:** long holes between veins, scattered, lace, one big hole. Every leaf of a plant places its own. **The smaller the holes, the freer their position:** one big hole only drifts a little around the widest part and changes size slightly (it always keeps a closed rim); long holes keep their rows but shift along them; scattered holes and lace land anywhere. Nothing cut loose is left hanging in the air.
+- **Per leaf:** besides holes, the wobble of the outline also differs from leaf to leaf.
+- **Gesture:** curve, snaking, waist, lopsided halves, and a slight wobble on every outline so nothing looks regular.
+- **Budget for loud features:** cuts, holes, strong edges, forks and structures other than one blade share a small budget, so a leaf has one or two of them. One plant in ten ignores it.
+- **Size** (length in plant pixels, share of plants): tiny 5–8 (11%), small 8–14 (21%), medium 14–24 (31%), large 24–40 (23%), huge 40–65 (10%), giant 65–100 (4%). Bigger than before, so patterns have room; the bigger the leaves, the fewer.
+- **Small leaves** simplify: double structures become single, then a trio; edges go smooth, then cuts disappear.
+
+## Veins, new version (draft)
+On the same leaf sheet (`prototype/shared/leaf-veins.js`). Veins are a trait of their own, separate from decoration, so any pattern can sit under them. They are lines grown over each blade, not a pattern laid on top: they end at the edge or a little before it, and every leaf's are slightly different.
+- **Layout:** no veins (about a fifth of flat leaves), midrib only, feather, curved (sweeping up with the edge), parallel, fan, forking, lightning, wandering, ribs (bands with no midrib), web (round leaves only).
+- **Line style:** fine, tapered, bold, double, dashed, dotted, soft (a blurred dithered band instead of a line).
+- **Also varying:** how many, their slant (rarely backwards), bend, side by side or alternating, small side branches, how close they come to the edge, wobble.
+- **They follow the shape:** one vein runs into each lobe of a cut or star leaf, and on leaves with long holes the veins pass between them. That is why cut leaves and leaves with long holes mostly get feather or fan veins.
+- **Fleshy leaves** mostly have none; sometimes a midrib or parallel lines. Needles have none.
+- **Colour:** always the leaf's other colour, with a thin clear band around the line and lighter shading under it.
+- **Puffy leaves** now bulge between their real veins, so a leaf with no veins can't be puffy.
+- **Small leaves:** under 24 screen pixels only the midrib is left, under 13 nothing.
+
+## Decoration, new version (draft)
+On the same leaf sheet (`prototype/shared/leaf-deco.js`). Every pattern is made from maths, never from images, and drawn in the leaf's other colour. About three leaves in four get one.
+- **Painted:** painted areas (centre, edge, dipped tip, base, one half), blotches.
+- **Grown:** maze, grown spots, worms, sponge (the same growth process with different settings).
+- **Waves:** stripes, marble, ripples, contour lines, crossing waves, echo (repeats the veins, or the outline when there are none).
+- **Cells:** net, cracks, scales, filled cells.
+- **Scattered:** dots, eyes, stars, splashes.
+- **Digital:** shell triangles, loops, signs, checks, and halftone dots or symbols (these two print the shading itself with bigger marks).
+
+Each pattern combines with:
+- **Where:** everywhere, centre, edge, tip, base, one half, patches; with a clean or ragged border.
+- **Direction:** straight across, along the leaf (bending with it), or spreading from the base; plus a turn and a stretch.
+- **With the veins:** under them, away from them, or growing from them.
+- **Scale and cover:** fine to bold, sparse to full. Marks never get smaller than a few pixels.
+
+Rules:
+- **One star per leaf:** a pattern and many veins drown each other. When both come up, usually the veins shrink to a midrib or disappear; otherwise the pattern goes.
+- **Every leaf is its own cut of the pattern:** same pattern and settings on the whole plant, but the marks fall differently on each leaf.
+- **Small blades** (under 26 screen pixels, or very narrow) get one simple mark instead: a light tip, one half, a stripe, a dot or a rim. Under 8, nothing.
+- **Busy shapes** (lace, scattered holes, double feathers) mostly stay plain or painted. Needles get only stripes or paint.
+- Shading is lighter under a pattern, so the marks stay readable.
+
+## Shading, new version (draft)
+On the same leaf sheet (`prototype/shared/leaf-shade.js`). Shading shows how a leaf bends in space, only by dithering. One form per plant. The coat stays a separate second layer.
+
+| Form | What it looks like |
+|---|---|
+| **Flat** | no shading, one solid colour; a few leaves only |
+| **Dark crease**, **light crease** | sunken or raised along the middle |
+| **Folded** | one half lit, the other in shadow |
+| **Fading** | darker toward the base or the tip |
+| **Cupped** | a shallow bowl or dome |
+| **Wavy** | the edges ripple up and down |
+| **Twisted** | the blade turns over along its length; a swirl on round leaves |
+| **Rolled edges** | the rim curls into a tube, on both sides or one |
+| **Pleated** | folded like a paper fan |
+| **Puffy** | swells between the leaf's real veins |
+| **Blistered** | covered in small bumps |
+| **Crumpled** | creased into flat facets |
+| **Round** (fleshy) | light middle, dark rim: the most common on fleshy leaves |
+| **Lit from the side**, **ridged**, **grooved**, **segmented**, **glowing tip** (fleshy) | other ways to be thick |
+
+- **Light** comes from the top left of the screen, for the folded, cupped, blistered, crumpled, side-lit and ridged forms. So the same form looks different on leaves that point different ways. It is worked out for the leaf at rest and does not change while the plant sways.
+- **Shape matters:** narrow leaves twist and fold more, round ones cup and pleat more, leaves with many holes stay simple.
+- **One star per leaf:** wavy, pleated, puffy, blistered and crumpled are strong looks, so they are rare on leaves that have a pattern; pleated, blistered and crumpled are also rarer on leaves with many veins.
+- **Every leaf differs a little** in where its waves, bumps and folds fall.
+- **Dark or light leaf** is rolled per plant, half and half for now.
+- **Small blades** (under 28 screen pixels) use a simpler form; under 13 flat ones have no shading and fleshy ones stay round.
+
+## Leaf colours (draft)
+On the same leaf sheet (`prototype/shared/leaf-color.js`). Every plant rolls one **pair**, a dark and a light colour, always chosen together. **Leaves stay mostly calm, because flowers and fruit are the main source of colour on most plants.** The backbone comes from the visual references: colours that sit next to each other, like deep green with lime or red with yellow.
+
+| Pair | What it is | How often |
+|---|---|---|
+| **Neighbours** | the light colour slides along the colour wheel, mostly toward yellow | 44% |
+| **Same hue** | a dark and a light version of one colour | 16% |
+| **Near-black** | almost black with one real colour | 16% |
+| **Opposites** | two colours far apart on the wheel | 13% |
+| **Near-white** | a darker colour with a very pale one | 11% |
+
+- **Main hue:** green is the most common (about 44% of plants have some green), every other hue can appear. A few plants ignore the usual hues completely.
+- **Strength:** calm (64%), medium (26%) or vivid (10%). Vivid leaves are a rare find.
+- **Always far enough apart:** a pair whose colours are too close in brightness is pushed apart, so patterns, veins and shading always show.
+- Which of the two covers most of the leaf is the separate dark leaf or light leaf roll.
+- All leaves of a plant use the same pair; the coat makes single leaves darker or lighter.
+
+## Stalks (draft)
+Part of the leaf's shape, always in the plant's dark colour.
+- **Length:** a bit under half of the simple leaves have none; most others are 5% to 35% of the leaf's length. About 8% of plants get **very long stalks** (70% to 170% of the leaf, at most 100% on the biggest leaves), which change the whole silhouette.
+- **Thickness** follows the leaf's weight: big, wide and fleshy leaves get stouter stalks. The middle stalk of a feather leaf does too.
+- They bend and hang, see [Leaf physics](#leaf-physics-draft).
+
+## Differences within one plant (draft)
+On the same leaf sheet (`prototype/shared/leaf-vary.js`). Every leaf has a fixed **place**, from the bottom of the plant (oldest) to the top (youngest), and the plant decides what changes along the way. The place never changes, so a leaf keeps its look for life and is prepared only once.
+
+**Always, a little:**
+- **Size:** smaller toward the top (most common), biggest in the middle, bigger toward the top, or one size; plus some unevenness from leaf to leaf.
+- **Tone:** on about half of the plants leaves get gradually lighter toward the top, sometimes darker. It adds to the coat.
+- **Angle:** leaves near the top sit closer to the stem, lower ones open wider.
+
+**Showy changes** (a bit over half of the plants have one, a few have two):
+
+| Change | What happens | How often |
+|---|---|---|
+| **Simpler toward one end** | cuts get shallower, holes disappear, compound leaves lose leaflets until one blade is left | 22% |
+| **Pattern spreads** | from plain to fully patterned, growing from the middle or the base of the leaf | 18% |
+| **Odd ones out** | one to three leaves in ten have the dark and light colours swapped, or no pattern | 8% |
+| **Narrower toward one end** | wide leaves slim down | 7% |
+| **Swapped colours on top** | the youngest leaves swap dark and light | 5% |
+
+The simple end is the top on half of the plants and the bottom on the other half. All of these keep the plant's shape, pattern and colours, so its leaves still read as one plant.
+
+## Leaf physics (draft)
+On the same leaf sheet: brush the plant with the cursor (`prototype/shared/leaf-move.js`, drawing in `leaf-render.js`). **Plants stay still until touched.** At rest nothing is redrawn.
+
+**A leaf can move in four ways:** turn at its base, bend its stalk, bend its blade, and tilt around its length (it looks narrower and catches the light, so it gets a little lighter or darker). Each one springs back and settles.
+
+**How it moves comes from what it is:**
+
+| Leaf | Effect |
+|---|---|
+| **Thin or thick** | thin leaves bend, tilt and swing far; leathery ones less; fleshy ones barely move and stop quickly |
+| **Small or big** | small leaves tremble fast, big ones swing slowly |
+| **Folded, pleated, rolled** | stiffer, as folded paper is; needles too |
+| **Long stalk** | the stalk takes most of the movement: the leaf hangs from it in an arc and swings |
+
+- **Weight:** leaves hang a little toward the ground, more when they are thin and big or on a long stalk.
+- **Touch** follows the real outline of the leaf and the whole path of the cursor. The faster the brush, the harder the push, up to a limit.
+- **Stems carry leaves along:** when a stem moves, its leaves lag behind and swing after it.
+- **Unusual natures:** on flat leaves limp (10%), springy (8%) or rigid (4%); on fleshy leaves jelly-like (10%), which wobbles for a long time, or rigid (4%).
+- Compound leaves bend as a whole; their leaflets don't move separately yet.
+- Leaves don't push each other.
+- **Cost:** under 4 ms per frame for the heaviest plant tested, only while something moves.
 
 ## Habitat influences
 - **Light:** shade gives large, broad, thin, smooth, flat leaves, holes more likely. Bright or blazing gives small, narrow, upright, thick, often hairy, more deeply lobed (real "sun leaves").
@@ -1028,7 +1169,7 @@ Every kind uses the same node model: all of them carry leaves at nodes and branc
 | **Touch** | stiff | soft, springy; can droop under its own weight | stiff, heavy |
 | **Thickens with age** | yes | no | swells with stored water |
 | **During rest** | stays (deciduous ones drop their leaves) | dies back to the crown | stays, shrivels slightly |
-| **Drawn** | black fill, white outline | leaf-colour fill, no outline | white fill, black outline (see [Drawing stems](#drawing-stems)) |
+| **Drawn** | its own two colours, mostly dark | mostly the leaf colours | leaf colours or a calm pair of its own, mostly light (see [Drawing stems](#drawing-stems)) |
 
 - Herbaceous stems branch like woody ones (tomato, basil, sunflower), only less deep.
 - Fleshy stems belong to succulents and storage cross-traits. Succulence shows through shape: globes, columns, pads, beads, a swollen base or trunk.
@@ -1527,20 +1668,46 @@ Simulated over 200,000 wild plants at the default weirdness, signatures included
 The check lives in `prototype/habitat-sim/stems.js` (`node prototype/habitat-sim/stems.js [weirdness]`).
 
 ## Drawing stems
-- Stems are tapered strips along the skeleton, with rounded joints. Stems thinner than about 2 px are a single line at the constant line width.
-- **Woody:** black fill with a **thin white outline, outside the shape**, so it never eats into the stem. Same per-branch technique as fleshy stems below: each branch its own smooth body, drawn parent first, fused at the base. On the white background the outline is invisible; it shows where a branch crosses another branch, a leaf or the soil, so crossing branches stay separate shapes. Twigs are never thinner than 1 px. Prickles, thorns and hooks are part of the stem body, so the outline goes round them. **Herbaceous:** leaf-colour fill, no outline.
-- **Fleshy:** white fill with a **thin black outline, outside the shape**, so the shape keeps its full size. Each branch is its own smooth outlined body (centreline through its nodes, width per node), drawn parent first so branches sit in front. At a branch's base the parent's fill is repainted in a small disc, so the branch's outline disappears there and it grows out of the parent fused; elsewhere it keeps its outline, also where it crosses in front of the parent. Main stems of a clump fuse the same way at the shared base. Spines are drawn between a branch's outline and its fill, so branches in front cover the spines behind them.
-- **Outline width is set in screen pixels, not plant pixels.** There is no whole-frame quantize.
-- **Outlines are made in the pixel grid, not stroked:** each outlined shape (fleshy or woody) becomes a hard pixel mask and its outline is exactly the ring of pixels around it. An anti-aliased 1 px stroke snaps to 1 or 2 px, dark or light, depending on where the edge falls, so the outline looked thicker on some branches than others.
-- **Organic, not regular:** fleshy bodies get a slow swell plus noise in their width, small bends, a pinch where they join (narrower at the soil line, strongly constricted where an arm leaves the trunk), and pads and caudices are lumpy, lopsided blobs. Clumps mix sizes and lean outward. Areoles are jittered, some missing, each with its own spine count, lengths and angles.
-- **Roots vs fleshy stems:** both are white with a black outline. Shape and place separate them: fleshy stems are thick, organic bodies that carry leaves or spines; roots sit in the soil, and aerial roots are thin and dangle. So "anything outlined is a root" no longer holds above ground: there it's "thin, dangling and outlined is a root".
-- Nothing is drawn on top of stem shapes for now. Ribs can come later as lines offset from the stem's centreline. Armature sits at the edge.
-- **Armature shapes** are filled shapes with sharp points, never stroked lines with round caps:
-  - **Prickles** (rose): a wide base flowing out of the stem, a convex upper edge, a hollowed lower edge, the point hooked back down toward the soil.
-  - **Thorns** (hawthorn): longer, a tapering cone with slightly concave sides, pointing out and up from the node.
-  - **Hooks**: a crescent claw that curls right back.
-  - Prickles, thorns and hooks are part of the stem body: same fill, outlined with it.
-  - **Spines** (cactus): separate black needles, never wider than the outline, tapering to a point. They start inside the body, so they always meet the drawn edge. Each needle of an areole leaves from its own spot and they fan out, so they don't merge into a wedge.
+Approved for now, on the stem page (`prototype/stem-style/`, drawn by `prototype/shared/stem-render.js`). Stems follow the leaves' rules: crisp 1 px pixels, two colours, a dither grid fixed to the screen. A stem = **body × outline × skin × shading × coat**. The body is the skeleton described above; the rest is rolled once per plant for each stem kind, so soft shoots on a woody trunk get their own look.
+
+| Part | What it does | Options |
+|---|---|---|
+| **Outline** | what the edge does | smooth, knotty, rough, ringed, warty, sinewy |
+| **Skin** | a pattern wrapped around the stem as on a cylinder; it bends with the stem | bark (cracked, wood grain, dashes, rings, peeling), scales, leaf scars, banded nodes, ribs, spiral stripes, maze, worms, spots, dots, net, eyes, contour lines, shell triangles, halftone |
+| **Shading** | how round the stem is | lit from the side, round, angular, twisted, stepped at the nodes, glowing edges, flat |
+| **Coat** | a whole branch a bit darker or lighter | back branches lean darker, front ones lighter |
+
+- **Skins are less common than on leaves:** about 55% of woody, 50% of fleshy and 40% of soft stems have one (leaves: about 75%). They can cover the whole stem, only the older parts, or patches.
+- **Odds follow the kind:** bark patterns and rough or knotty edges mostly on wood, ribs mostly on fleshy stems, soft stems mostly smooth. Nothing is ruled out.
+- **Flare:** many trunks widen at the soil, and branches thicken where they join.
+- **Light** comes from the top left, as on leaves. Knots, rings and beads catch it too. On about half of the plants, young parts are lighter than old ones.
+
+### Stem colours
+- **Wood always has its own pair.**
+  - Every hue is equally likely; brown is not favoured. Colours are never vivid.
+  - About two in three woody plants are dark, one in five medium, one in eight bright.
+  - The two colours are close to each other, so bark reads as a quiet texture. This is the exception to the rule that a pair must be far apart.
+  - The pair is chosen to stand apart from both leaf colours. The generator tries up to 16 and keeps the first that is far enough, or else the best.
+- **Soft stems** mostly use the leaf pair.
+- **Fleshy stems** use the leaf pair, the leaves' dark colour with a pale one of their own, or a calm pair of their own.
+- **Main colour:** wood is mostly the darker colour with light marks (75%), fleshy stems mostly the lighter one (78%), soft stems half and half.
+
+### Joints, crossings and thin stems
+- Every branch is its own smooth body, drawn after the one it grows from. At its base the tones melt into the parent and the edge line disappears, so it grows out of it. Main stems of a clump melt together the same way.
+- Brother branches are layered in a random order, fixed per plant.
+- Where stems cross, a stem that is mainly dark gets a light rim and a mainly light one drops a small shadow.
+- **Thin stems** lose detail in steps: first the skin thins out, then the shading, and the finest twigs are solid dark lines. Twigs are never broken lines.
+- The base of a stem rising from the soil is rounded and cut at the ground line.
+
+### Armature shapes
+All in the stem's dark colour, starting inside the body so they always meet the edge.
+- **Prickles** (rose): a wide base, short, the point hooked back down toward the soil.
+- **Thorns** (hawthorn): longer, tapering, pointing out and up from the node.
+- **Hooks:** a claw that curls right back.
+- **Spines** (cactus): needles one pixel wide, one to three together, fanned out, with uneven lengths and angles.
+
+### Speed
+On 400 random plants the stems took about 1 ms per frame, under 5 ms on 95% of them, and 13 ms on the worst. Leaves come on top, and the budget is 16 ms. The skin is worked out once per point and kept with the stem; only the dither is redone each frame.
 
 ## Growth and rendering
 Vector geometry, not sprites: stems must bend when touched and grow smoothly.
@@ -1549,7 +1716,7 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 2. **Grow by revealing:** at growth stage *t*, each part's size is a function of its age (*t − birth*). Internodes stretch from zero just behind the tip and then stop; leaves unfold from nothing; a branch starts when its node is old enough. Only the tip region is young, as on real shoots. A younger plant is always the start of the older one, so nothing jumps between stages.
 3. **Thickness** follows **Leonardo's rule**: a parent stem's cross-section equals the sum of its children's. Woody stems thicken as branches are added, with no separate rule.
 4. **Pose each frame:** every segment is a damped angular spring, as in [[plant_generator]]. Herbaceous stems are springy, woody and fleshy stems stiff, climbers pinned.
-5. **Draw** stems as strips with pixel outlines (see [Drawing stems](#drawing-stems)), and leaves from their prepared maps, dithered each frame (see [How a leaf is drawn](#how-a-leaf-is-drawn)).
+5. **Draw** stems as strips of cross-sections and leaves from their prepared maps, both dithered each frame (see [Drawing stems](#drawing-stems) and [How a leaf is drawn](#how-a-leaf-is-drawn)).
 
 ## What stems tell the player
 | Seen | Suggests |
@@ -1565,10 +1732,12 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 | Umbrella crown | Hot and dry |
 
 # Still to design
-- Leaves in the pipeline: what decides decoration, shading, dark or light leaves and the colour pair; then the full shapes, margins, holes and vein patterns in the new renderer.
+- Leaves, in this order: shape and size (drafted), veins (drafted), decoration (drafted), shading (drafted), colour pair (drafted), stalks and differences within a plant (drafted), physics (drafted), edge extras (skipped for now); then what the habitat and type nudge.
 - Fit rule for soil (how wrong a soil texture is), and the humidity slider's scale.
 - Sub-forms the engine doesn't build yet (they borrow the closest builder in the plant lab): cushion, strings, the climber grips, and the corm, tuber and rhizome geophytes.
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
+- Rework some of the succulent skeletons, which are not convincing yet.
+- Stems: put the new drawing in the plant lab with the new leaves, then decide what the habitat and type nudge (cracked bark in dry places, for example).
 - Trait rules for flowers, fruit and touch response.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
@@ -1577,4 +1746,4 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 - **Stress and feedback system:** a richer system than the current one; roots are a natural place for some of it.
 - **Side-wall climbing:** climbers reaching the top or side of the case follow that wall.
 - **Annuals:** herbaceous plants that flower, set seed and die as their seasonal strategy.
-- **Growth tell on stems:** young woody shoots start in leaf colour and turn black as they age, as real twigs turn from green to bark.
+- **Growth tell on stems:** young woody shoots start in the leaf colours and turn to the wood colours as they age, as real twigs turn from green to bark.

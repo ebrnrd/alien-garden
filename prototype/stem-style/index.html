@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Stem style</title>
+<style>
+  body { margin:16px 20px; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 12px; }
+  .c label { display:flex; gap:5px; align-items:center; }
+  select, button { font:inherit; }
+  canvas { display:block; image-rendering:pixelated; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; width:max-content; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+  h2 { font-size:13px; margin:0 0 6px; }
+  .h { color:#666; font-size:12px; font-weight:normal; }
+  .cap { font-size:11px; color:#666; padding:4px 8px; width:464px; min-height:32px; }
+  .chip { display:inline-block; width:22px; height:11px; vertical-align:-1px; border:1px solid #0002; }
+  #grid .b { cursor:pointer; }
+  #grid .sel { outline:2px solid #e23b2e; }
+</style>
+</head>
+<body>
+<div class="c">
+  <button id="new">New plants</button>
+  <label>Type <select id="type"></select></label>
+  <label>Outline <select id="edge"></select></label>
+  <label>Skin <select id="skin"></select></label>
+  <label>Shading <select id="form"></select></label>
+  <label>Main colour <select id="ground"><option value="">any</option><option value="dark">dark</option><option value="light">light</option></select></label>
+  <label>Stem colours <select id="pair"></select></label>
+  <label><input type="checkbox" id="leaves">Leaves</label>
+  <label>Growth <input type="range" id="grow" min="0" max="1" step="0.005" value="1"></label>
+  <button id="play">Grow</button>
+</div>
+<div class="row">
+  <div><h2>New drawing <span class="h" id="ms"></span></h2><div class="b"><canvas id="A" width="480" height="560"></canvas></div></div>
+  <div><h2>Old drawing <span class="h">(same plant, same skeleton)</span></h2><div class="b"><canvas id="B" width="480" height="560"></canvas></div></div>
+</div>
+<div class="h" id="info" style="margin:-8px 0 14px"></div>
+<h2>Random plants <span class="h">(click one to see it above)</span></h2>
+<div class="row" id="grid"></div>
+<h2>Random pieces of stem <span class="h">(woody, soft, fleshy; the small bar under each one is its plant's leaf colours)</span></h2>
+<div class="b"><canvas id="S" width="980" height="560"></canvas></div>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), LR = LeafRender, LS = LeafShape, SR = StemRender, PX = 3, W = CW * PX, H = 560, SOIL = GROUND * PX, WHITE = 0xffffffff, BLACK = 0xff000000;
+const opt = (id, o) => { $(id).innerHTML = '<option value="">any</option>' + Object.entries(o).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); };
+opt('type', PlantGen.TYPE_NAMES); opt('edge', SR.EDGES); opt('skin', SR.SKINS); opt('form', SR.FORMS); opt('pair', SR.PAIRS);
+const surface = c => { const x = c.getContext('2d'), im = x.createImageData(c.width, c.height); return { W: c.width, H: c.height, px: new Uint32Array(im.data.buffer), show() { x.putImageData(im, 0, 0); } }; };
+const val = id => $(id).value || undefined, clampTo = (x, m) => Math.max(-m, Math.min(m, x));
+const picks = () => ({ skin: val('skin'), form: val('form'), edge: val('edge'), ground: val('ground'), stemPair: val('pair') });
+
+// ---- a plant: skeleton from the habitat, leaves from the leaf generator (not tied to the habitat yet), and a stem look
+const MIX = ['woody', 'succulent', 'woody', 'climber', 'succulent', 'herb', 'woody', 'succulent', 'geophyte'];      // so every kind of stem shows up on the page
+function make(seed, i = 0) {
+  const gen = PlantGen.generate(seed, { weird: 0.3, habitat: {}, type: val('type') || MIX[i % MIX.length] }), p = build(gen.P, seed); p.gen = gen; p.numb = h32(seed + ':look') % 1e6;
+  const big = Math.max(0, ...p.leaves.map(l => l.len)) * PX; p.lg = LS.roll(p.numb, { flesh: gen.P.lflesh === 'fleshy', str: big < 60 ? 'single' : undefined });
+  dress(p); return p;
+}
+const dress = p => { p.look = SR.roll(LS.keyed(p.numb + 7), p.P.kind, p.lg.c, p.lg.s.ground, picks()); };
+function leafMaps(p) {      // prepared once; leaves of about the same size and direction share a map
+  if (p.maps) return; const made = new Map();
+  p.maps = p.leaves.map((l, i) => {
+    const L = Math.max(4, Math.round(Math.exp(Math.round(Math.log(Math.max(4, l.len * PX)) * 9) / 9))), d = Math.round(((p.segs[l.seg].ang ?? UP) + l.rel) / 0.785), k = [L, ((d % 8) + 8) % 8, i % 5].join();
+    if (!made.has(k)) made.set(k, LeafShade.bake(LS.build(p.lg, L, i % 5 + 1), d * 0.785)); return made.get(k);
+  });
+  p.coats = p.leaves.map((l, i) => clampTo(LR.coatAt(LR.hash(i, 5, p.numb), p.maps[i].tone, 0.55, p.lg.flesh), 0.55));
+}
+function spot(p, ps, l) {      // where a leaf sits
+  const i = l.seg, s = p.segs[i], a = ps.abs[i]; if (l.t === undefined) return [ps.ex[i], ps.ey[i]]; const ca = Math.cos(a), sa = Math.sin(a), sd = l.f >= 0 ? 1 : -1;
+  if (s.shape) { const L = s.len * ps.g[i], w = s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i], off = blobBend(s, l.t, L) + sd * blobHalf(s, l.t, sd, w) * Math.abs(l.f), al = blobAlong(s, l.t, L); return [ps.ax[i] + ca * al - sa * off, ps.ay[i] + sa * al + ca * off]; }
+  const off = l.f * ps.w[i] * 0.46; return [ps.ax[i] + (ps.ex[i] - ps.ax[i]) * l.t - sa * off, ps.ay[i] + (ps.ey[i] - ps.ay[i]) * l.t + ca * off];
+}
+const disc = (px, h, x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r && i >= 0 && j >= 0 && i < W && j < h) px[j * W + i] = c; };
+const line = (px, h, x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) disc(px, h, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, c); };
+function paintPlant(px, h, p, t, live) {
+  const ps = pose(p, t, live), D = LR.ink(p.lg.c.dark), L = LR.ink(p.lg.c.light), show = $('leaves').checked, pos = []; if (show) leafMaps(p); px.fill(WHITE); px.fill(BLACK, SOIL * W);
+  const first = smooth(t / 0.12) * 14 + smooth((t - 0.1) / 0.8) * 16;      // placeholder roots
+  (p.rootsAt.length ? p.rootsAt : [{ x: p.cx, birth: 0 }]).forEach((r, i) => { const k = i ? smooth((t - r.birth) / 0.12) * 9 : first; if (k > 0.5) for (const a of i ? [-0.5, 0.05, 0.55] : [0.03]) line(px, h, r.x * PX, SOIL + 2, (r.x + Math.sin(a) * k) * PX, SOIL + Math.cos(a) * k * PX, i ? 0.8 : 1.3, WHITE); });
+  const leaves = front => p.leaves.forEach((l, i) => {
+    const k = smooth((t - l.birth) / l.dur); if (l.front !== front || k <= 0 || ps.g[l.seg] <= 0) return; const a = ps.abs[l.seg] + l.rel + (live ? p.state.lth[i] : 0), [x, y] = spot(p, ps, l), n = l.len * k;
+    pos[i] = { cx: x + Math.cos(a) * n / 2, cy: y + Math.sin(a) * n / 2, r: Math.max(2, n / 2), a }; if (show) LR.draw(px, W, h, p.maps[i], x * PX, y * PX, a, D, L, true, Math.max(0.12, k), p.coats[i]);
+  });
+  leaves(false); const t0 = performance.now(); SR.draw(px, W, h, p, ps, p.look, t, PX, SOIL); p.ms = performance.now() - t0; leaves(true);
+  for (const b of p.buds) { const k = smooth((t - b.birth) / 0.05); if (k <= 0 || b.grey) continue; const x = ps.ex[b.seg] * PX, y = ps.ey[b.seg] * PX; disc(px, h, x, y, 6.5 * k, LR.ink(p.look[p.P.kind].c.dark)); disc(px, h, x, y, 5.3 * k, WHITE); }
+  p.leafPos = pos; return ps;
+}
+
+// ---- main view: nothing is redrawn while the plant rests
+const A = surface($('A')), old = document.createElement('canvas'); old.width = W; old.height = CH * PX;
+let cur = null, plants = [], t = 1, playing = false, awake = 0, ms = 0;
+function frame() {
+  requestAnimationFrame(frame); if (!cur) return; if (playing) { t = Math.min(1, t + 1 / 420); $('grow').value = t; awake = 200; if (t >= 1) playing = false; }
+  if (mouse.over && (mouse.vx || mouse.vy)) awake = 200; if (awake <= 0) return; awake--;
+  const ps = paintPlant(A.px, H, cur, t, true); A.show(); render(cur, t, old.getContext('2d'), PX, { outline: 1, leafCol: '#2e5e34', showLeaves: $('leaves').checked }, true); $('B').getContext('2d').drawImage(old, 0, 0);
+  step(cur, ps, t); mouse.vx = mouse.vy = 0; ms = ms ? ms * 0.9 + cur.ms * 0.1 : cur.ms; $('ms').textContent = `(brush it with the cursor; the stems take ${ms.toFixed(1)} ms a frame)`;
+}
+for (const id of ['A', 'B']) {
+  $(id).onpointermove = e => { const r = $(id).getBoundingClientRect(), x = (e.clientX - r.left) / PX, y = (e.clientY - r.top) / PX; if (mouse.over) { mouse.vx += x - mouse.x; mouse.vy += y - mouse.y; } mouse.x = x; mouse.y = y; mouse.over = true; };
+  $(id).onpointerleave = () => { mouse.over = false; };
+}
+// swatches: each colour pair, the main colour wider
+const chips = (c, ground) => [['dark', c.dark], ['light', c.light]].map(([k, x]) => `<span class="chip" style="background:${x};width:${k === ground ? 30 : 12}px"></span>`).join('');
+const text = p => `${[...new Set(p.segs.map(s => s.kind))].map(k => 'stem ' + chips(p.look[k].c, p.look[k].ground)).join(' ')} leaves ${chips(p.lg.c, p.lg.s.ground)} ${p.gen.sub}: ${SR.describe(p.look, [...new Set(p.segs.map(s => s.kind))])}`;
+function choose(p) { cur = p; t = 1; $('grow').value = 1; awake = 200; ms = 0; $('info').innerHTML = text(p); document.querySelectorAll('#grid .b').forEach((c, i) => c.classList.toggle('sel', plants[i] === p)); }
+let job = 0;
+function drawGrid() {
+  const g = $('grid'), me = ++job; g.innerHTML = '';
+  plants.forEach((p, i) => {
+    const b = document.createElement('div'), c = document.createElement('canvas'), d = document.createElement('div'); b.className = 'b' + (p === cur ? ' sel' : ''); c.width = W; c.height = 470; d.className = 'cap'; d.innerHTML = text(p); b.append(c, d); g.append(b);
+    b.onclick = () => { choose(p); scrollTo({ top: 0, behavior: 'smooth' }); };
+    setTimeout(() => { if (me !== job) return; const s = surface(c); paintPlant(s.px, 470, p, 1, false); s.show(); }, 20 * i);
+  });
+}
+let sheetSeed = 1;
+function drawSheet() {
+  const s = surface($('S')), N = 14; s.px.fill(WHITE);
+  for (let i = 0; i < N * 3; i++) {
+    const row = Math.floor(i / N), kind = ['woody', 'herbaceous', 'fleshy'][row], R = LS.keyed(sheetSeed * 100 + i), leaf = LeafColor.roll(R), lg = R('lg') < 0.5 ? 'dark' : 'light', look = SR.roll(R, kind, leaf, lg, picks()), w = [14 + R('w') * 34, 8 + R('w') * 14, 24 + R('w') * 28][row];
+    SR.sample(s.px, s.W, s.H, (i % N + 0.5) * 70, row * 185 + 172, 145, w, (R('b') - 0.5) * 0.9, look, sheetSeed * 100 + i);
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 30; x++) s.px[(row * 185 + 176 + y) * s.W + Math.round((i % N + 0.5) * 70) - 15 + x] = LR.ink((x < 21) === (lg === 'dark') ? leaf.dark : leaf.light);
+  }
+  s.show();
+}
+function fresh(seeds) { plants = seeds.map((s, i) => make(s, i)); choose(plants[0]); drawGrid(); drawSheet(); }
+const roll = () => Array.from({ length: 9 }, () => Math.floor(Math.random() * 1e9).toString(36));
+$('new').onclick = () => { sheetSeed = 1 + Math.floor(Math.random() * 1e6); fresh(roll()); };
+$('type').onchange = () => fresh(roll());
+for (const id of ['edge', 'skin', 'form', 'ground', 'pair']) $(id).onchange = () => { plants.forEach(dress); choose(cur); drawGrid(); drawSheet(); };
+$('leaves').onchange = () => { awake = 200; drawGrid(); };
+$('grow').oninput = e => { t = +e.target.value; playing = false; awake = 200; };
+$('play').onclick = () => { t = 0; playing = true; };
+fresh(Array.from({ length: 9 }, (_, i) => 'demo' + i)); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

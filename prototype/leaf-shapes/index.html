@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Leaf sheet</title>
+<style>
+  body { width:812px; margin:16px auto; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 10px; }
+  .c label { display:flex; gap:5px; align-items:center; }
+  select, button { font:inherit; }
+  canvas { display:block; image-rendering:pixelated; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; margin-bottom:12px; }
+  #G { cursor:pointer; }
+  h2 { font-size:13px; margin:0 0 6px; }
+  .h { color:#666; font-size:12px; font-weight:normal; }
+</style>
+</head>
+<body>
+<div class="c">
+  <button id="new">New leaves</button>
+  <label>Structure <select id="str"></select></label>
+  <label>Leaves <select id="flesh"><option value="">flat and fleshy</option><option value="0">flat</option><option value="1">fleshy</option></select></label>
+  <label>Holes <select id="holes"><option value="">any</option><option value="window">one big hole</option><option value="slots">long holes</option><option value="scatter">scattered</option><option value="lace">lace</option></select></label>
+  <label>Pattern <select id="deco"></select></label>
+  <label>Where <select id="where"></select></label>
+  <label>Direction <select id="flow"></select></label>
+  <label>With veins <select id="rel"></select></label>
+  <label>Veins <select id="veins"></select></label>
+  <label>Vein style <select id="vstyle"></select></label>
+  <label>Size <select id="size"></select></label>
+  <label><input type="checkbox" id="real">Show at real size</label>
+  <label>Shading <select id="shade"></select></label>
+  <label>Colours <select id="inks"></select></label>
+  <label>Pair <select id="pair"></select></label>
+  <label>Strength <select id="strength"></select></label>
+  <label>Main hue <select id="hue"></select></label>
+  <label>Within a plant <select id="within"></select></label>
+  <label>Movement <select id="nature"></select></label>
+</div>
+<h2>Random leaves <span class="h">(click one to see it on a plant)</span></h2>
+<div class="b"><canvas id="G" width="812" height="800"></canvas></div>
+<h2>Leaves of the chosen plant, from bottom to top <span class="h" id="vary"></span></h2>
+<div class="b"><canvas id="V" width="812" height="170"></canvas></div>
+<h2>The chosen leaf in other colours <span class="h">(click one to use it; the first is its own)</span></h2>
+<div class="b"><canvas id="K" width="812" height="430"></canvas></div>
+<h2>The chosen leaf at every size, tiny to giant <span class="h" id="name"></span></h2>
+<div class="b"><canvas id="Z" width="812" height="330"></canvas></div>
+<h2>On a stand-in plant, at its own size: brush it with the cursor <span class="h" id="ms"></span></h2>
+<div class="b"><canvas id="P" width="812" height="600"></canvas></div>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script>
+'use strict';
+const LR = LeafRender, LS = LeafShape, $ = i => document.getElementById(i), WHITE = 0xffffffff, BLACK = 0xff000000, PX = 3;
+const INKS = [['Deep green and lime', '#1f7a12', '#b9f500'], ['Forest and pale green', '#1d4a2a', '#a9d8a0'], ['Black and white', '#000000', '#ffffff'], ['Wine and pink', '#5b1136', '#ff9fc0'], ['Red and yellow', '#e84400', '#ffe92e'], ['Navy and cyan', '#12256e', '#6fe0ee']];
+const fill = (id, list) => { $(id).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
+const any = o => [['', 'any'], ...Object.entries(o)]; fill('where', any(LeafDeco.WHERE)); fill('flow', any(LeafDeco.FLOW)); fill('rel', any(LeafDeco.REL));
+{ const F = {}; for (const [k, [name, fam]] of Object.entries(LeafDeco.PATTERNS)) (F[fam] ??= []).push(`<option value="${k}">${name}</option>`); $('deco').innerHTML = '<option value="">any</option>' + Object.entries(F).map(([f, o]) => f ? `<optgroup label="${f}">${o.join('')}</optgroup>` : o.join('')).join(''); }
+{ const o = q => Object.entries(LeafShade.FORMS).filter(x => x[1][1] === q).map(([k, x]) => `<option value="${k}">${x[0]}</option>`).join(''); $('shade').innerHTML = `<option value="">any</option><optgroup label="Flat leaves">${o(false)}</optgroup><optgroup label="Fleshy leaves">${o(true)}</optgroup>`; }
+fill('veins', [['', 'any'], ...Object.entries(LeafVeins.LAYOUTS)]); fill('vstyle', [['', 'any'], ...Object.entries(LeafVeins.STYLES)]);
+fill('str', [['', 'any'], ...Object.entries(LS.STRUCTURES)]); fill('size', [['', 'any'], ...Object.keys(LS.SIZES).map(s => [s, s])]); fill('inks', [['', 'each plant its own'], ...INKS.map((x, i) => [i, x[0]])]); fill('pair', any(LeafColor.PAIRS)); fill('nature', any(LeafMove.NATURES)); fill('within', any(LeafVary.CHANGES)); fill('strength', any(LeafColor.STRENGTH)); fill('hue', any(LeafColor.HUES));
+let own = null;      // colours clicked for the chosen leaf
+const inks = g => { const c = g === sheet[sel] && own || g.c, k = $('inks').value === '' ? ['', c.dark, c.light] : INKS[$('inks').value]; return [LR.ink(k[1]), LR.ink(k[2])]; };
+function surface(id) { const c = $(id), x = c.getContext('2d'), im = x.createImageData(c.width, c.height); return { W: c.width, H: c.height, x, im, px: new Uint32Array(im.data.buffer), show() { x.putImageData(im, 0, 0); } }; }
+const G = surface('G'), Z = surface('Z'), P = surface('P'), K = surface('K'), Y = surface('V'), COLS = 6, ROWS = 5, CW = 812 / COLS, CH = 160;
+let base = 1, sheet = [], sel = 0;
+
+const look = (g, geo, angle) => LeafShade.bake(geo, angle);
+// where the pixels of a baked leaf are, turned by a: [x0, y0, x1, y1] around its base
+function bounds(m, a) { const c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let j = 0; j < m.h; j += 2) for (let i = 0; i < m.w; i += 2) if (m.m[j * m.w + i]) { const u = i / 2 - m.back, v = j / 2 - m.H / 2, x = u * c - v * s, y = u * s + v * c; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; }
+function fit(g, bw, bh, a, max = 1e9) { let L = Math.min(Math.max(bw, bh), max), m, b; for (let k = 0; k < 3; k++) { m = look(g, LS.build(g, L), a); b = bounds(m, a); const q = Math.min(bw / (b[2] - b[0]), bh / (b[3] - b[1])); if (q > 0.97 && (q < 1.06 || L >= max)) break; L = Math.min(max, L * q * 0.99); } return { m, b, L }; }
+
+function drawSheet() {
+  G.px.fill(WHITE); const A = -1.1;
+  const rollAt = i => LS.roll(base * 1000 + i, { nature: $('nature').value || undefined, within: $('within').value || undefined, strength: $('strength').value || undefined, pair: $('pair').value || undefined, hue: $('hue').value || undefined, shade: $('shade').value || undefined, deco: $('deco').value || undefined, where: $('where').value || undefined, flow: $('flow').value || undefined, rel: $('rel').value || undefined, veins: $('veins').value || undefined, vstyle: $('vstyle').value || undefined, str: $('str').value || undefined, size: $('size').value || undefined, flesh: $('flesh').value === '' ? undefined : $('flesh').value === '1' }), want = $('holes').value; sheet = [];
+  for (let i = 0; sheet.length < COLS * ROWS && i < 20000; i++) { const g = rollAt(i); if ((!$('nature').value || g.m.nature === $('nature').value) && (!$('within').value || g.w[$('within').value]) && ((!want || g.b.holes === want) && (!$('shade').value || g.s.form === $('shade').value && g.flesh === LeafShade.FORMS[g.s.form][1]))) sheet.push(g); }
+  sel = Math.max(0, Math.min(sel, sheet.length - 1));
+  sheet.forEach((g, i) => { const cx = (i % COLS + 0.5) * CW, cy = Math.floor(i / COLS) * CH + 62, [a, b] = inks(g), f = fit(g, CW - 20, 108, A, $('real').checked ? g.len * PX : 1e9); LR.draw(G.px, G.W, G.H, f.m, cx - (f.b[0] + f.b[2]) / 2, cy - (f.b[1] + f.b[3]) / 2, A, a, b); });
+  G.show(); const x = G.x; x.font = '10px system-ui, sans-serif'; x.fillStyle = '#666'; x.textAlign = 'center';
+  sheet.forEach((g, i) => { const cx = (i % COLS + 0.5) * CW, y = Math.floor(i / COLS) * CH + 128, words = (g.size + ' ' + LS.describe(g)).split(' '), lines = ['']; for (const w of words) { const t = lines[lines.length - 1] + (lines[lines.length - 1] ? ' ' : '') + w; if (x.measureText(t).width > CW - 8) lines.push(w); else lines[lines.length - 1] = t; } lines.slice(0, 3).forEach((l, k) => x.fillText(l, cx, y + k * 11)); });
+  x.strokeStyle = '#e23b2e'; x.lineWidth = 2; x.strokeRect(sel % COLS * CW + 2, Math.floor(sel / COLS) * CH + 1, CW - 4, CH - 3);
+}
+function drawSizes() {
+  const g = sheet[sel]; if (!g) return; const [a, b] = inks(g), A = -1.1; Z.px.fill(WHITE); let x = 14; $('name').textContent = '(' + LS.describe(g) + ', ' + LeafShade.describe(g.s) + ', ' + LeafColor.describe(own || g.c) + ')';
+  for (const [k, [lo, hi]] of Object.entries(LS.SIZES)) { const L = (lo + hi) / 2 * PX, m = look(g, LS.build(g, L), A), q = bounds(m, A); LR.draw(Z.px, Z.W, Z.H, m, x - q[0], 318 - q[3], A, a, b); x += q[2] - q[0] + 16; }
+  Z.show();
+}
+
+// ---- leaves of one plant, from its bottom to its top
+function drawVary() {
+  const g = sheet[sel]; if (!g) return; const [a, b] = inks(g), A = -1.4, N = 8, W = 812 / N, L = fit(g, W - 12, 145, A).L; Y.px.fill(WHITE); $('vary').textContent = '(' + LeafVary.describe(g.w) + ')';
+  for (let i = 0; i < N; i++) { const q = LeafVary.at(g, i / (N - 1), i + 1), m = look(q.g, LS.build(q.g, L * Math.min(1.1, q.size), i + 1), A), o = bounds(m, A); LR.draw(Y.px, Y.W, Y.H, m, (i + 0.5) * W - (o[0] + o[2]) / 2, 162 - o[3], A, a, b, true, 1, clampTo(LR.coatAt(0.5 + q.tone / 1.2, m.tone, 0.6, g.flesh), 0.6)); }
+  Y.show();
+}
+const clampTo = (x, m) => Math.max(-m, Math.min(m, x));
+
+// ---- the same leaf in 24 pairs
+let pairs = [];
+function drawPairs() {
+  const g = sheet[sel]; if (!g) return; const A = -1.1, W = 812 / 8, f = fit(g, W - 18, 100, A); K.px.fill(WHITE);
+  pairs = [g.c]; for (let i = 1; i < 24; i++) pairs.push(LeafColor.roll(LS.keyed(g.seed * 31 + i), { strength: $('strength').value || undefined, pair: $('pair').value || undefined, hue: $('hue').value || undefined }));
+  const cell = i => [i % 8 * W, Math.floor(i / 8) * 143]; pairs.forEach((c, i) => { const [x, y] = cell(i); LR.draw(K.px, K.W, K.H, f.m, x + W / 2 - (f.b[0] + f.b[2]) / 2, y + 58 - (f.b[1] + f.b[3]) / 2, A, LR.ink(c.dark), LR.ink(c.light)); });
+  K.show(); const x = K.x; x.textAlign = 'center'; x.font = '10px system-ui, sans-serif'; pairs.forEach((c, i) => { const [X, Y] = cell(i); x.fillStyle = c.dark; x.fillRect(X + W / 2 - 16, Y + 114, 16, 7); x.fillStyle = c.light; x.fillRect(X + W / 2, Y + 114, 16, 7); x.fillStyle = '#666'; x.fillText(LeafColor.describe(c), X + W / 2, Y + 133, W - 4); });
+}
+
+// ---- a stand-in plant: the bigger the leaves, the fewer
+let leaves = [], axes = [];
+function buildPlant() {
+  const g = sheet[sel]; if (!g) { leaves = []; return; } const L0 = g.len * PX, n = Math.round(Math.max(2, Math.min(90, 1500 / Math.pow(L0, 1.08)))), h = (a, b) => LS.hash(a, b, g.seed), t0 = performance.now();
+  axes = [[406, 585, -1.57 + (h(1, 1) - 0.5) * 0.2, L0 > 190 ? 200 : 360, (h(2, 1) - 0.5) * 0.7]]; if (n > 14) for (let i = 0; i < 5; i++) axes.push({ at: 0.25 + i * 0.13, side: i % 2 ? 1 : -1, len: 200 - i * 24 });
+  pts = place(); leaves = []; dirty = true;
+  for (let i = 0; i < n; i++) { const ax = i < axes.length ? i : Math.floor(h(i, 3) * axes.length), top = i < axes.length, t = top ? 1 : axes.length > 1 ? 0.18 + 0.8 * h(i, 4) : 0.25 + 0.7 * (i / n), side = i % 2 ? 1 : -1, o = axes[ax], p = ax ? 0.4 * o.at + 0.6 * t : t, v = LeafVary.at(g, p, i + 1); leaves.push({ ax, t, i, v, rel: top ? 0.1 * side : side * (0.75 + 0.5 * h(i, 6)) * v.open, L: L0 * v.size, back: !top && h(i, 7) < 0.4 }); }
+  leaves.sort((p, q) => q.back - p.back);
+  // every leaf is its own: holes and wobble differ
+  leaves.forEach(l => { l.map = look(l.v.g, LS.build(l.v.g, l.L, l.i + 1), at(pts, l)[2] + l.rel); l.mv = LeafMove.make(l.v.g, l.map, at(pts, l)[2] + l.rel, l.L); });
+  const c = LR.coats(leaves.map(l => { const p = at(pts, l), A = p[2] + l.rel; return { x: p[0] + Math.cos(A) * l.L / 2, y: p[1] + Math.sin(A) * l.L / 2, L: l.L, back: l.back, fleshy: g.flesh, tone: l.map.tone }; }), 0.6, 7); leaves.forEach((l, i) => { l.coat = clampTo(c[i] * (g.w.tone ? 0.7 : 1) + l.v.tone * (g.flesh ? 0.3 : 0.7), 0.65); });
+  $('ms').textContent = `(leaves ${LeafMove.describe(g)}; ${leaves.length} of them, prepared in ${Math.round(performance.now() - t0)} ms)`;
+}
+const at = (pts, l) => pts[l.ax][Math.floor((pts[l.ax].length - 1) * l.t)];
+// each stem is a stiff spring too: o.b is how far it is pushed from rest
+function place() { const out = []; axes.forEach((o, q) => { let x, y, a, len, bend; if (q === 0) [x, y, a, len, bend] = o; else { const p = out[0][Math.floor((out[0].length - 1) * o.at)]; [x, y, a, len, bend] = [p[0], p[1], p[2] + o.side * 0.9, o.len, -o.side * 0.5]; } const Q = []; for (let i = 0; i <= len; i++) { const A = a + (bend + (o.b || 0)) * i / len; x += Math.cos(A); y += Math.sin(A); Q.push([x, y, A, (q ? 2.2 : 4) * (1 - 0.6 * i / len)]); } out.push(Q); }); return out; }
+
+// ---- touch: brush the plant with the cursor. Nothing moves by itself, and a plant at rest isn't redrawn.
+const brush = { x: -1e4, y: -1e4, px: -1e4, py: -1e4, on: false };
+let last = 0, dirty = true, pts = null, drawMs = 0;
+function brushTo(x, y, on = true) { if (!brush.on) { brush.px = x; brush.py = y; } brush.x = x; brush.y = y; brush.on = on; }
+$('P').onpointermove = e => { const r = $('P').getBoundingClientRect(); brushTo(e.clientX - r.left, e.clientY - r.top); };
+$('P').onpointerleave = () => { brush.on = false; };
+function live(dt) {
+  if (!pts) pts = place(); let moving = false; const dx = brush.x - brush.px, dy = brush.y - brush.py, far = Math.hypot(dx, dy);
+  if (brush.on && far > 0.3) {      // follow the whole path since the last frame, so a fast brush can't jump over a leaf
+    const n = Math.min(12, Math.ceil(far / 8)), vx = clampTo(dx / dt, 2600), vy = clampTo(dy / dt, 2600);
+    for (let k = 1; k <= n; k++) {
+      const cx = brush.px + dx * k / n, cy = brush.py + dy * k / n;
+      for (const l of leaves) { const p = at(pts, l); LeafMove.touch(l.mv, p[0], p[1], p[2] + l.rel, cx, cy, vx, vy, dt / n); }
+      axes.forEach((o, q) => { const Q = pts[q]; for (let i = 8; i < Q.length; i += 5) { const [x, y, A, r] = Q[i]; if ((x - cx) ** 2 + (y - cy) ** 2 < (r + 6) ** 2) { const u = i / Q.length, w = (Math.cos(A) * vy - Math.sin(A) * vx) / (Q.length * Math.max(u, 0.3)); o.v = (o.v || 0) + (clampTo(w * (q ? 0.8 : 0.45) * u, 3) - (o.v || 0)) * 0.3; break; } } });
+    }
+  }
+  brush.px = brush.x; brush.py = brush.y;
+  let stems = false; axes.forEach((o, q) => { o.b ||= 0; o.v ||= 0; if (!o.b && !o.v) return; const w = q ? 17 : 12, n = Math.ceil(dt * 240), h = dt / n; for (let i = 0; i < n; i++) { o.v += (-w * w * o.b - 2 * 0.2 * w * o.v) * h; o.b += o.v * h; } if (Math.abs(o.b) < 0.0008 && Math.abs(o.v) < 0.01) o.b = o.v = 0; stems = true; });
+  if (stems) { const old = pts; pts = place(); for (const l of leaves) LeafMove.drag(l.mv, at(pts, l)[2] - at(old, l)[2]); }
+  for (const l of leaves) if (LeafMove.step(l.mv, dt)) moving = true;
+  return moving || stems;
+}
+const POSE = {};
+function drawPlant() {
+  const t0 = performance.now(), g = sheet[sel], [a, b] = inks(g); P.px.fill(WHITE); P.px.fill(BLACK, 585 * P.W);
+  const put = l => { const p = at(pts, l), q = LeafMove.pose(l.mv, POSE); LR.drawBent(P.px, P.W, P.H, l.map, p[0], p[1], p[2] + l.rel + q.turn, q, a, b, true, 1, clampTo(l.coat + q.tint, 0.75)); };
+  let i = 0; for (; i < leaves.length && leaves[i].back; i++) put(leaves[i]);
+  for (const Q of pts) for (const [x, y, , r] of Q) { const q = Math.ceil(r); for (let j = -q; j <= q; j++) for (let k = -q; k <= q; k++) if (j * j + k * k <= r * r) { const X = Math.round(x + k), Y = Math.round(y + j); if (X >= 0 && Y >= 0 && X < P.W && Y < P.H) P.px[Y * P.W + X] = BLACK; } }
+  for (; i < leaves.length; i++) put(leaves[i]); P.show(); drawMs = performance.now() - t0;
+}
+function frame(T) { requestAnimationFrame(frame); const dt = Math.min(0.033, Math.max(0.004, (T - last) / 1000)); last = T; if (!leaves.length) return; if (live(dt) || dirty) { dirty = false; drawPlant(); } }
+const refresh = () => { own = null; drawSheet(); drawVary(); drawPairs(); drawSizes(); buildPlant(); };
+$('G').onclick = e => { const r = $('G').getBoundingClientRect(); sel = Math.min(ROWS - 1, Math.floor((e.clientY - r.top) / CH)) * COLS + Math.min(COLS - 1, Math.floor((e.clientX - r.left) / CW)); refresh(); };
+$('K').onclick = e => { const r = $('K').getBoundingClientRect(); own = pairs[Math.min(2, Math.floor((e.clientY - r.top) / 143)) * 8 + Math.min(7, Math.floor((e.clientX - r.left) / (812 / 8)))]; $('inks').value = ''; drawSheet(); drawVary(); drawSizes(); dirty = true; };
+$('new').onclick = () => { base = 1 + Math.floor(Math.random() * 1e6); sel = 0; refresh(); };
+for (const i of ['nature', 'within', 'strength', 'pair', 'hue', 'deco', 'where', 'flow', 'rel', 'veins', 'vstyle', 'str', 'flesh', 'holes', 'size', 'real', 'shade', 'inks']) $(i).addEventListener('change', refresh);
+refresh(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
