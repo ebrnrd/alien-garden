@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Flower study</title>
+<style>
+  body { width:900px; margin:16px auto; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 10px; }
+  .c label { display:flex; gap:5px; align-items:center; }
+  select, button { font:inherit; }
+  canvas { display:block; image-rendering:pixelated; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; margin-bottom:12px; }
+  #G { cursor:pointer; }
+  .pl { display:flex; gap:14px; align-items:flex-start; } .pl .h { max-width:380px; display:block; }
+  h2 { font-size:13px; margin:0 0 6px; }
+  .h { color:#666; font-size:12px; font-weight:normal; }
+</style>
+</head>
+<body>
+<div class="c">
+  <button id="new">New flowers</button>
+  <label>Hue from the stem <select id="rule"></select></label>
+  <label>View <select id="view"></select></label>
+  <label>Outline <select id="look"></select></label>
+  <label>Pattern <select id="pattern"></select></label>
+  <label>Shading <select id="shade"></select></label>
+  <label>Curve <select id="form"></select></label>
+  <label>Heart <select id="heart"></select></label>
+  <label>Second colour <select id="harmony"></select></label>
+  <label>Strength <select id="strength"></select></label>
+  <label>Sheet shows <select id="show"><option value="both">big and at plant size</option><option value="plant">plant size only</option><option value="big">big only</option></select></label>
+  <label>Edge <select id="edge"><option value="full">all around</option><option value="inner">only where petals overlap</option><option value="none">none</option></select></label>
+</div>
+<h2>Random flowers, seen from the front <span class="h">(click one to see it below and on a plant)</span></h2>
+<div class="b"><canvas id="G" width="900" height="930"></canvas></div>
+<h2>The chosen flower <span class="h" id="name"></span></h2>
+<div class="c"><label>From bud to open <input type="range" id="bud" min="0" max="1" step="0.01" value="1"></label></div>
+<div class="b"><canvas id="T" width="900" height="300"></canvas></div>
+<h2>At different sizes</h2>
+<div class="b"><canvas id="Z" width="900" height="130"></canvas></div>
+<h2>The chosen flower on a generated plant <span class="h">(brush the plant with the cursor; where flowers go is not designed yet)</span></h2>
+<div class="pl">
+  <div class="b"><canvas id="P"></canvas></div>
+  <div>
+    <div class="c" style="flex-direction:column;align-items:flex-start">
+      <div><button id="pNew">New plant</button> <button id="pGrow">&#9654; Grow</button></div>
+      <label>Plant type <select id="pType"><option value="">any</option></select></label>
+      <label>Flowers at <select id="pWhere"><option value="auto">flower stalks, else stem tips</option><option value="tips">every stem tip</option><option value="few">a few stem tips</option></select></label>
+      <label>Flower size <input type="range" id="pSize" min="3" max="30" step="1" value="9"></label>
+      <label>Growth <input type="range" id="pT" min="0" max="1" step="0.005" value="1"></label>
+      <label>Depth <select id="pDepth"><option value="mix">some flowers behind leaves</option><option value="front">all flowers in front</option></select></label>
+      <label><input type="checkbox" id="pLeaves" checked> Leaves</label>
+    </div>
+    <span class="h" id="pInfo"></span>
+  </div>
+</div>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script>
+'use strict';
+const FR = FlowerRender, FG = FlowerGen, PG = PlantGen, $ = i => document.getElementById(i), WHITE = 0xffffffff, KEYS = ['rule', 'view', 'look', 'pattern', 'shade', 'form', 'heart', 'harmony', 'strength'];
+const fill = (id, o) => { $(id).innerHTML = '<option value="">any</option>' + Object.entries(o).map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); };
+fill('rule', FG.RULES); fill('view', FG.VIEWS); $('look').innerHTML = '<option value="">any</option>' + [['Front view', FG.LOOKS], ['Side view', FG.SIDE]].map(([g, o]) => `<optgroup label="${g}">` + Object.entries(o).map(([v, t]) => `<option value="${v}">${t}</option>`).join('') + '</optgroup>').join(''); fill('pattern', FR.PATTERNS); fill('shade', FR.SHADES); fill('form', FR.FORMS); fill('heart', FG.HEARTS); fill('harmony', FG.HARMONY); fill('strength', FG.STRENGTH);
+function surface(id) { const c = $(id), x = c.getContext('2d'), im = x.createImageData(c.width, c.height); return { W: c.width, H: c.height, x, px: new Uint32Array(im.data.buffer), show() { x.putImageData(im, 0, 0); } }; }
+const G = surface('G'), T = surface('T'), Z = surface('Z'), COLS = 6, ROWS = 5, CELLW = 150, CELLH = 186;
+const inks = c => ({ dark: FR.ink(c.dark), dark2: FR.ink(c.dark2), darkHeart: FR.ink(c.darkHeart), main: FR.ink(c.main), second: FR.ink(c.second), heart: FR.ink(c.heart), line: FR.ink(c.line), green: c.green.map(FR.ink) });
+let base = +new URLSearchParams(location.search).get('s') || 1, sheet = [], sel = 0;
+// the size that fits a box: bake once small to measure, then at the right size
+const fit = (f, box, o = {}) => { const v = FR.bake(f, 20, { ...o, edge: $('edge').value }), R = Math.min(box / 2.2, 20 * box / Math.max(v.bw, v.bh)); return FR.bake(f, R, { ...o, edge: $('edge').value }); };
+// draws a flower centred on what it shows (a side flower's origin is its base, not its middle)
+const centred = (S, v, x, y, I) => FR.draw(S.px, S.W, S.H, v, x - v.cx, y - v.cy, I);
+const words = (S, s, cx, y, w) => { const x = S.x; x.font = '10px system-ui, sans-serif'; x.fillStyle = '#666'; x.textAlign = 'center'; const L = ['']; for (const t of s.split(' ')) { const u = L[L.length - 1] + (L[L.length - 1] ? ' ' : '') + t; if (x.measureText(u).width > w) L.push(t); else L[L.length - 1] = u; } L.slice(0, 3).forEach((l, i) => x.fillText(l, cx, y + i * 11)); };
+
+// the hue of the stem most of the plant is made of (by length): its light colour, as drawn
+const stemHue = p => { const by = {}; for (const g of p.segs) by[g.kind] = (by[g.kind] || 0) + (g.len || 1); const k = Object.keys(by).sort((a, b) => by[b] - by[a])[0]; return (p.look[k] || p.look[p.look.main]).c.L[2]; };
+function drawSheet() {
+  const o = {}; for (const k of KEYS) if ($(k).value) o[k] = $(k).value; if (plant) o.stemHue = stemHue(plant); sheet = []; for (let i = 0; i < COLS * ROWS; i++) sheet.push(FG.roll(base * 1000 + i, o));
+  // big to see the design, and at the size the plant view uses (the "Flower size" slider), which is what the player will mostly see
+  G.px.fill(WHITE); const show = $('show').value, small = +$('pSize').value;
+  sheet.forEach((f, i) => { const x = (i % COLS + 0.5) * CELLW, y = Math.floor(i / COLS) * CELLH, I = inks(f.c), e = $('edge').value;
+    if (show !== 'plant') centred(G, fit(f, show === 'big' ? 128 : 100, { spin: f.spin }), x - (show === 'big' ? 0 : 18), y + (show === 'big' ? 72 : 64), I);
+    if (show !== 'big') [0.8, 1, 1.25].forEach((k, j) => centred(G, FR.bake(f, Math.round(small * k), { spin: f.spin + j, edge: e }), show === 'plant' ? x + (j - 1) * small * 3.2 : x + 52, show === 'plant' ? y + 72 : y + 22 + j * small * 3.1, I)); });
+  G.show(); sheet.forEach((f, i) => words(G, FG.describe(f), (i % COLS + 0.5) * CELLW, Math.floor(i / COLS) * CELLH + 152, CELLW - 8));
+  G.x.strokeStyle = '#e23b2e'; G.x.lineWidth = 2; G.x.strokeRect(sel % COLS * CELLW + 2, Math.floor(sel / COLS) * CELLH + 1, CELLW - 4, CELLH - 3);
+}
+function drawChosen() {
+  const f = sheet[sel], I = inks(f.c), open = +$('bud').value; $('name').textContent = '(' + FG.describe(f) + (f.c.rule ? '; hue from the stem: ' + FG.RULES[f.c.rule].toLowerCase() : '') + ')';
+  T.px.fill(WHITE); centred(T, fit(f, 280, { spin: f.spin, open }), 200, 150, I);
+  // the same flower at four stages of opening
+  [0.15, 0.4, 0.7, 1].forEach((k, i) => centred(T, fit(f, 110, { spin: f.spin, open: k }), 440 + i * 125, 150, I)); T.show();
+  Z.px.fill(WHITE); let x = 20; for (const R of [4, 6, 9, 13, 18, 26, 38]) { const v = FR.bake(f, R, { spin: f.spin, edge: $('edge').value }); centred(Z, v, x + v.bw / 2, 65, I); x += v.bw + 28; } Z.show();
+}
+const refresh = () => { drawSheet(); drawChosen(); showPlant(); };
+$('G').onclick = e => { const r = $('G').getBoundingClientRect(); sel = Math.min(ROWS - 1, Math.floor((e.clientY - r.top) / CELLH)) * COLS + Math.min(COLS - 1, Math.floor((e.clientX - r.left) / CELLW)); drawSheet(); drawChosen(); showPlant(); };
+$('bud').oninput = drawChosen; $('new').onclick = () => { base = 1 + Math.floor(Math.random() * 1e6); sel = 0; refresh(); };
+for (const k of KEYS) $(k).onchange = refresh;
+$('show').onchange = drawSheet;
+$('edge').onchange = () => { drawSheet(); drawChosen(); showPlant(); };
+
+// ---- the chosen flower on a real plant from the plant generator
+let plant = null, pv = null, growT = 1, playing = false;
+$('pType').innerHTML += PG.TYPES.map(t => `<option value="${t}">${PG.TYPE_NAMES[t]}</option>`).join('');
+const hsh = (a, b) => (h32(a + ':' + b) % 100000) / 100000, ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+function newPlant() {
+  const seed = Math.floor(Math.random() * 1e9).toString(36), g = PG.generate(seed, { weird: 0.3, type: $('pType').value || undefined }), lp = LeafPlan.prepare(g);
+  plant = PlantView.make({ ...lp, seed, P: { ...lp.P } }, seed); plant.plan = LeafPlan.plan(plant, plant.gen, plant.lg, {});
+  drawSheet(); drawChosen(); showPlant();      // every flower's hue is worked out from this plant's stem colour
+}
+// where flowers sit: the ends of flower stalks, or stem tips above the soil that are not holding on to something
+function spots(p) {
+  const real = p.buds.filter(b => !b.grey).map(b => ({ seg: b.seg, birth: b.birth })), kids = new Set(p.segs.map(s => s.parent)), mode = $('pWhere').value, end = pose(p, 1, false);
+  let tips = p.segs.map((s, i) => [s, i]).filter(([s, i]) => !kids.has(i) && !s.runner && !s.anchored && !s.pinned).map(([s, i]) => ({ seg: i, birth: s.birth + (s.dur || 0.1) }));
+  if (mode === 'few') tips = tips.filter(s => hsh(p.seed, s.seg) < Math.min(1, 4 / tips.length));
+  const all = mode === 'auto' && real.length ? real : mode === 'auto' ? [...real, ...tips] : tips;
+  const list = all.filter(s => end.ey[s.seg] < GROUND - 4).slice(0, 40);
+  // Depth: flowers on the outer edge of the plant face out and stay in front; inside the crown they are more often turned away, behind the front leaves.
+  // A flower held up on a stalk, above every leaf, is never hidden.
+  const xs = list.map(s => end.ex[s.seg]), lo = Math.min(...xs), hi = Math.max(...xs), mid = (lo + hi) / 2, half = Math.max(8, (hi - lo) / 2), top = Math.min(...p.leaves.map((l, i) => end.ey[l.seg] ?? 1e9), 1e9);
+  return list.map(s => { const inner = 1 - Math.min(1, Math.abs(end.ex[s.seg] - mid) / half), above = end.ey[s.seg] < top - 3, back = $('pDepth').value === 'mix' && !above && hsh(p.seed, s.seg + 'z') < 0.12 + 0.5 * inner;
+    return { ...s, back, birth: Math.max(s.birth, 0.55 + 0.3 * hsh(p.seed, s.seg + 'b')), h: hsh(p.seed, s.seg + 'h'), h2: hsh(p.seed, s.seg + 'v') }; });
+}
+function showPlant() {
+  if (!plant || !sheet.length) return; const f = sheet[sel], c = $('P'); pv = PlantView.create(c, plant, plant.plan, { rows: 216, t: growT }); pv.leaves = $('pLeaves').checked;
+  // green parts (stalk, swelling, sepals) take the colours of the stem the flower grows from: its light and its dark
+  const stemInks = {}, inkOn = seg => { const k = plant.segs[seg].kind, l = plant.look[k]; return stemInks[k] ??= l ? { ...I, green: [FR.ink(l.c.dark), FR.ink(l.c.light)] } : I; };
+  const where = spots(plant), made = new Map(), I = inks(f.c), size = +$('pSize').value * pv.PX / 3;
+  // each flower has its springs (FlowerMove); size and the little difference between flowers as on the plant
+  for (const s of where) s.mv = FlowerMove.make(f, Math.max(2, size * (0.85 + 0.3 * s.h2)), s.h);
+  const FP = {};
+  pv.bloom = (px, W, H, C, layer) => {
+    const { ps, PX, t } = C;
+    for (const s of where) {
+      if (s.back !== (layer === 'back')) continue;
+      if (!(ps.g[s.seg] > 0)) continue; const k = ease((t - s.birth) / 0.12); if (k <= 0) continue;
+      const open = Math.round(Math.min(1, 0.1 + k) * 6) / 6, m = FlowerMove.pose(s.mv, FP), R = Math.max(2, Math.round(size * (0.85 + 0.3 * s.h2)));
+      // a side flower points along its stem (up), out to the side the stem leans to, or hangs; in steps of 15 degrees so few are prepared
+      // a side flower starts from its stem's own direction: one held up follows it, one held out leans part way toward level, a hanging one droops
+      // most of the way down; each a little different. Its side (the way it leans and faces) is settled the first time it is drawn and then kept,
+      // so it never swaps over while the stem sways: it turns toward its target the long way round rather than jump to the other side.
+      let angle = 0, flip = 1; if (f.view === 'side') { const a = ps.abs[s.seg], j = (s.h - 0.5) * 0.4;
+        s.out ??= Math.cos(a) > 0.02 ? 1 : Math.cos(a) < -0.02 ? -1 : s.h2 < 0.5 ? -1 : 1; const o = s.out, wrap = d => d - 2 * Math.PI * Math.floor((d + Math.PI) / (2 * Math.PI)), turn = (to, k) => a + (wrap(to - a - o * Math.PI / 2) + o * Math.PI / 2) * k;
+        angle = m.swing + m.wobble + (f.hold === 'up' ? a : f.hold === 'side' ? turn(o > 0 ? -0.15 : Math.PI + 0.15, 0.6) : turn(Math.PI / 2, 0.75)) + j * o; flip = s.flip ??= f.hold === 'up' ? (Math.cos(angle) < 0 ? -1 : 1) : o; }
+      // a front flower swings on a short neck (its head moves sideways around the stem tip) and spins a little; side flowers turn whole
+      let ox = 0, oy = 0; const sa = ps.abs[s.seg]; if (f.view !== 'side') { const nk = R * 0.8; ox = (Math.cos(sa + m.swing) - Math.cos(sa)) * nk; oy = (Math.sin(sa + m.swing) - Math.sin(sa)) * nk; }
+      // angles are kept to steps that move the flower's edge by under a pixel, so a moving flower is prepared only as often as it changes
+      const q = Math.min(0.1, Math.max(0.02, 0.7 / R)), spin = f.view === 'side' ? 0 : Math.round((s.h * 6.283 + m.wobble) / q), key = [open, spin, R, Math.round(angle / q), flip].join(); if (made.size > 3000) made.clear();
+      if (!made.has(key)) made.set(key, FR.bake(f, R, { open, spin: f.spin + spin * q, angle: Math.round(angle / q) * q, flip, edge: $('edge').value }));
+      const v = made.get(key), X = ps.ex[s.seg] * PX, Y = ps.ey[s.seg] * PX; FR.draw(px, W, H, v, X + ox, Y + oy, inkOn(s.seg));
+      s.at = [X, Y, sa, X + ox + v.cx, Y + oy + v.cy, Math.max(v.bw, v.bh) / 2];      // where it is now, for the brush
+    }
+  };
+  pv.onBrush = (x, y, vx, vy, dt) => { for (const s of where) if (s.at) FlowerMove.touch(s.mv, ...s.at, x, y, vx, vy, dt); };
+  pv.onStep = (dt, old, ps) => { let busy = false; for (const s of where) { if (!(ps.g[s.seg] > 0)) continue; FlowerMove.drag(s.mv, ps.abs[s.seg] - old[s.seg]); if (FlowerMove.step(s.mv, dt)) busy = true; } return busy; };
+  $('pInfo').innerHTML = `<b>${plant.gen.sub}</b> (${PG.TYPE_NAMES[plant.gen.type]}), ${where.length} flowers, ${where.filter(s => s.back).length} of them behind the front leaves. ${plant.buds.some(b => !b.grey) ? 'This plant has flower stalks.' : 'No flower stalks on this plant, so the flowers go on stem tips.'} Flowers open in the last part of growth, each turned a little differently.`;
+  PlantView.awake.clear(); PlantView.feel(pv); PlantView.wake(pv);
+}
+PlantView.onframe = dt => { if (!pv || !playing) return; growT = Math.min(1, growT + dt / 8); $('pT').value = growT; pv.t = growT; PlantView.wake(pv); if (growT >= 1) { playing = false; $('pGrow').innerHTML = '&#9654; Grow'; } };
+$('pNew').onclick = newPlant; $('pType').onchange = newPlant; $('pSize').addEventListener('change', drawSheet);
+$('pWhere').onchange = $('pDepth').onchange = $('pSize').oninput = $('pLeaves').onchange = showPlant;
+$('pT').oninput = e => { playing = false; growT = pv.t = +e.target.value; PlantView.wake(pv); };
+$('pGrow').onclick = () => { if (playing) { playing = false; $('pGrow').innerHTML = '&#9654; Grow'; return; } if (growT >= 1) growT = 0; playing = true; $('pGrow').innerHTML = '&#10074;&#10074; Pause'; };
+newPlant();
+</script>
+</body>
+</html>

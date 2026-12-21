@@ -14,9 +14,9 @@ The style is **digital-organic**: organic shapes and generative patterns, drawn 
 - **Leaves:** no white outline. The only line is a thin edge in the dark colour. See [How a leaf is drawn](#how-a-leaf-is-drawn).
 - **Stems:** the same look as leaves: two colours, a pattern on some, dithered shading, a thin edge in the dark colour. Woody stems have their own colours, mostly dark. See [Drawing stems](#drawing-stems).
 - **Line width never changes** with the size of the part.
-- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves and stems, growing and touchable; flowers, fruit and roots are placeholders), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
+- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves and stems, growing and touchable; fruit and roots are placeholders; flowers are placeholder dots there, real ones are in the flower study), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/flower-style/` (the flower study, see [Flowers](#flowers)). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
 
-Open: how leaf and stem colours sit next to flower and fruit colours.
+Flowers take their hue from the stem (see [Colour](#colour)). Open: how fruit colours sit next to them.
 
 # Goals
 - **Every plant is alien.** There is no split between Earth plants and alien plants, in the design or in the code. Some plants look close to Earth plants because chance made them so, others look strange. "Alien" is a feeling the player gets, never a category the generator picks.
@@ -1723,6 +1723,51 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 | Cone-shaped tree | Cold |
 | Umbrella crown | Hot and dry |
 
+# Flowers
+Flowers are where the plant's colour goes: leaves and stems are pale, flowers are vivid. Pretty first, then intriguing about the world they come from. All flowers are 2D and flat: there is no 3D model behind them (tried and dropped: a turned 3D flower looked out of place on the flat plant and made everything harder).
+
+Prototype: `prototype/flower-style/` (a sheet of random flowers, the chosen one big, at every size and on a generated plant you can brush). Code: `prototype/shared/flower-gen.js` (what a flower is), `flower-render.js` (drawing), `flower-move.js` (touch physics).
+
+Status: shapes and colours approved as a good point on 2026-12-22; physics in the prototype, awaiting a verdict.
+
+## Two kinds of flower
+- **Front view:** seen face-on, petals around a middle. Looks: open petals, joined star, joined round, many rays, pinwheel, spiral pompon, floating ring, layered, spider, lipped, deep cup.
+- **Side view:** seen in profile, for flowers whose shape is their profile. Looks: trumpet, long tube, bell, tulip, urn, swept back, two lips, lantern, tassel. About a third of flowers are side view.
+
+A side-view flower is always **one shape**, never separate shapes pasted on top of each other (two lips is one outline that opens into a hood and a lip).
+
+## Keep it simple
+Flowers are almost always small on the plant, so they must read at a glance.
+- **One standout detail per flower**, as with leaves: a bold pattern, a special petal edge (deep notches, fringe, a spur), a detailed heart, or extra parts (sepals, a cup, a second ring). Everything else stays plain or mild.
+- **Smaller means simpler:** under a size, busy patterns turn into bold ones (stripes become a band, dots go), small parts drop out (beads, fringes, holes), and shading calms down.
+
+## Parts
+- **Patterns:** regular only, never irregular, never veins. Tips or base in a second colour, lengthwise stripes, a band, a rim, rings, an eye, arrows, half and half, every other petal, rows of dots, flames. Weirder patterns come later.
+- **Heart** (front view): a seed disc, a ball, stamens, a brush, a knob or a star.
+- **Floating ring:** the ring is always held: thin spokes from the middle, or each petal running on inward under the heart in the ring's own colour and pattern.
+- **Stalk** (side view): every side flower sits on a short, softly bending stalk that swells into a rounded green base where the flower starts. The stalk is drawn over the petals, except on swept-back flowers, whose petals fold back over it.
+
+## Colour
+- **The main hue comes from the stem's hue** by a colour-wheel rule: complementary, split complementary, triad, square or neighbour, plus a small nudge. Never a random hue: a random one looks unrelated to its plant. The stem's hue is the one that covers most of the plant's length.
+- **Strength:** mostly electric, sometimes rich, rarely soft. The second colour (for patterns) and the heart's colour are picked from the main one (near, opposite, pale or a triad).
+- **Shading as on leaves**, dithered, but each colour has **its own shadow: the same colour made darker**, never near-black, so contrast stays soft. A shaded pixel takes the shadow of the colour it sits on.
+- **A thin outline in that shadow colour, always on:** without it the flower's shape gets lost.
+- **Green parts** (stalk, base, sepals) take the light and dark colours of the stem they grow from.
+
+## On the plant
+- Where flowers go is not designed yet: the prototype uses flower stalks if the plant has them, otherwise stem tips.
+- **Depth:** some flowers in the middle of the crown sit behind the front leaves; flowers held above all leaves are always in front.
+- **Side flowers point the way they are held**, starting from their stem's direction: tulips follow it up, two-lipped flowers lean out to the side, bells and urns droop most of the way down. Each flower picks its side once and keeps it, so it never flips over when its stem sways.
+
+## Flower physics
+Like the leaves: nothing moves on its own; a brush pushes a flower, and when its stem moves the flower lags behind, then swings after it. Two springs:
+- **Swing:** the flower turns where it is attached.
+- **Wobble:** quicker and smaller. A side flower nods its head on the stalk; a front flower spins a little and rocks on a short neck.
+
+How it moves follows from what it is: **hanging** flowers swing slowly like pendulums and keep swaying for a few seconds; **upright** ones are stiff and spring back fast; flowers held **out to the side** sit between. Full, closed shapes (bell, lantern, urn) are heavier and swing further; airy ones (spider, rays, tassel) wobble more; bigger flowers move slower.
+
+Ideas not used yet: petals that flutter on their own, hanging flowers spinning on their stalk after a hard push, pollen falling when touched.
+
 # Still to design
 - Leaves: done and approved, except [Ideas not used yet](#ideas-not-used-yet). Set aside: signature leaf traits, and calmer patterns on plants with many leaves.
 - Fit rule for soil (how wrong a soil texture is), and the humidity slider's scale.
@@ -1730,7 +1775,7 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
 - Rework some of the succulent skeletons, which are not convincing yet.
 - Stems: decide what the habitat and type nudge (cracked bark in dry places, for example).
-- Trait rules for flowers, fruit and touch response.
+- Flowers: where they go on the plant, which habitat and type nudge them, and a verdict on their physics. Fruit is not started.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
 # Parked

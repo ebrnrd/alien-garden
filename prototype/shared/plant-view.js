@@ -47,8 +47,10 @@ const PlantView = (() => {
     const first = (smooth(t / 0.12) * 14 + smooth((t - 0.1) / 0.8) * 19) * Z;      // placeholder roots
     (p.rootsAt.length ? p.rootsAt : [{ x: p.cx, birth: 0 }]).forEach((r, i) => { const k = i ? smooth((t - r.birth) / 0.12) * 18 * Z : first; if (k > 0.5) for (const a of i ? [-0.5, 0.05, 0.55] : [0.03]) line(r.x * PX, SOIL + 2, r.x * PX + Math.sin(a) * k, SOIL + Math.cos(a) * k, i ? 0.8 : 1.3, WHITE); });
     const leaves = front => { if (C.leaves) for (const l of list) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m = LeafMove.pose(l.mv, POSE); LR.drawBent(px, W, H, l.map, l.X, l.Y, l.A + m.turn, m, D, L, true, Math.max(0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
-    leaves(false); SR.draw(px, W, H, p, ps, p.look, t, PX, SOIL); leaves(true);
-    for (const b of p.buds) { const k = smooth((t - b.birth) / 0.05) * Z; if (k <= 0 || b.grey) continue; const X = ps.ex[b.seg] * PX, Y = ps.ey[b.seg] * PX; disc(X, Y, 6.5 * k, LR.ink(p.look[p.P.kind].c.dark)); disc(X, Y, 5.3 * k, WHITE); }      // placeholder flowers
+    // a page that draws real flowers gets two layers: 'back' over the stems but under the front leaves, 'front' over everything
+    leaves(false); SR.draw(px, W, H, p, ps, p.look, t, PX, SOIL); if (C.bloom) C.bloom(px, W, H, C, 'back'); leaves(true);
+    if (C.bloom) C.bloom(px, W, H, C, 'front');
+    else for (const b of p.buds) { const k = smooth((t - b.birth) / 0.05) * Z; if (k <= 0 || b.grey) continue; const X = ps.ex[b.seg] * PX, Y = ps.ey[b.seg] * PX; disc(X, Y, 6.5 * k, LR.ink(p.look[p.P.kind].c.dark)); disc(X, Y, 5.3 * k, WHITE); }      // placeholder flowers
     if (C.nodes) for (let i = 0; i < p.segs.length; i++) if (ps.g[i] > 0 && !p.segs[i].stub) disc(ps.ex[i] * PX, ps.ey[i] * PX, 1.6, RED);
     C.x.putImageData(im, 0, 0);
   }
@@ -65,12 +67,14 @@ const PlantView = (() => {
     const { p, list, PX } = C, path = brush.C === C ? brush.path : [], from = path[0], to = path[path.length - 1]; let busy = false; p.loose = C.loose;
     if (path.length > 1) {      // leaves feel the whole way the cursor went, in short steps
       const vx = (to[0] - from[0]) / dt, vy = (to[1] - from[1]) / dt; let len = 0; for (let i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-      if (C.leaves) { const all = Math.max(1, Math.min(24, Math.ceil(len / 9))); for (const l of list) place(C, l);
-        for (let i = 1; i < path.length; i++) { const [x0, y0] = path[i - 1], [x1, y1] = path[i], n = Math.max(1, Math.round(all * Math.hypot(x1 - x0, y1 - y0) / Math.max(1, len))); for (let z = 1; z <= n; z++) for (const l of list) if (l.k > 0.4) LeafMove.touch(l.mv, l.X, l.Y, l.A, x0 + (x1 - x0) * z / n, y0 + (y1 - y0) * z / n, vx, vy, dt / all); } }
+      const all = Math.max(1, Math.min(24, Math.ceil(len / 9))); if (C.leaves) for (const l of list) place(C, l);
+      // a page that draws real flowers can feel the brush too: C.onBrush(x, y, vx, vy, dt), in the same short steps
+      if (C.leaves || C.onBrush) for (let i = 1; i < path.length; i++) { const [x0, y0] = path[i - 1], [x1, y1] = path[i], n = Math.max(1, Math.round(all * Math.hypot(x1 - x0, y1 - y0) / Math.max(1, len))); for (let z = 1; z <= n; z++) { const x = x0 + (x1 - x0) * z / n, y = y0 + (y1 - y0) * z / n; if (C.leaves) for (const l of list) if (l.k > 0.4) LeafMove.touch(l.mv, l.X, l.Y, l.A, x, y, vx, vy, dt / all); if (C.onBrush) C.onBrush(x, y, vx, vy, dt / all); } }
       mouse.over = true; mouse.x = to[0] / PX; mouse.y = to[1] / PX; mouse.vx = (to[0] - from[0]) / PX; mouse.vy = (to[1] - from[1]) / PX; brush.path = [to]; busy = true;
     }
     const old = C.ps.abs; if (step(p, C.ps, C.t, dt * 60)) busy = true; mouse.over = false; mouse.vx = mouse.vy = 0; C.ps = pose(p, C.t, true);
     for (const l of list) { LeafMove.drag(l.mv, C.ps.abs[l.seg] - old[l.seg]); if (LeafMove.step(l.mv, dt)) busy = true; }
+    if (C.onStep && C.onStep(dt, old, C.ps)) busy = true;      // the page's flowers: lag behind their stems, settle; true while any still moves
     paint(C); return busy;
   }
   function frame(T) {
