@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Leaves on stems</title>
+<style>
+  body { margin:16px 20px; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 12px; }
+  .c label { display:flex; gap:5px; align-items:center; }
+  select, button { font:inherit; }
+  canvas { display:block; image-rendering:pixelated; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; width:max-content; }
+  .cap { font-size:12px; padding:5px 8px; width:464px; min-height:34px; }
+  .cap span, .h { color:#666; }
+  h2 { font-size:13px; margin:0 0 6px; }
+  .h { font-size:12px; font-weight:normal; }
+  #rows .b { cursor:pointer; }
+  #score { font-size:15px; margin:0 0 12px; }
+  .ask { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .ask button { padding:5px 4px; cursor:pointer; }
+  .right { color:#1d7a33 !important; font-weight:bold; } .wrong { color:#b3261e !important; font-weight:bold; }
+  #rows .sel { outline:2px solid #e23b2e; }
+</style>
+</head>
+<body>
+<div class="c">
+  <button id="new">New plants</button>
+  <label>Show <select id="view"><option value="homes">a row per habitat</option><option value="guess">guess the habitat</option><option value="types">a row per plant type</option><option value="random">random plants</option><option value="leaves">leaves of every body plan</option></select></label>
+  <label>Plant <select id="kind"></select></label>
+  <label>Leaf size <select id="size"></select></label>
+  <label>Leaves sit <select id="habit"></select></label>
+  <label>Fullness <input type="range" id="full" min="-1" max="1" step="0.05" value="0"> <span id="fullv"></span></label>
+  <label>Bigger leaves <input type="range" id="scale" min="0.6" max="2" step="0.1" value="1"> <span id="scalev"></span></label>
+  <label>Stems give <input type="range" id="loose" min="0" max="3" step="0.1" value="1"> <span id="loosev"></span></label>
+  <button id="reset">Reset sliders</button>
+  <label>Leaf shapes follow <select id="follow"><option value="all">plant and habitat</option><option value="plant">the plant only</option><option value="">nothing (pure chance)</option></select></label>
+</div>
+<p class="h">Brush any plant with the cursor: its stems and leaves move. <span id="ms"></span></p>
+<div id="score" hidden></div>
+<div id="rows"></div>
+<div id="sheet" hidden><h2>Twelve random leaves for every body plan <span class="h">(shape only: each leaf comes from its own random plant, all drawn at the same height; click a row to see whole plants)</span></h2><div class="b"><canvas id="L" width="1180"></canvas></div></div>
+<div id="one"><h2>The chosen plant with every leaf size <span class="h">(click a plant above; the stem and the leaf stay the same, only size and number change)</span></h2>
+<div class="row" id="sizes"></div></div>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), LR = LeafRender, LS = LeafShape, LP = LeafPlan, SR = StemRender, W = CW * 3, H = 480, WHITE = 0xffffffff, COUNT = 12;
+const esc = s => s.replace(/_/g, ' ');
+$('kind').innerHTML = '<option value="">any</option>' + PlantGen.TYPES.map(t => `<optgroup label="${PlantGen.TYPE_NAMES[t]}"><option value="t:${t}">any ${PlantGen.TYPE_NAMES[t].toLowerCase()}</option>${Object.keys(PlantGen.SF[t].base).map(s => `<option value="s:${s}">${s}</option>`).join('')}</optgroup>`).join('');
+const fill = (id, o) => { $(id).innerHTML = '<option value="">any</option>' + Object.entries(o).map(([k, n]) => `<option value="${k}">${n.toLowerCase()}</option>`).join(''); };
+fill('size', Object.fromEntries(Object.keys(LS.SIZES).map(k => [k, k]))); fill('habit', LP.HABITS);
+const val = id => $(id).value || undefined, fullK = () => Math.pow(3, +$('full').value);
+
+function make(seed, sub, habitat = {}) {      // skeleton from the habitat; the leaf's shape leans on the plant type, the stem and the habitat, its look is pure chance
+  const k = $('kind').value, gen = LP.prepare(PlantGen.generate(seed, k ? { [k[0] === 't' ? 'type' : 'sub']: k.slice(2), habitat } : sub ? { sub, habitat } : { habitat })); return Object.assign(PlantView.make(gen, seed, { follow: $('follow').value }), { seed });
+}
+const cards = []; PlantView.onframe = () => { if (PlantView.awake.size) $('ms').textContent = `(${PlantView.ms.toFixed(1)} ms a frame)`; };
+const ORDER = Object.keys(LS.SIZES);
+const fullWord = p => { const f = p.leaves.length ? p.area / p.room : 0; return f < 0.15 ? 'nearly bare' : f < 0.4 ? 'airy' : f < 0.8 ? 'full' : 'lush'; };
+const N = { humid: 'humid air', saturated: 'saturated air' };
+const home = h => [h.temp, h.water === 'moderate' ? 'moderate water' : h.water, h.hum === 'moderate' ? 'moderate air' : N[h.hum] || h.hum, h.light + (h.light.includes('shade') ? '' : ' light'), h.soil + ' soil', h.niche].join(', ');
+const shapeOf = g => LS.describe(g).slice(0, -LeafDeco.describe(g.d).length || undefined).split(', ').filter(x => x && !/vein|midrib/.test(x)).join(', ').replace(/^./, c => c.toUpperCase());      // without the decoration
+const caption = (p, q) => `<b>${p.gen.sub}</b>, ${LP.describe(q)}${q.asked && ORDER.indexOf(q.asked) > ORDER.indexOf(q.size) && q.leaves.length ? ` (${q.asked} is too big for it)` : ''}${q.leaves.length ? `, ${fullWord(q)}${q.habit ? ', ' + LP.HABITS[q.habit].toLowerCase() : ''}${q.twoSizes ? ', some far bigger' : ''}${q.limit ? ', at the limit' : ''}` : ''}<br><span>${shapeOf(p.lg)}. ${home(p.gen.habitat)}</span>`;
+// ---- guess the habitat: four answers, one right
+const HOMES = LeafLean.HOMES; let right = 0, tried = 0;
+const score = () => { $('score').textContent = tried ? `${right} right out of ${tried} (pure luck would give about ${(tried / 4).toFixed(tried % 4 ? 1 : 0)})` : 'Where does each plant live? Look at the whole plant: stem and leaves.'; };
+function ask(d, p, q) {
+  const tell = () => { d.innerHTML = `<span class="${p.said === p.guess ? 'right' : 'wrong'}">${p.said === p.guess ? 'Yes' : 'No, not ' + p.said.toLowerCase()}: ${p.guess.toLowerCase()}</span><br>` + caption(p, q); }; if (p.said) return tell();
+  const box = document.createElement('div'); box.className = 'ask'; const wrong = Object.keys(HOMES).filter(h => h !== p.guess).sort((a, b) => h32(p.seed + a) - h32(p.seed + b)).slice(0, 3);
+  for (const h of [p.guess, ...wrong].sort((a, b) => h32(p.seed + 'o' + a) - h32(p.seed + 'o' + b))) { const b = document.createElement('button'); b.textContent = h; b.onclick = e => { e.stopPropagation(); if (p.said) return; p.said = h; tried++; if (h === p.guess) right++; score(); tell(); }; box.append(b); } d.append(box);
+}
+function card(box, p, opts, click) {
+  const b = document.createElement('div'), c = document.createElement('canvas'), d = document.createElement('div'); b.className = 'b'; c.width = W; c.height = H; d.className = 'cap'; b.append(c, d); box.append(b); if (click) b.onclick = click;
+  const q = LP.plan(p, p.gen, p.lg, opts); if (p.guess) ask(d, p, q); else d.innerHTML = caption(p, q); return () => { const C = PlantView.create(c, p, q); C.loose = +$('loose').value; cards.push(C); PlantView.paint(C); PlantView.feel(C); };
+}
+let plants = [], cur = 0, jobs = [];
+setInterval(() => { const t = performance.now(); while (jobs.length && performance.now() - t < 30) jobs.shift()(); }, 10);      // drawn one by one, so the page never freezes
+const opts = () => ({ size: val('size'), habit: val('habit'), full: fullK(), scale: +$('scale').value });
+function drawSizes() { const box = $('sizes'); box.innerHTML = ''; const p = plants[cur]; for (const k of Object.keys(LS.SIZES)) jobs.push(card(box, p, { ...opts(), size: k })); }
+function draw() {
+  jobs = []; cards.length = 0; const v = $('view').value, box = $('rows'); box.innerHTML = ''; $('fullv').textContent = '×' + fullK().toFixed(1); $('scalev').textContent = '×' + (+$('scale').value).toFixed(1); $('sheet').hidden = v !== 'leaves'; $('one').hidden = v === 'leaves' || v === 'guess'; $('score').hidden = v !== 'guess'; score(); if (v === 'leaves') return drawLeaves();
+  let row = null, last = null; plants.forEach((p, i) => {
+    if (!row || p.row !== last) { last = p.row; if (p.row) { const h = document.createElement('h2'); h.textContent = PlantGen.TYPE_NAMES[p.row] || p.row; box.append(h); } row = document.createElement('div'); row.className = 'row'; box.append(row); }
+    jobs.push(card(row, p, opts(), p.guess ? null : () => { cur = i; mark(); drawSizes(); }));
+  }); if (v === 'guess') return; mark(); drawSizes();
+}
+const mark = () => document.querySelectorAll('#rows .b').forEach((b, i) => b.classList.toggle('sel', i === cur));
+let seeds = [];
+function fresh(s) {
+  if (s) seeds = s; cur = 0; plants = [];
+  const v = $('view').value, names = Object.keys(HOMES);
+  if (v === 'homes') names.forEach((n, r) => { const used = new Set(); for (let i = 0, k = 0; i < 4; k++) { const p = make(seeds[i] + 'h' + r + (k || ''), null, HOMES[n]); if (used.has(p.gen.sub) && k < 12 && !$('kind').value) continue; used.add(p.gen.sub); p.row = n; plants.push(p); i++; } });      // different body plans, so a row shows what the home does
+  else if (v === 'guess') { right = tried = 0; plants = seeds.map((x, i) => { const n = names[h32(x + 'home' + i) % names.length], p = make(x + 'g', null, HOMES[n]); p.guess = n; return p; }); }
+  else if (v === 'types' && !$('kind').value) PlantGen.TYPES.forEach((t, r) => { const subs = Object.keys(PlantGen.SF[t].base).sort((a, b) => h32(seeds[0] + a) - h32(seeds[0] + b)); for (let i = 0; i < 4; i++) { const p = make(seeds[i] + 'r' + r, subs[i]);      // four different body plans
+      p.row = t; plants.push(p); } });
+  else if ($('view').value !== 'leaves') plants = seeds.map(x => make(x)); draw();
+}
+const roll = () => Array.from({ length: COUNT }, () => Math.floor(Math.random() * 1e9).toString(36));
+// ---- the leaf sheet: a row per body plan
+const SUBS = PlantGen.TYPES.flatMap(t => Object.keys(PlantGen.SF[t].base)), RH = 92, LX = 130, CWL = 87, PER = 12;
+function drawLeaves() {
+  const c = $('L'); c.height = SUBS.length * RH; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.font = '13px system-ui, sans-serif'; x.fillStyle = '#222';
+  SUBS.forEach((sub, r) => { x.fillText(sub, 10, r * RH + RH / 2 + 4); if (r) { x.fillRect(0, r * RH, c.width, PlantGen.typeOfSub(sub) !== PlantGen.typeOfSub(SUBS[r - 1]) ? 2 : 0.4); }
+    jobs.push(() => {
+      const im = x.createImageData(CWL * PER, RH - 6), px = new Uint32Array(im.data.buffer), A = -1.2; px.fill(WHITE);
+      for (let i = 0; i < PER; i++) {
+        const gen = LP.prepare(PlantGen.generate(seeds[i] + sub, { sub })), g = LeafLean.roll(gen, h32(seeds[i] + sub) % 1e6, $('follow').value); let L = 70, m, b;
+        for (let k = 0; k < 3; k++) { m = LeafShade.bake(LS.build(g, L, 1), A); b = bounds(m, A); const q = Math.min((CWL - 6) / (b[2] - b[0]), (RH - 12) / (b[3] - b[1])); if (q > 0.96 && q <= 1) break; L *= q * 0.98; }
+        LR.draw(px, CWL * PER, RH - 6, m, (i + 0.5) * CWL - (b[0] + b[2]) / 2, (RH - 6) / 2 - (b[1] + b[3]) / 2, A, LR.ink(g.c.dark), LR.ink(g.c.light));
+      } x.putImageData(im, LX, r * RH + 3);
+    }); });
+}
+function bounds(m, a) { const c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let j = 0; j < m.h; j += 2) for (let i = 0; i < m.w; i += 2) if (m.m[j * m.w + i]) { const u = i / 2 - m.back, v = j / 2 - m.H / 2, x = u * c - v * s, y = u * s + v * c; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; }
+$('L').onclick = e => { const r = $('L').getBoundingClientRect(); $('kind').value = 's:' + SUBS[Math.min(SUBS.length - 1, Math.floor((e.clientY - r.top) / RH))]; $('view').value = 'random'; scrollTo(0, 0); fresh(); };
+$('new').onclick = () => fresh(roll()); $('kind').onchange = () => { if ($('kind').value && ['types', 'leaves'].includes($('view').value)) $('view').value = 'random'; fresh(); }; $('view').onchange = () => { if (['types', 'leaves'].includes($('view').value)) $('kind').value = ''; fresh(); }; $('follow').onchange = () => fresh();
+for (const id of ['size', 'habit', 'full', 'scale']) $(id).onchange = draw;
+const looseText = () => { $('loosev').textContent = '×' + (+$('loose').value).toFixed(1); }; $('loose').oninput = () => { looseText(); for (const C of cards) C.loose = +$('loose').value; }; looseText();
+$('reset').onclick = () => { $('full').value = 0; $('scale').value = $('loose').value = 1; looseText(); draw(); };
+fresh(Array.from({ length: COUNT }, (_, i) => (new URLSearchParams(location.search).get('set') || 'demo') + i));
+</script>
+</body>
+</html>

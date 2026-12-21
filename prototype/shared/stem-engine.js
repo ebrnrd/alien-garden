@@ -782,8 +782,28 @@ function build(P, seed) {
     lpn === 1 ? 'alternate' : lpn === 2 ? 'opposite' : 'whorled';
   if (f === 'periscope') arrangement = 'one leaf per stalk';
   if (!leaves.length) arrangement = 'none';
+  keepAbove(segs);
   return { P, seed, segs, leaves, arms, buds, links, rootsAt, genes, wTip, stems: plantState.axes, arrangement, cx, sports: sportsFound, maxW: H * 0.28,
            state: { th: new Float32Array(segs.length), om: new Float32Array(segs.length), lth: new Float32Array(leaves.length), lom: new Float32Array(leaves.length), prevAbs: null } };
+}
+
+// Stems that would sag into the soil lie along it instead, and at a wall of the case they turn up. What grows from them keeps its own direction and moves along.
+// Left alone: whatever starts under the soil (organs, roots), and what dives in on purpose to root (anchored).
+function keepAbove(segs) {
+  const n = segs.length, ex = new Float32Array(n), ey = new Float32Array(n), turn = new Float32Array(n), abs = new Float32Array(n), body = new Uint8Array(n), FLOOR = GROUND - 1;
+  for (let i = 0; i < n; i++) {
+    const s = segs[i], p = s.parent; abs[i] = (p < 0 ? UP : abs[p]) + s.rel; body[i] = s.shape || (p >= 0 && body[p]) ? 1 : 0;      // pads and globes hold their parts another way
+    const x = p < 0 ? s.bx : ex[p], y = p < 0 ? s.by : ey[p]; let a = abs[i], end = y + Math.sin(a) * s.len;
+    if (end > FLOOR && y <= GROUND + 0.5 && !s.anchored && !s.noLoad && !body[i]) {
+      const q = Math.max(-1, Math.min(1, (FLOOR - y) / Math.max(s.len, 0.01))), b = Math.asin(q); let t = (Math.cos(a) >= 0 ? b : Math.PI - b) - a; t = Math.atan2(Math.sin(t), Math.cos(t)); turn[i] = t; a += t; end = y + Math.sin(a) * s.len; if (s.ang != null) s.ang += t;
+    }
+    const X = x + Math.cos(a) * s.len;      // at a wall of the case it turns up along the wall
+    if ((X < 1 || X > CW - 1) && y <= GROUND + 0.5 && !s.anchored && !s.noLoad && !body[i]) {
+      const c = Math.max(-1, Math.min(1, ((X < 1 ? 1.5 : CW - 1.5) - x) / Math.max(s.len, 0.01))), b = -Math.acos(c), t = Math.atan2(Math.sin(b - a), Math.cos(b - a)); turn[i] += t; a += t; end = y + Math.sin(a) * s.len; if (s.ang != null) s.ang += t;
+    }
+    ex[i] = x + Math.cos(a) * s.len; ey[i] = end;
+  }
+  for (let i = 0; i < n; i++) segs[i].rel += turn[i] - (segs[i].parent < 0 ? 0 : turn[segs[i].parent]);
 }
 
 // ---------------------------------------------------------------------------
@@ -816,6 +836,11 @@ function pose(plant, t, physics) {
     const load = s.kind === 'fleshy' ? Math.pow(area[i], 0.3) : Math.sqrt(area[i]);
     w[i] = (s.wn || 1) * (s.wk || 1) * (s.wFix ? s.wFix * m * ramp : Math.min(plant.maxW, (s.wt ?? plant.wTip) * kw * load * m * ramp * (s.stub ? 0.7 : 1)));
   }
+  // a branch starts no wider than the stem it grows from, then swells to its own width
+  for (let i = 0; i < n; i++) {
+    const s = segs[i], p = s.parent; if (p < 0 || s.shape || segs[p].shape || segs[p].noLoad) continue;
+    w[i] = Math.min(w[i], w[p] * (segs[p].axis === s.axis ? 1.6 : 0.95));
+  }
   const th = physics ? plant.state.th : null;
   for (let i = 0; i < n; i++) {
     const s = segs[i];
@@ -839,23 +864,36 @@ function pose(plant, t, physics) {
 //  Touch physics: every segment and leaf is a damped angular spring
 // ---------------------------------------------------------------------------
 const mouse = { x: -99, y: -99, vx: 0, vy: 0, over: false };
-function step(plant, ps, t) {
-  const { segs, leaves, state } = plant, n = segs.length;
+// How each kind of stem moves. give: how far a push bends it; spring: how hard and fast it springs back; keep: how much swing
+// is left after each 60th of a second; max: the most one segment bends; thin: the width at which a stem gives half as much.
+// Wood hardly gives: thin twigs shiver and stop, a trunk stands still. Soft stems sway. Fleshy ones yield slowly and don't swing.
+const MOVES = {
+  woody:      { give: 0.75, spring: 0.075, keep: 0.82, max: 0.05, thin: 2 },
+  herbaceous: { give: 1.0, spring: 0.017, keep: 0.915, max: 0.11, thin: 5 },
+  fleshy:     { give: 0.6, spring: 0.03, keep: 0.78, max: 0.05, thin: 7 },
+};
+// dt: the time since the last call, in 60ths of a second. Returns false once the stems are at rest.
+function step(plant, ps, t, dt = 1) {
+  const { segs, leaves, state } = plant, n = segs.length, loose = plant.loose ?? 1;
   const { th, om, lth, lom } = state;
-  const hard = { woody: 1.6, herbaceous: 0.7, fleshy: 2.4 };
-  const touchR = 3;
+  const touchR = 3, still = j => (segs[j].pinned || segs[j].anchored) && ps.g[j] >= 1;      // pinned climbers, anchored arches and roots
+  const soft = j => { const M = MOVES[segs[j].kind], q = ps.w[j] / M.thin; return loose / (1 + q * q); };      // thick stems give less
   if (mouse.over && (mouse.vx || mouse.vy)) {
-    for (let i = 0; i < n; i++) {
-      if (ps.g[i] <= 0) continue;
-      const x0 = ps.ax[i], y0 = ps.ay[i], dx = ps.ex[i] - x0, dy = ps.ey[i] - y0, L2 = dx * dx + dy * dy;
-      if (L2 < 0.01) continue;
-      const q = Math.max(0, Math.min(1, ((mouse.x - x0) * dx + (mouse.y - y0) * dy) / L2));
-      const px = x0 + dx * q, py = y0 + dy * q, d = Math.hypot(mouse.x - px, mouse.y - py);
-      if (d > ps.w[i] / 2 + touchR) continue;
-      const L = Math.sqrt(L2), cr = (dx * mouse.vy - dy * mouse.vx) / L;
-      // a push bends the segments below the contact point
-      let j = i, f = 0.025 / (1 + ps.w[i] * 0.4), k = 0;
-      while (j >= 0 && k < 8) { if (!(segs[j].pinned || segs[j].anchored) || ps.g[j] < 1) om[j] += cr * f; f *= 0.6; j = segs[j].parent; k++; }
+    // the whole way the cursor went, so a fast brush misses nothing and pushes as much on a slow screen as on a fast one
+    const far = Math.hypot(mouse.vx, mouse.vy), parts = Math.min(24, Math.ceil(far / 3)), slow = Math.min(1, 14 * dt / far), vx = mouse.vx / parts * slow, vy = mouse.vy / parts * slow;
+    for (let z = 1; z <= parts; z++) {
+      const mx = mouse.x - mouse.vx * (1 - z / parts), my = mouse.y - mouse.vy * (1 - z / parts);
+      for (let i = 0; i < n; i++) {
+        if (ps.g[i] <= 0) continue;
+        const x0 = ps.ax[i], y0 = ps.ay[i], dx = ps.ex[i] - x0, dy = ps.ey[i] - y0, L2 = dx * dx + dy * dy;
+        if (L2 < 0.01) continue;
+        const q = Math.max(0, Math.min(1, ((mx - x0) * dx + (my - y0) * dy) / L2));
+        if (Math.hypot(mx - x0 - dx * q, my - y0 - dy * q) > ps.w[i] / 2 + touchR) continue;
+        const cr = (dx * vy - dy * vx) / Math.sqrt(L2);
+        // a push bends the segments below the contact point
+        let j = i, f = 0.025 / (1 + ps.w[i] * 0.4), k = 0;
+        while (j >= 0 && k < 8) { if (!still(j)) om[j] += cr * f * MOVES[segs[j].kind].give * soft(j); f *= 0.6; j = segs[j].parent; k++; }
+      }
     }
     if (plant.leafPos) for (let i = 0; i < leaves.length; i++) {
       const lp = plant.leafPos[i]; if (!lp) continue;
@@ -865,14 +903,14 @@ function step(plant, ps, t) {
       }
     }
   }
-  const dt = 1;
+  const m = Math.max(1, Math.ceil(dt)), h = dt / m; let moving = false;
   for (let i = 0; i < n; i++) {
-    const s = segs[i];
-    if ((s.pinned || s.anchored) && ps.g[i] >= 1) { th[i] = 0; om[i] = 0; continue; }   // pinned climbers, anchored arches and roots   // climbers: pinned to the wall once grown
+    if (still(i)) { th[i] = 0; om[i] = 0; continue; }
+    if (!th[i] && !om[i]) continue;
     // stiffer when thicker, but capped: above ~0.3 this explicit spring goes unstable and vibrates forever
-    const k = Math.min(0.3, 0.02 * hard[s.kind] * (1 + ps.w[i] * ps.w[i] * 0.15));
-    om[i] += -k * th[i] * dt; om[i] *= 0.9; th[i] += om[i] * dt;
-    th[i] = Math.max(-0.12, Math.min(0.12, th[i]));   // caps the total bend of a stem
+    const M = MOVES[segs[i].kind], k = Math.min(0.3, M.spring * (1 + ps.w[i] * ps.w[i] * 0.15)), keep = Math.pow(M.keep, h), max = M.max * Math.min(1.5, soft(i));
+    for (let z = 0; z < m; z++) { om[i] = (om[i] - k * th[i] * h) * keep; th[i] += om[i] * h; if (Math.abs(th[i]) > max) { th[i] = Math.sign(th[i]) * max; om[i] = 0; } }      // caps the total bend of a stem
+    if (Math.abs(th[i]) < 2e-4 && Math.abs(om[i]) < 2e-5) th[i] = om[i] = 0; else moving = true;
   }
   // leaves lag behind their stem's rotation, then spring back
   if (state.prevAbs) for (let i = 0; i < leaves.length; i++) {
@@ -884,6 +922,7 @@ function step(plant, ps, t) {
     lth[i] = Math.max(-0.8, Math.min(0.8, lth[i]));
   }
   state.prevAbs = Float32Array.from(ps.abs);
+  return moving;
 }
 
 // ---------------------------------------------------------------------------

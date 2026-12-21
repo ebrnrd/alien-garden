@@ -574,6 +574,7 @@
     const f = P.form, off = new Set(IGNORED[f] || []);
     if (P.pattern !== 'fork') off.add('arms');
     if (['palm-like', 'rosette', 'tuft', 'bulb', 'leaf rosette'].includes(f) && P.pattern !== 'fork') off.add('depth');
+    off.add('lshape');      // the leaf generator decides the shape (leaf-lean.js), so it can't be a signature either
     if ((P.leaf === 'none' && P.b_kind !== 'herbaceous') || off.has('leaf')) for (const k of ['lshape', 'langle', 'lflesh']) off.add(k);
     if (P.depth === '0' || ['globe', 'pads', 'mat', 'rosette', 'tuft', 'bulb', 'leaf rosette', 'fountain', 'tentacle', 'net', 'ladder', 'balloon stack', 'lantern', 'periscope'].includes(f) || (f === 'spring' && (P.kind === 'fleshy' || P.depth === '0')) || (f === 'palm-like' && P.pattern !== 'fork'))
       for (const k of Object.keys(BRANCH)) off.add(k);

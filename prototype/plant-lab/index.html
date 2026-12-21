@@ -19,11 +19,10 @@
   #left { flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; }
   #caseWrap { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px; display:flex; justify-content:center; }
   #case { cursor:crosshair; }
-  canvas { display:block; }
-  #grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; }
-  .card { background:#fff; border:2px solid transparent; border-radius:6px; padding:4px; cursor:pointer; text-align:center; }
+  canvas { display:block; image-rendering:pixelated; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill, 254px); gap:8px; }
+  .card { background:#fff; border:2px solid transparent; border-radius:6px; padding:4px; cursor:pointer; text-align:center; overflow:hidden; }
   .card.sel { border-color:var(--sel); }
-  .card canvas { width:100%; height:auto; }
   .card .d { font-size:10px; color:var(--mute); line-height:1.25; }
   aside { width:440px; flex-shrink:0; background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px; position:sticky; top:60px; max-height:calc(100vh - 74px); overflow:auto; }
   aside h2 { font-size:12px; margin:14px 0 6px; color:#444; text-transform:uppercase; letter-spacing:.04em; }
@@ -36,6 +35,7 @@
   .hint { color:var(--mute); font-size:11px; }
   #info { font-size:12px; color:#333; }
   #info b { color:#000; }
+  .chip { display:inline-block; width:14px; height:11px; vertical-align:-1px; border:1px solid #999; }
   .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
 </style>
 </head>
@@ -52,9 +52,7 @@
     <label class="inline">Growth <input type="range" id="growth" min="0" max="1" step="0.001" value="1"></label>
   </div>
   <div class="grp">
-    <label class="inline" title="Zoom of the main view">Scale <select id="scale"><option>2</option><option selected>3</option><option>4</option></select></label>
-    <label class="inline" title="Width of the fleshy and woody stem outline, in screen pixels">Outline <input type="range" id="outline" min="1" max="4" step="1" value="2" style="width:60px"><span id="outlineV">2 px</span></label>
-    <label class="inline">Leaf colour <input type="color" id="leafCol" value="#2e5e34"></label>
+    <label class="inline" title="Zoom of the main view">Zoom <select id="scale"><option value="1">×1</option><option value="2">×2</option></select></label>
     <label class="inline"><input type="checkbox" id="showLeaves" checked> Leaves</label>
     <label class="inline" title="Mark the nodes"><input type="checkbox" id="showNodes"> Nodes</label>
   </div>
@@ -62,7 +60,7 @@
 <main>
   <div id="left">
     <div id="caseWrap"><canvas id="case"></canvas></div>
-    <div class="hint">Brush the plant with the mouse. Leaves, flowers (the white buds) and fruit are placeholders: only the structure is real.</div>
+    <div class="hint">Brush the plant with the mouse. Flowers (the white circles) and roots are placeholders. <span id="ms"></span></div>
     <div id="grid"></div>
   </div>
   <aside>
@@ -74,7 +72,7 @@
     <div class="params" id="typeLocks"></div>
     <h2>Plant</h2>
     <div id="info"></div>
-    <div class="row"><button id="bSibling" title="Same parameters, new seed: a sibling">New seed (sibling)</button><button id="bSameHab" title="A new plant from the same habitat">Same habitat, new plant</button><button id="bCopy">Copy as JSON</button></div>
+    <div class="row"><button id="bLook" title="The same skeleton with another leaf, other colours and another stem surface">New look</button><button id="bSibling" title="Same parameters, same leaf and colours, new seed: a sibling">New seed (sibling)</button><button id="bSameHab" title="A new plant from the same habitat">Same habitat, new plant</button><button id="bCopy">Copy as JSON</button></div>
     <h2>Structure</h2>
     <div class="hint">Rolled from the habitat. Hover a parameter for its odds. Change one to rebuild with the same seed. ★ = signature.</div>
     <div class="params" id="params" style="margin-top:6px"></div>
@@ -84,13 +82,23 @@
 </main>
 <script src="../shared/stem-engine.js"></script>
 <script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/plant-view.js"></script>
 <script>
 'use strict';
 const G = PlantGen;
 const $ = id => document.getElementById(id);
-const opts = () => ({ outline: +$('outline').value, leafCol: $('leafCol').value, showLeaves: $('showLeaves').checked, showNodes: $('showNodes').checked, scale: +$('scale').value });
-let cur = null, growT = 1, playing = false, batch = [];
-const work = document.createElement('canvas');
+let cur = null, view = null, growT = 1, playing = false, batch = [];      // view: the plant on the main canvas
 const HAB_NAMES = { temp: 'Temperature', season: 'Seasonality', water: 'Water', hum: 'Humidity', niche: 'Niche', light: 'Light', soil: 'Soil' };
 const newSeed = () => Math.floor(Math.random() * 1e9).toString(36);
 
@@ -124,14 +132,19 @@ function buildLocks() {
 // ---- plants -----------------------------------------------------------------
 function grow(seed, o = {}) {
   const g = G.generate(seed, { weird: +$('weird').value, habitat: o.habitat || locks.habitat, type: o.type ?? (locks.type || undefined), sub: o.sub ?? (locks.sub || undefined) });
-  return withPlant(g, g.P, seed);
+  return withPlant(LeafPlan.prepare(g), seed);
 }
-function withPlant(g, P, seed) {
-  const plant = build(P, seed);
-  plant.gen = g;
-  return plant;
+// skeleton, leaf, colours, and how many leaves it gets. look: see PlantView.make; leaf: a leaf size and habit to keep
+function withPlant(g, seed, look = {}, leaf = {}) {
+  const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, look); p.plan = LeafPlan.plan(p, p.gen, p.lg, leaf); return p;
 }
-function setCurrent(p) { cur = p; buildPanel(); showInfo(); }
+// one parameter changed by hand: the same plant otherwise, leaf and colours included
+const changed = (k, val) => withPlant({ ...cur.gen, P: { ...cur.P, [k]: val } }, cur.seed, k === 'lflesh' ? { numb: cur.numb, flesh: val === 'fleshy' } : { like: cur });
+function setCurrent(p) { cur = p; buildPanel(); showInfo(); showMain(); }
+function showMain() {
+  const c = $('case'), z = +$('scale').value; view = PlantView.create(c, cur, cur.plan, { rows: CH, t: growT }); c.style.width = c.width * z + 'px'; tune(); PlantView.awake.clear(); PlantView.feel(view); PlantView.wake(view);
+}
+const tune = () => { view.leaves = $('showLeaves').checked; view.nodes = $('showNodes').checked; };
 
 const pct = x => x >= 0.995 ? '100%' : x >= 0.1 ? Math.round(x * 100) + '%' : (x * 100).toFixed(1) + '%';
 function buildPanel() {
@@ -139,10 +152,11 @@ function buildPanel() {
   const P = cur.P, off = G.ignoredParams(P), sig = P.sig || [], odds = cur.gen.odds;
   const all = [...Object.entries(G.PARAMS), ...Object.entries(G.BRANCH)];
   for (const [k, levels] of all) {
+    if (k === 'lshape') continue;      // the leaf generator decides the shape
     const lab = document.createElement('label'); lab.textContent = (sig.includes(k) ? '★ ' : '') + G.LABELS[k];
     if (sig.includes(k)) lab.classList.add('sig');
     const o = odds[k];
-    const sel = makeSelect(levels.map(v => [v, v]), P[k], val => setCurrent(withPlant(cur.gen, { ...cur.P, [k]: val }, cur.seed)));
+    const sel = makeSelect(levels.map(v => [v, v]), P[k], val => setCurrent(changed(k, val)));
     if (o) lab.title = 'Odds for this plant: ' + o[0].map((l, i) => [l, o[1][i]]).sort((a, b) => b[1] - a[1]).map(([l, p]) => `${l} ${pct(p)}`).join(' · ') + (sig.includes(k) ? '\n★ Signature: pushed to an unlikely level after the roll.' : '');
     if (off.has(k)) { lab.classList.add('off'); lab.title = 'Not used by this builder'; }
     lab.appendChild(sel); (k.startsWith('b_') ? bbox : box).appendChild(lab);
@@ -150,8 +164,8 @@ function buildPanel() {
 }
 function habText(h) { return G.ORDER.map(v => h[v]).join(', '); }
 function showInfo() {
-  const g = cur.gen, P = cur.P;
-  const drawnAs = P.form !== g.sub && !g.sub.endsWith('spring') ? ` <span class="hint">(drawn with the ${P.form} builder for now)</span>` : '';
+  const g = cur.gen, P = cur.P, kinds = [...new Set(cur.segs.map(s => s.kind))], chips = c => `<span class="chip" style="background:${c.dark}"></span><span class="chip" style="background:${c.light}"></span>`;
+  const drawnAs = P.form !== g.sub && !g.sub.endsWith('spring') && !['twiner', 'tendril', 'scrambler', 'root climber', 'trailing'].includes(g.sub) ? ` <span class="hint">(drawn with the ${P.form} builder for now)</span>` : '';
   $('info').innerHTML =
     `Habitat: <b>${habText(g.habitat)}</b><br>` +
     `Type <b>${G.TYPE_NAMES[g.type]}</b>, sub-form <b>${g.sub}</b>${drawnAs}` +
@@ -159,66 +173,56 @@ function showInfo() {
     `Signatures: <b>${(P.sig || []).map(k => G.LABELS[k] + (k.startsWith('b_') ? ' (branches)' : '') + ' → ' + P[k]).join(', ') || 'none'}</b>` +
     (cur.sports.length ? ` · bud sports: <b>${cur.sports.join(', ')}</b>` : '') + '<br>' +
     (cur.genes && Object.keys(cur.genes).length ? `Body genes: <span class="hint">${Object.entries(cur.genes).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : v.toFixed(2)}`).join(' · ')}</span><br>` : '') +
-    `<span class="hint">${cur.stems} stems · ${cur.segs.length} internodes · ${cur.leaves.length} leaves · arrangement ${cur.arrangement} · seed ${cur.seed}</span>`;
+    `Leaves: <b>${LeafPlan.describe(cur.plan)}</b>${cur.plan.leaves.length ? `, ${LeafShape.describe(cur.lg)}, ${LeafMove.describe(cur.lg)} ${chips(cur.lg.c)}` : ''}<br>` +
+    `Stems: ${StemRender.describe(cur.look, kinds)} ${kinds.map(k => chips(cur.look[k].c)).join(' ')}<br>` +
+    `<span class="hint">${cur.stems} stems · ${cur.segs.length} internodes · ${cur.leaves.length} places for a leaf · arrangement ${cur.arrangement} · seed ${cur.seed}</span>`;
 }
+let jobs = [];      // drawn one by one, so the page never freezes
+setInterval(() => { const t = performance.now(); while (jobs.length && performance.now() - t < 30) jobs.shift()(); }, 10);
+const markBatch = () => document.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('sel', batch[i] === cur));
 function drawBatch() {
-  const g = $('grid'); g.innerHTML = '';
+  const g = $('grid'); g.innerHTML = ''; jobs = [];
   batch.forEach(p => {
-    const card = document.createElement('div'); card.className = 'card' + (p === cur ? ' sel' : '');
-    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
-    render(p, 1, c.getContext('2d'), 1, { ...opts(), outline: 1, showNodes: false }, false);
+    const card = document.createElement('div'); card.className = 'card';
+    const c = document.createElement('canvas'); c.width = CW * 1.5; c.height = 156 * 1.5;
     const d = document.createElement('div'); d.className = 'd';
     const h = p.gen.habitat;
     d.innerHTML = `<b>${p.gen.sub}</b>${p.gen.cross ? ' + ' + p.gen.cross : ''}<br>${h.temp}, ${h.water}, ${h.niche}, ${h.light}`;
-    card.append(c, d); card.onclick = () => { setCurrent(p); growT = 1; $('growth').value = 1; drawBatch(); };
-    g.appendChild(card);
-  });
+    card.append(c, d); card.onclick = () => { playing = false; $('bGrow').textContent = '▶ Grow'; growT = 1; $('growth').value = 1; setCurrent(p); markBatch(); scrollTo({ top: 0, behavior: 'smooth' }); };
+    g.appendChild(card); jobs.push(() => { const v = PlantView.create(c, p, p.plan, { px: 1.5, rows: 156 }); v.leaves = $('showLeaves').checked; PlantView.paint(v); });
+  }); markBatch();
 }
 
 // ---- main view --------------------------------------------------------------
-const caseC = $('case');
-function frame() {
-  const o = opts(), rs = o.scale;
-  if (playing) { growT = Math.min(1, growT + 1 / (60 * 9)); $('growth').value = growT; if (growT >= 1) { playing = false; $('bGrow').textContent = '▶ Grow'; } }
-  work.width = CW * rs; work.height = CH * rs;
-  const ps = render(cur, growT, work.getContext('2d'), rs, o, true);
-  step(cur, ps, growT);
-  mouse.vx = mouse.vy = 0;
-  caseC.width = CW * o.scale; caseC.height = CH * o.scale;
-  const c = caseC.getContext('2d'); c.imageSmoothingEnabled = false;
-  c.drawImage(work, 0, 0, caseC.width, caseC.height);
-  requestAnimationFrame(frame);
-}
-caseC.addEventListener('mousemove', e => {
-  const r = caseC.getBoundingClientRect(), k = CW / r.width;
-  const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
-  if (mouse.over) { mouse.vx += x - mouse.x; mouse.vy += y - mouse.y; }
-  mouse.x = x; mouse.y = y; mouse.over = true;
-});
-caseC.addEventListener('mouseleave', () => { mouse.over = false; });
+PlantView.onframe = dt => {
+  if (!view) return;
+  if (playing) { growT = Math.min(1, growT + dt / 9); $('growth').value = growT; view.t = growT; PlantView.wake(view); if (growT >= 1) { playing = false; $('bGrow').textContent = '▶ Grow'; } }
+  if (PlantView.awake.size) $('ms').textContent = `(${PlantView.ms.toFixed(1)} ms a frame)`;
+};
 
 const startGrow = () => { growT = 0; playing = true; $('bGrow').textContent = '❚❚ Pause'; };
-const newBatch = () => { batch = Array.from({ length: 12 }, () => grow(newSeed())); setCurrent(batch[0]); growT = 1; $('growth').value = 1; drawBatch(); };
-$('bNew').onclick = () => { const p = grow(newSeed()); batch.unshift(p); batch = batch.slice(0, 12); setCurrent(p); startGrow(); drawBatch(); };
+const newBatch = () => { batch = Array.from({ length: 12 }, () => grow(newSeed())); growT = 1; playing = false; $('bGrow').textContent = '▶ Grow'; $('growth').value = 1; setCurrent(batch[0]); drawBatch(); };
+$('bNew').onclick = () => { const p = grow(newSeed()); batch.unshift(p); batch = batch.slice(0, 12); startGrow(); setCurrent(p); drawBatch(); };
 $('bBatch').onclick = newBatch;
-$('bSibling').onclick = () => { const s = newSeed(); const p = withPlant(cur.gen, cur.P, s); setCurrent(p); startGrow(); };
-$('bSameHab').onclick = () => { const p = grow(newSeed(), { habitat: cur.gen.habitat }); batch.unshift(p); batch = batch.slice(0, 12); setCurrent(p); startGrow(); drawBatch(); };
+$('bSibling').onclick = () => { const s = newSeed(); const p = withPlant(cur.gen, s, { like: cur }, { size: cur.plan.asked, habit: cur.plan.habit || undefined }); startGrow(); setCurrent(p); markBatch(); };
+$('bLook').onclick = () => { setCurrent(withPlant(cur.gen, cur.seed, { numb: h32(newSeed()) % 1e6 })); markBatch(); };
+$('bSameHab').onclick = () => { const p = grow(newSeed(), { habitat: cur.gen.habitat }); batch.unshift(p); batch = batch.slice(0, 12); startGrow(); setCurrent(p); drawBatch(); };
 $('bLockCur').onclick = () => { locks.habitat = { ...cur.gen.habitat }; buildLocks(); };
 $('bUnlock').onclick = () => { locks.habitat = {}; locks.type = locks.sub = ''; buildLocks(); };
-$('bCopy').onclick = () => navigator.clipboard.writeText(JSON.stringify({ seed: cur.seed, habitat: cur.gen.habitat, type: cur.gen.type, sub: cur.gen.sub, cross: cur.gen.cross, ...cur.P }, null, 1));
+$('bCopy').onclick = () => navigator.clipboard.writeText(JSON.stringify({ seed: cur.seed, habitat: cur.gen.habitat, type: cur.gen.type, sub: cur.gen.sub, cross: cur.gen.cross, look: cur.numb, leaf_drawn: LeafShape.describe(cur.lg), leaves_drawn: LeafPlan.describe(cur.plan), ...cur.P }, null, 1));
 $('bGrow').onclick = () => {
   if (playing) { playing = false; $('bGrow').textContent = '▶ Grow'; return; }
   if (growT >= 1) growT = 0;
   playing = true; $('bGrow').textContent = '❚❚ Pause';
 };
-$('growth').oninput = e => { growT = +e.target.value; playing = false; $('bGrow').textContent = '▶ Grow'; };
+$('growth').oninput = e => { growT = view.t = +e.target.value; PlantView.wake(view); playing = false; $('bGrow').textContent = '▶ Grow'; };
 $('weird').oninput = e => { $('weirdV').textContent = Math.round(e.target.value * 100) + '%'; };
-for (const id of ['leafCol', 'showLeaves']) $(id).addEventListener('input', drawBatch);
-$('outline').addEventListener('input', () => { $('outlineV').textContent = $('outline').value + ' px'; });
+$('showLeaves').onchange = () => { tune(); PlantView.wake(view); drawBatch(); };
+$('showNodes').onchange = () => { tune(); PlantView.wake(view); };
+$('scale').onchange = showMain;
 
 buildLocks();
 newBatch();
-requestAnimationFrame(frame);
 </script>
 </body>
 </html>

@@ -138,7 +138,8 @@ const StemRender = (() => {
     }
     if (P.length < 2) return null;
     // a smooth curve through the nodes, one cross-section every pixel and a half
-    const S = strip(), beads = String(plant.P.taper).includes('beaded'), rooted = first.parent < 0, M = []; S.nodes = P.map(p => p.u);
+    const S = strip(), beads = String(plant.P.taper).includes('beaded'), rooted = first.parent < 0, M = [], pi = first.parent, up = rooted || segs[pi].shape || segs[pi].noLoad ? 1e9 : ps.w[pi] * px / 2 * (plant.stemMem && plant.stemMem.ends.has(pi) ? 0.62 : 1);      // up: half the width of the stem it grows from, there where it starts
+     S.nodes = P.map(p => p.u);
     for (let k = 0; k < P.length - 1; k++) {
       const p0 = P[Math.max(0, k - 1)], p1 = P[k], p2 = P[k + 1], p3 = P[Math.min(P.length - 1, k + 2)], sub = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 1.6)), du = p2.u - p1.u;
       for (let j = 0; j < sub + (k === P.length - 2 ? 1 : 0); j++) {
@@ -150,9 +151,11 @@ const StemRender = (() => {
     for (const m of M) {
       let w = m.w * (1 + flare * Math.exp(-m.u / Math.max(3, w0 * (rooted ? 1.5 : 1.1))));
       if (beads) { const b = Math.max(3, m.w * 1.1); w *= 1 + 0.75 * Math.exp(-m.near * m.near / b / b); }
+      if (up < 1e8) w = Math.min(w, Math.max(thin, up) + m.u * 0.3);      // never wider than its parent at the foot; from there it swells
       m.l = Math.max(thin, w + edgeAt(l, s, 1, m.u, m.near, m.i, w)); m.r = Math.max(thin, w + edgeAt(l, s, -1, m.u, m.near, m.i, w));
     }
     if (rooted) { const m = M[0], b = M[Math.min(3, n - 1)], A = Math.atan2(b.y - m.y, b.x - m.x), D = Math.max(m.l, m.r); for (let k = 8; k >= 1; k--) { const t = k / 8, z = Math.sqrt(1 - t * t); cut(S, m.x - Math.cos(A) * D * t, m.y - Math.sin(A) * D * t, A, m.l * z, m.r * z, D * t, 0, m.f, m.a); } }      // a round foot, sunk in the soil
+    else { const m = M[0], b = M[Math.min(2, n - 1)], A = Math.atan2(b.y - m.y, b.x - m.x), D = Math.min(m.l, m.r); m.l = m.r = D; for (let k = Math.max(2, Math.ceil(D / 1.5)), K = k; k >= 1; k--) { const t = k / K, z = Math.sqrt(1 - t * t); cut(S, m.x - Math.cos(A) * D * t, m.y - Math.sin(A) * D * t, A, D * z, D * z, 0, 0, m.f, m.a); } }      // a branch: a round foot inside its parent, never a square end
     M.forEach((m, k) => {      // where the stem gets thinner its surface leans toward the tip, so knots and beads catch the light
       const a = M[Math.max(0, k - 2)], b = M[Math.min(n - 1, k + 2)], q = -(b.l + b.r - a.l - a.r) / 2 / Math.max(2, b.u - a.u) * 0.75, e = Math.min(1, (end - m.u) / 6); m.A = Math.atan2(b.y - a.y, b.x - a.x);
       cut(S, m.x, m.y, m.A, Math.max(thin, m.l + roughAt(l, s, 1, m.u, m.l) * e), Math.max(thin, m.r + roughAt(l, s, -1, m.u, m.r) * e), m.u, clamp(q, -0.75, 0.75), m.f, m.a);
@@ -255,9 +258,10 @@ const StemRender = (() => {
     for (const ar of plant.arms) { const a = segs[ar.seg].axis; if (!arms.has(a)) arms.set(a, []); arms.get(a).push(ar); }
     const first = a => segs[groups.get(a)[0]], order = [...groups.keys()].sort((a, b) => first(a).id - first(b).id);
     for (const a of order) { const p = first(a).parent, pa = p >= 0 ? segs[p].axis : null, z = hash(a, 3, look.seed); key.set(a, pa !== null && key.has(pa) ? key.get(pa) + 0.01 + z : z); cache.set(a, {}); }      // after its parent; brothers in random order
+    const ends = new Set([...groups.values()].map(g => g[g.length - 1]));      // the last piece of each stem, drawn tapering
     order.sort((a, b) => key.get(a) - key.get(b)); const mains = order.filter(a => first(a).parent < 0).length;
     const coat = new Map(order.map((a, i) => [a, first(a).parent < 0 && mains < 2 ? 0 : mix(0.26, -0.26, i / Math.max(1, order.length - 1)) + (hash(a, 4, look.seed) - 0.5) * 0.24]));      // the back ones darker
-    return (plant.stemMem = { look, groups, stubs, arms, order, coat, cache });
+    return (plant.stemMem = { look, ends, groups, stubs, arms, order, coat, cache });
   }
   // out: Uint32Array of W × H pixels; px: screen pixels in a plant pixel; soilRow: main stems are cut there
   function draw(out, W, H, plant, ps, look, t, px, soilRow) {
@@ -293,3 +297,4 @@ const StemRender = (() => {
   }
   return { SKINS: names(SKINS), FORMS: names(FORMS), EDGES: names(EDGES), PAIRS, roll, describe, draw, sample };
 })();
+if (typeof module !== 'undefined') module.exports = StemRender;

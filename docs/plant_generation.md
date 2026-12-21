@@ -14,7 +14,7 @@ The style is **digital-organic**: organic shapes and generative patterns, drawn 
 - **Leaves:** no white outline. The only line is a thin edge in the dark colour. See [How a leaf is drawn](#how-a-leaf-is-drawn).
 - **Stems:** the same look as leaves: two colours, a pattern on some, dithered shading, a thin edge in the dark colour. Woody stems have their own colours, mostly dark. See [Drawing stems](#drawing-stems).
 - **Line width never changes** with the size of the part.
-- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat; real structure, placeholder leaves, flowers and fruit), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/stem-lab/` (stems, growth and touch; frozen reference). The plant lab still draws stems the old way, in black and white. `prototype/leaf-lab/` is obsolete.
+- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves and stems, growing and touchable; flowers, fruit and roots are placeholders), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
 
 Open: how leaf and stem colours sit next to flower and fruit colours.
 
@@ -991,6 +991,26 @@ On the same leaf sheet: brush the plant with the cursor (`prototype/shared/leaf-
 - Leaves don't push each other.
 - **Cost:** under 4 ms per frame for the heaviest plant tested, only while something moves.
 
+## Whole plants that move
+Approved by the user 2026-12-21. In `prototype/leafy-stems/`: brush any plant. Stems move as in `prototype/shared/stem-engine.js` (`step`), leaves as in [Leaf physics](#leaf-physics-draft); a moving stem carries its leaves, which lag and swing after it. The plant lab and the stem page use the same stems.
+
+| Stem | Moves |
+|---|---|
+| **Woody** | hardly: thin twigs shiver and stop at once, a trunk stands still. Tips move about 7% of the plant's height when brushed (it was 40 to 50%) |
+| **Soft (herbaceous)** | sways, about half the plant's height, rests after about a second |
+| **Fleshy** | gives a little and doesn't swing, about 7% |
+
+- **Thick stems give less** than thin ones of the same kind.
+- The push counts the cursor's whole way, so a fast brush misses nothing, and the speed no longer depends on the screen.
+- Leaves hang by their own weight, but at rest not into the soil or through the case walls. While they swing they can briefly pass both.
+- **Cost:** up to about 7 ms a frame for the heaviest plants tested; only plants that move are worked out.
+- Not included: pushing a leaf doesn't pull on its stem yet.
+
+**Rules that keep the parts together:**
+- **A branch starts no wider than the stem it grows from**, then swells to its own width. A fat branch on a thin stem looks like a drop or a club, not like something stuck on. Its foot is round and hidden inside the parent.
+- **Stems that would sag into the soil lie along it**, and at a wall of the case they turn up. Only what is meant to root goes under.
+- **Leaf thickness** in the plant's data is the thickness that is drawn. The old *Leaf shape* setting (needle, strap, lance…) no longer does anything: the leaf generator decides, so it can't be a signature trait.
+
 ## Habitat influences
 - **Light:** shade gives large, broad, thin, smooth, flat leaves, holes more likely. Bright or blazing gives small, narrow, upright, thick, often hairy, more deeply lobed (real "sun leaves").
 - **Water:** arid or dry gives small, thick, fleshy, needles or spines, or hairs. Moist gives large, thin.
@@ -1012,6 +1032,79 @@ On the same leaf sheet: brush the plant with the cursor (`prototype/shared/leaf-
 ## Plant influences
 - **Size vs count:** many small leaves or few big ones; leaf size and density pull against each other.
 - **Plant size:** tiny plants lean toward small leaves (a tiny plant with one huge leaf stays possible).
+
+## Leaf size and count
+Approved 2026-12-21 in `prototype/leafy-stems/` (rules: `prototype/shared/leaf-plan.js`). The skeleton offers a place for a leaf at every node: 30 on a typical plant, up to about 1,900. The plan picks which places are used. It never changes the skeleton.
+
+1. **Size:** the generator's leaf size (type, stoutness, habitat), on the new scale (tiny 5 to giant 100 plant pixels). Many plants then go one size up (45% of tiny and small, 35% of medium, 20% of large), because the new leaves need room to show their shape and pattern. Giant comes from huge (28%) or large (3%). (Enlarged 2026-12-21: the user found leaves a bit small.)
+2. **It has to suit the plant:** a leaf longer than about nine tenths of the plant is pulled back. One plant in eight ignores this, so a small plant with an enormous leaf still turns up.
+3. **Allowance:** total leaf area = the room around the stems × **fullness**. The real outline counts, so a plant can carry many needles or a few discs.
+4. **Fullness:** airy by default, so the stems stay in view. 10% of plants are far fuller and 8% nearly bare, wherever they live. Arid, dry, lean and frigid places give fewer leaves; moist and rich ones more. Rosettes, tufts, bulbs and palm crowns get more, because their leaves overlap by nature.
+5. **Limit:** 90 leaves, rising to 240 for tiny ones, which crowd less.
+6. **Habit:** where the leaves sit, rolled per plant: at the shoot ends, spread evenly, in clumps (some shoots leafy, others bare), mostly at the top, mostly on one side, mostly low. Pairs and whorls are kept or dropped together, old thick wood is mostly bare, and each new leaf keeps away from those already there. Plants whose leaves come from one point have no habit.
+7. **Two sizes:** 8% of plants carry a few leaves about twice as big as the rest.
+8. **Fitting in:** a leaf that would cross the case or the soil turns away, and only then gets shorter.
+
+**Fixed rules:** rosettes, tufts, bulbs and the other plants that are mostly leaf are never leafless; rosettes keep at least 5 leaves and tufts 4; leaf rosettes and strings always have fleshy leaves.
+
+On 2,000 random plants: 8% leafless (mostly succulents), typically 14 leaves (10% have 2 or fewer, 10% have 61 or more), 5% at the limit. The usual leaf is 15 plant pixels long.
+
+| Leaf size | Plants | Typical count |
+|---|---|---|
+| tiny | 7% | 36 |
+| small | 27% | 22 |
+| medium | 32% | 12 |
+| large | 25% | 10 |
+| huge | 7% | 6 |
+| giant | 2% | 6 |
+
+## Leaf shape from the plant
+Accepted 2026-12-21, in `prototype/leafy-stems/` (weights: `prototype/shared/leaf-lean.js`). The plant multiplies the leaf generator's own odds; it never bans a shape, so nearly every kind of leaf can turn up on every body plan. Pattern, veins, shading and colours stay pure chance.
+
+**Body plan** (strongest leans; the full list is in the code):
+
+| Plants | Lean toward |
+|---|---|
+| Tree, shrub | oval and lance blades, feathers |
+| Palm-like | feathers and fans (about 6 in 10), ribbons, deep cuts |
+| Tuft, bulb, corm | ribbons and needles (a third of tufts and bulbs have ribbons), one blade; corms also lances |
+| Rosette, leaf rosette | one blade, hardly any stalk |
+| Mat | discs, trios, hearts |
+| Climbers | heart and arrow bases (4 in 10, twice the usual), wide and star blades, stalks; pairs on tendril climbers and ladders |
+| Tuber | hearts, arrows, wide blades, very long stalks |
+| Rhizome | feathers, lances, discs |
+| Succulents | fleshy: fingers on columns, paddles on pads, beads on strings, claws on springs |
+| Fountain, tentacle, net, periscope | ribbons and needles; discs and forks; stars and forks; one big disc, star, fan or wheel |
+
+**Fleshy leaves:** about 85% on succulents (always on leaf rosettes and strings, 30% on caudices), 35% on tentacles, 5–10% on most others.
+
+**The stem:** crowded or whorled leaves lean narrow, widely spaced ones broad; stout stems carry more divided and cut leaves; drooping leaves more often have a tail tip.
+
+**Echo:** what is odd about the stem tends to come back in the leaf. Forking stems → forking leaves; coils and spirals → curled ones; S-waves → snaking ones; beaded and segmented stems → chains and beads; lobed stems → cut leaves; thorns and spines → spiky edges. It ties a strange plant together without copying any Earth plant.
+
+## Leaf shape from the habitat
+Accepted 2026-12-21, in `prototype/leafy-stems/` (a row per habitat, and a guessing game with the habitat hidden). The habitat multiplies the same odds, on top of the plant type and the stem, at the skeleton's strength (each nudge to the power 0.8). Nothing is banned. Pattern, veins and colour say nothing about the habitat.
+
+Counted on 30,000 random plants. **Likelier:** how many times more often a plant from that habitat shows it than one from elsewhere. **Same body plan:** the same, comparing a tree with other trees.
+
+| Seen | Suggests | Shown by | Likelier | Same body plan |
+|---|---|---|---|---|
+| Broad leaves (wide, disc, heart) | shade | 24% | ×3.0 | ×2.3 |
+| Very long stalks | shade | 11% | ×3.5 | ×3.2 |
+| Narrow leaves (needle, ribbon) | bright or blazing light | 22% | ×1.7 | ×1.7 |
+| Double divided | bright light in open or hot places | 5% | ×1.5 | ×1.8 |
+| Fleshy leaves | arid or dry soil | 28% | ×3.2 | ×1.9 |
+| Tail tip | humid air | 11% | ×3.2 | ×2.7 |
+| Holes | understory or humid air | 8% | ×2.0 | ×1.8 |
+| Saw edge | cool or colder | 10% | ×3.3 | ×3.0 |
+| Ribbons, arrows, discs | wetland or waterlogged | 24% | ×2.5 | ×2.0 |
+
+- **Guessing game:** four habitats to choose from, one right. A simple counting program that sees the main leaf and stem traits is right 54% of the time (luck: 25%). Hot desert (84%) and dark undergrowth (71%) are the clearest, a rich, mild garden (35%) the hardest, as it should be: it has no extreme to show.
+- Broad leaves in wetlands (discs) and in shade overlap on purpose: one clue is a hint, two or three together are an answer.
+- Saw edges can't be seen on leaves shorter than about 7 plant pixels.
+- Not included yet: a link between the habitat and how limp or stiff leaves feel when touched.
+
+Signature leaf traits and calmer patterns on plants with many leaves are set aside: the user isn't sure they are wanted (2026-12-21).
 
 ## How a leaf is drawn
 A leaf = **shape × decoration × shading × coat**, in the plant's dark and light colour.
@@ -1338,7 +1431,7 @@ Changes from the stem lab, found by simulating:
 
 New parameter: **internode length** (short, normal, long), so shade can show as long, stretched stems and bright light as compact ones. Leaf size gets a rare **none** level outside succulents (leafless green stems, like broom or ephedra), mostly in arid habitats.
 
-The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Leaves, flowers and fruit are placeholders. The generator itself is `prototype/shared/plant-gen.js`; the drawing is the stem lab's engine, moved to `prototype/shared/stem-engine.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
+The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Flowers, fruit and roots are placeholders. *New look* keeps the skeleton and rolls another leaf, colours and stem surface; a *sibling* keeps the leaf and colours and grows another skeleton. The generator is `prototype/shared/plant-gen.js`, the skeletons are in `prototype/shared/stem-engine.js`, the drawing in `prototype/shared/plant-view.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
 
 ### Habitat nudges
 Blank cells have no opinion (1). Stem kind and squashed internodes have no table: the sub-form, cross-traits and signatures set them.
@@ -1661,7 +1754,7 @@ Simulated over 200,000 wild plants at the default weirdness, signatures included
 - Every tell points the right way when comparing like with like, the unusual shapes included: a coiling stem is about twice as likely on a perched or humid-air plant, a jointed stem more than three times as likely in a wetland.
 - Thick fleshy stems and leaflessness barely vary inside a sub-form (a column is always fleshy). Their message comes from the type, and it's strong (×3.7, ×4.6).
 - The umbrella crown is a good clue among trees (×1.8), but few trees grow in hot, dry places, so across all plants it looks neutral.
-- Weakest: large leaves (×1.4). Leaf shape and thickness (next step) will carry most of the shade message.
+- Weakest: large leaves (×1.4). [Leaf shape](#leaf-shape-from-the-habitat) carries most of the shade message.
 - Unusual shapes are common enough to matter: unusual curves (S-wave, spiral, coil, hooked tip, kinked) on about 15 % of plants, unusual tapers (club, swollen middle, beaded, segmented, lobed) on about 26 %.
 - Not covered yet: deciduous behaviour (with seasonality).
 
@@ -1732,12 +1825,12 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 | Umbrella crown | Hot and dry |
 
 # Still to design
-- Leaves, in this order: shape and size (drafted), veins (drafted), decoration (drafted), shading (drafted), colour pair (drafted), stalks and differences within a plant (drafted), physics (drafted), edge extras (skipped for now); then what the habitat and type nudge.
+- Leaves, in this order: shape and size (drafted), veins (drafted), decoration (drafted), shading (drafted), colour pair (drafted), stalks and differences within a plant (drafted), physics (drafted), edge extras (skipped for now), size and count on real stems (done), shape from the plant type and stem (done) and from the habitat (done); then signature leaf traits, and calmer patterns on plants with many leaves.
 - Fit rule for soil (how wrong a soil texture is), and the humidity slider's scale.
 - Sub-forms the engine doesn't build yet (they borrow the closest builder in the plant lab): cushion, strings, the climber grips, and the corm, tuber and rhizome geophytes.
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
 - Rework some of the succulent skeletons, which are not convincing yet.
-- Stems: put the new drawing in the plant lab with the new leaves, then decide what the habitat and type nudge (cracked bark in dry places, for example).
+- Stems: decide what the habitat and type nudge (cracked bark in dry places, for example).
 - Trait rules for flowers, fruit and touch response.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 

@@ -22,20 +22,23 @@ const LeafShape = (() => {
   const pick = (w, r) => { const e = Object.entries(w); let s = 0; for (const x of e) s += x[1]; r *= s; for (const [k, x] of e) { r -= x; if (r < 0) return k; } return e[e.length - 1][0]; };
 
   // ---------------------------------------------------------------- the roll
+  // opts.lean: multipliers on the odds, from the plant type and stem (leaf-lean.js). Without it every leaf is pure chance.
   // Loud features (cuts, holes, a showy edge, a strange tip…) share a budget, so a leaf has one or two of them, not all.
   function roll(seed, opts = {}) {
-    const R = keyed(seed), g = { seed };
+    const R = keyed(seed), g = { seed }, lean = opts.lean || {}, ln = k => lean[k] ?? 1;
+    const by = (w, name = k => k) => opts.lean ? Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x * ln(name(k))])) : w;      // weights
+    const odds = (p, k) => { const m = ln(k); return m === 1 ? p : p * m / (1 - p + p * m); };      // a single chance
     g.size = opts.size || pick(Object.fromEntries(Object.entries(SIZES).map(([k, v]) => [k, v[2]])), R('size'));
     g.len = mixv(SIZES[g.size][0], SIZES[g.size][1], R('len'));
     g.flesh = opts.flesh ?? (opts.shade ? Shade.FORMS[opts.shade][1] : R('flesh') < 0.2);
-    g.str = opts.str || pick(g.flesh ? { ...STR_W, feather2: 0.1, trio2: 0.1, feather: 1.2, chain: 2 } : STR_W, R('str'));
+    g.str = opts.str || pick(by(g.flesh ? { ...STR_W, feather2: 0.1, trio2: 0.1, feather: 1.2, chain: 2 } : STR_W, k => k === 'fan' ? 'fan2' : k), R('str'));
     const single = g.str === 'single'; let budget = (R('wild') < 0.1 ? 4 : R('wild') < 0.55 ? 2 : 1) - (single ? 0 : 1);
     const loud = (key, chance, cost = 1) => budget >= cost && R(key) < chance ? (budget -= cost, true) : false;
-    g.b = rollBlade(R, g, single, loud);
+    g.b = rollBlade(R, g, single, loud, by, odds);
     g.asym = R('asym') < 0.12 ? R.in('asym2', 0.35, 0.75) * (R('asym3') < 0.5 ? -1 : 1) : R.in('asym2', -0.08, 0.08);     // one half narrower
     g.wob = R('wob') < 0.2 ? R.in('wob2', 0.15, 0.32) : R.in('wob2', 0.03, 0.12);      // no outline is perfectly regular
-    g.stalk = single ? (R('stalk') < 0.45 ? 0 : R.in('stalk2', 0.05, 0.35)) : R.in('stalk2', 0.06, 0.3);
-    if (R('stl') < 0.08) g.stalk = R.in('stl2', 0.7, g.len > 40 ? 1 : 1.7);      // now and then a very long one
+    g.stalk = single ? (R('stalk') < 1 - odds(0.55, 'stalk') ? 0 : R.in('stalk2', 0.05, 0.35)) : R.in('stalk2', 0.06, 0.3);
+    if (R('stl') < odds(0.08, 'longstalk')) g.stalk = R.in('stl2', 0.7, g.len > 40 ? 1 : 1.7);      // now and then a very long one
     if (!single) g.lay = {
       n: R('ln'), end: R('lend'), alt: R('lalt') < 0.3, angle: R.in('lang', 0.6, 1.5), env: R('lenv'), leaf: R('lleaf'), bend: R('lbend') < 0.4 ? R.in('lb2', -1.3, 1.3) : R.in('lb2', -0.25, 0.25),
       spread: R('lspread'), start: R.in('lstart', 0.05, 0.3),
@@ -51,39 +54,43 @@ const LeafShape = (() => {
     g.s = Shade.roll(R, g, opts); g.c = Color.roll(R, opts); g.w = Vary.roll(R, g, opts); g.m = Move.roll(R, g, opts);
     return g;
   }
-  function rollBlade(R, g, single, loud) {
+  function rollBlade(R, g, single, loud, by, odds) {
     const b = { kind: 'long', edge: 'smooth', cut: 0, holes: 'none', tip: 'plain', base: 'plain', curve: R.in('curve', -0.3, 0.3), snake: 0, waist: 0 };
     if (g.flesh) {      // fat shapes: beads, fingers, paddles, drops, claws
-      const k = pick({ bead: 1, finger: 1.4, paddle: 1.2, drop: 1.1, claw: 1, plank: 0.6 }, R('fat')); b.fat = k;
+      const k = pick(by({ bead: 1, finger: 1.4, paddle: 1.2, drop: 1.1, claw: 1, plank: 0.6 }), R('fat')); b.fat = k;
       const T = { bead: [0.38, 0.5, 0.5, 0.7, 0.7], finger: [0.1, 0.17, 0.5, 0.8, 0.8], paddle: [0.2, 0.34, 0.74, 0.35, 0.75], drop: [0.2, 0.36, 0.3, 0.72, 0.25], claw: [0.11, 0.2, 0.22, 0.75, 0.3], plank: [0.14, 0.24, 0.5, 0.95, 0.95] }[k];
       b.asp = R.in('asp', T[0], T[1]); b.m = clamp(T[2] + R.in('m', -0.08, 0.08), 0.1, 0.9); b.fb = clamp(T[3] + R.in('fb', -0.08, 0.08)); b.ft = clamp(T[4] + R.in('ft', -0.08, 0.08));
       if (k === 'claw') b.curve = R.in('curve', 0.7, 1.9) * (R('cs') < 0.5 ? -1 : 1); else if (k === 'finger') b.curve = R.in('curve', -0.9, 0.9);
       if (single && loud('fatcut', 0.14)) { b.tip = R('fatn') < 0.5 ? 'notch' : 'fork'; b.tipd = b.tip === 'fork' ? R.in('td', 0.3, 0.55) : R.in('td', 0.1, 0.22); b.ft = 0.9; b.m = Math.max(b.m, 0.6); }
-      if (loud('fatedge', 0.15)) { b.edge = 'spiky'; b.es = R('es'); b.ea = R.in('ea', 0.3, 0.6); }
+      if (loud('fatedge', odds(0.15, 'spiky'))) { b.edge = 'spiky'; b.es = R('es'); b.ea = R.in('ea', 0.3, 0.6); }
       if (loud('fathole', 0.07)) b.holes = 'window';
       return b;
     }
-    if (single && R('radial') < 0.3) {        // blades that spread from the stalk instead of along a midrib
-      b.kind = 'radial'; b.style = pick({ disc: 1, fan: 1.2, star: 1.3 }, R('rad'));
+    const spread = by({ disc: 1, fan: 1.2, star: 1.3 }), along = by(single ? { needle: 0.7, ribbon: 1.1, lance: 1.6, oval: 2, wide: 1.4 } : { needle: g.str === 'chain' ? 0 : 1, ribbon: g.str === 'chain' ? 0 : 1, lance: 1.8, oval: 2, wide: 1.2 });
+    const sum = w => Object.values(w).reduce((a, x) => a + x, 0), pr = 0.3 * sum(spread) / 3.5, pl = 0.7 * sum(along) / 6.8;
+    if (single && R('radial') < (Math.abs(pr + pl - 1) < 1e-9 ? 0.3 : pr / (pr + pl))) {        // blades that spread from the stalk instead of along a midrib
+      b.kind = 'radial'; b.style = pick(spread, R('rad'));
       b.spread = b.style === 'disc' ? PI : b.style === 'fan' ? R.in('sp', 0.45, 1.5) : R('sp') < 0.4 ? PI : R.in('sp', 1.4, 2.7); b.fall = b.style === 'star' && b.spread < PI ? R.in('fall', 0.15, 0.65) : 0;
       b.corner = R.in('corner', 0.05, 0.6); b.off = b.style === 'disc' ? R.in('off', 0, 0.45) : 0;
-      if (b.style === 'star' || (b.style === 'fan' && loud('fcut', 0.5))) { b.cut = R.in('cutd', 0.25, 0.85); b.cn = b.style === 'star' ? 3 + Math.floor(R('cn') * (b.spread > 2.8 ? 9 : 6)) : 2 + Math.floor(R('cn') * 9); b.ck = R('ck') < 0.5 ? R.in('ck2', 0.9, 1.8) : R.in('ck2', 2.5, 7); }
+      if (b.style === 'star' || (b.style === 'fan' && loud('fcut', odds(0.5, 'cut')))) { b.cut = R.in('cutd', 0.25, 0.85); b.cn = b.style === 'star' ? 3 + Math.floor(R('cn') * (b.spread > 2.8 ? 9 : 6)) : 2 + Math.floor(R('cn') * 9); b.ck = R('ck') < 0.5 ? R.in('ck2', 0.9, 1.8) : R.in('ck2', 2.5, 7); }
     } else {
-      const o = pick(single ? { needle: 0.7, ribbon: 1.1, lance: 1.6, oval: 2, wide: 1.4 } : { needle: g.str === 'chain' ? 0 : 1, ribbon: g.str === 'chain' ? 0 : 1, lance: 1.8, oval: 2, wide: 1.2 }, R('out')); b.out = o;
+      const o = pick(along, R('out')); b.out = o;
       const A = { needle: [0.022, 0.04], ribbon: [0.05, 0.1], lance: [0.12, 0.2], oval: [0.22, 0.36], wide: [0.38, 0.55] }[o];
       b.asp = R.in('asp', A[0], A[1]); b.m = R.in('m', 0.15, 0.85); b.fb = R('fb') < 0.5 ? R.in('fb2', 0.25, 0.7) : R.in('fb2', 0.05, 1); b.ft = R('ft') < 0.5 ? R.in('ft2', 0.25, 0.7) : R.in('ft2', 0.05, 1);
       const thin = o === 'needle' || o === 'ribbon';
-      if (!thin && R('base') < 0.34) { b.base = R('base2') < 0.62 ? 'heart' : 'arrow'; b.back = b.base === 'heart' ? R.in('back', 0.1, 0.3) : R.in('back', 0.15, 0.45); b.m = b.base === 'heart' ? R.in('m', 0.22, 0.42) : R.in('m', 0.1, 0.25); b.fb = b.base === 'heart' ? R.in('fb', 0.62, 0.8) : 0.95; b.gap = R.in('gap', 0.15, 0.6); }
-      if (thin && loud('snake', 0.22)) b.snake = R.in('sn', 0.5, 1) * (0.6 + 0.8 * R('sn3')), b.snakeN = R.in('sn2', 1, 2.6);
-      else if (R('bow') < 0.2) b.curve = R.in('curve', 0.6, thin ? 2.4 : 1.3) * (R('cs') < 0.5 ? -1 : 1);
-      if (!thin && loud('waist', 0.09)) { b.waist = R.in('wa', 0.35, 0.75); b.wt = R.in('wt', 0.35, 0.6); }
-      const t = R('tip'); if (t < 0.13 && o !== 'needle') { b.tip = 'tail'; b.tipd = R.in('td', 0.12, 0.34); b.ft = R.in('ft3', 0.05, 0.5); } else if (t < 0.2 && !thin) { b.tip = 'notch'; b.tipd = R.in('td', 0.08, 0.25); } else if (t < 0.27 && o !== 'needle' && loud('fork', 1)) { b.tip = 'fork'; b.tipd = R.in('td', 0.3, 0.65); }
+      const hb = by({ heart: 0.62, arrow: 0.38 }), hs = hb.heart + hb.arrow;
+      if (!thin && R('base') < (hs === 1 ? 0.34 : 0.34 * hs / (0.66 + 0.34 * hs))) { b.base = R('base2') < hb.heart / hs ? 'heart' : 'arrow'; b.back = b.base === 'heart' ? R.in('back', 0.1, 0.3) : R.in('back', 0.15, 0.45); b.m = b.base === 'heart' ? R.in('m', 0.22, 0.42) : R.in('m', 0.1, 0.25); b.fb = b.base === 'heart' ? R.in('fb', 0.62, 0.8) : 0.95; b.gap = R.in('gap', 0.15, 0.6); }
+      if (thin && loud('snake', odds(0.22, 'snake'))) b.snake = R.in('sn', 0.5, 1) * (0.6 + 0.8 * R('sn3')), b.snakeN = R.in('sn2', 1, 2.6);
+      else if (R('bow') < odds(0.2, 'curl')) b.curve = R.in('curve', 0.6, thin ? 2.4 : 1.3) * (R('cs') < 0.5 ? -1 : 1);
+      if (!thin && loud('waist', odds(0.09, 'waist'))) { b.waist = R.in('wa', 0.35, 0.75); b.wt = R.in('wt', 0.35, 0.6); }
+      const tw = by({ tail: 0.13, notch: 0.07, forktip: 0.07, plain: 0.73 }), ts = sum(tw), t = R('tip') * ts, t1 = tw.tail, t2 = t1 + tw.notch, t3 = t2 + tw.forktip; if (t < t1 && o !== 'needle') { b.tip = 'tail'; b.tipd = R.in('td', 0.12, 0.34); b.ft = R.in('ft3', 0.05, 0.5); } else if (t < t2 && !thin) { b.tip = 'notch'; b.tipd = R.in('td', 0.08, 0.25); } else if (t < t3 && o !== 'needle' && loud('fork', 1)) { b.tip = 'fork'; b.tipd = R.in('td', 0.3, 0.65); }
       if (b.tip === 'notch' || b.tip === 'fork') { b.ft = R.in('ft3', 0.8, 1); b.m = Math.max(b.m, 0.5); if (b.base !== 'plain') b.m = 0.45; }
-      if (o !== 'needle' && loud('cut', (single ? 0.34 : 0.1) * (o === 'ribbon' ? 0.6 : 1))) { b.cut = R.in('cutd', 0.3, 0.9); b.cs = R.in('cs1', 0.09, 0.24); b.ck = R('ck') < 0.55 ? R.in('ck2', 1.1, 2.5) : R.in('ck2', 3, 9); b.slant = R.in('slant', 0, 1.1); b.calt = R('calt') < 0.25; b.lyre = R('lyre') < 0.25 ? R.in('ly', 0.5, 0.75) : 0.9; if (o === 'ribbon') b.asp *= 1.8; }
+      if (o !== 'needle' && loud('cut', odds((single ? 0.34 : 0.1) * (o === 'ribbon' ? 0.6 : 1), 'cut'))) { b.cut = R.in('cutd', 0.3, 0.9); b.cs = R.in('cs1', 0.09, 0.24); b.ck = R('ck') < 0.55 ? R.in('ck2', 1.1, 2.5) : R.in('ck2', 3, 9); b.slant = R.in('slant', 0, 1.1); b.calt = R('calt') < 0.25; b.lyre = R('lyre') < 0.25 ? R.in('ly', 0.5, 0.75) : 0.9; if (o === 'ribbon') b.asp *= 1.8; }
     }
-    if (single && b.out !== 'needle' && b.out !== 'ribbon' && loud('hole', 0.2)) { b.holes = pick({ slots: b.kind === 'long' ? 1.4 : 0, scatter: 1, lace: 0.8, window: 0.7 }, R('hk')); b.hs = R('hs'); }
-    if (b.out !== 'needle' && R('edge') < 0.5) {
-      const e = pick({ wavy: 1.2, round: 1, saw: 1.4, spiky: 0.8, ragged: 0.7, fringe: 0.6 }, R('edge2'));
+    if (single && b.out !== 'needle' && b.out !== 'ribbon' && loud('hole', odds(0.2, 'hole'))) { b.holes = pick({ slots: b.kind === 'long' ? 1.4 : 0, scatter: 1, lace: 0.8, window: 0.7 }, R('hk')); b.hs = R('hs'); }
+    const ew = by({ wavy: 1.2, round: 1, saw: 1.4, spiky: 0.8, ragged: 0.7, fringe: 0.6 }), em = Object.values(ew).reduce((a, x) => a + x, 0) / 5.7;
+    if (b.out !== 'needle' && R('edge') < (Math.abs(em - 1) < 1e-9 ? 0.5 : em / (1 + em))) {
+      const e = pick(ew, R('edge2'));
       if (e === 'wavy' || e === 'round' || e === 'saw' || loud('edge3', 1)) { b.edge = e; b.es = R('es'); b.ea = R('ea'); }
     }
     return b;
