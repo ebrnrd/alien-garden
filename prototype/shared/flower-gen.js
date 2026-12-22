@@ -37,7 +37,7 @@ const FlowerGen = (() => {
     const warm = R('chw') < 0.55, hh = warm ? R.in('chh', 65, 105) : h2 + 180 * (R('chi') < 0.5), Lh = warm ? 0.87 : clamp(top(hh) + 0.04, 0.7, 0.93), gh = R('cg') < 0.7 ? R.in('cgh', 118, 150) : h + R.in('cgx', -35, 35), gL = R.in('cgl', 0.7, 0.8), gc = LC.most(gL, gh) * R.in('cgc', 0.35, 0.6);
     const drop = R.in('cdrop', 0.17, 0.25), shade = (L, c, q) => { const a = ((q - 105 + 540) % 360) - 180, hq = q + (Math.abs(a) < 50 ? Math.sign(a || -1) * 10 : 0), Ls = clamp(L - drop, 0.3, 0.7); return LC.hex(Ls, Math.min(LC.most(Ls, hq) * 0.98, Math.max(c, 0.02) * 1.05), hq); };
     const c1 = LC.most(L1, h) * 0.98 * share, c2 = har === 'pale' ? 0.03 : LC.most(L2, h2) * 0.98 * share, ch = LC.most(Lh, hh) * 0.95;
-    return { rule, strength: str, harmony: har, dark: shade(L1, c1, h), dark2: har === 'pale' ? shade(L2, Math.max(0.03, c1 * 0.35), h) : shade(L2, c2, h2), darkHeart: shade(Lh, ch, hh), main: C(L1, h), second: har === 'pale' ? LC.hex(L2, 0.03, h2) : C(L2, h2), heart: LC.hex(Lh, ch, hh), line: LC.hex(0.94, 0.04, h2), green: [shade(gL, gc, gh), LC.hex(gL, gc, gh)] };
+    return { rule, hue: h, strength: str, harmony: har, dark: shade(L1, c1, h), dark2: har === 'pale' ? shade(L2, Math.max(0.03, c1 * 0.35), h) : shade(L2, c2, h2), darkHeart: shade(Lh, ch, hh), main: C(L1, h), second: har === 'pale' ? LC.hex(L2, 0.03, h2) : C(L2, h2), heart: LC.hex(Lh, ch, hh), line: LC.hex(0.94, 0.04, h2), green: [shade(gL, gc, gh), LC.hex(gL, gc, gh)] };
   }
 
   function roll(seed, o = {}) {

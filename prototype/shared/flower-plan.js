@@ -154,7 +154,19 @@ const FlowerPlan = (() => {
   const inks = (FR, c) => ({ dark: FR.ink(c.dark), dark2: FR.ink(c.dark2), darkHeart: FR.ink(c.darkHeart), main: FR.ink(c.main), second: FR.ink(c.second), heart: FR.ink(c.heart), line: FR.ink(c.line), green: c.green.map(FR.ink) });
   const wrap = d => d - 2 * PI * Math.floor((d + PI) / (2 * PI));
 
-  // C: from PlantView.create. q: the plan. f: the flower (FlowerGen.roll). opts.edge: as FlowerRender.bake
+  // the rachis as a few points: straight, or for a chain starting along the stem and bending down into a hang
+  // Nothing ever snaps over to its mirror image: a turn that was worked out once keeps going the same way round. near(prev, x): x, moved by whole turns to sit next to prev.
+  const near = (prev, x) => prev === undefined ? x : x + 2 * PI * Math.round((prev - x) / (2 * PI));
+  // The chain picks its side once (the way it first bends down) and then only follows from where it was, so it never flips over when its stem swings past straight up.
+  // sag (0..1): how far fruit weighs the stalk down by its end
+  const path = (x, y, a, L, g, sag = 0, n = 8) => { const pts = [[x, y, a]]; let D = 0, F = 0; if (sag > 0 && !g.hang) { let d = wrap(DOWN - a); if (g.fall === undefined && Math.abs(d) > 2.2 && Math.sign(d) !== Math.sign(g.curve)) d += 2 * PI * Math.sign(g.curve); F = g.fall = near(g.fall, d); } if (g.hang) { D = g.bend = near(g.bend, wrap(DOWN - a)); } let h = a, left = 1;
+    for (let k = 1; k <= n; k++) { if (g.hang) { const c = k < 3 ? 0.35 : 0.5; h += D * left * c; left *= 1 - c; } else { const u = (k - 0.5) / n; h = a + g.curve * u + g.wave * Math.sin(2 * PI * u) + F * sag * u; } x += Math.cos(h) * L / n; y += Math.sin(h) * L / n; pts.push([x, y, h]); } return pts; };
+  const at = (pts, s, L) => { if (L <= 0) return pts[0]; const k = clamp(s / L) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(k)), u = k - i, a = pts[i], b = pts[i + 1]; return [mix(a[0], b[0], u), mix(a[1], b[1], u), b[2]]; };
+  // every flower of a plan at rest: { g: its group, j: its place in the group, x, y: where it sits, a: the way its stalk points }
+  const members = (q, sag) => q.groups.flatMap(g0 => { const g = { ...g0 }, pts = g.rl > 0 ? path(g.x, g.y, g.a0, g.rl, g, sag) : [[g.x, g.y, g.a0]]; return g.mem.map((m, j) => { const [x, y, h] = at(pts, m.s, g.rl), a = h + m.off; return { g: g.i, j, x: x + Math.cos(a) * m.pl, y: y + Math.sin(a) * m.pl, a }; }); });
+
+  // C: from PlantView.create. q: the plan. f: the flower (FlowerGen.roll). opts.edge: as FlowerRender.bake; opts.fruit: from FruitPlan.roll.
+  // C.fruit, 0..1: how far fruiting has come once the plant is grown (0: in flower, 1: ripe)
   function attach(C, q, f, opts = {}) {
     const p = C.p, FR = FlowerRender, FM = FlowerMove;
     if (!q || q.none || !f) { C.bloom = () => {}; C.onBrush = C.onStep = null; return; }
@@ -163,8 +175,11 @@ const FlowerPlan = (() => {
     const soft = p.look.herbaceous || p.look[p.P.kind], stalkInk = [FR.ink(soft.c.dark), FR.ink(soft.c.light)], I = { ...base, green: stalkInk };
     // when a group starts, how long one flower takes to open and the wait between them: squeezed on late stems, so every flower is fully open when the plant is grown
     const timing = g => { const start = Math.min(0.94, Math.max(g.birth, 0.6 + 0.2 * hsh(g.i + 'b'))), dur = Math.min(0.1, (1 - start) / 2), last = Math.max(1, ...g.mem.map(m => m.d)); return { start, dur, step: Math.min(0.025, (1 - start - dur) / last) }; };
+    const fq = opts.fruit && !opts.fruit.none ? opts.fruit : null, ff = fq && fq.f, short = ff && { ...ff, stalk: { ...ff.stalk, len: ff.stalk.len * 0.45 } };      // a fruit on a flower's stalk needs less of its own
+    let stale = false, spent = 0;
     const groups = q.groups.map(g => ({ g, T: timing(g) })).map(({ g, T }) => ({ ...g, ...T, mv: FM.make({ view: 'side', hold: g.hang ? 'down' : 'up', look: '' }, Math.max(4, (g.rl + g.mem[0].pl + q.R) * PX)),
-      mem: g.mem.map((m, j) => { const own = hsh(g.i + ':' + j), R = Math.max(2, Math.round(q.R * m.k * PX * (0.9 + 0.2 * hsh(g.i + 'k' + j)))); return { ...m, own, own2: hsh(g.i + 'v' + j), R, mv: FM.make(f, R, own), birth: T.start + m.d * T.step }; }) }));
+      mem: g.mem.map((m, j) => { const own = hsh(g.i + ':' + j), R = Math.max(2, Math.round(q.R * m.k * PX * (0.9 + 0.2 * hsh(g.i + 'k' + j)))); const fr = fq && fq.set.get(g.i + ':' + j); return { ...m, own, own2: hsh(g.i + 'v' + j), R, mv: FM.make(f, R, own), birth: T.start + m.d * T.step, fr: fr && { ...fr, r: Math.max(3, Math.round(fr.R * PX)), mv: FruitMove.make(ff.hold, fr.R * PX, own) }, stays: fq && hsh(g.i + 'q' + j) < fq.stays }; }) }));
+    if (fq) for (const g of groups) if (g.mem.some(m => m.fr)) g.mv.c = [0.3, 0.3];      // a stalk with fruit on it calms down as fast as the fruit
     const anchor = (g, ps) => {      // where the group's stalk starts now, and the way its stem points
       if (g.seg < 0) return [g.x, g.y, 0];
       const i = g.seg, d = ps.abs[i] - rest.abs[i];
@@ -177,30 +192,46 @@ const FlowerPlan = (() => {
     const lw = Math.max(0.5, 0.42 * PX);
     // a flower's own short stalk: bowed a little to one side, never ruler-straight
     const bowed = (px, W, H, x0, y0, x1, y1, bow, r, c) => { const mx = (x0 + x1) / 2 - (y1 - y0) * bow, my = (y0 + y1) / 2 + (x1 - x0) * bow; let x = x0, y = y0; for (let k = 1; k <= 6; k++) { const u = k / 6, v = 1 - u, X = v * v * x0 + 2 * u * v * mx + u * u * x1, Y = v * v * y0 + 2 * u * v * my + u * u * y1; line(px, W, H, x, y, X, Y, r, c); x = X; y = Y; } };
-    // the rachis as a few points: straight, or for a chain starting along the stem and bending down into a hang
-    // Nothing ever snaps over to its mirror image: a turn that was worked out once keeps going the same way round. near(prev, x): x, moved by whole turns to sit next to prev.
-    const near = (prev, x) => prev === undefined ? x : x + 2 * PI * Math.round((prev - x) / (2 * PI));
-    // The chain picks its side once (the way it first bends down) and then only follows from where it was, so it never flips over when its stem swings past straight up.
-    const path = (x, y, a, L, g, n = 8) => { const pts = [[x, y, a]]; let D = 0; if (g.hang) { D = g.bend = near(g.bend, wrap(DOWN - a)); } let h = a, left = 1;
-      for (let k = 1; k <= n; k++) { if (g.hang) { const c = k < 3 ? 0.35 : 0.5; h += D * left * c; left *= 1 - c; } else { const u = (k - 0.5) / n; h = a + g.curve * u + g.wave * Math.sin(2 * PI * u); } x += Math.cos(h) * L / n; y += Math.sin(h) * L / n; pts.push([x, y, h]); } return pts; };
-    const at = (pts, s, L) => { if (L <= 0) return pts[0]; const k = clamp(s / L) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(k)), u = k - i, a = pts[i], b = pts[i + 1]; return [mix(a[0], b[0], u), mix(a[1], b[1], u), b[2]]; };
-
+    // The stems bend under the fruit, more and more as it swells. Worked out once; each fruit then adds its own share as it grows.
+    const got = fq ? groups.flatMap(g => g.seg < 0 ? [] : g.mem.map((m, j) => ({ g, m, j })).filter(o => o.m.fr)) : [], places = new Map(got.length ? members(q, fq.sag).map(m => [m.g + ':' + m.j, m]) : []);
+    let shares = null, weighed = -1;
+    C.weigh = got.length ? () => {
+      const F = C.t >= 1 ? C.fruit ?? 0 : 0; if (F === weighed) return false; weighed = F; if (F <= 0) { const had = p.droop; p.droop = null; return !!had; }
+      shares ??= FruitMove.bend(p, got.map(({ g, m, j }) => { const at = places.get(g.i + ':' + j), up = ff.hold === 'up'; return { seg: g.seg, x: at.x, y: at.y, W: FruitMove.weight(ff, m.fr.R), down: m.fr.R * (up ? 1 : fq.down), half: m.fr.R * fq.half }; }), C.list, PX);
+      const D = new Float32Array(p.segs.length); got.forEach(({ m }, i) => { const k = ease(((F - m.fr.t0) / m.fr.dur - 0.12) / 0.75); if (k > 0) for (const [s, a] of shares[i]) D[s] += a * k; }); p.droop = D; return true;
+    } : null;
+    // A fruit hangs by its weight, or stands up along its stalk (pa). It is prepared once for each size, the way it hangs at rest, and turned when it swings.
+    // Few are prepared in one frame: when time runs out a fruit keeps its last picture, and the plant stays awake until all are right.
+    const drawFruit = (px, W, H, m, fr, x, y, pa, life, ids) => {
+      const up = ff.hold === 'up', o = m.fout ??= Math.cos(pa) > 0.02 ? 1 : Math.cos(pa) < -0.02 ? -1 : m.own2 < 0.5 ? -1 : 1, to = up ? -DOWN : DOWN;
+      m.fturn = near(m.fturn, up ? wrap(to - pa) : wrap(to - pa - o * PI / 2) + o * PI / 2); const angle = pa + m.fturn * (up ? 0.5 : 0.92) + (m.own - 0.5) * 0.25;
+      const grow = Math.round(ease((life - 0.12) / 0.6) * 12) / 12, ripe = Math.round(ease((life - 0.5) / 0.45) * 8) / 8;
+      if (!fr.last || fr.lastGrow !== grow || (!fr.mv.awake && Math.abs(angle - fr.base) > 0.15)) { if (fr.last && spent > 5) stale = true; else { const T0 = performance.now(); fr.last = FruitRender.bake(m.pl * PX > 3 ? short : ff, fr.r, { own: fr.own, grow, angle }); fr.base = angle; fr.lastGrow = grow; spent += performance.now() - T0; } }
+      const v = fr.last, turn = angle + fr.mv.x - fr.base, c = Math.cos(turn), s = Math.sin(turn); if (fr.ripe !== ripe) { fr.ripe = ripe; fr.I = FruitGen.inks(ff.c, 'mix', [soft.c.dark, soft.c.light], ripe); }
+      const id = ids && ids.push({ kind: 'fruit', f: ff, own: fr.own, grow, inks: fr.I });
+      FruitRender.draw(px, W, H, v, x, y, id ? { main: id, dark: id, light: id, green: [id, id] } : fr.I, turn); fr.at = [m.root[0], m.root[1], x + v.cx * c - v.cy * s, y + v.cx * s + v.cy * c, (v.bw * Math.abs(c) + v.bh * Math.abs(s)) / 2, (v.bw * Math.abs(s) + v.bh * Math.abs(c)) / 2]; m.at = null;
+    };
     // ids: as in PlantView's compose: each flower is drawn in its own number instead of its colours
     C.bloom = (px, W, H, C2, layer, ids) => {
-      const { ps, t } = C2;
+      const { ps, t } = C2, F = t >= 1 && fq ? C2.fruit ?? 0 : 0; if (layer === 'back') { stale = false; spent = 0; }
       for (const g of groups) {
         if (g.back !== (layer === 'back')) continue;
         if (g.seg >= 0 && !(ps.g[g.seg] > 0)) continue;
         const k0 = ease((t - g.start + 0.06) / 0.08); if (k0 <= 0) continue;
         const [ax, ay, d] = anchor(g, ps), gm = FM.pose(g.mv, FP), a = g.a0 + (g.hang ? 0.35 : 1) * d + gm.swing, X0 = ax * PX, Y0 = ay * PX;
-        const pts = g.rl > 0 ? path(X0, Y0, a, g.rl * PX * k0, g) : [[X0, Y0, a]];
+        let heavy = 0, alive = F <= 0 || !fq; for (const m of g.mem) { if (m.fr) { heavy = Math.max(heavy, ease((F - m.fr.t0) / m.fr.dur)); alive = true; } else if (m.stays) alive = true; }
+          const gone = alive ? 1 : 1 - ease((F - 0.3) / 0.3); if (gone <= 0) { g.at = null; for (const m of g.mem) m.at = null; continue; }      // a stalk whose flowers all fell dries up
+          const RL = g.rl * PX * k0 * gone, pts = g.rl > 0 ? path(X0, Y0, a, RL, g, fq ? fq.sag * heavy : 0) : [[X0, Y0, a]];
         if (g.rl > 0) for (let k = 1; k < pts.length; k++) line(px, W, H, pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1], lw, stalkInk[0]);
         g.at = [X0, Y0, a, (X0 + pts[pts.length - 1][0]) / 2, (Y0 + pts[pts.length - 1][1]) / 2, Math.max(4, g.rl * PX / 2)];
         for (const m of g.mem) {
           const k = ease((t - m.birth) / g.dur + 1e-6); if (k <= 0) continue;
-          const [rx, ry, rh] = at(pts, m.s * PX * k0, g.rl * PX * k0), mm = FM.pose(m.mv, FP), pa = rh + m.off, pl = m.pl * PX * k;
-          const fx = rx + Math.cos(pa) * pl, fy = ry + Math.sin(pa) * pl; if (pl > 1) bowed(px, W, H, rx, ry, fx, fy, (m.off ? -Math.sign(m.off) : m.own < 0.5 ? -1 : 1) * (0.12 + 0.18 * m.own2), lw * 0.8, stalkInk[0]);
-          const open = Math.round(Math.min(1, 0.1 + k) * 6) / 6, R = m.R;
+          // from flower to fruit: the petals close and shrink away, then the fruit swells. A flower that set no fruit falls, stalk and all, unless the plant blooms on.
+            const fr = m.fr, life = fr ? clamp((F - fr.t0) / fr.dur) : 0, wilt = F <= 0 ? 0 : fr ? ease(life / 0.22) : m.stays ? 0 : ease((F - 0.1 - 0.25 * m.own2) / 0.2); if (!fr && wilt >= 1) { m.at = null; continue; }
+            const [rx, ry, rh] = at(pts, m.s * PX * k0 * gone, RL), mm = FM.pose(m.mv, FP), pa0 = rh + m.off, pa = pa0 + (fr && life > 0.12 ? fr.mv.x * 0.6 : 0), pl = m.pl * PX * k * (fr ? 1 : 1 - wilt); m.root = [rx, ry]; if (fr) fr.at = null;      // a swinging fruit takes its stalk along
+          const fx = rx + Math.cos(pa) * pl, fy = ry + Math.sin(pa) * pl; if (pl > 1) bowed(px, W, H, rx, ry, fx, fy, (m.off ? -Math.sign(m.off) : m.own < 0.5 ? -1 : 1) * (0.12 + 0.18 * m.own2), lw * (0.8 + (fr ? 0.05 * fr.R * life : 0)), stalkInk[0]);
+            if (wilt < 1) {
+          const open = Math.round(Math.min(1, 0.1 + k) * (1 - 0.8 * wilt) * 6) / 6, R = Math.max(2, Math.round(m.R * (1 - 0.6 * wilt)));
           // a side flower starts from its stalk's direction: up follows it, side leans part way to level, hanging droops (as in the flower study)
           let angle = 0, flip = 1; if (f.view === 'side') { const s = pa, j = (m.own - 0.5) * 0.4;
             m.out ??= Math.cos(s) > 0.02 ? 1 : Math.cos(s) < -0.02 ? -1 : m.own2 < 0.5 ? -1 : 1; const o = m.out, turn = (to, kk) => { m.turn = near(m.turn, wrap(to - s - o * PI / 2) + o * PI / 2); return s + m.turn * kk; };      // its turn only follows from where it was: no snapping to the mirror side
@@ -211,16 +242,27 @@ const FlowerPlan = (() => {
           const v = made.get(key), id = ids && ids.push({ kind: 'flower', f, spin: f.spin + (f.view === 'side' ? 0 : m.own * 6.283), inks: I });
           FR.draw(px, W, H, v, fx + ox, fy + oy, id ? { dark: id, dark2: id, darkHeart: id, main: id, second: id, heart: id, line: id, green: [id, id] } : I);
           m.at = [fx, fy, pa, fx + ox + v.cx, fy + oy + v.cy, Math.max(v.bw, v.bh) / 2];
+            }
+            if (fr && life > 0.12) drawFruit(px, W, H, m, fr, fx, fy, pa0, life, ids);
         }
       }
     };
-    C.onBrush = (x, y, vx, vy, dt) => { for (const g of groups) { if (g.at && g.rl > 0) FM.touch(g.mv, ...g.at, x, y, vx, vy, dt); for (const m of g.mem) if (m.at) FM.touch(m.mv, ...m.at, x, y, vx, vy, dt); } };
-    C.onStep = (dt, old, ps) => { let busy = false; for (const g of groups) { const da = g.seg >= 0 && ps.g[g.seg] > 0 ? ps.abs[g.seg] - old[g.seg] : 0; FM.drag(g.mv, da * (g.hang ? 0.6 : 0.3)); if (FM.step(g.mv, dt)) busy = true;
-      for (const m of g.mem) { FM.drag(m.mv, da); if (FM.step(m.mv, dt)) busy = true; } } return busy; };
+    C.onBrush = (x, y, vx, vy, dt) => { for (const g of groups) { if (g.at && g.rl > 0) FM.touch(g.mv, ...g.at, x, y, vx, vy, dt); for (const m of g.mem) { if (m.fr && m.fr.at) FruitMove.touch(m.fr.mv, ...m.fr.at, x, y, vx, vy, dt); else if (m.at) FM.touch(m.mv, ...m.at, x, y, vx, vy, dt); } } };
+    C.onStep = (dt, old, ps) => {
+      let busy = false;
+      for (const g of groups) {
+        const da = g.seg >= 0 && ps.g[g.seg] > 0 ? ps.abs[g.seg] - old[g.seg] : 0; FM.drag(g.mv, da * (g.hang ? 0.6 : 0.3)); if (FM.step(g.mv, dt)) busy = true;
+        for (const m of g.mem) {      // a fruit or a flower; not the ones that fell
+          if (m.fr && m.fr.at) { const A = m.fr.at, mv = m.fr.mv; FruitMove.tug(mv, A[0], A[1], Math.atan2(A[3] - A[1], A[2] - A[0]), Math.hypot(A[2] - A[0], A[3] - A[1]), dt); if (FruitMove.step(mv, dt)) busy = true; }
+          else if (m.at) { FM.drag(m.mv, da); if (FM.step(m.mv, dt)) busy = true; }
+        }
+      }
+      return busy || stale;
+    };
   }
 
   // the plant's flower: one design for the whole plant, its hue from the stem, its shape nudged by the habitat
   const flower = (plant, n = 0) => FlowerGen.roll(h32(plant.seed + ':flower:' + n) % 1e6, { stemHue: stemHue(plant), bias: FlowerHabitat.bias(plant.gen.habitat) });
-  return { SPOTS, GROUPS, BUDGETS, NONE, roll, attach, flower, describe, noneOdds, stemHue };
+  return { SPOTS, GROUPS, BUDGETS, NONE, roll, attach, members, flower, describe, noneOdds, stemHue };
 })();
 if (typeof module !== 'undefined') module.exports = FlowerPlan;

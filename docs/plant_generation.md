@@ -14,9 +14,9 @@ The style is **digital-organic**: organic shapes and generative patterns, drawn 
 - **Leaves:** no white outline. The only line is a thin edge in the dark colour. See [How a leaf is drawn](#how-a-leaf-is-drawn).
 - **Stems:** the same look as leaves: two colours, a pattern on some, dithered shading, a thin edge in the dark colour. Woody stems have their own colours, mostly dark. See [Drawing stems](#drawing-stems).
 - **Line width never changes** with the size of the part.
-- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves, stems and flowers, growing and touchable; fruit and roots are placeholders), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/flower-style/` (the flower study, see [Flowers](#flowers)). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
+- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves, stems, flowers and fruit, growing and touchable; roots are placeholders), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/flower-style/` (the flower study, see [Flowers](#flowers)), `prototype/fruit-style/` (the fruit study, see [Fruit](#fruit)). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
 
-Flowers take their hue from the stem (see [Colour](#colour)). Open: how fruit colours sit next to them.
+Flowers take their hue from the stem (see [Colour](#colour)). Fruit uses the same rule, rolled on its own (see [Fruit](#fruit)).
 
 # Goals
 - **Every plant is alien.** There is no split between Earth plants and alien plants, in the design or in the code. Some plants look close to Earth plants because chance made them so, others look strange. "Alien" is a feeling the player gets, never a category the generator picks.
@@ -1330,7 +1330,7 @@ Changes from the stem lab, found by simulating:
 
 New parameter: **internode length** (short, normal, long), so shade can show as long, stretched stems and bright light as compact ones. Leaf size gets a rare **none** level outside succulents (leafless green stems, like broom or ephedra), mostly in arid habitats.
 
-The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Flowers, fruit and roots are placeholders. *New look* keeps the skeleton and rolls another leaf, colours and stem surface; a *sibling* keeps the leaf and colours and grows another skeleton. Three buttons over the plant set what the cursor does: *Touch* brushes it, *Zoom* enlarges the finished picture (same pixels, never more detail), *Inspect* opens a clicked leaf or flower in a window, built again at large size with all its detail (`prototype/shared/close-up.js`). The generator is `prototype/shared/plant-gen.js`, the skeletons are in `prototype/shared/stem-engine.js`, the drawing in `prototype/shared/plant-view.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
+The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Roots are placeholders. *New look* keeps the skeleton and rolls another leaf, colours and stem surface; a *sibling* keeps the leaf and colours and grows another skeleton. Three buttons over the plant set what the cursor does: *Touch* brushes it, *Zoom* enlarges the finished picture (same pixels, never more detail), *Inspect* opens a clicked leaf or flower in a window, built again at large size with all its detail (`prototype/shared/close-up.js`). The generator is `prototype/shared/plant-gen.js`, the skeletons are in `prototype/shared/stem-engine.js`, the drawing in `prototype/shared/plant-view.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
 
 ### Habitat nudges
 Blank cells have no opinion (1). Stem kind and squashed internodes have no table: the sub-form, cross-traits and signatures set them.
@@ -1813,6 +1813,78 @@ How it moves follows from what it is: **hanging** flowers swing slowly like pend
 
 Ideas not used yet: petals that flutter on their own, hanging flowers spinning on their stalk after a hard push, pollen falling when touched.
 
+# Fruit
+Draft (2026-12-22), awaiting a verdict. Fruit here means **whatever holds the seeds**: berries, gourds, pods, husks, winged seeds. That covers the vegetables that are really fruit (peppers, cucumbers, pumpkins, beans); roots and bulbs belong to [Roots](#roots).
+
+Prototype: `prototype/fruit-style/` (a sheet of random fruits big and at plant size, the three colour versions side by side, eight fruits of one plant, growing and ripening, and the chosen fruit on a plant you can brush). Code: `prototype/shared/fruit-gen.js` (what a fruit is), `fruit-render.js` (drawing).
+
+## What was taken from real fruit
+| On Earth | In the generator |
+|---|---|
+| Fleshy, one body: berry, plum, apple, melon | round, squat, egg, heart, pear, long, spindle, gourd, horn |
+| Many small fruits grown together: raspberry, pineapple | cluster; cobbled and scaly skins |
+| Dry pods that show their seeds: pea, bean, sophora | pod, beads, coil |
+| Fruits that open to let the seeds go: poppy, magnolia, pomegranate | the openings: split along the side, opened at the end, windows |
+| Seeds that fly: maple, ash | winged |
+| Leftovers of the flower: a tomato's sepals, a pomegranate's crown, an acorn's cup | stalk end and far end |
+| Marks spread evenly in spirals: pineapple, sunflower | how every skin texture is laid out |
+
+Forms with no close Earth match (ring, stack, cage, fingers, lumpy) are ordinary forms with their own weight, not an alien category.
+
+## Parts
+- **Form:** 20 of them, each with its own ranges of proportions.
+- **Skin:** smooth, pores, bumps, cobbled, scales, netted, cracked, maze, ribs, ridges, rings, wrinkled, thorns, soft horns, hairs, fuzzy. **A texture is real relief, not a painted pattern:** bumps and grooves are raised on the fruit and only show because the light catches them. They follow its roundness and roughen its outline.
+- **Opening:** closed (most), or open with the seeds showing.
+- **Ends:** sepals or a cup at the stalk; a crown, a tuft or a dry thread at the far end.
+- **One standout thing per fruit**, as with leaves and flowers: a strong form, its skin, an opening or its ends. Strong forms (cluster, pod, cage…) keep a quiet skin.
+- **Small means simpler:** at tiny sizes most fine textures and small parts drop out.
+
+## Differences within one plant
+All fruits of a plant share one design, but each has its own length, width, bend, lopsidedness, tilt, marks, and sometimes one more or one fewer part (seeds in a pod, fingers, swellings). The same fruit always looks the same.
+
+## Colour
+- **The main hue** comes from the stem's hue by the same colour-wheel rules as the flowers, but rolled on its own, so fruit and flower of a plant can differ (approved 2026-12-22). Tones: bright, rich, deep, pale.
+- **Three tones of that hue:** a shade, the main colour in the middle, and a light. (A plainer version with only main + shade is still in the prototype.)
+- **Most fruits have one hue; about one in three also has a second** (approved 2026-12-22 as the rarer case; the exact share is a draft). It has its own three tones and goes toward one end, on one side, on the raised texture, or on some berries of a cluster.
+- Shade and outline are the fruit's own colour made darker, never near-black, as in flowers. Stalk, sepals and cup take the stem's colours.
+- Unripe fruit starts small and pale green, then turns to its own colour.
+
+## On the plant
+Draft, in the plant lab (2026-12-22), awaiting a verdict. Code: `prototype/shared/fruit-plan.js`.
+
+**Fruit has no places of its own: it grows where a flower was**, on the same stalk, in the same group. So whatever the flowers taught the player about a plant (it flowers from its armpits, in spikes) holds for its fruit. One fruit design per plant.
+
+- **Some flowering plants show no fruit:** their seeds are too small to see. About 1 in 10; 1 in 5 among geophytes, which spread by their bulbs.
+- **Size: small, middle or big**, a bias, never a rule. Few big flowers lean to big fruit, many tiny ones to small fruit; climbers lean to big (they have something to hold on to); dry places to smaller fruit, the understory to bigger.
+- **Most flowers turn into fruit, but usually not all** (asked by the user 2026-12-22): some were never pollinated. The aim is 55 to 90% of a plant's flowers; where fruits would sit on top of each other fewer fit, so in practice it is about 60% on plants with 3 to 5 flowers and a bit under half on plants with more (approved for now 2026-12-22). With three flowers or more it is rare that all of them set fruit (about 1 plant in 100), with two flowers about 1 in 3, and a lone flower always does. Big fruit stays few: up to 5, middle up to 14. The other flowers fall, or some stay open on plants that ripen over time. Two fruits never sit right on top of each other.
+- **Fruit has to fit:** it is drawn smaller where the soil or a wall of the case is close, and a flower with no room sets none.
+- **Weight shows:** most fruit hangs straight down; the stalk of a group bends under it, more for bigger fruit. Fruits held up (seed heads, some horns and spindles) stand along their stalk.
+- **Ripening:** after a plant is grown it goes through a fruiting phase (its own slider in the lab; Grow plays both). Petals close and shrink away, a small green fruit swells, then takes its colour. On some plants (2 in 5) this happens **over time**: open flowers, green fruit and ripe fruit side by side. On the others all together.
+
+## Fruit physics
+Draft (2026-12-22), awaiting a verdict. Code: `prototype/shared/fruit-move.js`. The first version borrowed the flowers' springs and felt wrong: it swayed far too long and turned oddly.
+
+**Touch.** A fruit is one weight on a short string:
+- **One swing, no separate nod.** It turns around the place it hangs from and takes its little stalk along.
+- **It calms down like a leaf:** about one sway back, nearly still after a second. Big fruit is slower and gives less; fruit held up is stiffer.
+- **When its stem moves, the fruit stays behind and swings after it.** It does not turn along with the stem, since its weight keeps it pointing down.
+- Its light turns with it, as on the leaves; the dots stay on the screen's grid.
+
+**Weight on the stems.** Without any touch, stems bend under their fruit, more and more as it swells:
+- **What decides:** how big the fruit is, how far out it hangs, how thick the stem is (thin gives far more) and what it is made of. Dry and hollow fruit (winged, cage, pod, coil) weighs less.
+
+| Stem | Bends |
+|---|---|
+| **Woody** | a little: at most about 15 to 20 degrees on thin twigs, nothing on a trunk |
+| **Soft (herbaceous)** | clearly: often 20 to 40 degrees, small or few fruits only a few |
+| **Fleshy** | hardly |
+
+- Stems held to a wall or rooted at both ends don't bend; only their free branches do.
+- Fruit never pulls leaves, stems or itself into the soil or through a wall: it bends its stem less there.
+
+## Still open for fruit
+What the habitat changes in the design of a fruit (form, skin, opening); fruit that falls when ripe or when brushed.
+
 # Still to design
 - Leaves: done and approved, except [Ideas not used yet](#ideas-not-used-yet). Set aside: signature leaf traits, and calmer patterns on plants with many leaves.
 - Fit rule for soil (how wrong a soil texture is), and the humidity slider's scale.
@@ -1820,7 +1892,8 @@ Ideas not used yet: petals that flutter on their own, hanging flowers spinning o
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
 - Rework some of the succulent skeletons, which are not convincing yet.
 - Stems: decide what the habitat and type nudge (cracked bark in dry places, for example).
-- Flowers: a verdict on where they go, on what the habitat changes in them (drafts above) and on their physics; drawing the spores, cones and buds of plants without flowers. Fruit is not started.
+- Flowers: a verdict on where they go, on what the habitat changes in them (drafts above) and on their physics; drawing the spores, cones and buds of plants without flowers.
+- Fruit: a verdict on the forms and skins, and on [where they grow](#on-the-plant-1) and [how they move](#fruit-physics), then see [Still open for fruit](#still-open-for-fruit).
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
 # Parked

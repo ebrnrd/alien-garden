@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Fruit study</title>
+<style>
+  body { width:900px; margin:16px auto; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 10px; }
+  .c label { display:flex; gap:5px; align-items:center; }
+  select, button { font:inherit; }
+  canvas { display:block; image-rendering:pixelated; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; margin-bottom:12px; }
+  #G { cursor:pointer; }
+  .pl { display:flex; gap:14px; align-items:flex-start; } .pl .h { max-width:380px; display:block; }
+  h2 { font-size:13px; margin:0 0 6px; }
+  .h { color:#666; font-size:12px; font-weight:normal; }
+</style>
+</head>
+<body>
+<div class="c">
+  <button id="new">New fruits</button>
+  <label><b>Colours</b> <select id="mode"></select></label>
+  <label>Form <select id="form"></select></label>
+  <label>Skin <select id="skin"></select></label>
+  <label>Opening <select id="open"></select></label>
+  <label>Stalk end <select id="cap"></select></label>
+  <label>Far end <select id="end"></select></label>
+  <label>Shading <select id="shade"></select></label>
+  <label>Tone <select id="tone"></select></label>
+  <label>Hue from the stem <select id="rule"></select></label>
+</div>
+<h2>Random fruits <span class="h">(big, and three fruits of the same plant at plant size; click one to see it below)</span></h2>
+<div class="b"><canvas id="G" width="900" height="930"></canvas></div>
+<h2>The chosen fruit <span class="h" id="name"></span></h2>
+<h2><span class="h">Two colours, three colours, and three with a second hue</span></h2>
+<div class="b"><canvas id="M" width="900" height="250"></canvas></div>
+<h2><span class="h">Eight fruits of one plant: the same design, never the same fruit</span></h2>
+<div class="b"><canvas id="V" width="900" height="130"></canvas></div>
+<h2><span class="h">Growing and ripening, then at different sizes</span></h2>
+<div class="b"><canvas id="Z" width="900" height="130"></canvas></div>
+<h2>On a generated plant <span class="h">(brush it with the cursor; where fruit goes is not designed yet)</span></h2>
+<div class="pl">
+  <div class="b"><canvas id="P"></canvas></div>
+  <div>
+    <div class="c" style="flex-direction:column;align-items:flex-start">
+      <div><button id="pNew">New plant</button></div>
+      <label>Plant type <select id="pType"><option value="">any</option></select></label>
+      <label>Most fruits <input type="range" id="pMany" min="1" max="24" step="1" value="8"></label>
+      <label>Fruit size <input type="range" id="pSize" min="3" max="30" step="1" value="10"></label>
+      <label>Ripeness <input type="range" id="pRipe" min="0" max="1" step="0.02" value="1"></label>
+    </div>
+    <span class="h" id="pInfo"></span>
+  </div>
+</div>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script>
+'use strict';
+const FR = FruitRender, FU = FruitGen, PG = PlantGen, $ = i => document.getElementById(i), WHITE = 0xffffffff, KEYS = ['form', 'skin', 'open', 'cap', 'end', 'shade', 'tone', 'rule'], Q = new URLSearchParams(location.search);
+const list = (o, any) => (any ? '<option value="">any</option>' : '') + Object.entries(o).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+$('mode').innerHTML = list(FU.MODES); for (const [k, o] of Object.entries({ form: FU.FORMS, skin: FR.SKINS, open: FU.OPENS, cap: FU.CAPS, end: FU.ENDS, shade: FR.SHADES, tone: FU.TONES, rule: FlowerGen.RULES })) $(k).innerHTML = list(o, true);
+for (const k of ['mode', ...KEYS]) if (Q.get(k)) $(k).value = Q.get(k);
+function surface(id) { const c = $(id), x = c.getContext('2d'), im = x.createImageData(c.width, c.height); return { W: c.width, H: c.height, x, px: new Uint32Array(im.data.buffer), show() { x.putImageData(im, 0, 0); } }; }
+const G = surface('G'), M = surface('M'), V = surface('V'), Z = surface('Z'), COLS = 6, ROWS = 5, CELLW = 150, CELLH = 186;
+let base = +Q.get('s') || 1, sheet = [], sel = 0, plant = null, pv = null, green = ['#4c6b3a', '#a9c48a'];
+// the biggest size that fits a box: bake once to measure, then at the right size
+const fit = (f, bw, bh, o) => { const v = FR.bake(f, 24, o); return FR.bake(f, Math.min(bw * 0.46, 24 * Math.min(bw / v.bw, bh / v.bh)), o); };
+const centred = (S, v, x, y, I) => FR.draw(S.px, S.W, S.H, v, x - v.cx, y - v.cy, I);
+const words = (S, s, cx, y, w) => { const x = S.x; x.font = '10px system-ui, sans-serif'; x.fillStyle = '#666'; x.textAlign = 'center'; const L = ['']; for (const t of s.split(' ')) { const u = L[L.length - 1] + (L[L.length - 1] ? ' ' : '') + t; if (x.measureText(u).width > w) L.push(t); else L[L.length - 1] = u; } L.slice(0, 3).forEach((l, i) => x.fillText(l, cx, y + i * 11)); };
+const stemOf = p => { const by = {}; for (const g of p.segs) by[g.kind] = (by[g.kind] || 0) + (g.len || 1); const k = Object.keys(by).sort((a, b) => by[b] - by[a])[0]; return (p.look[k] || p.look[p.look.main]).c; };
+function drawSheet() {
+  const o = {}; for (const k of KEYS) if ($(k).value) o[k] = $(k).value; if (plant) { const c = stemOf(plant); o.stemHue = c.L[2]; green = [c.dark, c.light]; }
+  sheet = []; for (let i = 0; i < COLS * ROWS; i++) sheet.push(FU.roll(base * 1000 + i, o));
+  G.px.fill(WHITE); const small = +$('pSize').value, mode = $('mode').value;
+  sheet.forEach((f, i) => { const x = (i % COLS + 0.5) * CELLW, y = Math.floor(i / COLS) * CELLH, I = FU.inks(f.c, mode, green);
+    centred(G, fit(f, 96, 128, { own: 0 }), x - 20, y + 74, I); [1, 2, 3].forEach((k, j) => centred(G, FR.bake(f, small, { own: k }), x + 52, y + 26 + j * 46, I)); });
+  G.show(); sheet.forEach((f, i) => words(G, FU.describe(f), (i % COLS + 0.5) * CELLW, Math.floor(i / COLS) * CELLH + 155, CELLW - 8));
+  G.x.strokeStyle = '#e23b2e'; G.x.lineWidth = 2; G.x.strokeRect(sel % COLS * CELLW + 2, Math.floor(sel / COLS) * CELLH + 1, CELLW - 4, CELLH - 3);
+}
+function drawChosen() {
+  const f = sheet[sel], mode = $('mode').value, I = FU.inks(f.c, mode, green); $('name').textContent = '(' + FU.describe(f) + ')';
+  M.px.fill(WHITE); const big = fit(f, 210, 225, { own: 0 }); ['two', 'three', 'multi'].forEach((m, i) => centred(M, big, 150 + i * 300, 125, FU.inks(f.c, m, green))); M.show();
+  V.px.fill(WHITE); const v0 = fit(f, 88, 104, { own: 0 }); for (let i = 0; i < 8; i++) centred(V, FR.bake(f, v0.R * 0.92, { own: i + 1 }), 56 + i * 112, 65, I); V.show();
+  Z.px.fill(WHITE); [0, 0.3, 0.6, 0.85, 1].forEach((k, i) => centred(Z, FR.bake(f, Math.min(26, v0.R), { own: 1, grow: k }), 50 + i * 84, 65, FU.inks(f.c, mode, green, Math.max(0, (k - 0.4) / 0.6))));
+  let x = 480; for (const R of [4, 6, 9, 13, 18, 26]) { const v = FR.bake(f, Math.min(R, v0.R), { own: 1 }); centred(Z, v, x + v.bw / 2, 65, I); x += v.bw + 20; } Z.show();
+}
+
+// ---- the chosen fruit on a real plant. Which way it hangs follows gravity; it swings with the flower springs until fruit gets its own.
+$('pType').innerHTML += PG.TYPES.map(t => `<option value="${t}">${PG.TYPE_NAMES[t]}</option>`).join('');
+const hsh = (a, b) => (h32(a + ':' + b) % 100000) / 100000;
+function newPlant() {
+  const seed = Q.get('p') || Math.floor(Math.random() * 1e9).toString(36); Q.delete('p'); const g = PG.generate(seed, { weird: 0.3, type: $('pType').value || undefined }), lp = LeafPlan.prepare(g);
+  plant = PlantView.make({ ...lp, seed, P: { ...lp.P } }, seed); plant.plan = LeafPlan.plan(plant, plant.gen, plant.lg, {}); refresh();
+}
+function showPlant() {
+  const f = sheet[sel]; pv = PlantView.create($('P'), plant, plant.plan, { rows: 216, t: 1 }); const end = pose(plant, 1, false), kids = new Set(plant.segs.map(s => s.parent)), size = +$('pSize').value * pv.PX / 3, mode = $('mode').value;
+  const free = plant.segs.map((s, i) => [s, i]).filter(([s, i]) => !kids.has(i) && !s.runner && !s.anchored && !s.pinned && !s.stub && end.ey[i] < GROUND - 12).map(([s, i]) => ({ seg: i, h: hsh(plant.seed, i + 'h'), h2: hsh(plant.seed, i + 'v') })).sort((a, b) => a.h2 - b.h2);
+  const where = free.slice(0, +$('pMany').value), ripe = +$('pRipe').value; for (const s of where) { s.own = s.seg + 1; s.R = Math.max(3, Math.round(size * (0.82 + 0.36 * s.h))); s.mv = FruitMove.make(f.hold, s.R, s.h); s.v = FR.bake(f, s.R, { own: s.own, angle: f.rest + (s.h - 0.5) * 0.3 });
+    const k = plant.look[plant.segs[s.seg].kind], own = Math.min(1, Math.max(0, ripe * 1.35 - 0.35 * s.h2)); s.I = FU.inks(f.c, mode, k ? [k.c.dark, k.c.light] : green, own); }
+  pv.bloom = (px, W, H, C, layer) => { const { ps, PX } = C; for (const s of where) {
+    if ((s.h2 < 0.3) !== (layer === 'back') || !(ps.g[s.seg] > 0)) continue;
+    const v = s.v, t = s.mv.x, c = Math.cos(t), n = Math.sin(t), X = ps.ex[s.seg] * PX, Y = ps.ey[s.seg] * PX; FR.draw(px, W, H, v, X, Y, s.I, t); s.at = [X, Y, X + v.cx * c - v.cy * n, Y + v.cx * n + v.cy * c, (v.bw * Math.abs(c) + v.bh * Math.abs(n)) / 2, (v.bw * Math.abs(n) + v.bh * Math.abs(c)) / 2]; } };
+  pv.onBrush = (x, y, vx, vy, dt) => { for (const s of where) if (s.at) FruitMove.touch(s.mv, ...s.at, x, y, vx, vy, dt); };
+  pv.onStep = (dt, old, ps) => { let busy = false; for (const s of where) { const A = s.at; if (!A) continue; FruitMove.tug(s.mv, A[0], A[1], Math.atan2(A[3] - A[1], A[2] - A[0]), Math.hypot(A[2] - A[0], A[3] - A[1]), dt); if (FruitMove.step(s.mv, dt)) busy = true; } return busy; };
+  $('pInfo').innerHTML = `<b>${plant.gen.sub}</b> (${PG.TYPE_NAMES[plant.gen.type]}), ${where.length} fruits. Each has its own shape, size and ripeness.`;
+  PlantView.awake.clear(); PlantView.feel(pv); PlantView.wake(pv);
+}
+const refresh = () => { drawSheet(); drawChosen(); showPlant(); };
+$('G').onclick = e => { const r = $('G').getBoundingClientRect(); sel = Math.min(ROWS - 1, Math.floor((e.clientY - r.top) / CELLH)) * COLS + Math.min(COLS - 1, Math.floor((e.clientX - r.left) / CELLW)); refresh(); };
+$('new').onclick = () => { base = 1 + Math.floor(Math.random() * 1e6); sel = 0; refresh(); };
+for (const k of ['mode', ...KEYS]) $(k).onchange = refresh;
+$('pNew').onclick = $('pType').onchange = newPlant; $('pMany').oninput = $('pRipe').oninput = $('pSize').oninput = showPlant; $('pSize').onchange = refresh;
+newPlant();
+</script>
+</body>
+</html>

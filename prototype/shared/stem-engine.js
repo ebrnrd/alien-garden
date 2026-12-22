@@ -845,7 +845,7 @@ function pose(plant, t, physics) {
   for (let i = 0; i < n; i++) {
     const s = segs[i];
     const pa = s.parent < 0 ? UP : abs[s.parent];
-    abs[i] = pa + s.rel + (th ? th[i] : 0);
+    abs[i] = pa + s.rel + (th ? th[i] : 0) + (plant.droop ? plant.droop[i] : 0);      // droop: bent by the fruit it carries (FruitMove.bend)
     if (s.parent < 0) { ax[i] = s.bx; ay[i] = s.by; }
     else if (segs[s.parent].shape === 'caudex') { ax[i] = ex[s.parent]; ay[i] = ey[s.parent] + w[s.parent] * 0.08; }
     else if (s.att) {   // attached on the parent's body (pads sprout from the rim), scaled with the parent's growth

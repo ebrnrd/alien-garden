@@ -44,6 +44,7 @@ const PlantView = (() => {
   function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); C.x.putImageData(im, 0, 0); C.map = null; }
   // ids: a list to fill instead of drawing in colours: every leaf and flower is drawn in its own number (its place in the list, from 1)
   function compose(C, px, ids) {
+    if (C.weigh && C.weigh()) C.ps = pose(C.p, C.t, true);      // a page with fruit: the stems bend as it grows
     const { p, list, ps, PX, W, H, SOIL, t } = C, D = LR.ink(p.lg.c.dark), L = LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); px.fill(BLACK, SOIL * W);
     const disc = (x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r && i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = c; };
     const line = (x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) disc(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, c); };
@@ -83,7 +84,7 @@ const PlantView = (() => {
       if (C.leaves || C.onBrush) for (let i = 1; i < path.length; i++) { const [x0, y0] = path[i - 1], [x1, y1] = path[i], n = Math.max(1, Math.round(all * Math.hypot(x1 - x0, y1 - y0) / Math.max(1, len))); for (let z = 1; z <= n; z++) { const x = x0 + (x1 - x0) * z / n, y = y0 + (y1 - y0) * z / n; if (C.leaves) for (const l of list) if (l.k > 0.4) LeafMove.touch(l.mv, l.X, l.Y, l.A, x, y, vx, vy, dt / all); if (C.onBrush) C.onBrush(x, y, vx, vy, dt / all); } }
       mouse.over = true; mouse.x = to[0] / PX; mouse.y = to[1] / PX; mouse.vx = (to[0] - from[0]) / PX; mouse.vy = (to[1] - from[1]) / PX; brush.path = [to]; busy = true;
     }
-    const old = C.ps.abs; if (step(p, C.ps, C.t, dt * 60)) busy = true; mouse.over = false; mouse.vx = mouse.vy = 0; C.ps = pose(p, C.t, true);
+    const old = C.ps.abs; if (step(p, C.ps, C.t, dt * 60)) busy = true; mouse.over = false; mouse.vx = mouse.vy = 0; if (C.weigh) C.weigh(); C.ps = pose(p, C.t, true);
     for (const l of list) { LeafMove.drag(l.mv, C.ps.abs[l.seg] - old[l.seg]); if (LeafMove.step(l.mv, dt)) busy = true; }
     if (C.onStep && C.onStep(dt, old, C.ps)) busy = true;      // the page's flowers: lag behind their stems, settle; true while any still moves
     paint(C); return busy;

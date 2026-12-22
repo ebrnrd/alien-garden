@@ -1,4 +1,4 @@
-// Close-up: one leaf or flower of a plant, still, its longest side as long as asked. It is not an enlargement: the generator builds it again
+// Close-up: one leaf, flower or fruit of a plant, still, its longest side as long as asked. It is not an enlargement: the generator builds it again
 // at this size, so everything small ones drop (veins, patterns, stamens) is there, in the same 1 px dither.
 //   draw(canvas, item, size): item is what PlantView.pick found; the canvas is cut to exactly what is drawn. Classic script; needs the leaf and flower files.
 'use strict';
@@ -19,8 +19,12 @@ const CloseUp = (() => {
     let R = 40, v; for (let k = 0; k < 4; k++) { v = FR.bake(f, R, { spin, edge: 'full' }); const q = box / Math.max(v.bw, v.bh); if (q >= 1 && q < 1.04) break; R *= q * 0.99; }
     FR.draw(px, W, H, v, W / 2 - v.cx, H / 2 - v.cy, inks);
   }
+  function fruit(px, W, H, box, { f, own, grow, inks }) {
+    let R = 40, v; for (let k = 0; k < 4; k++) { v = FruitRender.bake(f, R, { own, grow }); const q = box / Math.max(v.bw, v.bh); if (q >= 1 && q < 1.04) break; R *= q * 0.99; }
+    FruitRender.draw(px, W, H, v, W / 2 - v.cx, H / 2 - v.cy, inks);
+  }
   function draw(canvas, item, size) {
-    const W = size + 8, px = new Uint32Array(W * W); px.fill(WHITE); (item.kind === 'leaf' ? leaf : flower)(px, W, W, size, item);
+    const W = size + 8, px = new Uint32Array(W * W); px.fill(WHITE); ({ leaf, flower, fruit })[item.kind](px, W, W, size, item);
     let x0 = W, x1 = 0, y0 = W, y1 = 0; for (let o = 0; o < px.length; o++) if (px[o] !== WHITE) { const x = o % W, y = (o - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     canvas.width = Math.max(1, x1 - x0 + 1); canvas.height = Math.max(1, y1 - y0 + 1); canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), W, W), -x0, -y0);
   }
