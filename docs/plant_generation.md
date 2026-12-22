@@ -1761,7 +1761,7 @@ Flowers are where the plant's colour goes: leaves and stems are pale, flowers ar
 
 Prototype: `prototype/flower-style/` (a sheet of random flowers, the chosen one big, at every size and on a generated plant you can brush). Code: `prototype/shared/flower-gen.js` (what a flower is), `flower-habitat.js` (how the habitat nudges it), `flower-render.js` (drawing), `flower-move.js` (touch physics), `flower-plan.js` (whether a plant flowers, where, how grouped, how many; drawn in the plant lab).
 
-Status: shapes and colours approved as a good point on 2026-12-22; physics in the prototype, awaiting a verdict.
+Status: approved by the user 2026-12-22: shapes, colours, places on the plant, what the habitat changes, and physics.
 
 ## Two kinds of flower
 - **Front view:** seen face-on, petals around a middle. Looks: open petals, joined star, joined round, many rays, pinwheel, spiral pompon, floating ring, layered, spider, lipped, deep cup.
@@ -1788,7 +1788,7 @@ Flowers are almost always small on the plant, so they must read at a glance.
 - **Green parts** (stalk, base, sepals) take the light and dark colours of the stem they grow from.
 
 ## On the plant
-Draft, in the plant lab (2026-12-22): three choices, each a bias from the type, the body and the habitat, never a rule. Each can be fixed by hand in the lab.
+Approved 2026-12-22, in the plant lab: three choices, each a bias from the type, the body and the habitat, never a rule. Each can be fixed by hand in the lab.
 
 **Some plants never flower.** They spread by spores under the leaves, small cones or buds that drop off and root (only named for now, not drawn). About 10 % of plants, more in deep shade, the understory, wetlands and perched spots (ferns), and among cold woody plants (conifers); rare among geophytes, whose whole point is their flower. Between 2 % and 40 %.
 
@@ -1812,7 +1812,7 @@ Places higher on the plant are likelier. A climber's pinned main stem can flower
 - **Side flowers point the way they are held**, starting from their stem's direction: tulips follow it up, two-lipped flowers lean out to the side, bells and urns droop most of the way down. Each flower picks its side once and keeps it, so it never flips over when its stem sways. **Nothing ever snaps to its mirror image:** a flower or a hanging chain turns only from where it was, even when its stem swings past straight up.
 
 ## What the habitat changes in a flower
-Draft, in the plant lab (2026-12-22), awaiting a verdict. The habitat also nudges which flower a plant gets. The levels multiply each other, softened (`product ^ 0.7`) and capped between 0.2 and 5, so every look stays possible everywhere. Levels not listed, and soil, have no opinion.
+Approved 2026-12-22, in the plant lab. The habitat also nudges which flower a plant gets. The levels multiply each other, softened (`product ^ 0.7`) and capped between 0.2 and 5, so every look stays possible everywhere. Levels not listed, and soil, have no opinion.
 
 | Habitat | Favours | Avoids | Idea |
 |---|---|---|---|
@@ -1971,7 +1971,7 @@ Fruit that falls when ripe or when brushed (set aside by the user for later).
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
 - Rework some of the succulent skeletons, which are not convincing yet.
 - Stems: decide what the habitat and type nudge (cracked bark in dry places, for example).
-- Flowers: a verdict on where they go, on what the habitat changes in them (drafts above) and on their physics; drawing the spores, cones and buds of plants without flowers.
+- Flowers: done and approved. Still to draw: the spores, cones and buds of plants without flowers. Set aside: the hanging chain.
 - Fruit: done and approved, except [falling fruit](#still-open-for-fruit), set aside for later.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
