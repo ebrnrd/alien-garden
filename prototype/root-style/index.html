@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alien Garden: Roots</title>
+<style>
+  body { margin:16px 20px; font:13px/1.4 system-ui, sans-serif; background:#f4f4f2; color:#222; }
+  .c { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:0 0 12px; position:sticky; top:0; background:#f4f4f2; padding:6px 0; z-index:1; }
+  .c label { display:flex; gap:5px; align-items:center; }
+  select, button { font:inherit; }
+  canvas { display:block; image-rendering:pixelated; }
+  h2 { font-size:14px; margin:18px 0 6px; }
+  .h { color:#666; font-size:12px; font-weight:normal; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; }
+  .b { border:1px solid #ccc; border-radius:6px; background:#fff; overflow:hidden; width:480px; }
+  .cap { font-size:11px; color:#555; padding:4px 8px; min-height:16px; }
+  .chip { display:inline-block; width:18px; height:10px; vertical-align:-1px; border:1px solid #0002; }
+</style>
+</head>
+<body>
+<div class="c">
+  <button id="new">New roots</button>
+  <label>Show <select id="show"><option value="">everything</option><option value="soil">in the soil</option><option value="organ">storage organs</option><option value="air">above the soil</option></select></label>
+  <label>Form <select id="layout"></select></label>
+  <label>Shape <select id="relief"></select></label>
+  <label>Marks <select id="marks"></select></label>
+  <label>Extras <select id="trim"></select></label>
+  <label title="Darker or lighter than what the generator chose">Soil coat <input type="range" id="coat" min="-0.78" max="0.3" step="0.02" value="0"></label>
+  <label>Growth <input type="range" id="grow" min="0" max="1" step="0.005" value="1"></label>
+  <button id="play">Grow</button>
+  <span class="h" id="ms"></span>
+</div>
+<div id="sheet"></div>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/ground.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), LR = LeafRender, SR = StemRender, RG = RootGen, PX = 3, W = CW * PX, DEEP = CH - GROUND, WHITE = 0xffffffff;
+const GROUPS = { soil: ['In the soil', RG.LAYOUTS, 9], organ: ['Storage organs', RG.ORGANS, 6], air: ['Above the soil', RG.AIR, 6] };
+const fill = (id, o) => { $(id).innerHTML = '<option value="">any</option>' + Object.entries(o).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); };
+$('layout').innerHTML = '<option value="">any</option>' + Object.values(GROUPS).map(([n, o]) => `<optgroup label="${n}">` + Object.entries(o).map(([k, x]) => `<option value="${k}">${x}</option>`).join('') + '</optgroup>').join('');
+fill('relief', RG.RELIEFS); fill('marks', RG.MARKS); fill('trim', RG.TRIMS);
+const val = id => $(id).value || undefined;
+
+// one root system under a piece of stem in a random plant's look
+function make(seed, group, i, all) {
+  const R = LeafShape.keyed(seed), layout = val('layout') || (all ? Object.keys(GROUPS[group][1])[i % Object.keys(GROUPS[group][1]).length] : undefined), above = group === 'air' ? 96 : 18;
+  const kind = group === 'organ' || layout === 'lantern' ? 'herbaceous' : group === 'air' ? 'woody' : ['woody', 'herbaceous', 'fleshy'][Math.floor(R('kind') * 3)], leaf = LeafColor.roll(R), look = SR.roll(R, kind, leaf, R('lg') < 0.5 ? 'dark' : 'light');
+  const stem = { woody: 1.8 + R('w') * 3.4, herbaceous: 1.2 + R('w') * 1.6, fleshy: 2.5 + R('w') * 4 }[kind], spec = RG.roll(R, { group, layout, relief: val('relief'), marks: val('marks'), trim: val('trim') });
+  const sys = RG.grow(spec, { x: CW / 2, ground: above, floor: above + DEEP, left: 0, right: CW, stem }); return { seed, spec, sys, look, kind, stem, c: RG.colors(R, look[kind].c), H: (above + DEEP) * PX, soil: above * PX };
+}
+function paint(p, canvas, t) {
+  const x = canvas.getContext('2d'), im = x.createImageData(W, p.H), px = new Uint32Array(im.data.buffer); px.fill(WHITE); const g = p.earth || (p.earth = Ground.make(W, p.H, PX, { ground: p.soil / PX, surface: { rise: Float32Array.from({ length: CW + 1 }, (_, i) => Math.max(1, Math.min(4, Ground.wild(i, p.seed)))), seed: p.seed } })); Ground.lay(px, g); Ground.mark(px, g);
+  const st = { c: p.look[p.kind].c, ground: p.look[p.kind].ground }, k = Math.min(1, t * 2.5), hub = p.sys.hub, stub = (y, len, w) => { if (k > 0.05) SR.sample(px, W, p.H, W / 2, y, len * k, w * k, 0.1, p.look, p.seed); };
+  if (hub && !hub.top) RootRender.wood(px, W, p.H, p.sys, p.look, t, PX);
+  RootRender.draw(px, W, p.H, p.sys, p.c, st, t, PX);
+  if (!hub) stub(p.soil, 50, p.stem * 2 * PX); else if (hub.top) stub(hub.y * PX + 4, 60, p.stem * 1.6 * PX);
+  Ground.cover(px, g); x.putImageData(im, 0, 0);
+}
+const chips = c => `<span class="chip" style="background:${c.light}"></span><span class="chip" style="background:${c.dark}"></span>`;
+let cells = [], t = 1, playing = false, seed = 1;
+function sheet() {
+  const f = val('layout'), only = f ? Object.keys(GROUPS).find(g => GROUPS[g][1][f]) : val('show'); $('sheet').innerHTML = ''; cells = []; let ms = 0;
+  for (const [g, [title, o, n]] of Object.entries(GROUPS)) {
+    if (only && g !== only) continue; const h = document.createElement('h2'), r = document.createElement('div'); h.textContent = title; r.className = 'row'; $('sheet').append(h, r);
+    for (let i = 0; i < (only ? 18 : n); i++) {
+      const p = make(seed * 1000 + i + { soil: 0, organ: 300, air: 600 }[g], g, i, true), b = document.createElement('div'), c = document.createElement('canvas'), d = document.createElement('div'); b.className = 'b'; c.width = W; c.height = p.H; d.className = 'cap'; d.innerHTML = `roots ${chips(p.c)} stem ${chips(p.look[p.kind].c)} ${RG.describe(p.spec)}`;
+      b.append(c, d); r.append(b); const t0 = performance.now(); paint(p, c, t); ms += performance.now() - t0; cells.push([p, c]);
+    }
+  }
+  $('ms').textContent = `${(ms / cells.length).toFixed(1)} ms to draw one`;
+}
+const repaint = () => { for (const [p, c] of cells) { const r = c.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight || t >= 1) paint(p, c, t); } };
+function tick() { if (!playing) return; t = Math.min(1, t + 1 / 400); $('grow').value = t; repaint(); if (t >= 1) playing = false; requestAnimationFrame(tick); }
+$('new').onclick = () => { seed = 1 + Math.floor(Math.random() * 1e6); sheet(); };
+for (const id of ['layout', 'relief', 'marks', 'trim', 'show']) $(id).onchange = sheet;
+$('coat').oninput = e => { RootRender.deep = +e.target.value; repaint(); };
+$('grow').oninput = e => { t = +e.target.value; playing = false; repaint(); };
+$('play').onclick = () => { t = 0; if (!playing) { playing = true; tick(); } };
+sheet();
+</script>
+</body>
+</html>

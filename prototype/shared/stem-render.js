@@ -273,6 +273,7 @@ const StemRender = (() => {
       if (!s0.shape) S.full = ids.reduce((q, i) => q + segs[i].len, 0) * px + S.R * 2;
       const pw = rooted ? S.w0 : Math.min(ps.w[s0.parent] * px / 2, S.w0 * 2.2), r = s0.shape ? Math.min(S.R * 0.35, 9) : Math.max(pw, S.w0 * 0.7) + S.w0 * 0.9;
       paint(S, W, H, raster(S, W, H), { l, seed, coat: mem.coat.get(a), id: a, order: s0.order, cache: mem.cache.get(a), soil, fuse: [[ps.ax[i0] * px, ps.ay[i0] * px, r + 2.5]] });
+      if (plant.fins && plant.fins.axis === a) RootRender.fins(plant.fins, W, H, l, seed, t, px, mem.coat.get(a));      // buttress roots are part of the trunk
     }
     for (const i of mem.stubs) if (ps.g[i] > 0 && ps.g[segs[i].parent] >= 1) thorn(W, H, ps.ax[i] * px, ps.ay[i] * px, ps.abs[i], segs[i].len * ps.g[i] * px, Math.max(0.8, ps.w[i] * px * 0.4), 0, 0, segs[i].axis, KINDS.indexOf(segs[i].kind));
     // fused crossings and rungs
@@ -295,6 +296,8 @@ const StemRender = (() => {
     for (let i = 0; i < K; i++) { a += bend / K; const L = len / K; segs.push({ id: i, parent: -1, kind, len: L, axis: 0, order: 0, ang: a }); ps.g.push(1); ps.w.push(w * mix(1, kind === 'fleshy' ? 0.85 : 0.62, i / (K - 1))); ps.ax.push(x); ps.ay.push(y); x += Math.cos(a) * L; y += Math.sin(a) * L; ps.ex.push(x); ps.ey.push(y); ps.abs.push(a); }
     room(W * H); const S = chain({ segs, P: { taper: 'even' } }, ps, segs.map(s => s.id), l, seed, 1); paint(S, W, H, raster(S, W, H), { l, seed, coat: 0, id: 0, order: 0, cache: {}, soil: Math.round(y0), fuse: [] }); print(out, W, H, look);
   }
-  return { SKINS: names(SKINS), FORMS: names(FORMS), EDGES: names(EDGES), PAIRS, roll, describe, draw, sample };
+  return { SKINS: names(SKINS), FORMS: names(FORMS), EDGES: names(EDGES), PAIRS, roll, describe, draw, sample,
+    // the strip tools, for other round things (roots): get() gives the scratch arrays of the last raster
+    mesh: { room, strip, cut, raster, paint, print, PAINT, get: () => ({ U, C, Q, SI, stamp, list, cur, tone }) } };
 })();
 if (typeof module !== 'undefined') module.exports = StemRender;

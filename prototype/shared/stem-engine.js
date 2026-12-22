@@ -365,7 +365,8 @@ function build(P, seed) {
   const bg = (k, lo, hi) => (genes[k] = lo + (hi - lo) * RG('body:' + k));
   const bgi = (k, lo, hi) => (genes[k] = lo + Math.floor((hi - lo + 1) * RG('body:' + k)));
   const links = [];   // fused crossings and rungs: drawn as short stems between two nodes
-  const rootsAt = []; // where the plant meets the soil: placeholder roots are drawn at each spot
+  const rootsAt = []; // where the plant meets the soil: RootPlan grows roots at each spot
+  let stilt = null, pod = null; // the hub of a stilt plant, the organ of a lantern: roots leave from there too
   const endOf = id => { const s = segs[id]; return [s.bx + Math.cos(s.ang) * s.len, s.by + Math.sin(s.ang) * s.len]; };
   const axisSegs = last => last < 0 ? [] : segs.filter(s => s.axis === segs[last].axis && !s.stub);
   // an axis along a given polyline: heading and length per node come from the points
@@ -560,24 +561,17 @@ function build(P, seed) {
       x0 = ex; sc *= decay; birth0 = segs[last].birth + PL * 2;
     }
   } else if (f === 'stilt') {
-    // A trunk lifted on a cage of prop roots. The trunk grows out of one root's top, the hub where they all meet;
-    // the roots are rigid once grown, so the trunk stays seated on them when touched.
-    const k = bgi('propRoots', 3, 8), hub = bg('hubHeight', 0.1, 0.38), spreadK = bg('propSpread', 0.15, 0.42), bow = bg('propBow', -0.1, 0.4), tall = bg('height', 0.75, 1.15);
-    const bare = bg('bareTrunk', 0.15, 0.5), crown = bg('crownSpread', 0.6, 1.4);
-    const hh = H * hub, spread = H * spreadK * (0.8 + 0.3 * stoutF), hx = cx + (R('hx') - 0.5) * 4;
-    let mid = -1, best = 1e9;
-    for (let j = 0; j < k; j++) {
-      const dx = (k === 1 ? 0 : (j / (k - 1) - 0.5) * 2) * spread * (0.75 + 0.5 * R('sx' + j));
-      const a = [hx + dx, GROUND + 2], b = [hx, GROUND - hh], c = [a[0] + dx * bow, b[1] + (a[1] - b[1]) * (0.05 + 0.2 * R('sc' + j))];
-      const last = polyAxis(bez(a, c, b, 4), { path: 'prop' + j, mains: k + 1, kind: 'woody', noLeaves: true, drift: { ...D0, w: 1.3 + 0.6 * R('sw' + j) }, side: dx >= 0 ? 1 : -1,
-                                               anchored: true, noLoad: true, birth: PL * R('sb' + j) * 3 });
-      rootsAt.push({ x: a[0], birth: PL * 4 });
-      if (last >= 0 && Math.abs(dx) < best) { best = Math.abs(dx); mid = last; }
-    }
-    if (mid >= 0) {
-      const [tx, ty] = endOf(mid);
-      axis({ ...base, parent: mid, parentAbs: segs[mid].ang, x: tx, y: ty, heading: UP, nodes: N, inter: (H * tall - hh) * 0.82 / N, path: 'trunk', mains: k + 1, birth: segs[mid].birth + PL,
+    // A trunk lifted on stilt roots. It starts as a thin stem from the soil, which stays thin; the trunk thickens from the hub up, and its roots
+    // (grown and drawn by RootPlan) come out there one after another and take the weight. The first stem is stiff, so the trunk stays seated.
+    const k = bgi('propRoots', 4, 9), hub = bg('hubHeight', 0.14, 0.42), spreadK = bg('propSpread', 0.15, 1), tall = bg('height', 0.75, 1.15);
+    const bare = bg('bareTrunk', 0.15, 0.5), crown = bg('crownSpread', 0.6, 1.4), hh = H * hub, hx = cx + (R('hx') - 0.5) * 4;
+    const foot = axis({ ...base, x: hx, heading: UP, nodes: 3, inter: hh / 3, path: 'foot', mains: 2, kind: 'woody', pattern: 'leader', squash: 'none', curve: 'straight', branchZone: () => false, noLeaves: true, noArms: true, anchored: true, noLoad: true });
+    rootsAt.push({ x: hx, birth: 0 });
+    if (foot >= 0) {
+      const [tx, ty] = endOf(foot), first = segs.length;
+      axis({ ...base, parent: foot, parentAbs: segs[foot].ang, x: tx, y: ty, heading: UP, nodes: N, inter: (H * tall - hh) * 0.82 / N, path: 'trunk', mains: k + 1, birth: segs[foot].birth + PL,
              bareBelow: bare, branchZone: u => zone(u) && u > bare, branchLen: crown });
+      stilt = { x: tx, y: ty, n: k, spread: spreadK, trunk: first };
     }
   } else if (f === 'fountain') {
     // A stem rises, then breaks into thin threads that arch back down. Body genes: stem height, how many threads,
@@ -727,23 +721,12 @@ function build(P, seed) {
     // Neck, organ and roots are stiff once grown: only the leaves and the flower stalk sway.
     const G = rollGene(RG, 'lanG', P, 'globe');
     const neck = H * bg('neck', 0.05, 0.35), L0 = H * bg('organSize', 0.25, 0.5), W = L0 * Math.max(0.8, G.ratio), k = bgi('hangingRoots', 3, 9);
-    const rSpread = bg('rootSpread', 0.8, 2.3), rSag = bg('rootSag', -0.2, 0.5), rStart = bg('rootsFrom', 0.05, 0.45);
     rootsAt.push({ x: cx, birth: 0 });
     const nk = axis({ ...base, x: cx, heading: UP, nodes: 2, inter: Math.max(1, neck / 2), path: 'neck', mains: k + 4, kind: 'fleshy', wFix: W * 0.28, pattern: 'leader', branchZone: () => false,
                       noLeaves: true, noArms: true, curve: 'straight', anchored: true });
     if (nk >= 0) {
       const [ox, oy] = endOf(nk), rel = (R('lr') - 0.5) * 0.2, oa = segs[nk].ang + rel, body = { len: L0, shape: 'pad', gene: jitterGene(G, R, 'org') };
-      for (let j = 0; j < k; j++) {
-        // each root starts just inside the organ's outline, wherever its shape gene puts that
-        const t = k === 1 ? 0 : j / (k - 1) - 0.5, sg = t < 0 ? -1 : 1, al = Math.max(0.12, rStart);
-        const lat = blobBend(body, al, L0) + sg * blobHalf(body, al, sg, W) * Math.min(0.85, Math.abs(t) * 2);
-        const s0 = [ox + Math.cos(oa) * L0 * al - Math.sin(oa) * lat, oy + Math.sin(oa) * L0 * al + Math.cos(oa) * lat];
-        const e = [cx + t * W * rSpread + (R('lx' + j) - 0.5) * 6, GROUND + 3];
-        polyAxis(bez(s0, [s0[0] + (e[0] - s0[0]) * (0.3 + rSag), (s0[1] + e[1]) / 2 + 2], e, 4), { path: 'lroot' + j, mains: k + 4, kind: 'woody', noLeaves: true, noArms: true,
-                                                                                                    drift: { ...D0, w: 0.5 }, birth: PL * 6, anchored: true, noLoad: true });
-        rootsAt.push({ x: e[0], birth: PL * 10 });
-      }
-      const org = addSeg({ parent: nk, rel, len: L0, birth: PL * 3, kind: 'fleshy', axis: 4000, order: 0, u: 0, bx: ox, by: oy, shape: 'pad', wFix: W, wn: 1, gene: body.gene, anchored: true });
+      const org = addSeg({ parent: nk, rel, len: L0, birth: PL * 3, kind: 'fleshy', axis: 4000, order: 0, u: 0, bx: ox, by: oy, shape: 'pad', wFix: W, wn: 1, gene: body.gene, anchored: true }); pod = org.id;      // its roots: RootPlan
       const nR = bgi('leaves', 4, 12), stalkN = 3 + Math.floor(R('stalk') * 3), n = nR + stalkN;
       axis({ ...base, parent: org.id, parentAbs: oa, att: { t: body.gene.tip === 'notch' ? 0.8 : 0.95, f: 0 }, x: ox, y: oy - L0, heading: UP, nodes: n, inter: H * bg('stalkHeight', 0.3, 0.8) / (stalkN + 1), birth: PL * 5, path: 'rosette', mains: k + 4,
              kind: 'herbaceous', squash: 'base', rosetteEnd: (nR - 0.5) / (n - 1), boltDelay: 0.25, bud: true, scape: true, leafK: bg('leafSize', 0.8, 1.4), branchZone: () => false, pattern: 'leader' });
@@ -783,7 +766,7 @@ function build(P, seed) {
   if (f === 'periscope') arrangement = 'one leaf per stalk';
   if (!leaves.length) arrangement = 'none';
   keepAbove(segs);
-  return { P, seed, segs, leaves, arms, buds, links, rootsAt, genes, wTip, stems: plantState.axes, arrangement, cx, sports: sportsFound, maxW: H * 0.28,
+  return { P, seed, segs, leaves, arms, buds, links, rootsAt, stilt, pod, genes, wTip, stems: plantState.axes, arrangement, cx, sports: sportsFound, maxW: H * 0.28,
            state: { th: new Float32Array(segs.length), om: new Float32Array(segs.length), lth: new Float32Array(leaves.length), lom: new Float32Array(leaves.length), prevAbs: null } };
 }
 

@@ -14,7 +14,7 @@ The style is **digital-organic**: organic shapes and generative patterns, drawn 
 - **Leaves:** no white outline. The only line is a thin edge in the dark colour. See [How a leaf is drawn](#how-a-leaf-is-drawn).
 - **Stems:** the same look as leaves: two colours, a pattern on some, dithered shading, a thin edge in the dark colour. Woody stems have their own colours, mostly dark. See [Drawing stems](#drawing-stems).
 - **Line width never changes** with the size of the part.
-- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves, stems, flowers and fruit, growing and touchable; roots are placeholders), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/flower-style/` (the flower study, see [Flowers](#flowers)), `prototype/fruit-style/` (the fruit study, see [Fruit](#fruit)). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
+- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves, stems, flowers, fruit and roots, growing and touchable), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/flower-style/` (the flower study, see [Flowers](#flowers)), `prototype/fruit-style/` (the fruit study, see [Fruit](#fruit)), `prototype/root-style/` (the root study, see [Roots](#roots)). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
 
 Flowers take their hue from the stem (see [Colour](#colour)). Fruit uses the same rule, rolled on its own (see [Fruit](#fruit)).
 
@@ -621,14 +621,14 @@ The older sub-forms are all shapes found on Earth. Each type has two more with n
 
 How each one is built, and which stem parameters it uses:
 - **Arch:** 2–4 arches in a chain, each about 80 % of the one before; a second arch may leave the other way. Short upright shoots rise from the rising half of each arch. Uses size, stoutness, branching, depth, placement, curve (straight, zig-zag, kinked, S-wave, lean), taper, leaves, armature.
-- **Stilt:** 3–6 prop roots arch from the soil to a hub about a fifth of the plant's height up; the trunk starts there and branches like a tree. The roots are drawn before the trunk, so the trunk fuses into them.
+- **Stilt:** a thin first stem rises from the soil and stays thin. Above a hub, about a quarter of the plant's height up, it thickens into a trunk that branches like a tree. From there 4–9 stilt roots grow out one after another, arch down into the soil and take the weight. So a young stilt plant never floats.
 - **Fountain:** a short, thick stem, then 5–9 thin threads leaving its top on every side and falling back down; some end in a flower bud. Leaves along the threads.
 - **Tentacle:** 3–5 thick soft stems that thin to the tip, swaying, with curled tips; leaves only at the foot.
 - **Net:** 3–4 vines climb the back wall, wandering widely; where two pass within a few pixels, they fuse (a knot and a short bridge).
 - **Ladder:** two vines climb side by side, wandering alike, joined by a rung every 2–3 nodes; leaves grow on the outer sides, so the rungs stay visible.
 - **Balloon stack:** 3–5 round bodies, each about 74 % of the one below, stacked with a small lean; now and then a small bud balloon on the side. Curve sets the lean (straight, lean, zig-zag).
 - **Spring:** a stem coiled into 2–5 loops (a prolate cycloid), its tip rising at the end. The **growth direction** setting chooses the coil's axis: *up* is a standing spring (it sways when touched), *sideways then up* lies on the soil and roots where its loops touch down (it stays put), *down then up* leans to one side. The succulent spring mostly lies down; woody and soft springs mostly stand. A leaning coil bulges away from the soil. Every coil starts exactly at the soil line and is sized to fit the case. **No two loops match:** each has its own size, spacing and roundness, blended smoothly into the next, while the whole coil swells or tapers and its axis wanders. Spacing is kept tighter than loop size, so loops only now and then open into a wave. The tip turns up gradually. Each loop is drawn over the one before, so the crossings show.
-- **Lantern:** a short neck, the storage organ on top, 3–9 roots hanging from the organ down into the soil, and a rosette of leaves with a flower stalk on top. Roots and leaves are placed on the outline of the organ, whatever its shape, so they never float beside it. The hanging roots carry no armature.
+- **Lantern:** a short neck, the storage organ on top, 3–9 roots growing from the organ down into the soil, and a rosette of leaves with a flower stalk on top. Roots and leaves are placed on the outline of the organ, whatever its shape, so they never float beside it. The hanging roots carry no armature.
 - **Periscope:** one tall leafless stalk (rarely a second, shorter one) topped by a single leaf about twice the plant's normal leaf size. Leaf shape still rolls.
 
 ### Body genes
@@ -645,25 +645,24 @@ Every builder (old and new) rolls a handful of **body genes**: continuous values
 | Climbers | vines (1–3), wander, wander frequency, height |
 | Caudex | stems (1–5), spread |
 | Arch | arches (2–5), arch size, tightness (tall and narrow or low and wide), how much each arch shrinks, start position, shoot density and length |
-| Stilt | prop roots (3–8), hub height, root spread, root bow, height, bare trunk, crown spread |
+| Stilt | prop roots (4–9), hub height, root spread, height, bare trunk, crown spread |
 | Fountain | stem height, threads (4–14), thread length, ragged, droop, fan width, tiers (1–3 nodes that throw threads), outer threads longer or shorter, lopsided |
 | Tentacle | tentacles (2–7), length, ragged, curl, sway and its frequency, splay, thickness, leafy foot |
 | Net | vines (2–6), wander, spread, fuse distance, height |
 | Ladder | gap, rail freedom (how much the rails wander apart), rung step, rung skew, rung sag, crossed rungs, missing rungs, height |
 | Balloon stack | balloons (2–7), base size, shrink, wobble, side buds, off-centre stacking |
 | Spring | loop size, turns, pitch, loop variety (how much loop sizes differ), spacing variety, swell (loops grow or shrink along the coil), wander (not when lying), how far the last loop goes, tip length, tilt (when leaning) |
-| Lantern | neck, organ size, hanging roots (3–9), root spread, root sag, where the roots leave the organ, leaves, stalk height, leaf size |
+| Lantern | neck, organ size, hanging roots (3–9), leaves, stalk height, leaf size |
 | Periscope | stalks (1–3), height, leaf size, leaf tilt, nod (how far the top bends over), lean |
 
 Column, candelabra, globe and pads already had their own shape genes (see [Drawing stems](#drawing-stems)).
 
 ### Anchoring and roots
-- Wherever a plant meets the soil it gets placeholder roots: the main root at the plant's real base (not the middle of the case), plus a small fan of rootlets at every other contact (an arch touching down, each prop root, each loop of a lying spring, each hanging root of a lantern).
-- **Anchored** parts stay put once grown, like a climber pinned to the wall: arches (held at both ends), prop roots, a lying spring's loops, a lantern's neck, organ and hanging roots. What grows from them still sways.
-- A stilt's trunk grows out of the top of a prop root, so it can't come loose from the cage. Prop and hanging roots don't thicken with what sits on them.
+- Wherever a plant meets the soil it has [roots](#roots): the main ones at the plant's real base (not the middle of the case), plus a small system at every other contact (an arch touching down, a second trunk standing apart, each loop of a lying spring).
+- **Anchored** parts stay put once grown, like a climber pinned to the wall: arches (held at both ends), a stilt's first stem, a lying spring's loops, a lantern's neck and organ. What grows from them still sways.
 - **The case:** any stem that would leave the case through a side wall or the top stops at the glass. Before this, many climbers and mats (and most arches) grew out of view.
 
-Not done yet: cross-traits on the new body plans, and roots for any of them below the soil. Their habitat tells are in [What the skeleton tells the player](#what-the-skeleton-tells-the-player).
+Not done yet: cross-traits on the new body plans. Their habitat tells are in [What the skeleton tells the player](#what-the-skeleton-tells-the-player).
 
 ## Climbers in the case
 Climbers cling to the **back wall** of the case, the surface the player looks at.
@@ -685,13 +684,29 @@ Trailing will look better with a raised mount or hanging pot (likely a perched-p
 # Roots
 Roots are generated and **visible** to the player in a soil window below the ground line.
 
-## Architecture
-| Architecture | Shape | Examples |
-|---|---|---|
-| **Taproot** | One thick main root down, smaller side roots | Carrot, dandelion, oak |
-| **Fibrous** | Dense mop of many similar thin roots | Grasses, most herbs |
-| **Spreading** | A few long roots sideways near the surface | Cacti, trees in wet soil |
-| **Storage organ** | Bulb, corm, tuber or rhizome with fibrous roots below | Geophytes only |
+The user approved the roots on whole plants (2026-12-22: "they look very good"). Prototypes: `prototype/root-style/` (random root systems, not tied to a plant), `prototype/plant-lab/` (on whole plants, with locks). Code: `prototype/shared/root-gen.js` (what roots are and how they grow), `root-render.js` (drawing), `root-plan.js` (which roots a plant gets, and how they join it).
+
+## How a root grows
+**Roots are grown, never bent into place.** A root starts with a direction and moves on in small steps. At each step it turns a little toward the direction it seeks (straight down, or an angle it holds for a while before sinking), wanders, sometimes goes round a stone, and gives way to the walls of the case. Every curve comes from this one rule, above the soil too: a stilt root is pushed out of the trunk, sinks under its own weight, enters the soil wherever it lands, and branches there.
+
+## Forms
+| Form | Shape |
+|---|---|
+| **Taproot** | One main root down, thin or fat (carrot, turnip), with smaller side roots |
+| **Fibrous mop** | Many similar thin roots |
+| **Spreading** | A few long roots near the surface, dropping sinkers |
+| **Heart** | A few strong roots fanning out in every direction |
+| **Forking** | Every root splits in two, again and again |
+| **Tiers** | A main root with rings of side roots at a few depths |
+| **Winding** | Roots that snake down in tight bends |
+| **Curtain** | Runners just under the surface, with a row of roots hanging from them |
+| **Swollen fingers** | A bunch of fat storage roots (dahlia, sweet potato) |
+| **Bulb** | A layered, scaly, ribbed or plain body, sometimes with small bulbs at its side; roots from its base |
+| **Stacked corms** | Flat ringed bodies, one under the other |
+| **Tubers** | One big swelling, or several at the ends of thin runners, with eyes |
+| **Rhizome** | Thick joints lying in the soil, with knobs, a tip turning up and roots below |
+
+The last four belong to geophytes. Above the soil: see [Special roots](#special-roots).
 
 ## Parameters
 | Parameter | Levels |
@@ -707,37 +722,41 @@ Rare and highly visual. Most show above ground, so they change the silhouette to
 
 | Special | Look | Likely when |
 |---|---|---|
-| **Aerial roots** | Thin roots dangling from the stem | Humid, perched, climbers |
-| **Prop / stilt roots** | Roots arching from the lower stem into the soil | Wetland, woody |
-| **Buttress roots** | Wide flaring fins at the trunk base | Humid understory, woody |
-| **Breathing roots** | Spikes growing up out of the soil | Waterlogged |
+| **Hanging (aerial) roots** | Thin roots let down from high stems; some reach the soil and go on in it | Humid or saturated, perched, climbers. Trees, shrubs and arches can have them too |
+| **Stilt roots** | Roots arching from the lower trunk into the soil | Always and only on the stilt sub-form |
+| **Buttress roots** | Wide flaring fins at the trunk base, in the trunk's bark | Trees and palm-likes with one woody trunk; humid understory |
+| **Breathing roots** | Spikes or knobs growing up out of the soil | Waterlogged, wetland; very rare elsewhere |
+
+In the best habitat a special root form stays below about 40 %, so it remains a find. Hanging roots come on top of the normal ones and **swing when touched**, unless they have reached the soil.
 
 ## Influences
-**Type → architecture:**
+The type sets the odds of each form, the habitat multiplies them (all its multipliers together to the power 0.8), and no form falls below 1 %. Nothing is ruled out.
 
-| Type | Taproot | Fibrous | Spreading | Storage organ |
-|---|---|---|---|---|
-| Woody | 45% | 10% | 45% | — |
-| Herbaceous | 25% | 70% | 5% | — |
-| Climber | 20% | 70% | 10% | — |
-| Succulent | 20% | 10% | 70% | — |
-| Geophyte | — | — | — | always |
+**Type → form** (weights before the habitat):
 
-Storage cross-traits add **storage: swellings** to normal roots.
+| Type | Likeliest | Less likely |
+|---|---|---|
+| Woody | taproot 3, spreading 2.6, heart 2.2 | tiers 1.1, forking 0.8, winding 0.6, fibrous 0.5, curtain 0.5, fingers 0.1 |
+| Herbaceous | fibrous 4, taproot 1.6 | heart 0.8, forking 0.7, curtain 0.6, winding 0.5, spreading 0.5, tiers 0.4, fingers 0.3 |
+| Climber | fibrous 3.2 | winding 1, taproot 1, spreading 0.8, forking 0.8, curtain 0.7, heart 0.7, fingers 0.4, tiers 0.3 |
+| Succulent | spreading 4 | taproot 1.2, fibrous 1, curtain 0.9, forking 0.7, fingers 0.7, heart 0.5, winding 0.4, tiers 0.3 |
+| Geophyte | its own organ: bulb, corm, tuber or rhizome | a periscope gets one that suits its habitat |
 
-**Habitat → parameters:**
-- **Water:** arid pushes to one of two real strategies, very deep (reach groundwater) or very shallow and wide (catch rain), picked at random. Moist: medium depth, more fibrous. Waterlogged: shallow (no oxygen deep), thick and spongy; breathing or stilt roots more likely.
-- **Soil:** gritty and lean give longer, thinner, far-reaching roots; rich gives compact and dense; peat gives shallow and fine.
-- **Humidity:** humid or saturated raises aerial roots.
-- **Niche:** open ground deeper (anchoring); rocky shallow, twisted, angular; wetland shallow, stilt or breathing roots; perched small soil system, mostly aerial.
-- **Seasonality:** dry or cold rest raises storage swellings.
+**Storage cross-traits:** *storage roots* always gives swollen fingers; *tuberous root* gives a tuber (3 in 4) or fingers.
+
+**Habitat → form and gestures:**
+- **Water:** arid makes spreading roots likelier, wide, thick and sparse; shallow for most plants, but woody ones often dive deep with a taproot. Moist: denser, more fibrous. Waterlogged: very shallow (no oxygen deep) and thick, more curtains, few taproots, few root hairs.
+- **Soil:** gritty and lean give longer, thinner, far-reaching roots; rich gives compact and dense; peat gives shallow and fine. Lean soil also brings brush clusters and nodules, peat brings coral tips: the helpers real roots use in poor ground.
+- **Niche:** open ground deeper (anchoring); understory more spreading and heart; rocky shallower, winding or forking, with kinks where a root goes round a stone; wetland shallow; perched a small soil system.
+- **Seasonality:** a dry rest makes swollen fingers three times as likely and roots thicker; a cold rest a little less so.
+- **Temperature:** frigid and cold keep roots near the surface.
 
 **Crown → roots** (biases, not copies):
 - spread mirrors the crown's spread;
 - density mirrors the crown's branching;
 - overall root mass scales with plant size.
 
-**Water → thickness:** thick roots store water and drink slowly; fine roots absorb fast. Thickness follows water need and storage.
+**Stem → roots:** stout stems and a storage trunk lean to thicker roots, slender stems to thinner ones. A wide stem narrows smoothly into its roots.
 
 ## Growth
 - **Roots come first:** the seed sends a root down before the shoot appears.
@@ -747,16 +766,30 @@ Storage cross-traits add **storage: swellings** to normal roots.
 ## Case and frame
 - The case has a **fixed soil window**, about the bottom third of the picture. Roots don't rescale to fit.
 - A root that reaches the bottom **turns sideways and runs along it**, like a pot-bound plant. It tells the player this plant would like a deeper case (possible case upgrade later).
-- Roots in soil don't react to touch. Roots above ground (aerial, stilt) have normal touch physics.
-- The current renderer keeps only 18 of 128 units below ground; the frame must change.
+- A root heading for a side wall ends before it. Where the plant stands right at the wall, that root goes down instead.
+- Roots in soil don't react to touch, and neither do stilt roots and fins, which are stiff. Hanging roots swing.
+- The plant lab shows the whole soil window: 72 of 216 plant pixels.
 
 ## Drawing
-- **Soil is black** (dithered soil maybe later).
-- **Roots are white with a black outline.** On black soil the outline vanishes into the ground, but it keeps crossing roots separate.
-- The same style marks roots **everywhere**: aerial, stilt and breathing roots above ground are white with an outline on the white background. Rule for the player: anything thin and outlined is a root (stems and leaves have a thin edge too, but they are coloured, never plain white). Buttress roots are the exception: they're a flaring trunk base and use trunk style.
-- **Storage organs** are white with black patterns (bulb rings, tuber eyes, rhizome segments): the inverse of leaf patterns above ground.
-- At the soil surface, the stem's outline runs into the root's outline so the plant reads as one body.
-- The **seed** is white, so the first root is white from the first frame.
+- **Soil:** see [Ground](#ground).
+- **Two shades of one hue**, taken from the more colourful of the stem's two colours: a pale main shade, and a darker one for shadows, folds and marks. All roots lean bright and pale, whatever the stem. This replaces the earlier "white with a black outline".
+- **Shape first.** Each plant's roots have one relief that changes their outline: smooth, ringed, wrinkled, beaded, lumpy, jointed, swelling and thinning, ridged lengthwise, twisted like rope.
+- **Marks are rarer than on stems** (about 3 plants in 10, fewer when the relief is strong): mostly bands, spiral stripes, long stripes and dashes; seldom spots, scales or a maze.
+- **Extras** on about four plants in ten: root hairs, nodules, brush clusters, coral tips.
+- **Soil coat** (asked for by the user 2026-12-22, who found the first roots too bright and cluttered): under the ground every root is evenly darkened with its own shading colour, never with a new one. The amount differs per plant (56–78 %) and a little per root: more at the back, less on storage organs, which stay the brightest thing in the soil. A twig is never brighter than the root it grows from.
+- **In the soil** only the shadow side has an edge line, and a root in front leaves a thin gap of soil around it. The finest roots are solid lines, never broken; those at the back use the darker shade.
+- **From stem to root:** roots start in the stem's colours and pass to their own gradually, dot by dot. Roots that leave the stem in the air change on their way down to the soil. All others change below the ground line, over the first 16–34 plant pixels along the root (a bit less on storage organs), so there is never a hard line between stem and root. The soil coat comes in together with the root colours.
+- **Above the soil** roots have an edge all round, to stand out from the white. Buttress roots are trunk: they wear the bark. Breathing roots come from below, so they keep the root colours.
+- The **seed** is pale too, so the first root matches it from the first frame.
+
+## Ground
+Draft (2026-12-22), awaiting a verdict; a temporary look until the soil gets its own design. Code: `prototype/shared/ground.js`. The ground is **its own layer**: it knows where a plant stands, but changes nothing on it.
+- **Colour:** a very dark grey (#343434) at the top that turns black toward the bottom, in the plants' own 1 px dither. It starts darkening right at the surface, with no band of solid grey (asked for by the user), and goes on evenly. The change follows the surface and wavers a little, so it shows no straight bands.
+- **Surface:** uneven, with long swells, small humps and clods, different for each plant, and the same 1 px dark edge line as the plants. It is worked out from the grown plant and doesn't move while it grows.
+- **It fits the plant:** soil heaps up a little around a foot, less around a wide one; a stem that lies on the soil stays on top; no dip lays a root bare.
+- **Buried roots darken with the soil:** the dither that turns the soil black goes on over everything buried, so roots sink into the dark the deeper they go. The roots themselves, their colours and their coat don't change. They follow the soil 75 % of the way (slider *Dark roots* in the plant lab), or the deepest ones would vanish. This dither sits one pixel aside from the plants' own, so it takes a root's bright pixels first; in step with it, bright beads were left over. Tried before and rejected by the user: hatching, cross-hatching and clods over the roots.
+- **Wide feet:** the soil hides the flat underside of a trunk, except where a root goes on below it.
+- Leaves, flowers and fruit stand in front of the soil.
 
 ## What roots tell the player
 | Seen | Suggests |
@@ -1330,7 +1363,7 @@ Changes from the stem lab, found by simulating:
 
 New parameter: **internode length** (short, normal, long), so shade can show as long, stretched stems and bright light as compact ones. Leaf size gets a rare **none** level outside succulents (leafless green stems, like broom or ephedra), mostly in arid habitats.
 
-The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Roots are placeholders. *New look* keeps the skeleton and rolls another leaf, colours and stem surface; a *sibling* keeps the leaf and colours and grows another skeleton. Three buttons over the plant set what the cursor does: *Touch* brushes it, *Zoom* enlarges the finished picture (same pixels, never more detail), *Inspect* opens a clicked leaf or flower in a window, built again at large size with all its detail (`prototype/shared/close-up.js`). The generator is `prototype/shared/plant-gen.js`, the skeletons are in `prototype/shared/stem-engine.js`, the drawing in `prototype/shared/plant-view.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
+The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. *New look* keeps the skeleton and rolls another leaf, colours and stem surface; a *sibling* keeps the leaf and colours and grows another skeleton. Three buttons over the plant set what the cursor does: *Touch* brushes it, *Zoom* enlarges the finished picture (same pixels, never more detail), *Inspect* opens a clicked leaf or flower in a window, built again at large size with all its detail (`prototype/shared/close-up.js`). The generator is `prototype/shared/plant-gen.js`, the skeletons are in `prototype/shared/stem-engine.js`, the drawing in `prototype/shared/plant-view.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
 
 ### Habitat nudges
 Blank cells have no opinion (1). Stem kind and squashed internodes have no table: the sub-form, cross-traits and signatures set them.
@@ -1814,7 +1847,7 @@ How it moves follows from what it is: **hanging** flowers sway back once or twic
 Ideas not used yet: petals that flutter on their own, hanging flowers spinning on their stalk after a hard push, pollen falling when touched.
 
 # Fruit
-Shapes, skins, colours, placement and physics approved by the user 2026-12-22; what the [habitat and the flower](#what-the-habitat-and-the-flower-change-in-a-fruit) change is a draft. Fruit here means **whatever holds the seeds**: berries, gourds, pods, husks, winged seeds. That covers the vegetables that are really fruit (peppers, cucumbers, pumpkins, beans); roots and bulbs belong to [Roots](#roots).
+Approved by the user 2026-12-22: shapes, skins, colours, placement, physics, and what the [habitat and the flower](#what-the-habitat-and-the-flower-change-in-a-fruit) change. Fruit here means **whatever holds the seeds**: berries, gourds, pods, husks, winged seeds. That covers the vegetables that are really fruit (peppers, cucumbers, pumpkins, beans); roots and bulbs belong to [Roots](#roots).
 
 Prototype: `prototype/fruit-style/` (a sheet of random fruits big and at plant size, the three colour versions side by side, eight fruits of one plant, growing and ripening, and the chosen fruit on a plant you can brush). Code: `prototype/shared/fruit-gen.js` (what a fruit is), `fruit-render.js` (drawing).
 
@@ -1883,7 +1916,7 @@ Approved by the user 2026-12-22. Code: `prototype/shared/fruit-move.js`. The fir
 - Fruit never pulls leaves, stems or itself into the soil or through a wall: it bends its stem less there.
 
 ## What the habitat and the flower change in a fruit
-Draft, in the plant lab (2026-12-22), awaiting a verdict. Code: `prototype/shared/fruit-habitat.js`. Biases, never rules: every form stays possible everywhere. The colours are left alone, and soil has no opinion.
+Approved by the user 2026-12-22, in the plant lab. Code: `prototype/shared/fruit-habitat.js`. Biases, never rules: every form stays possible everywhere. The colours are left alone, and soil has no opinion.
 
 **The habitat decides how the seeds travel and what the skin must stand up to.** Levels multiply each other, softened (`product ^ 0.9`) and capped between 0.15 and 6.
 
@@ -1939,7 +1972,7 @@ Fruit that falls when ripe or when brushed (set aside by the user for later).
 - Rework some of the succulent skeletons, which are not convincing yet.
 - Stems: decide what the habitat and type nudge (cracked bark in dry places, for example).
 - Flowers: a verdict on where they go, on what the habitat changes in them (drafts above) and on their physics; drawing the spores, cones and buds of plants without flowers.
-- Fruit: a verdict on [what the habitat and the flower change](#what-the-habitat-and-the-flower-change-in-a-fruit); falling fruit later.
+- Fruit: done and approved, except [falling fruit](#still-open-for-fruit), set aside for later.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
 # Parked
