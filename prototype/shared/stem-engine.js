@@ -845,10 +845,13 @@ const YOUNG = { woody: [0.5, 0], herbaceous: [0.65, 4], fleshy: [0.45, 0] };    
 // t: the plant's growth. Lengthening and thickening each follow their own clock (Rhythm), if the plant has one.
 function pose(plant, t, physics) {
   const beat = plant.beat, wide = beat ? Rhythm.at(plant, 'thick', t) : t, breath = beat ? Rhythm.breath(plant, t) : 0; if (beat) t = Rhythm.at(plant, 'stem', t);
+  const care = plant.care && Care.sync(plant.care) ? plant.care : null;      // what care did to each piece (Care); nothing if it was perfect
   const { segs, P } = plant, n = segs.length;
   const g = new Float32Array(n), area = new Float32Array(n), w = new Float32Array(n);
   const ax = new Float32Array(n), ay = new Float32Array(n), ex = new Float32Array(n), ey = new Float32Array(n), abs = new Float32Array(n);
   for (let i = 0; i < n; i++) g[i] = smooth((t - segs[i].birth) / segs[i].dur);
+  if (care) for (let i = 0; i < n; i++) { const s = segs[i]; if (care.dead[i]) g[i] = 0; s.len = care.len0[i] * (care.keep[i] || s.stub || g[i] <= 0 ? 1 : Care.mean(care, 'len', 'stem', s.birth, s.dur, t)); }
+  if (plant.life) Life.hold(plant.life, g);      // branches that dried stopped growing
   // Leonardo: a stem's cross-section = the sum of its children's
   for (let i = n - 1; i >= 0; i--) {
     let sum = 0; if (!segs[i].noLoad) for (const c of segs[i].kids) sum += area[c];
@@ -868,7 +871,9 @@ function pose(plant, t, physics) {
     // Thickness comes slowly: a new piece is thin and fills out long after it has stopped stretching. Wood and fleshy stems go on till the
     // plant is grown, soft stems are done sooner. A new branch starts from nothing; a pad or globe swells from a bud.
     const [thin, till] = YOUNG[s.kind], b0 = s.birth + s.dur * 0.3, end = Math.min(0.97, till ? s.birth + s.dur * till : 0.97);
-    const ramp = s.shape ? (s.shape === 'caudex' ? 0.3 + 0.7 * g[i] : Math.pow(g[i], 0.8)) : (thin + (1 - thin) * smooth((wide - b0) / Math.max(0.02, end - b0)))
+    const how = s.kind === 'fleshy' ? 'flesh' : 'wide', thinner = care && g[i] > 0 && !s.stub && !s.noLoad;
+    const ramp = thinner ? (s.shape ? (s.shape === 'caudex' ? 0.3 + 0.7 * g[i] : Math.pow(g[i], 0.8)) * Care.mean(care, how, 'stem', s.birth, s.dur, t) : (thin * Care.mean(care, how, 'stem', s.birth, s.dur, t) + (1 - thin) * Care.gain(care, how, 'thick', b0, Math.max(0.02, end - b0), wide))
+      * (s.wFix && (s.parent < 0 || segs[s.parent].axis !== s.axis) ? (s.goesOn ? 0.6 + 0.4 * g[i] : smooth(g[i] / 0.6)) : 1)) : s.shape ? (s.shape === 'caudex' ? 0.3 + 0.7 * g[i] : Math.pow(g[i], 0.8)) : (thin + (1 - thin) * smooth((wide - b0) / Math.max(0.02, end - b0)))
       * (s.wFix && (s.parent < 0 || segs[s.parent].axis !== s.axis) ? (s.goesOn ? 0.6 + 0.4 * g[i] : smooth(g[i] / 0.6)) : 1);
     // fleshy stems grow with their branch load more gently than woody ones (else a fleshy trunk balloons)
     const load = s.kind === 'fleshy' ? Math.pow(area[i], 0.3) : Math.sqrt(area[i]);
@@ -894,7 +899,7 @@ function pose(plant, t, physics) {
     }
     else { const o = s.offW ? w[s.parent] * s.offW : 0; ax[i] = ex[s.parent] + Math.cos(abs[i]) * o; ay[i] = ey[s.parent] + Math.sin(abs[i]) * o; }
     const L = s.len * g[i];
-    ex[i] = ax[i] + Math.cos(abs[i]) * L; ey[i] = ay[i] + Math.sin(abs[i]) * L;
+    ex[i] = ax[i] + Math.cos(abs[i]) * L; ey[i] = ay[i] + Math.sin(abs[i]) * L; if (care) { const off = care.off[i] = Math.max(s.parent < 0 ? 0 : care.off[s.parent], g[i] > 0 ? Math.abs(s.len / care.len0[i] - 1) : 0); if (ey[i] > care.floor[i]) ey[i] += (care.floor[i] - ey[i]) * Math.min(1, off * 8); }      // off: how far care changed the way to here; only then can it have sunk
   }
   return { g, w, ax, ay, ex, ey, abs };
 }

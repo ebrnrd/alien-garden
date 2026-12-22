@@ -285,6 +285,8 @@ After the chain, each care variable except soil rolls its **tolerance** (narrow,
 | **Humidity** | saturated, perched | dry air |
 | **Light** | deep shade, understory (shade plants scorch) | open ground |
 
+The generator rolls it in `PlantGen.genTolerance`; what it does to the plant is in [How care shapes a plant](#how-care-shapes-a-plant).
+
 Soil is a pick, not a slider, so it has no tolerance roll. How close a soil has to be (an idea: fit falls with the distance along gritty → lean → loam → rich → peat) is to be designed with the case.
 
 ### Exact optimum
@@ -1818,17 +1820,17 @@ Drafted 2026-12-22, added to the [growth plan](#growth-plan) when the user asked
 **Checked:** 300 grown plants, no stem without its root (before: 10 in 250). While growing, 130 plants show no jumps; on 7 of them specks hang loose for a moment.
 
 ## Growth rhythms
-Drafted 2026-12-22, step 4 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `prototype/shared/rhythm.js`.
+Drafted 2026-12-22, step 4 of the [growth plan](#growth-plan); approved by the user the same day. Code: `prototype/shared/rhythm.js`.
 
 Stems, stem thickness, leaves and flowers each have their own clock. A rhythm bends these clocks: they all start and end together and never run backward, so a rhythm changes how a plant grows, never the grown plant. Roots follow the stems by themselves.
 
-| Type | Rhythm | Growing time in the lab |
-|---|---|---|
-| Woody | 3 to 5 bursts with rests between them; the trunk thickens during the rests too | 11 s |
-| Herb | quick and nearly even | 7 s |
-| Climber | races up on thin stems, then fills out with leaves and thickness | 9 s |
-| Geophyte | waits underground with only a small nose showing, then shoots up | 10 s |
-| Succulent | slow, in gulps: it lengthens and swells by turns | 14 s |
+| Type | Rhythm |
+|---|---|
+| Woody | 3 to 5 bursts with rests between them; the trunk thickens during the rests too |
+| Herb | quick and nearly even |
+| Climber | races up on thin stems, then fills out with leaves and thickness |
+| Geophyte | waits underground with only a small nose showing, then shoots up |
+| Succulent | slow, in gulps: it lengthens and swells by turns |
 
 Each plant has its own number of bursts or length of wait. A dry or cold rest in its habitat makes the pauses longer.
 
@@ -1845,14 +1847,143 @@ In the plant lab, "Rhythm" fixes either one to explore it.
 
 **Checked:** 117 of 120 grown plants are the same to the pixel as before, the other 3 differ in at most 26 pixels of their roots. No sudden jumps in 72 plants, though big single leaves open quickly. Leaves and hanging roots react to touch while growing.
 
+## How care shapes a plant
+Drafted 2026-12-22, step 5 of the [growth plan](#growth-plan); the marks and the tolerance are approved by the user for now. Code: `prototype/shared/care.js` (all effects are in its `EFFECTS` table).
+
+A plant keeps a **diary of its care**: for every moment of its growth, how far each slider was from what the plant wants, from -1 (far too little) over 0 (just right) to 1 (far too much).
+
+- **Each piece adds up its own days.** A stem piece, a leaf or a root is shaped by the care it got while it was growing. Old marks stay, new growth recovers.
+- **Moving a slider never changes what has already grown,** so nothing jumps.
+- **Nothing is rolled again.** Care changes size, thickness, paleness, number, and whether a bud survives.
+- **Perfect care changes nothing:** none of this code runs, and the plant is the approved one.
+
+| Slider | Too little | Too much |
+|---|---|---|
+| **Light** | long, thin, pale stretches; fewer branches; hardly any flowers | short and compact; small, darker leaves |
+| **Water** | small leaves and short pieces; old leaves fall; fleshy stems and stores shrink; few side roots; leaves hang | limp leaves; short, poor roots; little fruit |
+| **Temperature** | stunted and small, few flowers | longer, thinner growth; buds dry up before they open |
+| **Humidity** | narrow, curled leaves; buds dry up; short hanging roots | limp leaves, a little less fruit |
+| **Soil** | thinner and smaller, fewer flowers | bigger leaves, but few flowers |
+
+### Tolerance and care
+The diary keeps how far off a slider was. The plant's [tolerance](#tolerance) decides how much that hurts, with the same curve as the fit in [[cultivation]]:
+
+- Inside its tolerance the marks stay faint (up to 2/7 of the full effect).
+- Past it they get strong quickly, and are complete at twice the tolerance.
+
+| Tolerance | Marks get strong past | Full marks at |
+|---|---|---|
+| narrow | 3 °C, 15 % light or humidity, 1.5× water | 6 °C, 30 %, 2.3× |
+| medium | 6 °C, 30 %, 2.3× | 12 °C, 60 %, 5.3× |
+| wide | 10 °C, 50 %, 4× | 20 °C, 100 %, 16× |
+
+The ends of the lab sliders are 12 °C, 60 % and 5.3× away, so a wide plant never gets its full marks there. Counted on 24 plants with one slider 6 °C (or 30 %) off, averaged over all sliders but soil: a picky plant keeps 44 % of its flowers and 24 % of its fruit, a medium one 94 % and 87 %, a tough one 96 % and 94 %. Humidity uses the same bands as light (25 %). Soil has no tolerance: its marks follow the slider directly.
+
+**What it gives up, in order:** fruit, flowers, new branches, then old leaves. Leaves get smaller all along. Small mistakes cost mostly some fruit; at full marks it loses most flowers and nearly all fruit, and with some sliders branches and leaves too.
+
+**Right now:** thirsty, overwatered or overheated plants also let their leaves hang. This passes within seconds once care is better.
+
+**Limits**
+- Weak light only stretches a plant as far as the case has room. The tallest plants show it by being thin and pale instead.
+- Pieces that others stand on (arches that touch down, stilts, lanterns) keep their length and always grow.
+
+**In the plant lab,** "Care" has the five sliders with a strip each that shows the diary. "A careless gardener" makes a random bad stretch, and "Next to" shows the same plant beside it, with perfect care or as a picky or tough plant with the same care. The green bar under a slider is what the plant tolerates; the menu beside it fixes another tolerance. A slider counts from now on.
+
+**Checked:** no jumps when a slider moves while the plant grows; touched leaves always react; at most small specks hang loose.
+
+**Still open**
+- The lab sliders show the distance from what the plant wants, in real units. The real case still needs the plant's exact optimum, to turn its settings into that distance.
+- How wrong a soil can be.
+- How this fits with happiness, health and death in [[cultivation]]. There, an unhappy plant stops growing at a certain size; here, it grows on, but poorer.
+- An idea, not built: a few species that react in reverse, such as flowering more when thirsty.
+
+## How long a plant takes
+Built 2026-12-22, times approved by the user the same day. ×1 is the real world: `Life.times` in `prototype/shared/life.js` gives each plant its own times in days. The game then only needs one multiplier for everything. A wild oak needs decades, so the reference is a plant that fills its pot.
+
+| Type | From seed to grown | From flower to ripe fruit | Dies with the worst care in | Dies just past the line in |
+|---|---|---|---|---|
+| Herb | 3 months | 5 weeks | 3 weeks | 15 weeks |
+| Geophyte | 4 months | 5 weeks | 6 weeks | 7 months |
+| Climber | 6 months | 6 weeks | 4 weeks | 5 months |
+| Succulent | 18 months | 2 months | 4 months | 20 months |
+| Woody | 3 years | 3 months | 2 months | 10 months |
+
+- These are rough estimates for a medium plant.
+- **Size** changes the growing time: tiny ×0.5, small ×0.75, medium ×1, large ×1.35, huge ×1.9. The dying time changes with the square root of that.
+- Each plant varies by up to 12 % on top.
+- **Death** is hard to bring about, but then goes about as fast as real neglect (the user's rule).
+
+**Care changes the growing speed.** Perfect care gives the times above, the fastest there is. Every bit of harm slows the plant, in a straight line down to half speed at a sum of 2.5. Beyond that it weakens, and growth stops with its strength. The harm already includes the tolerance, so the same mistake slows a picky plant more than a tough one. Fruit ripens at the same speed.
+
+**In the plant lab,** the top bar has one pause button and one speed for everything, from ×1 to a month a second, and shows the plant's age. The sliders always count from now on. "Grow from seed" starts the plant again under the care the sliders show. "New life" makes it as if it had always been treated well. The plant shown next to it keeps its own time, so with perfect care it gets ahead.
+
+**Checked:** at ×1 a second is a second. A herb raised at 70 % speed took 104 days including its fruit, 103 expected. The worst care halved a plant's strength in half its dying time.
+
+**Open:** the game's multiplier. Around ×100 a herb takes about a day and a tree about 11 days, but a herb with the worst care then dies in about 5 hours.
+
+## How a plant dies
+Plan agreed and built 2026-12-22, approved by the user the same day. Code: `prototype/shared/life.js`. Goal, from the user: killing a plant is about as hard as making it perfect. In between lies a wide range where it simply grows, but poorer. A plant dies slowly, and only if its habitat is very wrong on many values, or extremely wrong on one it is picky about.
+
+**When it is in danger.** Each slider already gives a harm from 0 (just right) to 1 (full marks), after the plant's tolerance. Add up all five. Up to **2.5** the plant lives forever, only poorer. Above it, the plant slowly loses strength. So with medium and wide tolerances, at least three sliders have to be badly wrong, and one or two never kill.
+
+**One extreme kills a picky plant** (the user's rule, 2026-12-22). Where the tolerance is narrow, the harm keeps rising past 1: it is 1 at twice the tolerance and 3 at four times. This counts only for the danger; the marks on the plant stay as they are. Alone, such a slider becomes deadly at 3.5 times the tolerance: about 10.5 °C, 50 % light or humidity, or 4.3× the water away. Soil has no tolerance, so it never kills alone. The total counts up to 5 at most.
+
+**How fast.** Each plant has its own dying time: how long it lasts with the worst care ([How long a plant takes](#how-long-a-plant-takes)). Strength is lost at (sum - 2.5) / 2.5 per dying time.
+
+| Sum of harms | Dies after |
+|---|---|
+| 2.5 or less | never |
+| 3 | 5 dying times |
+| 3.5 | 2.5 |
+| 4 | 1.7 |
+| 5 (everything as wrong as it gets) | 1 |
+
+When the sum is 2.5 or less again, strength comes back: from empty to full in 0.8 dying times with perfect care, slower the closer the sum is to 2.5. A dead plant never comes back.
+
+**What it looks like**
+
+| Strength | Stage | What happens |
+|---|---|---|
+| full | living, well or poorly | only the marks of care |
+| below 100 % | fading | growth slows and stops at 85 %, colours dull, leaves hang, flowers and fruit drop |
+| below 60 % | dying back | leaves dry and fall, oldest first; branches dry from the tips inward |
+| below 25 % | last reserve | the main stems and then the roots dry too; it can still be saved |
+| 0 | dead | it stays standing, dry and grey, until the player clears it |
+
+**What comes back.** Leaves and flowers grow again in their old places. Fallen fruit doesn't. About 60 % of the branches that dried stay dry for good, as scars; the others, and all main stems, turn green again. At least one stem or branch with leaves always comes back, so a saved plant is never bare for good. A plant that was still growing goes on, except on its scars.
+
+A few leaves never fall and stay on the dead plant, more on plants that are all leaves. Fallen leaves and fruit lie on the soil for some seconds, then crumble.
+
+**In the plant lab,** "Life" shows the harm of all sliders with the line at 2.5, the strength, and how long it has left. 
+
+**Checked:** at full strength 38 of 38 plants are the same to the pixel as before. No sudden changes while dying except single big leaves that fall. After being saved from 10 % strength, plants without scars look whole again.
+
+**Later:** each type dies its own way (a succulent shrivels, a climber loses its hold, a geophyte withdraws into its bulb), and the look tells what was wrong (dry and curled, dark and soft from the roots up, and so on). A resting plant must never look like a dying one.
+
+**Test of the numbers** (4,000 habitats, real slider ranges, soil counted as half a harm per step):
+
+| Settings | In danger |
+|---|---|
+| every slider right at the edge of its tolerance | 0 % |
+| one slider at random, the rest right | 7 % (28 % if it is a narrow one, 0 % if not) |
+| two at random, the rest right | 17 % |
+| three at random, the rest right | 30 % |
+| every slider one level off | 8 % |
+| all sliders left in the middle | 35 % |
+| all sliders at random | 64 % |
+| every slider two levels off | 99 % |
+
+### Note for later: young plants are more delicate
+The user's idea: the younger a plant, the narrower its tolerances; they widen as it grows. As in real life, a seedling is harder to keep than an adult. The doubt: it turns the difficulty curve around, hardest at the start. To come back to; not decided.
+
 ## Growth plan
 Agreed with the user 2026-12-22. A plant is a diary: **genes decide what it wants to be, care decides how much of it comes true.** Each piece keeps the marks of the days when it grew.
 
 1. Stems (drafted, see above).
 2. Leaves (approved, see above).
 3. Seedling, flowers and fruit on the same clock (drafted, see above), and roots in step with the plant (approved, see above).
-4. A rhythm per type, plus rare alien twists (drafted, see above).
-5. Care: each slider leaves its own mark. Care changes size, number and whether a bud survives, and never re-rolls the plant. Old marks stay, new growth recovers. A struggling plant gives up fruit, then flowers, new branches, leaf size, old leaves.
+4. A rhythm per type, plus rare alien twists (approved, see above).
+5. Care (approved for now, see above): each slider leaves its own mark. Care changes size, number and whether a bud survives, and never re-rolls the plant. Old marks stay, new growth recovers. A struggling plant gives up fruit, then flowers, new branches, leaf size, old leaves.
 
 ## What stems tell the player
 | Seen | Suggests |

@@ -14,12 +14,12 @@ const Rhythm = (() => {
 
   // R: the plant's own numbers; calm: 0 grows all year .. 1 long rests
   const TYPES = {
-    woody: ['Bursts and rests', 1.25, (R, calm) => { const n = 3 + Math.floor(R('n') * 3), stem = t => bursts(t, n, mix(0.3, 0.5, calm), mix(0.7, 0.95, calm)); return { stem, thick: t => mix(t, stem(t), 0.25), leaf: late(stem, 0.05), flower: t => mix(stem(t), t, 0.5) }; }],
-    herb: ['Quick and even', 0.8, (R, calm) => { const n = 6 + Math.floor(R('n') * 4), stem = t => mix(waves(t, n, 0.2 + 0.3 * calm), ease(t), 0.3); return { stem, thick: stem, leaf: late(stem, 0.01), flower: stem }; }],
-    climber: ['Races up, then fills out', 1, (R, calm) => { const p = 1.6 + 0.5 * R('p'), stem = t => 1 - Math.pow(1 - t, p); return { stem, thick: t => Math.pow(t, 1.4), leaf: t => mix(stem(t), Math.pow(t, 1.4), 0.75), flower: t => mix(stem(t), t, 0.7) }; }],
-    geophyte: ['Waits, then shoots up', 1.1, (R, calm) => { const w = 0.18 + 0.1 * R('w') + 0.06 * calm, p = 1.4 + 0.3 * R('p'), stem = t => { const v = clamp((t - w) / (1 - w)); return 0.065 * ease(t / w) + 0.935 * mix(ease(v), 1 - Math.pow(1 - v, p), 0.6); }; return { stem, thick: stem, leaf: late(stem, 0.02), flower: t => mix(stem(t), t, 0.6) }; }],
-    succulent: ['Slow, in gulps', 1.5, (R, calm) => { const n = 3 + Math.floor(R('n') * 2), slow = t => Math.pow(t, 1.15), d = 0.5 + 0.3 * calm; return { stem: t => waves(slow(t), n, d), thick: t => waves(slow(t), n, -d), leaf: late(t => waves(slow(t), n, d), 0.02), flower: t => waves(slow(t), n, d) }; }],      // it lengthens and swells by turns
-    even: ['Even, without a rhythm', 1, () => ({ stem: t => t, thick: t => t, leaf: t => t, flower: t => t })],
+    woody: ['Bursts and rests', (R, calm) => { const n = 3 + Math.floor(R('n') * 3), stem = t => bursts(t, n, mix(0.3, 0.5, calm), mix(0.7, 0.95, calm)); return { stem, thick: t => mix(t, stem(t), 0.25), leaf: late(stem, 0.05), flower: t => mix(stem(t), t, 0.5) }; }],
+    herb: ['Quick and even', (R, calm) => { const n = 6 + Math.floor(R('n') * 4), stem = t => mix(waves(t, n, 0.2 + 0.3 * calm), ease(t), 0.3); return { stem, thick: stem, leaf: late(stem, 0.01), flower: stem }; }],
+    climber: ['Races up, then fills out', (R, calm) => { const p = 1.6 + 0.5 * R('p'), stem = t => 1 - Math.pow(1 - t, p); return { stem, thick: t => Math.pow(t, 1.4), leaf: t => mix(stem(t), Math.pow(t, 1.4), 0.75), flower: t => mix(stem(t), t, 0.7) }; }],
+    geophyte: ['Waits, then shoots up', (R, calm) => { const w = 0.18 + 0.1 * R('w') + 0.06 * calm, p = 1.4 + 0.3 * R('p'), stem = t => { const v = clamp((t - w) / (1 - w)); return 0.065 * ease(t / w) + 0.935 * mix(ease(v), 1 - Math.pow(1 - v, p), 0.6); }; return { stem, thick: stem, leaf: late(stem, 0.02), flower: t => mix(stem(t), t, 0.6) }; }],
+    succulent: ['Slow, in gulps', (R, calm) => { const n = 3 + Math.floor(R('n') * 2), slow = t => Math.pow(t, 1.15), d = 0.5 + 0.3 * calm; return { stem: t => waves(slow(t), n, d), thick: t => waves(slow(t), n, -d), leaf: late(t => waves(slow(t), n, d), 0.02), flower: t => waves(slow(t), n, d) }; }],      // it lengthens and swells by turns
+    even: ['Even, without a rhythm', () => ({ stem: t => t, thick: t => t, leaf: t => t, flower: t => t })],
   };
   // The twists: about one plant in twelve has one. [name, weight, what it does to the clocks]
   const TWISTS = {
@@ -37,8 +37,8 @@ const Rhythm = (() => {
     // a reason to be strange: a hard season makes plants open or flower at one stroke, water makes them breathe, shade sends a wave down from the light
     if (h.season === 'dry rest') w.together *= 2.5; if (h.season === 'cold rest') w.bare *= 2.5; if (g.type === 'succulent' || h.water === 'waterlogged') w.breath *= 2.5; if (h.light === 'deep shade' || h.niche === 'perched') w.wave *= 2.5;
     let twist = fixed.twist || (R('tw') < HOW_OFTEN ? Object.keys(w)[0] : 'none'); if (!fixed.twist && twist !== 'none') { let r = R('which') * Object.values(w).reduce((a, b) => a + b, 0); for (const [k, x] of Object.entries(w)) { twist = k; if ((r -= x) < 0) break; } }
-    let c = TYPES[type][2](R, calm); if (TWISTS[twist]) c = TWISTS[twist][2](c, R);
-    const table = f => { const a = new Float64Array(N + 1); for (let i = 1; i <= N; i++) a[i] = Math.max(a[i - 1], clamp(f(i / N))); a[N] = 1; return a; }, B = { type, twist, time: TYPES[type][1], breath: c.breath || 0, opens: c.opens || null, bare: !!c.bare, stem: table(c.stem), thick: table(c.thick), leaf: table(c.leaf), flower: table(c.flower) };
+    let c = TYPES[type][1](R, calm); if (TWISTS[twist]) c = TWISTS[twist][2](c, R);
+    const table = f => { const a = new Float64Array(N + 1); for (let i = 1; i <= N; i++) a[i] = Math.max(a[i - 1], clamp(f(i / N))); a[N] = 1; return a; }, B = { type, twist, breath: c.breath || 0, opens: c.opens || null, bare: !!c.bare, stem: table(c.stem), thick: table(c.thick), leaf: table(c.leaf), flower: table(c.flower) };
     for (let i = 0; i < N; i++) { B.leaf[i] = Math.min(B.leaf[i], B.stem[i]); B.flower[i] = Math.min(B.flower[i], B.stem[i]); } return B;
   }
   function at(p, part, t) { const B = p.beat; if (!B || t <= 0) return t; if (t >= 1) return 1; const a = B[part], k = t * N, i = Math.floor(k); return mix(a[i], a[i + 1], k - i); }

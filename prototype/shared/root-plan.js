@@ -148,17 +148,21 @@ const RootPlan = (() => {
 
   // ---------------------------------------------------------------- drawing on a plant's canvas
   const inks = (p, kind) => ({ c: p.look[kind].c, ground: p.look[kind].ground });
+  const Life01 = x => x <= 0 ? 0 : Life.ease(x);
   function paint(px, C) {
     const { p, W, H, PX, t } = C, r = p.roots, m = C.rootMem || (C.rootMem = {});
-    if (m.t !== t || m.r !== r) { for (const A of r.sys.axes) if (A.seg != null && A.role === 'neck') A.now = C.ps.w[A.seg] / A.w1; const k = t * 100, i = Math.min(99, Math.floor(k)); m.layer = RootRender.bake(W, H, r.sys, r.c, inks(p, r.kind), t, PX, t >= 1 ? 1 : mix(r.clock[i], r.clock[i + 1], k - i)); m.t = t; m.r = r; } RootRender.put(px, m.layer);
+    const s = p.life ? p.life.life.s : 1, old = Life01((0.25 - s) / 0.25), tint = s < 1 ? c => { const dark = (c & 255) + (c >> 8 & 255) + (c >> 16 & 255) < lum; return Life.dry(Life.dull(c, s), old, dark); } : null, sum = c => (c & 255) + (c >> 8 & 255) + (c >> 16 & 255), lum = s < 1 ? (sum(LeafRender.ink(r.c.light)) + sum(LeafRender.ink(r.c.dark))) / 2 : 0;      // the roots dry last
+    const K = p.care && Care.sync(p.care) ? p.care : null, v = K ? K.v : 0; if (K && K.rootV !== v) { K.clock = r.clock; K.rootV = v; delete K.tabs.rootroot; }
+    if (m.t !== t || m.r !== r || m.v !== v) { for (const A of r.sys.axes) if (A.seg != null && A.role === 'neck') A.now = C.ps.w[A.seg] / A.w1; const k = t * 100, i = Math.min(99, Math.floor(k)); m.layer = RootRender.bake(W, H, r.sys, r.c, inks(p, r.kind), t, PX, t >= 1 ? 1 : mix(r.clock[i], r.clock[i + 1], k - i), K); m.v = v; m.t = t; m.r = r; } RootRender.put(px, m.layer, tint);
     if (!r.hang) return; const S = swing(C), { sys } = r.hang, moved = new Map();
+    if (K) for (const A of sys.axes) A.off = !(C.ps.g[A.top.seg] > 0); else for (const A of sys.axes) A.off = false;      // the stem it hangs from never grew
     for (const A of sys.axes) {      // where each root is now: it follows the stem it hangs from, and swings if its end is free
       const T = A.top, i = T.seg, dx = C.ps.ex[i] - T.rest0[0], dy = C.ps.ey[i] - T.rest0[1], th = S.get(T.id).th;
       const at = u => { if (T.land) { const k = clamp(1 - u / T.land); return [dx * k, dy * k]; } const q = T.pts[Math.min(T.pts.length - 1, Math.round(u / 0.8))]; return [dx + th * q.u * 0.5 * (0.4 + 0.6 * q.u / T.len), dy - Math.abs(th) * th * th * q.u * 0.08]; };
       const base = A === T ? null : at(A.from); moved.set(A, A.pts.map(q => { const [a, b] = base || at(q.u); return { ...q, x: q.x + a, y: q.y + b }; }));
     }
     const still = { ...sys, axes: sys.axes.map(A => Object.assign(Object.create(A), { pts: moved.get(A) })), balls: sys.balls.map(b => { const A = sys.by.get(b.axis), j = Math.min(A.pts.length - 1, Math.round(b.u / 0.8)), n = moved.get(A)[j], o = A.pts[j]; return { ...b, x: b.x + n.x - o.x, y: b.y + n.y - o.y }; }) };
-    RootRender.put(px, RootRender.bake(W, H, still, r.c, inks(p, r.hang.kind), t, PX));
+    RootRender.put(px, RootRender.bake(W, H, still, r.c, inks(p, r.hang.kind), t, PX, t, K), tint);
   }
   // ---- hanging roots are little pendulums
   function swing(C) { if (!C.swing || C.swingOf !== C.p.roots) { C.swing = new Map(C.p.roots.hang.sys.axes.filter(A => A.top === A).map(A => [A.id, { A, th: 0, om: 0, x: null }])); C.swingOf = C.p.roots; } return C.swing; }

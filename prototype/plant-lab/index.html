@@ -63,7 +63,12 @@
     <label class="inline" title="How many signature traits a plant gets">Weirdness <input type="range" id="weird" min="0" max="0.6" step="0.05" value="0.3" style="width:80px"><span id="weirdV">30%</span></label>
   </div>
   <div class="grp">
-    <button id="bGrow">▶ Grow</button>
+    <button id="bTime" title="Time for everything: growing, ripening, weakening, recovering">▶ Let time pass</button>
+    <label class="inline" title="How fast time passes. ×1 is the real world">Speed <select id="speed"><option value="1">×1 (real time)</option><option value="100">×100</option><option value="365">×365 (a year a day)</option><option value="86400">1 day a second</option><option value="604800" selected>1 week a second</option><option value="2629800">1 month a second</option></select></label>
+    <span id="age" class="hint" style="min-width:86px"></span>
+  </div>
+  <div class="grp">
+    <button id="bGrow" title="The same plant again from its seed, with the care the sliders show now">Grow from seed</button>
     <label class="inline">Growth <input type="range" id="growth" min="0" max="1" step="0.001" value="1"></label>
     <label class="inline" title="After growing: from flowers to ripe fruit">Fruiting <input type="range" id="fruiting" min="0" max="1" step="0.005" value="1"></label>
   </div>
@@ -92,6 +97,16 @@
     <div id="grid"></div>
   </div>
   <aside>
+    <h2>Care</h2>
+    <div class="hint">How well it is looked after, measured from what this plant wants. A slider counts from now on: what has grown keeps its marks, new growth answers. To see a whole life under this care, press Grow from seed. The green bar is what this plant tolerates: inside it the marks stay faint. The strips show the care it got, from seed to grown.</div>
+    <div id="care"></div>
+    <div class="row"><button id="bCare" title="Everything just right from now on">Perfect care</button><button id="bCareless" title="A life with a bad stretch or two, at random">A careless gardener</button><button id="bLife" title="The same plant as if it had always been treated well: full strength, no marks, no scars">New life</button><label class="inline">Next to <select id="showTwin"><option value="">nothing</option><option value="perfect">perfect care</option><option value="narrow">a picky one</option><option value="wide">a tough one</option></select></label></div>
+    <div id="twinWrap" hidden><canvas id="twin"></canvas><div class="hint" id="twinName"></div></div>
+    <h2>Life</h2>
+    <div class="hint">Bad care alone only makes a poorer plant. When the harm of all sliders together passes the line, it slowly loses strength, and at zero it dies. One slider can do that alone only where the plant is picky.</div>
+    <div id="life" style="display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px"><span>Harm</span><canvas id="harmBar" width="300" height="10" style="width:100%;height:10px"></canvas><span>Strength</span><canvas id="lifeBar" width="300" height="10" style="width:100%;height:10px"></canvas></div>
+    <div class="hint" id="lifeWord" style="margin-top:4px"></div>
+    <div class="hint" id="growWord"></div>
     <h2>Habitat locks</h2>
     <div class="hint">Every plant starts from a habitat. Fix any variable to explore it; the rest still roll, nudged by what you fixed.</div>
     <div class="params" id="habLocks" style="margin-top:6px"></div>
@@ -102,10 +117,10 @@
     <div id="info"></div>
     <div class="row"><button id="bLook" title="The same skeleton with another leaf, other colours and another stem surface">New look</button><button id="bSibling" title="Same parameters, same leaf and colours, new seed: a sibling">New seed (sibling)</button><button id="bSameHab" title="A new plant from the same habitat">Same habitat, new plant</button><button id="bCopy">Copy as JSON</button></div>
     <h2>Leaves</h2>
-    <div class="hint">How they unfold comes from their shape. Fix it to explore it, then press Grow.</div>
+    <div class="hint">How they unfold comes from their shape. Fix it to explore it, then press Grow from seed.</div>
     <div class="params" id="leafLocks" style="margin-top:6px"></div>
     <h2>Rhythm</h2>
-    <div class="hint">When it grows comes from its type and season; about one plant in twelve has an alien twist. The grown plant stays the same. Fix it to explore it, then press Grow.</div>
+    <div class="hint">When it grows comes from its type and season; about one plant in twelve has an alien twist. The grown plant stays the same. Fix it to explore it, then press Grow from seed.</div>
     <div class="params" id="beatLocks" style="margin-top:6px"></div>
     <h2>Flowers</h2>
     <div class="hint">Rolled from the type, the body and the habitat. Fix any choice to explore it.</div>
@@ -144,6 +159,8 @@
 <script src="../shared/ground.js"></script>
 <script src="../shared/leaf-grow.js"></script>
 <script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
 <script src="../shared/plant-view.js"></script>
 <script src="../shared/flower-render.js"></script>
 <script src="../shared/flower-gen.js"></script>
@@ -160,7 +177,7 @@
 'use strict';
 const G = PlantGen;
 const $ = id => document.getElementById(id);
-let cur = null, view = null, growT = 1, fruitT = 1, playing = false, batch = [];      // view: the plant on the main canvas
+let cur = null, view = null, growT = 1, fruitT = 1, time = false, age = 0, batch = [];      // view: the plant on the main canvas
 const HAB_NAMES = { temp: 'Temperature', season: 'Seasonality', water: 'Water', hum: 'Humidity', niche: 'Niche', light: 'Light', soil: 'Soil' };
 const newSeed = () => Math.floor(Math.random() * 1e9).toString(36);
 
@@ -242,11 +259,72 @@ function buildFlowerLocks() {
 }
 // one parameter changed by hand: the same plant otherwise, leaf and colours included
 const changed = (k, val) => withPlant({ ...cur.gen, P: { ...cur.P, [k]: val } }, cur.seed, k === 'lflesh' ? { numb: cur.numb, flesh: val === 'fleshy' } : { like: cur });
-function setCurrent(p) { cur = p; buildPanel(); showMain(); showInfo(); }
+function setCurrent(p) { cur = p; cur.days = Life.times(cur.gen, cur.seed); life = Life.make(); tw = null; guessAge(); buildPanel(); showMain(); showInfo(); }
 function showMain() {
   $('closeUp').close();
-  const c = $('case'), z = +$('scale').value; view = PlantView.create(c, cur, cur.plan, { rows: CH, t: growT, unfold }); view.fruit = fruitT; FlowerPlan.attach(view, cur.fplan, cur.flower, { fruit: cur.uplan }); $('stage').style.width = c.width * z + 'px'; $('stage').style.height = c.height * z + 'px'; $('mark').width = c.width; $('mark').height = c.height; $('mark').style.width = c.width * z + 'px'; tune(); PlantView.awake.clear(); setMode(mode); PlantView.wake(view);
+  const c = $('case'), z = +$('scale').value; view = PlantView.create(c, cur, cur.plan, { rows: CH, t: growT, unfold, care: diary, life, tol: tolOf() }); view.fruit = fruitT; FlowerPlan.attach(view, cur.fplan, cur.flower, { fruit: cur.uplan }); $('stage').style.width = c.width * z + 'px'; $('stage').style.height = c.height * z + 'px'; $('mark').width = c.width; $('mark').height = c.height; $('mark').style.width = c.width * z + 'px'; tune(); PlantView.awake.clear(); setMode(mode); PlantView.wake(view); showTol(); showTwin();
 }
+// ---- care: a diary of what the sliders were at every moment of growth (Care). It stays when another plant comes, so the same treatment can be tried on many
+const diary = Care.make(); let life = Life.make(), tw = null, planned = false, lifeShown = '';      // tw: the plant beside it, with its own growth, diary and strength; planned: the diary was written ahead (a careless gardener)
+ let twin = null, stripT = -1, stripV = -1;
+// how picky it is about each slider: its own tolerances (PlantGen), or the ones fixed by hand
+const tolFix = {}, tolOf = () => ({ ...cur.gen.tol, ...tolFix });
+{
+  const box = $('care'); box.style.cssText = 'display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:12px';
+  for (const [k, [name, lo, hi]] of Object.entries(Care.KEYS)) {
+    const lab = document.createElement('label'), s = document.createElement('input'), side = document.createElement('div'), word = document.createElement('div'), strip = document.createElement('canvas'); lab.textContent = name; lab.htmlFor = s.id = 'care_' + k; lab.style.whiteSpace = 'nowrap';
+    Object.assign(s, { type: 'range', min: -1, max: 1, step: k === 'soil' ? 0.5 : k === 'temp' ? 1 / 12 : 0.05, value: 0, title: lo + ' … ' + hi }); s.style.cssText = 'width:100%;min-width:0'; side.style.width = '100px'; word.id = 'word_' + k; word.className = 'hint'; strip.id = 'strip_' + k; strip.width = 100; strip.height = 12; strip.style.cssText = 'display:block;border-radius:2px'; side.append(word, strip);
+    const mid = document.createElement('div'), zone = document.createElement('div'), pick = k === 'soil' ? document.createElement('div') : makeSelect([['', ''], ...G.TOLERANCE.map(t => [t, t])], '', val => { if (val) tolFix[k] = val; else delete tolFix[k]; pick.style.background = val ? '#fff4d6' : ''; showMain(); }); mid.style.minWidth = 0; mid.append(s);
+    if (k !== 'soil') { zone.id = 'zone_' + k; zone.style.cssText = 'height:3px;margin:0 auto;border-radius:2px;background:#7fae6a'; mid.append(zone); pick.id = 'tol_' + k; pick.title = 'How much of the wrong care it takes: its own tolerance, or fix one'; } else { pick.className = 'hint'; pick.textContent = 'no tolerance'; }
+    box.append(lab, mid, side, pick);
+    s.oninput = () => { const x = Math.abs(+s.value) < 0.08 ? 0 : +s.value; if (!x) s.value = 0; treat(k, x); planned = false; PlantView.wake(view); };      // it catches at just right
+  }
+}
+// a slider moved: it counts from this moment on
+const treat = (k, x) => { Care.set(diary, k, x, growT); if (tw) Care.set(tw.d, k, x, tw.t); };
+// the sliders and strips follow the moment on view
+function showTol() { const own = cur.gen.tol, all = tolOf(); for (const k in own) { $('tol_' + k).options[0].textContent = '🎲 ' + own[k]; $('zone_' + k).style.width = `calc((100% - 16px) * ${Care.edge(all[k])})`; } }
+function showCare() {
+  if (stripT === growT && stripV === diary.v) return; stripT = growT; stripV = diary.v;
+  for (const k in Care.KEYS) {
+    const x = Care.at(diary, k, growT), s = $('care_' + k); if (document.activeElement !== s || time) s.value = x; $('word_' + k).textContent = Care.words(k, x);
+    const c = $('strip_' + k), g = c.getContext('2d'); g.fillStyle = '#e4e4e0'; g.fillRect(0, 0, 100, 12); for (let i = 0; i < 100; i++) { const v = diary[k][Math.round(i / 99 * Care.N)]; g.fillStyle = v < 0 ? '#3d74b8' : '#c8641e'; if (v) g.fillRect(i, v > 0 ? 6 - v * 6 : 6, 1, Math.max(1, Math.abs(v) * 6)); } g.fillStyle = '#222'; g.fillRect(Math.min(99, growT * 99), 0, 1, 12);
+  }
+}
+function showTwin() {
+  const on = $('showTwin').value, tol = on && Object.fromEntries(Object.keys(cur.gen.tol).map(k => [k, on])); $('twinName').textContent = on === 'perfect' ? 'The same plant with perfect care' : `The same plant with the same care, if it were ${on === 'narrow' ? 'picky' : 'tough'} about everything`; $('twinWrap').hidden = !on; if (!on || !cur) { twin = null; return; }
+  if (!tw) { tw = { t: growT, f: fruitT, d: Care.make(), life: Life.make() }; if (on !== 'perfect') for (const k in Care.KEYS) tw.d[k].set(diary[k]); } tw.good = on === 'perfect'; tw.tol = tol;
+  twin = PlantView.create($('twin'), cur, cur.plan, { rows: CH, t: tw.t, px: 1.5, unfold, ...(tw.good ? {} : { care: tw.d, life: tw.life, tol }) }); twin.fruit = tw.f; FlowerPlan.attach(twin, cur.fplan, cur.flower, { fruit: cur.uplan }); twin.leaves = view.leaves; twin.shown = null;
+}
+function drawTwin() { if (!twin) return; const key = [tw.t, tw.f, tw.good ? 0 : tw.d.v + ':' + tw.life.s].join(); if (twin.shown === key) return; twin.shown = key; twin.t = tw.t; twin.fruit = tw.f; twin.ps = pose(twin.p, tw.t, false); twin.hang = PlantView.hangs(twin); PlantView.paint(twin); }
+$('showTwin').onchange = () => { tw = null; showTwin(); };
+$('bCare').onclick = () => { for (const k in Care.KEYS) treat(k, 0); planned = false; PlantView.wake(view); };
+$('bCareless').onclick = () => {
+  planned = true;
+  const ks = Object.keys(Care.KEYS), pick = a => a[Math.random() * a.length | 0]; for (const k of ks) Care.set(diary, k, 0, 0, true);
+  for (let n = 1 + Math.round(Math.random()), i = 0; i < n; i++) { const k = pick(ks), a = 0.1 + Math.random() * 0.45, x = pick([-1, -0.8, 0.8, 1]); if (k === 'soil') Care.set(diary, k, x < 0 ? -1 : 1, 0, true); else { Care.set(diary, k, x, a); Care.set(diary, k, 0, a + 0.2 + Math.random() * 0.25); } }
+  PlantView.wake(view);
+};
+// ---- life: time passes, and the plant loses or regains its strength (Life)
+const harmNow = () => Life.danger(diary, growT, tolOf());
+// days pass for one plant (v, with its strength, the harm it suffers now, its growth and fruiting): the new growth and fruiting
+function liveOn(v, own, sum, t, f, days) {
+  if (own) { Life.step(v.p, sum, days / cur.days.fade, v.ps); if (own.dead) return [t, f]; }
+  const go = days * Life.pace(own, sum); if (t < 1) return [Math.min(1, t + go / cur.days.grow), f]; return [t, cur.uplan.none ? f : Math.min(1, f + go / cur.days.fruit)];
+}
+const guessAge = () => { age = cur.days.grow * growT + (growT >= 1 && !cur.uplan.none ? cur.days.fruit * fruitT : 0); };      // for a plant put at some moment by hand: as if well cared for
+const span = d => { const n = (x, w) => { const q = x < 3 ? Math.round(x * 2) / 2 : Math.round(x); return q + ' ' + w + (q === 1 ? '' : 's'); }; return d < 1 ? 'less than a day' : d < 14 ? n(Math.round(d), 'day') : d < 70 ? n(d / 7, 'week') : d < 700 ? n(d / 30.44, 'month') : n(d / 365.25, 'year'); };
+function freshLife() { life = Life.make(); tw = null; guessAge(); if (cur) showMain(); }
+function setTime(on) { time = on; $('bTime').textContent = on ? '❚❚ Pause time' : '▶ Let time pass'; }
+function showLife() {
+  const sum = harmNow(), go = Life.pace(life, sum), key = [sum, life.s, growT, fruitT, Math.floor(age), cur.seed].join(); if (key === lifeShown) return; lifeShown = key;
+  const bar = (id, x, c, line) => { const g = $(id).getContext('2d'); g.fillStyle = '#e4e4e0'; g.fillRect(0, 0, 300, 10); g.fillStyle = c; g.fillRect(0, 0, 300 * x, 10); if (line) { g.fillStyle = '#222'; g.fillRect(300 * line, 0, 2, 10); } }, bad = sum > Life.LIMIT, much = 'about ' + span(Life.left(life, sum) * cur.days.fade), ripe = growT < 1 || fruitT < 1 && !cur.uplan.none, rest = growT < 1 ? (1 - growT) * cur.days.grow : (1 - fruitT) * cur.days.fruit;
+  bar('harmBar', sum / Life.MOST, bad ? '#b8442e' : '#c9a13a', Life.LIMIT / Life.MOST); bar('lifeBar', life.s, life.s < 0.25 ? '#b8442e' : life.s < 0.6 ? '#c9a13a' : '#7fae6a');
+  $('lifeWord').textContent = life.dead ? 'Dead' : `${Math.round(life.s * 100)} % · ${Life.stage(life)}` + (bad ? ` · dies in ${much} like this` : life.s < 0.995 ? ` · well again in ${much}` : ' · it can live like this forever');
+  $('growWord').textContent = life.dead ? '' : !ripe ? '' : go < 0.02 ? 'Too weak to grow' : `Grows at ${Math.round(go * 100)} % of its best speed · ${growT < 1 ? 'grown' : 'ripe'} in about ${span(rest / go)}`; $('age').textContent = 'Age: ' + span(age);
+}
+$('bTime').onclick = () => setTime(!time);
+$('bLife').onclick = () => { for (const k in Care.KEYS) { const x = Care.at(diary, k, growT); Care.set(diary, k, 0, 0, true); Care.set(diary, k, x, growT); } planned = false; freshLife(); };
 const tune = () => { view.leaves = $('showLeaves').checked; view.nodes = $('showNodes').checked; };
 
 const pct = x => x >= 0.995 ? '100%' : x >= 0.1 ? Math.round(x * 100) + '%' : (x * 100).toFixed(1) + '%';
@@ -279,6 +357,7 @@ function showInfo() {
     `Leaves: <b>${LeafPlan.describe(cur.plan)}</b>${cur.plan.leaves.length ? `, ${LeafShape.describe(cur.lg)}, ${LeafMove.describe(cur.lg)}, ${LeafGrow.describe(view.way)} ${chips(cur.lg.c)}` : ''}<br>` +
     `Flowers: <b>${FlowerPlan.describe(cur.fplan)}</b>${cur.fplan.none ? '' : `<br><span class="hint">${FlowerGen.describe(cur.flower)}<br>Likeliest here: ${FlowerHabitat.describe(g.habitat)}</span>`}<br>` +
     `Fruit: <b>${FruitPlan.describe(cur.uplan, cur.fplan)}</b>${cur.uplan.none ? '' : `<br><span class="hint">${FruitGen.describe(cur.uplan.f)}<br>Likeliest here, from this flower: ${FruitHabitat.describe(g.habitat, cur.flower)}</span>`}<br>` +
+    `Time: <b>grown in ${span(cur.days.grow)}</b> with perfect care${cur.uplan.none ? '' : `, ripe fruit ${span(cur.days.fruit)} later`} · dies in ${span(cur.days.fade)} with the worst<br>` +
     `Rhythm: ${Rhythm.describe(cur, !cur.fplan.none)}<br>` +
     `Roots: <b>${RootPlan.describe(cur)}</b> ${chips(cur.roots.c)}<br><span class="hint">Likeliest here: ${RootPlan.likely(cur)}</span><br>` +
     `Stems: ${StemRender.describe(cur.look, kinds)} ${kinds.map(k => chips(cur.look[k].c)).join(' ')}<br>` +
@@ -295,7 +374,7 @@ function drawBatch() {
     const d = document.createElement('div'); d.className = 'd';
     const h = p.gen.habitat;
     d.innerHTML = `<b>${p.gen.sub}</b>${p.gen.cross ? ' + ' + p.gen.cross : ''}<br>${h.temp}, ${h.water}, ${h.niche}, ${h.light}`;
-    card.append(c, d); card.onclick = () => { playing = false; $('bGrow').textContent = '▶ Grow'; growT = 1; $('growth').value = 1; setFruit(1); setCurrent(p); markBatch(); scrollTo({ top: 0, behavior: 'smooth' }); };
+    card.append(c, d); card.onclick = () => { setTime(false); growT = 1; $('growth').value = 1; setFruit(1); setCurrent(p); markBatch(); scrollTo({ top: 0, behavior: 'smooth' }); };
     g.appendChild(card); jobs.push(() => { const v = PlantView.create(c, p, p.plan, { px: 1.5, rows: CH }); v.fruit = 1; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); v.leaves = $('showLeaves').checked; PlantView.paint(v); });
   }); markBatch();
 }
@@ -339,13 +418,19 @@ addEventListener('keydown', e => { if (e.key === 'Escape') $('closeUp').close();
 PlantView.onframe = dt => {
   if (!view) return;
   if (over && !view.map) mark(PlantView.pick(view, ...over));      // the plant moved or grew under a still cursor
-  if (playing) { if (growT < 1) growT = Math.min(1, growT + dt / (9 * cur.beat.time)); else setFruit(Math.min(1, fruitT + dt / 7)); $('growth').value = growT; view.t = growT; PlantView.wake(view); if (growT >= 1 && (fruitT >= 1 || cur.uplan.none)) { playing = false; $('bGrow').textContent = '▶ Grow'; } }
+  view.live = time; if (time) {
+    const days = dt * +$('speed').value / 86400, was = [life.s, growT, fruitT].join(); if (!life.dead) age += days; const [t, f] = liveOn(view, life, harmNow(), growT, fruitT, days);
+    if (t !== growT) $('growth').value = growT = view.t = t; if (f !== fruitT) setFruit(f); if (was !== [life.s, growT, fruitT].join()) PlantView.wake(view);
+    if (twin) [tw.t, tw.f] = liveOn(twin, tw.good ? null : tw.life, tw.good ? 0 : Life.danger(tw.d, tw.t, tw.tol), tw.t, tw.f, days);
+  }
+  showCare(); showLife(); drawTwin();
   if (PlantView.awake.size) $('ms').textContent = `(${PlantView.ms.toFixed(1)} ms a frame)`;
 };
 
 const setFruit = x => { fruitT = x; $('fruiting').value = x; if (view) view.fruit = x; };
-const startGrow = () => { growT = 0; setFruit(0); playing = true; $('bGrow').textContent = '❚❚ Pause'; };
-const newBatch = () => { batch = Array.from({ length: 12 }, () => grow(newSeed())); growT = 1; playing = false; $('bGrow').textContent = '▶ Grow'; $('growth').value = 1; setFruit(1); setCurrent(batch[0]); drawBatch(); };
+// from the seed again, under the care the sliders show; a life written ahead by the careless gardener is lived as written
+const startGrow = () => { if (!planned) for (const k in Care.KEYS) Care.set(diary, k, Care.at(diary, k, growT), 0, true); growT = 0; $('growth').value = 0; setFruit(0); setTime(true); };
+const newBatch = () => { batch = Array.from({ length: 12 }, () => grow(newSeed())); growT = 1; setTime(false); $('growth').value = 1; setFruit(1); setCurrent(batch[0]); drawBatch(); };
 $('bNew').onclick = () => { const p = grow(newSeed()); batch.unshift(p); batch = batch.slice(0, 12); startGrow(); setCurrent(p); drawBatch(); };
 $('bBatch').onclick = newBatch;
 $('bSibling').onclick = () => { const s = newSeed(); const p = withPlant(cur.gen, s, { like: cur }, { size: cur.plan.asked, habit: cur.plan.habit || undefined }); startGrow(); setCurrent(p); markBatch(); };
@@ -356,13 +441,10 @@ $('bUnlock').onclick = () => { locks.habitat = {}; locks.type = locks.sub = ''; 
 $('bFlower').onclick = () => { bloom(cur, cur.flowerN + 1); showInfo(); showMain(); };
 $('bFruit').onclick = () => { bear(cur, cur.fruitN + 1); showInfo(); showMain(); };
 $('bCopy').onclick = () => navigator.clipboard.writeText(JSON.stringify({ seed: cur.seed, habitat: cur.gen.habitat, type: cur.gen.type, sub: cur.gen.sub, cross: cur.gen.cross, look: cur.numb, leaf_drawn: LeafShape.describe(cur.lg), flowers: FlowerPlan.describe(cur.fplan), fruit: FruitPlan.describe(cur.uplan, cur.fplan), roots: RootPlan.describe(cur), leaves_drawn: LeafPlan.describe(cur.plan), ...cur.P }, null, 1));
-$('bGrow').onclick = () => {
-  if (playing) { playing = false; $('bGrow').textContent = '▶ Grow'; return; }
-  if (growT >= 1 && (fruitT >= 1 || cur.uplan.none)) { growT = 0; setFruit(0); }
-  playing = true; $('bGrow').textContent = '❚❚ Pause';
-};
-$('growth').oninput = e => { growT = view.t = +e.target.value; PlantView.wake(view); playing = false; $('bGrow').textContent = '▶ Grow'; };
-$('fruiting').oninput = e => { setFruit(+e.target.value); growT = view.t = 1; $('growth').value = 1; PlantView.wake(view); playing = false; $('bGrow').textContent = '▶ Grow'; };
+$('bGrow').onclick = () => { startGrow(); freshLife(); };
+// by hand to any moment: time stops there, and the plant is as strong as new
+$('growth').oninput = e => { growT = +e.target.value; if (growT < 1) setFruit(0); setTime(false); if (life.s < 1 || tw) freshLife(); else guessAge(); view.t = growT; PlantView.wake(view); };
+$('fruiting').oninput = e => { setFruit(+e.target.value); growT = view.t = 1; $('growth').value = 1; setTime(false); if (life.s < 1 || tw) freshLife(); else guessAge(); PlantView.wake(view); };
 $('weird').oninput = e => { $('weirdV').textContent = Math.round(e.target.value * 100) + '%'; };
 $('showLeaves').onchange = () => { tune(); PlantView.wake(view); drawBatch(); };
 $('showNodes').onchange = () => { tune(); PlantView.wake(view); };

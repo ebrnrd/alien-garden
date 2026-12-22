@@ -216,7 +216,7 @@ const StemRender = (() => {
         if (z <= 0) d = other; else if (z < 0.9) d = other ? Math.min(d, 0.06) : Math.max(d, 0.94);
       }
       // ---- coat, and on some plants young parts lighter than old ones
-      let co = coat + (l.age && !S.blob ? l.age * (0.35 - 0.7 * clamp(u / S.len * 0.7 + o.order * 0.25)) : 0); co = clamp(hw < 1.9 ? Math.max(0, co) : co, -0.5, 0.5); d = clamp(co < 0 ? d * (1 + co) : d + (1 - d) * co);
+      let co = coat + (l.age && !S.blob ? l.age * (0.35 - 0.7 * clamp(u / S.len * 0.7 + o.order * 0.25)) : 0); if (S.pale) co += S.pale[clamp(u / 4 | 0, 0, S.pale.length - 1)]; co = clamp(hw < 1.9 ? Math.max(0, co) : co, -0.5, 0.5); d = clamp(co < 0 ? d * (1 + co) : d + (1 - d) * co);
       // ---- the base melts into what it grows from; everywhere else a thin dark edge
       const g = tone[O] === 255 ? 1 : melt(x, y); if (g < 1) d = mix(bare[O], d, g);
       const line = g >= 0.8 && ((x > 0 && stamp[O - 1] !== cur) || (x < W - 1 && stamp[O + 1] !== cur) || (y > 0 && stamp[O - W] !== cur) || (y < H - 1 && stamp[O + W] !== cur && !(soil && y + 1 >= soil)));
@@ -225,7 +225,7 @@ const StemRender = (() => {
         const E = O + (e === 0 ? -1 : e === 1 ? 1 : e === 2 ? -W : e === 3 ? W : e === 4 ? 2 : e === 5 ? W + 1 : 2 * W); if (E < 0 || E >= size || stamp[E] === cur || tone[E] === 255 || owner[E] === id || melt(E % W, E / W | 0) < 1) continue;
         if (dark || hw < 1.9) { if (e < 4) tone[E] = 0; } else tone[E] = Math.min(LEVELS, tone[E] + 5);
       }
-      bare[O] = d; tone[O] = line ? LEVELS : Math.round(d * LEVELS); owner[O] = id; kindOf[O] = kn;
+      bare[O] = d; tone[O] = line ? LEVELS : Math.round(d * LEVELS); owner[O] = id; kindOf[O] = S.dry && S.dry[clamp(u / 4 | 0, 0, S.dry.length - 1)] > hash(x, y, 11) ? kn + 3 : kn;      // dried stretches change colour dot by dot
     }
   }
 
@@ -239,8 +239,9 @@ const StemRender = (() => {
     const S = strip(), K = Math.max(4, Math.ceil(len / 1.2)); let A = a; for (let k = 0; k <= K; k++) { const t = k / K, h = Math.max(0.55, w * Math.pow(1 - t, 1.25)); cut(S, x, y, A, h, h, 0, 0, 0); A += bend / K; x += Math.cos(A) * len / K; y += Math.sin(A) * len / K; }
     const n = raster(S, W, H); for (let k = 0; k < n; k++) { const O = list[k]; if (soil && O >= soil * W) continue; tone[O] = LEVELS; bare[O] = 1; owner[O] = id; kindOf[O] = kn; }
   }
+  const dried = (plant, i, v) => plant.life && Life.dryAt(plant, i, v) > 0.5 ? 3 : 0;
   function arm(plant, ps, ar, t, W, H, px, soil, id) {
-    const i = ar.seg, s = plant.segs[i], kn = KINDS.indexOf(s.kind); const out01 = ar.dur ? ease((t - ar.birth) / ar.dur) : t < ar.birth ? 0 : 1; if (out01 <= 0 || ps.g[i] <= 0) return; const a = ps.abs[i], v = ar.v ?? fr(ar.t * 97.13 + i * 0.618);
+    const i = ar.seg, s = plant.segs[i], kn = KINDS.indexOf(s.kind) + dried(plant, i, ar.t); const out01 = ar.dur ? ease((t - ar.birth) / ar.dur) : t < ar.birth ? 0 : 1; if (out01 <= 0 || ps.g[i] <= 0) return; const a = ps.abs[i], v = ar.v ?? fr(ar.t * 97.13 + i * 0.618);
     let x = mix(ps.ax[i], ps.ex[i], ar.t), y = mix(ps.ay[i], ps.ey[i], ar.t), hw = ps.w[i] / 2;
     if (s.shape) { const L = s.len * ps.g[i], b = blobBend(s, ar.t, L); hw = blobHalf(s, ar.t, ar.side, s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i]); x = ps.ax[i] + Math.cos(a) * L * ar.t - Math.sin(a) * b; y = ps.ay[i] + Math.sin(a) * L * ar.t + Math.cos(a) * b; }
     const out = a + ar.side * PI / 2, r = hw * 0.75, X = (x + Math.cos(out) * r) * px, Y = (y + Math.sin(out) * r) * px, inn = (hw - r) * px, z = (0.85 + 0.3 * v) * px * out01, sd = -ar.side;      // starts inside the body, which then covers its foot
@@ -263,35 +264,41 @@ const StemRender = (() => {
     const coat = new Map(order.map((a, i) => [a, first(a).parent < 0 && mains < 2 ? 0 : mix(0.26, -0.26, i / Math.max(1, order.length - 1)) + (hash(a, 4, look.seed) - 0.5) * 0.24]));      // the back ones darker
     return (plant.stemMem = { look, ends, groups, stubs, arms, order, coat, cache });
   }
+  // stretches that grew in poor light stay paler: how much, every 4 pixels along the stem
+  function paleness(care, segs, ps, ids, S, t, px) {
+    const out = new Float32Array(Math.ceil((S.len + S.R * 2) / 4) + 3), of = i => Care.mean(care, 'pale', 'stem', segs[i].birth, segs[i].dur, t); let u = 0, k = 0, last = of(ids[0]);
+    for (const i of ids) { if (ps.g[i] <= 0) break; const next = of(i), L = Math.max(0.01, segs[i].len * ps.g[i] * px), u0 = u; u += L; for (; k < out.length && k * 4 < u; k++) out[k] = mix(last, next, clamp((k * 4 - u0) / Math.min(L, 24))); last = next; } out.fill(last, k); return out;
+  }
   // out: Uint32Array of W × H pixels; px: screen pixels in a plant pixel; soilRow: main stems are cut there
   function draw(out, W, H, plant, ps, look, t, px, soilRow) {
     if (plant.beat) t = Rhythm.at(plant, 'stem', t);
     room(W * H); const { segs } = plant, mem = plant.stemMem && plant.stemMem.look === look ? plant.stemMem : prepare(plant, look);
     // how thick each stem is once grown: it sets the scale of its skin and light, so the pattern doesn't jump as the stem thickens
-    if (mem.px !== px) { mem.px = px; mem.R = new Map(); const end = pose({ ...plant, segs, P: plant.P, droop: null, maxW: plant.maxW, wTip: plant.wTip }, 1, false); for (const a of mem.order) { const ids = mem.groups.get(a), s = segs[ids[0]], l = look[s.kind], q = (s.shape ? blob(plant, end, ids[0], l, look.seed + a * 131, px) : chain(plant, end, ids, l, look.seed + a * 131, px)); mem.R.set(a, q ? q.R : 0); } }
+    if (mem.px !== px) { mem.px = px; mem.R = new Map(); const end = pose({ ...plant, care: null, life: null, segs: plant.segs0 || segs, P: plant.P, droop: null, maxW: plant.maxW, wTip: plant.wTip }, 1, false); for (const a of mem.order) { const ids = mem.groups.get(a), s = segs[ids[0]], l = look[s.kind], q = (s.shape ? blob(plant, end, ids[0], l, look.seed + a * 131, px) : chain(plant, end, ids, l, look.seed + a * 131, px)); mem.R.set(a, q ? q.R : 0); } }
     for (const a of mem.order) {
       const ids = mem.groups.get(a), i0 = ids[0], s0 = segs[i0], l = look[s0.kind], seed = look.seed + a * 131, rooted = s0.parent < 0, soil = rooted ? soilRow : 0;
       for (const ar of mem.arms.get(a) || []) arm(plant, ps, ar, t, W, H, px, soil, a);
       const S = s0.shape ? blob(plant, ps, i0, l, seed, px) : chain(plant, ps, ids, l, seed, px); if (!S) continue;
-      S.full = ids.reduce((q, i) => q + segs[i].len, 0) * px + (mem.R.get(a) || S.R) * 2;
+      const care = plant.care && plant.care.on ? plant.care : null; if (care) S.pale = paleness(care, segs, ps, ids, S, t, px); if (plant.life) S.dry = Life.along(plant, ps, ids, S, px);
+      S.full = ids.reduce((q, i) => q + (plant.segs0 || segs)[i].len, 0) * (care ? care.room : 1) * px + (mem.R.get(a) || S.R) * 2;
       const pw = rooted ? S.w0 : Math.min(ps.w[s0.parent] * px / 2, S.w0 * 2.2), r = s0.shape ? Math.min(S.R * 0.35, 9) : Math.max(pw, S.w0 * 0.7) + S.w0 * 0.9;
       paint(S, W, H, raster(S, W, H), { l, seed, coat: mem.coat.get(a), id: a, order: s0.order, cache: mem.cache.get(a), R: mem.R.get(a), soil, fuse: [[ps.ax[i0] * px, ps.ay[i0] * px, r + 2.5]] });
-      if (plant.fins && plant.fins.axis === a) RootRender.fins(plant.fins, W, H, l, seed, t, px, mem.coat.get(a));      // buttress roots are part of the trunk
+      if (plant.fins && plant.fins.axis === a) plant.fins.dry = S.dry ? [S.dry[0]] : null, RootRender.fins(plant.fins, W, H, l, seed, t, px, mem.coat.get(a));      // buttress roots are part of the trunk
     }
-    for (const i of mem.stubs) if (ps.g[i] > 0 && ps.g[segs[i].parent] >= 1) thorn(W, H, ps.ax[i] * px, ps.ay[i] * px, ps.abs[i], segs[i].len * ps.g[i] * px, Math.max(0.8, ps.w[i] * px * 0.4), 0, 0, segs[i].axis, KINDS.indexOf(segs[i].kind));
+    for (const i of mem.stubs) if (ps.g[i] > 0 && ps.g[segs[i].parent] >= 1) thorn(W, H, ps.ax[i] * px, ps.ay[i] * px, ps.abs[i], segs[i].len * ps.g[i] * px, Math.max(0.8, ps.w[i] * px * 0.4), 0, 0, segs[i].axis, KINDS.indexOf(segs[i].kind) + dried(plant, i, 1));
     // fused crossings and rungs
     (plant.links || []).forEach((k, j) => {
       if (ps.g[k.a] < 1 || ps.g[k.b] < 1) return; const go = k.dur ? clamp((t - k.birth) / k.dur) : 1, far = ease(go / 0.7), fat = go < 1 ? mix(0.5, 1, go) : 1; if (far <= 0) return;      // a rung reaches across, then thickens
       const h = Math.max(1.1, Math.min(ps.w[k.a], ps.w[k.b]) * 0.4 * (k.wk || 1) * px), x1 = ps.ex[k.a] * px, y1 = ps.ey[k.a] * px, x2 = ps.ex[k.b] * px, y2 = ps.ey[k.b] * px, L = Math.hypot(x2 - x1, y2 - y1), sag = (k.sag || 0) * L, S = strip(), K = Math.max(2, Math.ceil(L / 1.6)); if (L < 1) return;
       for (let i = 0; i <= K; i++) { const T = i / K * far, e = h * fat * (far < 1 ? Math.sqrt(1 - i / K * 0.9) : 1) * (1 + 0.5 * Math.exp(-Math.min(T, 1 - T) * L / h / 1.3)); cut(S, mix(x1, x2, T), mix(y1, y2, T) + 2 * sag * T * (1 - T), Math.atan2(y2 - y1 + 2 * sag * (1 - 2 * T), x2 - x1), e, e, T * L, 0, 0.5); }
-      S.len = L; S.R = h * 1.5; S.nodes = [0, L]; const key = 'link' + j; if (!mem.cache.has(key)) mem.cache.set(key, {});
+      S.len = L; S.R = h * 1.5; S.nodes = [0, L]; if (plant.life) S.dry = [Math.max(Life.dryAt(plant, k.a), Life.dryAt(plant, k.b))]; const key = 'link' + j; if (!mem.cache.has(key)) mem.cache.set(key, {});
       paint(S, W, H, raster(S, W, H), { l: look[segs[k.a].kind], seed: look.seed + 9000 + j, coat: 0, id: 20000 + j, order: 1, cache: mem.cache.get(key), soil: 0, fuse: [[x1, y1, h * 2 + 2], [x2, y2, h * 2 + 2]] });
     });
-    print(out, W, H, look);
+    print(out, W, H, look, plant.life && plant.life.life.s);
   }
   // tones to pixels, on the screen-fixed grid
-  function print(out, W, H, look) {
-    const { n, t: lut } = look[look.main].skin === 'half' ? LR.SCREENS.half : LR.SCREENS.dither, nn = n * n, ink = KINDS.flatMap(k => [LR.ink(look[k].c.light), LR.ink(look[k].c.dark)]);
+  function print(out, W, H, look, s) {      // s: how strong the plant is (Life)
+    const { n, t: lut } = look[look.main].skin === 'half' ? LR.SCREENS.half : LR.SCREENS.dither, nn = n * n, ink = KINDS.flatMap(k => [LR.ink(look[k].c.light), LR.ink(look[k].c.dark)]); if (s != null) { const dry = ink.map((c, i) => Life.dry(c, 1, i % 2)); if (s < 1) ink.forEach((c, i) => { ink[i] = Life.dull(c, s); }); ink.push(...dry); }
     for (let y = 0, o = 0; y < H; y++) { const r = y % n * n; for (let x = 0; x < W; x++, o++) { const q = tone[o]; if (q !== 255) out[o] = ink[kindOf[o] * 2 + lut[q * nn + r + x % n]]; } }
   }
   // a loose piece of stem for the sample sheet: from (x, y) up, len long, w thick, in pixels

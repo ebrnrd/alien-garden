@@ -19,10 +19,10 @@ const PlantView = (() => {
   }
 
   const images = new Map(), image = (w, h) => { const k = w + 'x' + h; if (!images.has(k)) { const im = new ImageData(w, h); images.set(k, { im, px: new Uint32Array(im.data.buffer) }); } return images.get(k); };
-  // q: the leaf plan (LeafPlan.plan). opts: { px: screen pixels in a plant pixel, rows: height in plant pixels, t: growth 0..1 }
+  // q: the leaf plan (LeafPlan.plan). opts: { px: screen pixels in a plant pixel, rows: height in plant pixels, t: growth 0..1, care: a diary (Care), life: its strength (Life), tol: other tolerances than its own }
   function create(canvas, p, q, opts = {}) {
-    const own = Object.create(p), zero = n => new Float32Array(n), PX = opts.px || 3; own.state = { th: zero(p.segs.length), om: zero(p.segs.length), lth: zero(p.leaves.length), lom: zero(p.leaves.length), prevAbs: null }; own.leafPos = null; own.stemMem = null;
-    const W = canvas.width = Math.round(CW * PX), H = canvas.height = Math.round((opts.rows || 160) * PX), C = { canvas, p: own, PX, W, H, SOIL: Math.round(GROUND * PX), t: opts.t ?? 1, leaves: true, nodes: false, loose: 1, x: canvas.getContext('2d') };
+    const own = Object.create(p), zero = n => new Float32Array(n), PX = opts.px || 3; own.state = { th: zero(p.segs.length), om: zero(p.segs.length), lth: zero(p.leaves.length), lom: zero(p.leaves.length), prevAbs: null }; own.leafPos = null; own.stemMem = null; if (opts.care) { own.segs0 = p.segs; own.segs = p.segs.map(s => ({ ...s })); own.care = Care.bind(own, q, p, opts.care, opts.tol || p.gen?.tol); if (opts.life) Life.bind(own, q, opts.life); }
+    const W = canvas.width = Math.round(CW * PX), H = canvas.height = Math.round((opts.rows || 160) * PX), C = { canvas, p: own, PX, W, H, SOIL: Math.round(GROUND * PX), base: p, t: opts.t ?? 1, leaves: true, nodes: false, loose: 1, x: canvas.getContext('2d') };
     const made = new Map(), list = [...q.leaves].sort((a, b) => a.front - b.front).map(l => ({ ...l }));      // leaves almost alike share one map
     for (const l of list) {
       const n = Math.max(4, Math.exp(Math.round(Math.log(l.L * PX) * 16) / 16)), d = Math.round(l.a / 0.6), few = list.length < 40, k = few ? l.i : [n | 0, d, Math.round(l.p * 5), l.i % 4].join(), size = few ? l.L * PX : n;
@@ -35,8 +35,27 @@ const PlantView = (() => {
     for (const l of C.early) { const size = l.L * PX; l.map = bake(l, size); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l); l.tone = 0; l.coat = l.front ? -0.15 : 0.15; }
     C.all = C.early.length ? [...C.early, ...list] : list; for (const l of C.all) { l.lean = Math.atan2(Math.sin(l.rel), Math.cos(l.rel)); l.lift = lift(C, l); if (LG) l.way = LG.fit(C.way, l.v.g); l.low = Math.max(C.SOIL + PX, l.y * PX + Math.sin(l.a) * l.map.reach); }      // lean: the short way round; low: how deep its tip may hang
     const ys = list.map(l => l.y), top = Math.min(...ys), foot = Math.max(...ys); for (const l of list) l.down = foot > top ? (l.y - top) / (foot - top) : 0;
-    C.list = list; C.ps = pose(own, C.t, false); return C;
+    C.fallen = []; if (own.life) ages(C);
+    C.list = list; C.ps = pose(own, C.t, false); C.hang = hangs(C); return C;
   }
+  // how much its leaves hang right now, from the care it gets at this moment
+  const hangs = C => { const now = C.p.care && Care.sync(C.p.care) ? Care.look(C.p.care, 'now', C.t) : 0, L = C.p.life; return L ? 1 - (1 - now) * (1 - 0.9 * smooth((1 - L.life.s) / 0.6)) : now; };
+  // How weak the plant is when each leaf goes: the oldest first. A few never fall and stay on the dead plant, more where the leaves are all there is.
+  function ages(C) { const L = C.p.life, all = [...C.all].sort((a, b) => a.birth - b.birth); all.forEach((l, i) => { const k = l.gone ? 0 : i / Math.max(1, all.length - 1); l.stays = !l.gone && L.hash('stay' + l.i) < (L.basal ? 0.55 : 0.12); l.goes = clampTo(0.58 - 0.42 * k + 0.12 * (L.hash('leaf' + l.i) - 0.5), 0.6); l.lost = !l.stays && L.life.s < l.goes; }); }
+  // what weakness does to a leaf: it dries, then falls; when the plant recovers it grows again
+  function wither(C, l) {
+    const L = C.p.life, s = L.life.s, stem = Life.dryAt(C.p, l.seg, l.t ?? 0.5); l.dry = l.stays ? Math.max(stem, smooth((0.34 - s) / 0.3)) : Math.max(stem, smooth((l.goes + 0.14 - s) / 0.14)); if (l.stays) return;
+    if (!l.lost && (s < l.goes || stem > 0.9)) { l.lost = true; if (C.live && l.k > 0.06 && C.leaves) C.fallen.push({ map: l.map, coat: l.coat, x: l.X, y: l.Y, a: l.A, k: l.k, dry: 1, t: 0, side: l.i % 2 ? 1 : -1, r: l.map.reach * l.k }); }
+    if (l.lost) { const k = stem > 0.1 ? 0 : smooth((s - l.goes - 0.05) / 0.12); l.k *= k; l.dry = 0; if (k >= 1) l.lost = false; }
+  }
+  // Fallen leaves and fruit: they sail down, lie on the soil for a while and crumble away
+  const LIE = 6, CRUMBLE = 2;
+  function falling(C, dt) {
+    for (const f of C.fallen) { f.t += dt; if (f.down === undefined) { const g = f.fruit ? 900 : 260, top = f.fruit ? 600 : 75; f.v = Math.min(top, (f.v || 0) + g * dt * C.PX / 3); f.y += f.v * dt; if (!f.fruit) { f.x += Math.cos(f.t * 5 + f.side) * 26 * dt * f.side; f.a += Math.sin(f.t * 4) * 1.6 * dt; } if (f.y >= C.SOIL - (f.low || 1)) { f.y = C.SOIL - (f.low || 1); f.down = f.t; f.to = f.fruit ? f.a : Math.cos(f.a) >= 0 ? 0 : Math.PI; } } else f.a += Math.atan2(Math.sin(f.to - f.a), Math.cos(f.to - f.a)) * Math.min(1, dt * 7); }
+    C.fallen = C.fallen.filter(f => f.down === undefined || f.t - f.down < LIE + CRUMBLE); return C.fallen.length > 0;
+  }
+  const FLAT = { turn: 0, stalk: 0, blade: 0, narrow: 1, tint: 0 };
+  function litter(C, px, W, H, D, L) { for (const f of C.fallen) { const k = f.down === undefined ? 1 : 1 - smooth((f.t - f.down - LIE) / CRUMBLE); if (k <= 0.03) continue; if (f.fruit) f.fruit(px, W, H, f.x, f.y, f.a, k); else { FLAT.narrow = 0.6; LR.drawBent(px, W, H, f.map, Math.max(2, Math.min(W - 2, f.x)), f.y, f.a, FLAT, Life.dry(D, 1, true), Life.dry(L, 1, false), true, Math.max(0.04, f.k * k), clampTo(f.coat, 0.75)); } } }
   const bake = (l, size) => { const geo = LS.build(l.v.g, size, l.i + 1), m = LeafShade.bake(geo, l.a); if (geo.g.str === 'single' && geo.g.b.kind === 'radial' && geo.blades.length) m.pivot = geo.blades[0].x; return m; };
   // A young leaf stands along its stem and leans out as it grows. How far it may lean in: less on a fat body, not at all where that would put it into the soil or a wall.
   function lift(C, l) {
@@ -49,14 +68,20 @@ const PlantView = (() => {
     const out = k => {      // how far it reaches out below, left and right when it hangs k of the way
       let x = l.x * PX, y = l.y * PX, a = l.a; const o = [y - SOIL, -x, x - W]; for (let i = 0; i < 12; i++) { const stalk = i < 4, d = stalk ? S / 4 : B / 8; a += (stalk ? (S > 2 ? m.restS : 0) / 4 : (m.restB + (S > 2 ? 0 : m.restS)) / 8) * k; x += Math.cos(a) * d; y += Math.sin(a) * d; const h = stalk ? 0 : Math.abs(Math.cos(a)) * wide, v = stalk ? 0 : Math.abs(Math.sin(a)) * wide; o[0] = Math.max(o[0], y + h - SOIL); o[1] = Math.max(o[1], v - x); o[2] = Math.max(o[2], x + v - W); } return o; };
     const base = out(0); let k = 1; while (k > 0.05 && out(k).some((q, i) => q > Math.max(0, base[i]) + 1)) k -= 0.1; if (k < 0.05) k = 0; m.restB *= k; m.restS *= k;
+    if (C.p.care) { const b = m.restB; for (const q of [1, 0.7, 0.4, 0]) { l.slack = q; m.restB = b + q * 1.1 * Math.cos(l.a); if (!out(1).some((z, i) => z > Math.max(0, base[i]) + 1)) break; } m.restB = b; }      // slack: how much further it could hang when it is limp
   }
 
   // where the stem holds the leaf now, and how far it has grown
+  // what care did to this leaf; the first small leaves keep the stem's time
+  function marks(C, l, K, T) {
+    const M = l.care && l.care.v === K.v ? l.care : (l.care = { v: K.v, falls: l.gone ? 9 : Care.falls(K, Care.when(K, 'leaf', Math.min(1, l.birth + l.dur)), K.hash('leaf' + l.i)), t: -1 }); if (M.t === T) return M; M.t = T;
+    const D = l.dur * 0.8, clock = l.gone ? 'stem' : 'leaf', of = name => Care.mean(K, name, clock, l.birth, D, T); M.size = l.way === 'slide' ? Care.look(K, 'leaf', Care.when(K, clock, l.birth)) : of('leaf'); M.pale = of('pale') * 0.75; M.limp = of('limp'); M.narrow = of('narrow'); return M;
+  }
   function place(C, l) { const [x, y] = LP.spot(C.p, C.ps, l); l.X = x * C.PX; l.Y = y * C.PX; l.A = C.ps.abs[l.seg] + l.rel;
-    const B = C.p.beat, T = !B ? C.t : Rhythm.at(C.p, l.gone ? 'stem' : 'leaf', C.t); let x0 = C.ps.g[l.seg] > 0 ? (T - l.birth) / l.dur : 0; if (B && B.opens && !l.gone) x0 = Rhythm.open(C.p, l.down, x0, C.t); if (!LG) { l.k = smooth(x0); return; } if (x0 <= 0) { l.k = 0; return; }
-    const S = LG.stage(x0, l.way), out = l.gone ? smooth((T - l.gone) / l.end) : 0; l.st = S; l.out = out; l.k = out >= 1 ? 0 : S.size * (1 - 0.75 * out * out); l.A -= l.lean * l.lift * (1 - S.settle); if (B && B.breath) l.A -= l.lean * Math.min(0.12, l.lift * 0.3) * Rhythm.breath(C.p, C.t);
+    const B = C.p.beat, T = !B ? C.t : Rhythm.at(C.p, l.gone ? 'stem' : 'leaf', C.t); let x0 = C.ps.g[l.seg] > 0 ? (T - l.birth) / l.dur : 0; if (B && B.opens && !l.gone) x0 = Rhythm.open(C.p, l.down, x0, C.t); if (!LG) { l.k = smooth(x0); if (C.p.life) wither(C, l); return; } if (x0 <= 0) { l.k = 0; return; }
+    const S = LG.stage(x0, l.way), out = l.gone ? smooth((T - l.gone) / l.end) : 0; l.st = S; const K = C.p.care && C.p.care.on ? C.p.care : null, M = K ? marks(C, l, K, T) : null, dry = M ? Math.max(out, smooth((C.t - M.falls) / 0.1)) : out; l.out = dry; l.k = dry >= 1 ? 0 : S.size * (1 - 0.75 * dry * dry) * (M ? M.size : 1); l.A -= l.lean * l.lift * (1 - S.settle); if (B && B.breath) l.A -= l.lean * Math.min(0.12, l.lift * 0.3) * Rhythm.breath(C.p, C.t); if (C.p.life) wither(C, l);
     // while the stem under it still moves, its tip stays above the soil
-    const r = l.map.reach * l.k; if (C.t < 1 && l.Y < l.low && l.Y + Math.sin(l.A) * r > l.low) { const a = Math.asin((l.low - l.Y) / r), to = Math.cos(l.A) >= 0 ? a : Math.PI - a; l.A += Math.atan2(Math.sin(to - l.A), Math.cos(to - l.A)); }
+    const r = l.map.reach * l.k; if ((C.t < 1 || K) && l.Y < l.low && l.Y + Math.sin(l.A) * r > l.low) { const a = Math.asin((l.low - l.Y) / r), to = Math.cos(l.A) >= 0 ? a : Math.PI - a; l.A += Math.atan2(Math.sin(to - l.A), Math.cos(to - l.A)); }
   }
   // A leaf that is still opening, or already withering: its own map, folded as far as it is now. Kept until it opens a step further.
   const SHOW = {};
@@ -66,25 +91,31 @@ const PlantView = (() => {
     // in the bud it is stiff and straight; just open it is limp and hangs more than it will; then it firms up
     const f = S.firm, limp = f * (1 + 0.7 * (1 - f) * (l.lift > 0.5 ? 1 : 0)) + l.out * 0.8, mv = l.mv, ds = mv.restS * (limp - 1), db = mv.restB * (limp - 1) + l.out * 0.9 * Math.cos(l.a); l.now = { map: l.fold && l.fold.map, scale: Math.max(0.04, l.k), stalk: ds, blade: db }; SHOW.turn = m.turn; SHOW.stalk = m.stalk + ds; SHOW.blade = m.blade + db; SHOW.narrow = m.narrow; SHOW.tint = m.tint - 0.38 * S.young + 0.3 * l.out; return SHOW;
   }
+  const FINE = { limp: 0, pale: 0, narrow: 1 };
+  // the marks of care on a leaf: paler or darker, limp, curled in at its edges
+  function cared(C, l, m) {
+    const K = C.p.care; const M = K && K.on && l.care || FINE; if (M === FINE && !C.hang && !l.dry) return m; const dry = l.dry || 0, more = (0.5 * M.limp + 0.75 * Math.max(C.hang, dry * 0.9)) * Math.min(1, l.st ? l.st.open : 1) * (l.slack ?? 0) * Math.cos(l.a); m.blade += more; m.tint += M.pale; m.narrow *= M.narrow * (1 - 0.35 * dry); l.now ??= { map: null, scale: Math.max(0.04, l.k), stalk: 0, blade: 0 }; l.now.blade += more; return m;
+  }
   function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); C.x.putImageData(im, 0, 0); C.map = null; }
   // the soil under this plant, worked out once per canvas
   function soil(C) {
     if (typeof Ground === 'undefined') return null; const { p } = C, key = C.dim ?? Ground.dim; if (C.ground && C.groundKey === key && C.groundOf === p.roots) return C.ground;
-    C.groundKey = key; C.groundOf = p.roots; return C.ground = Ground.make(C.W, C.H, C.PX, { ground: GROUND, surface: Ground.shape(p), dim: key });
+    C.groundKey = key; C.groundOf = p.roots; return C.ground = Ground.make(C.W, C.H, C.PX, { ground: GROUND, surface: Ground.shape(C.base), dim: key });
   }
   // ids: a list to fill instead of drawing in colours: every leaf and flower is drawn in its own number (its place in the list, from 1)
   function compose(C, px, ids) {
     if (C.weigh && C.weigh()) C.ps = pose(C.p, C.t, true);      // a page with fruit: the stems bend as it grows
-    const { p, ps, PX, W, H, SOIL, t } = C, D = LR.ink(p.lg.c.dark), L = LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); const g = soil(C); if (g) Ground.lay(px, g); else px.fill(BLACK, SOIL * W);
+    const { p, ps, PX, W, H, SOIL, t } = C, s = p.life ? p.life.life.s : 1, D = p.life ? Life.dull(LR.ink(p.lg.c.dark), s) : LR.ink(p.lg.c.dark), L = p.life ? Life.dull(LR.ink(p.lg.c.light), s) : LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); const g = soil(C); if (g) Ground.lay(px, g); else px.fill(BLACK, SOIL * W);
     const disc = (x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r && i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = c; };
     const line = (x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) disc(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, c); };
     if (!p.roots) { const first = (smooth(t / 0.12) * 14 + smooth((t - 0.1) / 0.8) * 19) * Z;      // placeholder roots
     (p.rootsAt.length ? p.rootsAt : [{ x: p.cx, birth: 0 }]).forEach((r, i) => { const k = i ? smooth((t - r.birth) / 0.12) * 18 * Z : first; if (k > 0.5) for (const a of i ? [-0.5, 0.05, 0.55] : [0.03]) line(r.x * PX, SOIL + 2, r.x * PX + Math.sin(a) * k, SOIL + Math.cos(a) * k, i ? 0.8 : 1.3, WHITE); }); }
-    const leaves = front => { if (C.leaves) for (const l of C.all) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m0 = LeafMove.pose(l.mv, POSE), young = LG && (l.st.young > 0 || l.st.open < 1 || l.out > 0), m = young ? youngLeaf(C, l, m0) : (l.now = undefined, m0), map = young && l.fold ? l.fold.map : l.map, id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, map, l.X, l.Y, l.A + m.turn, m, id || D, id || L, true, Math.max(LG ? 0.04 : 0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
+    const leaves = front => { if (C.leaves) for (const l of C.all) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m0 = LeafMove.pose(l.mv, POSE), young = LG && (l.st.young > 0 || l.st.open < 1 || l.out > 0), m = cared(C, l, young ? youngLeaf(C, l, m0) : (l.now = undefined, m0)), map = young && l.fold ? l.fold.map : l.map, id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, map, l.X, l.Y, l.A + m.turn, m, id || (l.dry > 0 ? Life.dry(D, l.dry, true) : D), id || (l.dry > 0 ? Life.dry(L, l.dry, false) : L), true, Math.max(LG ? 0.04 : 0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
     // a page that draws real flowers gets two layers: 'back' over the stems but under the front leaves, 'front' over everything
     leaves(false); if (g) Ground.mark(px, g); SR.draw(px, W, H, p, ps, p.look, t, PX, SOIL); if (p.roots) RootPlan.paint(px, C); if (g) Ground.cover(px, g); if (C.bloom) C.bloom(px, W, H, C, 'back', ids); leaves(true);
     if (C.bloom) C.bloom(px, W, H, C, 'front', ids);
     else for (const b of p.buds) { const k = smooth((t - b.birth) / 0.05) * Z; if (k <= 0 || b.grey) continue; const X = ps.ex[b.seg] * PX, Y = ps.ey[b.seg] * PX; disc(X, Y, 6.5 * k, LR.ink(p.look[p.P.kind].c.dark)); disc(X, Y, 5.3 * k, WHITE); }      // placeholder flowers
+    if (C.fallen.length && !ids) litter(C, px, W, H, D, L);
     if (C.nodes) for (let i = 0; i < p.segs.length; i++) if (ps.g[i] > 0 && !p.segs[i].stub) disc(ps.ex[i] * PX, ps.ey[i] * PX, 1.6, RED);
   }
   // The leaf or flower seen at (x, y), in canvas pixels, or the nearest one within r: { id, item } or null. It goes through the real drawing, so what covers
@@ -118,6 +149,8 @@ const PlantView = (() => {
     for (const l of C.all) { LeafMove.drag(l.mv, C.ps.abs[l.seg] - old[l.seg]); if (LeafMove.step(l.mv, dt)) busy = true; }
     if (C.onStep && C.onStep(dt, old, C.ps)) busy = true;      // the page's flowers: lag behind their stems, settle; true while any still moves
     if (p.roots && RootPlan.step(C, dt)) busy = true;
+    if (C.fallen.length && falling(C, dt)) busy = true;
+    const goal = hangs(C), gap = goal - C.hang; if (Math.abs(gap) > 0.004) { C.hang += gap * (1 - Math.exp(-dt * 2.5)); busy = true; } else C.hang = goal;      // it wilts and recovers within a second or two
     paint(C); return busy;
   }
   function frame(T) {
@@ -126,5 +159,5 @@ const PlantView = (() => {
     api.ms = api.ms * 0.9 + (performance.now() - t0) * 0.1;
   }
   if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(frame);
-  return Object.assign(api, { make, create, paint, pick, feel, unfeel, wake, moveOn, brush, awake });
+  return Object.assign(api, { make, create, paint, pick, feel, unfeel, wake, moveOn, brush, awake, hangs });
 })();

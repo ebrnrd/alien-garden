@@ -130,6 +130,17 @@
     return h;
   }
 
+  // How picky the plant is about each care slider, from where it lives. Soil is a pick, not a slider: no tolerance
+  const TOLERANCE = ['narrow', 'medium', 'wide'], PICKY = [2, 1, 0.6], TOUGH = [0.6, 1, 2];
+  const TOL = {
+    temp: { season: { none: PICKY, 'dry rest': TOUGH, 'cold rest': TOUGH } },
+    water: { water: { waterlogged: PICKY }, season: { 'dry rest': TOUGH } },
+    hum: { hum: { saturated: PICKY, 'dry air': TOUGH }, niche: { perched: PICKY } },
+    light: { light: { 'deep shade': PICKY }, niche: { understory: PICKY, open: TOUGH } },
+  };
+  const tolProbs = (k, h) => combine([1, 2, 1], Object.entries(TOL[k]).map(([src, rows]) => rows[h[src]] || [1, 1, 1]), HAB_STRENGTH, HAB_FLOOR);
+  const genTolerance = (R, h) => Object.fromEntries(Object.keys(TOL).map(k => [k, TOLERANCE[pick(tolProbs(k, h), R('tol:' + k))]]));
+
   // ---------------------------------------------------------------------------
   //  2 · Type, sub-form, cross-trait
   // ---------------------------------------------------------------------------
@@ -646,12 +657,12 @@
     for (const k of Object.keys(BRANCH)) P[k] = 'same';
     applyCross(P, type, sub, cross, R);
     if (weird > 0) signatures(P, odds, sub, R); else P.sig = [];
-    return { seed, habitat, type, sub, cross, P, odds };
+    return { seed, habitat, tol: genTolerance(R, habitat), type, sub, cross, P, odds };
   }
 
   const api = {
     h32, rndOf, combine, pick,
-    LV, ORDER, CHAIN, HAB_STRENGTH, HAB_FLOOR, habitatProbs, genHabitat,
+    LV, ORDER, CHAIN, HAB_STRENGTH, HAB_FLOOR, habitatProbs, genHabitat, TOLERANCE, TOL, tolProbs, genTolerance,
     TYPES, TYPE_NAMES, TB, TM, typeProbs, SF, subformProbs, typeOfSub, CROSS, crossProbs,
     PARAMS, BRANCH, LABELS, DEFAULTS, FORMS, HM, RARE, SHARPEN, HM_STRENGTH, paramProbs, ignoredParams, applyCross, signatures, SIGW,
     generate,
