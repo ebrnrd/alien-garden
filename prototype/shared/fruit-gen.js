@@ -1,4 +1,4 @@
-// Rolls a fruit: its form, skin, how it opens, its two ends and its colours. Nothing here knows about the habitat yet.
+// Rolls a fruit: its form, skin, how it opens, its two ends and its colours. The habitat and the flower it grew from nudge it from outside (fruit-habitat.js: opts.bias, opts.parts).
 // Fruit here means whatever holds the seeds: berries, pods, gourds, husks, winged seeds, and forms no Earth plant has.
 'use strict';
 const FruitGen = (() => {
@@ -34,8 +34,13 @@ const FruitGen = (() => {
     const I = { main: get('main'), dark: get('dark'), green: green.map(ink) }; if (mode !== 'two') I.light = get('light'); if (mode === 'multi') { I.main2 = get('main2'); I.dark2 = get('dark2'); I.light2 = get('light2'); } return I;
   }
 
+  // the nudge: weights times the multipliers of one part (form, skin, star, open, cap, end, hold); no bias, no change
+  const nudge = (w, bias, part) => { const b = bias && bias[part]; return b ? Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x * (b[k] ?? 1)])) : w; };
+  const forms = bias => nudge(Object.fromEntries(Object.entries(FORMS).map(([k, x]) => [k, x[1]])), bias, 'form'), odds = bias => { const w = forms(bias), t = Object.values(w).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x / t])); };
+
+  // o.bias, o.parts (the flower's number of petals): from FruitHabitat. The rest fixes a choice by hand.
   function roll(seed, o = {}) {
-    const R = FG.keyed(seed * 7 + 3), form = o.form || pick(Object.fromEntries(Object.entries(FORMS).map(([k, x]) => [k, x[1]])), R('form')), strong = FORMS[form][2], on = R.in;
+    const N = (w, part) => nudge(w, o.bias, part), R = FG.keyed(seed * 7 + 3), form = o.form || pick(forms(o.bias), R('form')), strong = FORMS[form][2], on = R.in;
     const b = { shape: 'drop', p: 0.5, q: 0.5, L: 2, W: 1, bend: (R('bd') - 0.5) * 0.3, lop: (R('lp') - 0.5) * 0.16, dent: 0 }, f = { seed, form, body: b, n: 0, vary: on('va', 0.7, 1.2) };
     const F = {
       round: () => { b.L = on('L', 1.75, 2.1); b.p = on('p', 0.44, 0.56); b.q = on('q', 0.44, 0.62); b.dent = R('de') < 0.6 ? on('de2', 0.15, 0.4) : 0; },
@@ -60,22 +65,24 @@ const FruitGen = (() => {
       cage: () => { b.L = on('L', 2.1, 2.7); b.p = on('p', 0.45, 0.65); b.q = on('q', 0.55, 1); f.n = Math.round(on('n', 6, 10)); f.bit = on('bit', 0.36, 0.55); },
     }; F[form]();
     // One standout thing per fruit: a strong form, its skin, an opening or what sits on its ends. The rest stays plain or mild.
-    const bare = ['lumpy', 'cluster', 'winged', 'cage'].includes(form), whole = !strong, star = f.star = strong ? 'form' : o.skin && o.skin !== 'smooth' ? 'skin' : o.open && o.open !== 'none' ? 'open' : pick({ skin: 5, open: 1.8, ends: 1, none: 0.8 }, R('star'));
+    const bare = ['lumpy', 'cluster', 'winged', 'cage'].includes(form), whole = !strong, star = f.star = strong ? 'form' : o.skin && o.skin !== 'smooth' ? 'skin' : o.open && o.open !== 'none' ? 'open' : pick(N({ skin: 5, open: 1.8, ends: 1, none: 0.8 }, 'star'), R('star'));
     const mild = { smooth: 5, pores: 1, ribs: 1.4, wrinkles: 0.7, rings: ['pod', 'coil', 'ring', 'hand'].includes(form) ? 1.4 : 0 };
-    f.skin = bare ? 'smooth' : o.skin || pick(star === 'skin' ? { pores: 0.7, bumps: 1.4, cobble: 1.4, scales: 1.6, net: 1.2, cracks: 0.7, maze: 1, ribs: 1.5, ridges: 1, rings: 1, wrinkles: 0.9, thorns: 1.1, horns: 0.8, hairs: 0.9, fuzz: 0.6 } : mild, R('skin'));
+    f.skin = bare ? 'smooth' : o.skin || pick(N(star === 'skin' ? { pores: 0.7, bumps: 1.4, cobble: 1.4, scales: 1.6, net: 1.2, cracks: 0.7, maze: 1, ribs: 1.5, ridges: 1, rings: 1, wrinkles: 0.9, thorns: 1.1, horns: 0.8, hairs: 0.9, fuzz: 0.6 } : mild, 'skin'), R('skin'));
     f.fine = on('fi', 0.75, 1.35); f.depth = on('dp', 0.6, 1.2); f.ribs = Math.round(on('ri', 7, 15)); f.few = Math.round(on('fw', 3.6, 6.4)); f.turn = R('tn') * 6.28; f.long = on('lo', 0.7, 1.3);
-    const ok = whole && form !== 'horn', kind = !ok ? 'none' : o.open || (star === 'open' ? pick({ seam: 2, husk: 1.3, windows: 1 }, R('op')) : 'none');
+    const ok = whole && form !== 'horn', kind = !ok ? 'none' : o.open || (star === 'open' ? pick(N({ seam: 2, husk: 1.3, windows: 1 }, 'open'), R('op')) : 'none');
     f.openKind = kind; f.open = kind === 'none' ? null : { kind, side: (R('os') - 0.5) * 0.7, wide: on('ow', 0.3, 0.62), t0: kind === 'husk' ? on('o0', 0.42, 0.55) : on('o0', 0.1, 0.22), t1: on('o1', 0.82, 0.96), n: Math.round(on('on', 3, 6) * (b.L > 2.6 ? 1.3 : 1)), teeth: on('ot', 0.16, 0.32), k: Math.round(on('ok', 2, 4)), gap: on('og', 0.6, 0.85), r: on('or', 0.17, 0.25) };
-    f.cap = o.cap || pick(['ring', 'winged', 'cage', 'head'].includes(form) ? { none: 1 } : { none: 3, star: star === 'ends' ? 4 : 1.8, cup: whole && b.p < 0.75 ? (star === 'ends' ? 2 : 0.4) : 0 }, R('cap')); if (f.cap === 'cup') { b.dent = 0; f.capAt = on('ca', 0.18, 0.36); }
+    f.cap = o.cap || pick(N(['ring', 'winged', 'cage', 'head'].includes(form) ? { none: 1 } : { none: 3, star: star === 'ends' ? 4 : 1.8, cup: whole && b.p < 0.75 ? (star === 'ends' ? 2 : 0.4) : 0 }, 'cap'), R('cap')); if (f.cap === 'cup') { b.dent = 0; f.capAt = on('ca', 0.18, 0.36); }
     f.capN = Math.round(on('cn', 3, 6)); f.capL = on('cl', 0.55, 1); f.capW = on('cw', 0.09, 0.17); f.capCurl = on('cc', -0.9, 0.8);
-    f.end = !whole ? 'none' : o.end || pick({ none: star === 'ends' ? 1 : 7, crown: star === 'ends' ? 2 : 0.8, tuft: star === 'ends' ? 1.4 : 0.2, thread: 1 }, R('end')); f.endN = Math.round(on('en', 3, 5));
+    f.end = !whole ? 'none' : o.end || pick(N({ none: star === 'ends' ? 1 : 7, crown: star === 'ends' ? 2 : 0.8, tuft: star === 'ends' ? 1.4 : 0.2, thread: 1 }, 'end'), R('end')); f.endN = Math.round(on('en', 3, 5));
     f.shade = o.shade || pick({ side: 3, round: 1.4, shiny: ['smooth', 'ribs'].includes(f.skin) ? 2.4 : 0.3, matte: 1, dusk: 1 }, R('sh'));
-    f.hold = form === 'head' ? 'up' : R('hold') < (['horn', 'spindle', 'cluster'].includes(form) ? 0.25 : 0.06) ? 'up' : 'down'; f.rest = f.hold === 'up' ? -Math.PI / 2 : Math.PI / 2;
+    f.hold = form === 'head' ? 'up' : R('hold') < (['horn', 'spindle', 'cluster'].includes(form) ? 0.25 : 0.06) * (o.bias?.hold?.up ?? 1) ? 'up' : 'down'; f.rest = f.hold === 'up' ? -Math.PI / 2 : Math.PI / 2;
     f.stalk = { len: on('sl', 0.3, 0.9), w: on('sw', 0.07, 0.13), turn: (R('st') - 0.5) * 0.9 };
     f.blush = { kind: o.blush || pick(form === 'cluster' ? { parts: 2, end: 1 } : { end: 1.5, top: 1.3, sun: 1.2, relief: ['smooth', 'ribs', 'ridges', 'wrinkles', 'cracks', 'pores', 'fuzz'].includes(f.skin) ? 0 : 2.5 }, R('bl')), at: on('ba', 0.35, 0.65) };
+    // the flower's number comes back: five petals, five sepals, five or ten ribs. Where no multiple of it fits, the fruit keeps its own.
+    if (o.parts) { const like = (v, lo, hi) => { let best = 0; for (let k = o.parts; k <= hi; k += o.parts) if (k >= lo && (!best || Math.abs(k - v) < Math.abs(best - v))) best = k; return best || v; }; f.ribs = like(f.ribs, 5, 16); f.capN = like(f.capN, 3, 7); f.endN = like(f.endN, 3, 7); const r = { hand: [3, 7], winged: [3, 4], cage: [5, 11], head: [5, 18], lumpy: [3, 5] }[form]; if (r) f.n = like(f.n, ...r); f.parts = o.parts; }
     f.c = colours(R, o); return f;
   }
   const describe = f => [FORMS[f.form][0], f.skin === 'smooth' ? '' : FruitRender.SKINS[f.skin], f.openKind === 'none' ? '' : OPENS[f.openKind], f.cap === 'none' ? '' : CAPS[f.cap], f.end === 'none' ? '' : ENDS[f.end], f.hold === 'up' ? 'held up' : '', f.c.second ? 'second hue ' + { end: 'toward the end', top: 'toward the stalk', sun: 'on one side', relief: 'on the texture', parts: 'on some berries' }[f.blush.kind] : ''].filter(Boolean).join(', ').toLowerCase();
-  return { FORMS: Object.fromEntries(Object.entries(FORMS).map(([k, x]) => [k, x[0]])), OPENS, CAPS, ENDS, TONES, MODES, roll, inks, describe };
+  return { FORMS: Object.fromEntries(Object.entries(FORMS).map(([k, x]) => [k, x[0]])), OPENS, CAPS, ENDS, TONES, MODES, roll, odds, inks, describe };
 })();
 if (typeof module !== 'undefined') module.exports = FruitGen;

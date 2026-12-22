@@ -4,7 +4,7 @@
 //   size:    big, middle or small. Leans on the flowers (few big flowers, big fruit) and on the plant's type.
 //   set:     how many flowers become fruit: most, rarely all (some were never pollinated); of big fruit only a few. Two fruits never sit on top of each other.
 //   ripening: together, or over time (flowers, green and ripe fruit side by side)
-// Lengths are in plant pixels. Classic script; needs stem-engine, flower-plan, fruit-gen, fruit-render.
+// Lengths are in plant pixels. Classic script; needs stem-engine, flower-plan, fruit-gen, fruit-habitat, fruit-render.
 'use strict';
 const FruitPlan = (() => {
   const mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, PI = Math.PI;
@@ -16,8 +16,8 @@ const FruitPlan = (() => {
 
   // a flowering plant without fruit: its seeds are dust, or it spreads by its bulbs
   const noneOdds = gen => gen.type === 'geophyte' ? 0.22 : 0.1;
-  // the plant's fruit: one design for the whole plant, its hue from the stem
-  const fruit = (plant, n = 0) => FruitGen.roll(h32(plant.seed + ':fruit:' + n) % 1e6, { stemHue: FlowerPlan.stemHue(plant) });
+  // the plant's fruit: one design for the whole plant, its hue from the stem, its shape nudged by the habitat and by the flower it grew from
+  const fruit = (plant, n = 0, flower = plant.flower) => FruitGen.roll(h32(plant.seed + ':fruit:' + n) % 1e6, { stemHue: FlowerPlan.stemHue(plant), bias: FruitHabitat.bias(plant.gen.habitat, flower), parts: FruitHabitat.count(flower) });
 
   // opts: { fruit: 'none' | 'yes', size, ripen }: fixed by hand; otherwise rolled
   function roll(plant, q, f, opts = {}) {

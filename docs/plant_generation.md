@@ -1809,12 +1809,12 @@ Like the leaves: nothing moves on its own; a brush pushes a flower, and when its
 - **Swing:** the flower turns where it is attached.
 - **Wobble:** quicker and smaller. A side flower nods its head on the stalk; a front flower spins a little and rocks on a short neck.
 
-How it moves follows from what it is: **hanging** flowers swing slowly like pendulums and keep swaying for a few seconds; **upright** ones are stiff and spring back fast; flowers held **out to the side** sit between. Full, closed shapes (bell, lantern, urn) are heavier and swing further; airy ones (spider, rays, tassel) wobble more; bigger flowers move slower.
+How it moves follows from what it is: **hanging** flowers sway back once or twice and are nearly still after one or two seconds, like the leaves and the fruit (changed at the user's request 2026-12-22, they used to sway for over ten); **upright** ones are stiff and spring back fast; flowers held **out to the side** sit between. Full, closed shapes (bell, lantern, urn) are heavier and swing further; airy ones (spider, rays, tassel) wobble more; bigger flowers move slower.
 
 Ideas not used yet: petals that flutter on their own, hanging flowers spinning on their stalk after a hard push, pollen falling when touched.
 
 # Fruit
-Draft (2026-12-22), awaiting a verdict. Fruit here means **whatever holds the seeds**: berries, gourds, pods, husks, winged seeds. That covers the vegetables that are really fruit (peppers, cucumbers, pumpkins, beans); roots and bulbs belong to [Roots](#roots).
+Shapes, skins, colours, placement and physics approved by the user 2026-12-22; what the [habitat and the flower](#what-the-habitat-and-the-flower-change-in-a-fruit) change is a draft. Fruit here means **whatever holds the seeds**: berries, gourds, pods, husks, winged seeds. That covers the vegetables that are really fruit (peppers, cucumbers, pumpkins, beans); roots and bulbs belong to [Roots](#roots).
 
 Prototype: `prototype/fruit-style/` (a sheet of random fruits big and at plant size, the three colour versions side by side, eight fruits of one plant, growing and ripening, and the chosen fruit on a plant you can brush). Code: `prototype/shared/fruit-gen.js` (what a fruit is), `fruit-render.js` (drawing).
 
@@ -1850,7 +1850,7 @@ All fruits of a plant share one design, but each has its own length, width, bend
 - Unripe fruit starts small and pale green, then turns to its own colour.
 
 ## On the plant
-Draft, in the plant lab (2026-12-22), awaiting a verdict. Code: `prototype/shared/fruit-plan.js`.
+Approved by the user 2026-12-22, in the plant lab. Code: `prototype/shared/fruit-plan.js`.
 
 **Fruit has no places of its own: it grows where a flower was**, on the same stalk, in the same group. So whatever the flowers taught the player about a plant (it flowers from its armpits, in spikes) holds for its fruit. One fruit design per plant.
 
@@ -1862,7 +1862,7 @@ Draft, in the plant lab (2026-12-22), awaiting a verdict. Code: `prototype/share
 - **Ripening:** after a plant is grown it goes through a fruiting phase (its own slider in the lab; Grow plays both). Petals close and shrink away, a small green fruit swells, then takes its colour. On some plants (2 in 5) this happens **over time**: open flowers, green fruit and ripe fruit side by side. On the others all together.
 
 ## Fruit physics
-Draft (2026-12-22), awaiting a verdict. Code: `prototype/shared/fruit-move.js`. The first version borrowed the flowers' springs and felt wrong: it swayed far too long and turned oddly.
+Approved by the user 2026-12-22. Code: `prototype/shared/fruit-move.js`. The first version borrowed the flowers' springs and felt wrong: it swayed far too long and turned oddly.
 
 **Touch.** A fruit is one weight on a short string:
 - **One swing, no separate nod.** It turns around the place it hangs from and takes its little stalk along.
@@ -1882,8 +1882,54 @@ Draft (2026-12-22), awaiting a verdict. Code: `prototype/shared/fruit-move.js`. 
 - Stems held to a wall or rooted at both ends don't bend; only their free branches do.
 - Fruit never pulls leaves, stems or itself into the soil or through a wall: it bends its stem less there.
 
+## What the habitat and the flower change in a fruit
+Draft, in the plant lab (2026-12-22), awaiting a verdict. Code: `prototype/shared/fruit-habitat.js`. Biases, never rules: every form stays possible everywhere. The colours are left alone, and soil has no opinion.
+
+**The habitat decides how the seeds travel and what the skin must stand up to.** Levels multiply each other, softened (`product ^ 0.9`) and capped between 0.15 and 6.
+
+| Habitat | Favours | Avoids | Idea |
+|---|---|---|---|
+| Frigid, cold | cluster, round, egg; fuzzy and hairy skin | openings; frigid also cage, long | small closed berries in fur |
+| Hot, scorching | pod, horn, gourd, coil; ribs, ridges, cracks, thorns | cluster, lumpy | tough, dry fruit |
+| Cold rest | winged, egg; cups | | nuts and autumn wings |
+| Dry rest | pod, cage, beads; fruit that opens | | dry fruit that splits and spills |
+| Arid, dry | gourd, round, seed head, pod; thorns, ribs | cluster, lumpy, pear | water kept behind a guarded skin |
+| Moist | cluster, lumpy, pear | | juicy |
+| Waterlogged | gourd, stack, squat, cage; pores, netting | hairs, cracks | fruit that floats |
+| Dry air | fuzz, wrinkles, cracks; openings | | |
+| Humid, saturated | long, spindle, heart, horn; scales, bumps, maze | winged, fuzz, hairs, tufts | drawn out to a tip so the rain runs off |
+| Open ground | winged, seed head, cage; tufts | | the wind carries the seeds |
+| Understory | lumpy, gourd, heart, stack, cluster; windows | winged | no wind: fleshy, or showing its seeds to a visitor |
+| Rocky | beads, coil, round; thorns, soft horns, hairs | long | hooks on, or rolls into a crack |
+| Wetland | seed head, stack, cage | | |
+| Perched | pod, winged, beads, coil, long; split sides | squat | lets its seeds go from high up |
+| Deep shade | cluster, heart; windows | thorns, hairs | |
+| Blazing | horn; ribs, ridges, hairs, thorns | | shades its own skin |
+
+**The flower carries on in the fruit.** A fruit is what the middle of a flower grows into, so its influence counts in full: a player can learn to guess the fruit from the flower.
+- **Its number comes back:** a flower with five petals gives five sepals, five or ten ribs, five fingers. If no multiple fits, the fruit keeps its own number.
+- **Sepals stay:** a flower with sepals nearly always gives a fruit with sepals; one with a calyx more often gives a cup.
+- **The dried heart stays on the far end:** stamens leave a tuft, a knob or pistil a dry thread, a star a crown.
+- **Marks become texture:** stripes to ribs and ridges, rings to rings, dots to bumps and pores, arrows to scales.
+- **A flower held up** more often gives a fruit held up.
+- **Its shape leads to related forms:**
+
+| Flower | Fruit it favours most | Flower | Fruit it favours most |
+|---|---|---|---|
+| Open petals, joined round | round, squat | Trumpet | horn, gourd |
+| Joined star | fingers, heart | Long tube | long, pod, spindle |
+| Many rays | seed head, cluster | Bell | pear, round |
+| Pinwheel | coil, winged | Tulip | spindle, egg |
+| Spiral pompon | cluster | Urn | gourd, round |
+| Floating ring | ring | Swept back | winged |
+| Layered | stack | Two lips, lipped | pod |
+| Spider | fingers | Lantern | cage |
+| Deep cup | seed head, gourd | Tassel | beads, pod |
+
+The favoured form comes up about 10 to 20% of the time, against about 5% on average (this strength approved by the user 2026-12-22). The plant lab shows the likeliest forms under the fruit.
+
 ## Still open for fruit
-What the habitat changes in the design of a fruit (form, skin, opening); fruit that falls when ripe or when brushed.
+Fruit that falls when ripe or when brushed (set aside by the user for later).
 
 # Still to design
 - Leaves: done and approved, except [Ideas not used yet](#ideas-not-used-yet). Set aside: signature leaf traits, and calmer patterns on plants with many leaves.
@@ -1893,7 +1939,7 @@ What the habitat changes in the design of a fruit (form, skin, opening); fruit t
 - Rework some of the succulent skeletons, which are not convincing yet.
 - Stems: decide what the habitat and type nudge (cracked bark in dry places, for example).
 - Flowers: a verdict on where they go, on what the habitat changes in them (drafts above) and on their physics; drawing the spores, cones and buds of plants without flowers.
-- Fruit: a verdict on the forms and skins, and on [where they grow](#on-the-plant-1) and [how they move](#fruit-physics), then see [Still open for fruit](#still-open-for-fruit).
+- Fruit: a verdict on [what the habitat and the flower change](#what-the-habitat-and-the-flower-change-in-a-fruit); falling fruit later.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
 # Parked

@@ -1,7 +1,7 @@
 // Flower physics: how a flower reacts to a touch and to its stem moving. Like the leaves, nothing moves on its own.
 // Everything follows from what the flower is: how it is held (up, out to the side, hanging), its size and how heavy its shape is.
 // A flower has two damped springs:
-//   swing:  it turns where it is attached (its stalk bends). A hanging flower swings slowly like a pendulum, an upright one springs back fast.
+//   swing:  it turns where it is attached (its stalk bends). A hanging flower sways back once or twice, an upright one springs back fast. All are still after two seconds or so, like the leaves and the fruit.
 //   wobble: a quicker, smaller one. A side flower nods its head on the stalk; a front-view flower spins a little around its middle.
 'use strict';
 const FlowerMove = (() => {
@@ -13,9 +13,9 @@ const FlowerMove = (() => {
   function make(f, R, own = 0.5) {
     const side = f.view === 'side', hold = side ? f.hold : 'front', heavy = HEAVY[f.look] || 0, airy = AIRY[f.look] || 0, big = Math.pow(clamp(9 / Math.max(3, R), 0.3, 2), 0.35);
     //            swing: how fast, how quickly it calms, how far a brush pushes it, how far it can go, how much it lags behind its stem
-    const H = { down: [1.0, 0.05, 0.5, 1.1, 0.95], side: [1.7, 0.11, 0.35, 0.8, 0.6], up: [2.6, 0.2, 0.22, 0.5, 0.35], front: [2.2, 0.16, 0.28, 0.5, 0.5] }[hold];
-    const hz = H[0] * big * mix(0.9, 1.1, own) * (1 - 0.15 * heavy), damp = H[1] * (1 - 0.3 * heavy) * mix(0.85, 1.15, own);
-    const wz = hz * (side ? 2.1 : 1.6) * (1 + 0.3 * airy), wdamp = mix(0.16, 0.07, airy);
+    const H = { down: [1.5, 0.25, 0.5, 0.9, 0.3], side: [1.7, 0.18, 0.35, 0.8, 0.5], up: [2.6, 0.2, 0.22, 0.5, 0.35], front: [2.2, 0.16, 0.28, 0.5, 0.5] }[hold];
+    const hz = H[0] * big * mix(0.9, 1.1, own) * (1 - 0.15 * heavy), damp = H[1] * (1 - 0.12 * heavy) * mix(0.85, 1.15, own);
+    const wz = hz * (side ? 2.1 : 1.6) * (1 + 0.3 * airy), wdamp = mix(0.2, 0.13, airy);
     return { side, hold, R, give: [H[2] * (1 + 0.3 * heavy), (side ? 0.25 : 0.35) * (0.6 + 0.8 * airy)], lag: H[4],
       w: [2 * PI * hz, 2 * PI * wz], c: [damp, wdamp], max: [H[3], side ? 0.5 : 0.9],
       x: [0, 0], v: [0, 0], awake: false };

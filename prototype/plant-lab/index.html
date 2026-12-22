@@ -136,6 +136,7 @@
 <script src="../shared/flower-plan.js"></script>
 <script src="../shared/fruit-render.js"></script>
 <script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
 <script src="../shared/fruit-move.js"></script>
 <script src="../shared/fruit-plan.js"></script>
 <script src="../shared/close-up.js"></script>
@@ -240,7 +241,7 @@ function showInfo() {
     (cur.genes && Object.keys(cur.genes).length ? `Body genes: <span class="hint">${Object.entries(cur.genes).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : v.toFixed(2)}`).join(' · ')}</span><br>` : '') +
     `Leaves: <b>${LeafPlan.describe(cur.plan)}</b>${cur.plan.leaves.length ? `, ${LeafShape.describe(cur.lg)}, ${LeafMove.describe(cur.lg)} ${chips(cur.lg.c)}` : ''}<br>` +
     `Flowers: <b>${FlowerPlan.describe(cur.fplan)}</b>${cur.fplan.none ? '' : `<br><span class="hint">${FlowerGen.describe(cur.flower)}<br>Likeliest here: ${FlowerHabitat.describe(g.habitat)}</span>`}<br>` +
-    `Fruit: <b>${FruitPlan.describe(cur.uplan, cur.fplan)}</b>${cur.uplan.none ? '' : `<br><span class="hint">${FruitGen.describe(cur.uplan.f)}</span>`}<br>` +
+    `Fruit: <b>${FruitPlan.describe(cur.uplan, cur.fplan)}</b>${cur.uplan.none ? '' : `<br><span class="hint">${FruitGen.describe(cur.uplan.f)}<br>Likeliest here, from this flower: ${FruitHabitat.describe(g.habitat, cur.flower)}</span>`}<br>` +
     `Stems: ${StemRender.describe(cur.look, kinds)} ${kinds.map(k => chips(cur.look[k].c)).join(' ')}<br>` +
     `<span class="hint">${cur.stems} stems · ${cur.segs.length} internodes · ${cur.leaves.length} places for a leaf · arrangement ${cur.arrangement} · seed ${cur.seed}</span>`;
 }
