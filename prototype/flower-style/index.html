@@ -153,7 +153,7 @@ function showPlant() {
       // most of the way down; each a little different. Its side (the way it leans and faces) is settled the first time it is drawn and then kept,
       // so it never swaps over while the stem sways: it turns toward its target the long way round rather than jump to the other side.
       let angle = 0, flip = 1; if (f.view === 'side') { const a = ps.abs[s.seg], j = (s.h - 0.5) * 0.4;
-        s.out ??= Math.cos(a) > 0.02 ? 1 : Math.cos(a) < -0.02 ? -1 : s.h2 < 0.5 ? -1 : 1; const o = s.out, wrap = d => d - 2 * Math.PI * Math.floor((d + Math.PI) / (2 * Math.PI)), turn = (to, k) => a + (wrap(to - a - o * Math.PI / 2) + o * Math.PI / 2) * k;
+        s.out ??= Math.cos(a) > 0.02 ? 1 : Math.cos(a) < -0.02 ? -1 : s.h2 < 0.5 ? -1 : 1; const o = s.out, wrap = d => d - 2 * Math.PI * Math.floor((d + Math.PI) / (2 * Math.PI)), turn = (to, k) => { const x = wrap(to - a - o * Math.PI / 2) + o * Math.PI / 2; s.turn = s.turn === undefined ? x : x + 2 * Math.PI * Math.round((s.turn - x) / (2 * Math.PI)); return a + s.turn * k; };      // follows from where it was: never snaps to the mirror side
         angle = m.swing + m.wobble + (f.hold === 'up' ? a : f.hold === 'side' ? turn(o > 0 ? -0.15 : Math.PI + 0.15, 0.6) : turn(Math.PI / 2, 0.75)) + j * o; flip = s.flip ??= f.hold === 'up' ? (Math.cos(angle) < 0 ? -1 : 1) : o; }
       // a front flower swings on a short neck (its head moves sideways around the stem tip) and spins a little; side flowers turn whole
       let ox = 0, oy = 0; const sa = ps.abs[s.seg]; if (f.view !== 'side') { const nk = R * 0.8; ox = (Math.cos(sa + m.swing) - Math.cos(sa)) * nk; oy = (Math.sin(sa + m.swing) - Math.sin(sa)) * nk; }

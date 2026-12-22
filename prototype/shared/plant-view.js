@@ -1,7 +1,8 @@
 // Plant view: a whole plant in the new look, drawn on a canvas, growing, and touchable. The pages share it.
 //   make:   skeleton + leaf + stem look, from what the generator rolled (PlantGen.generate)
 //   create: everything one canvas needs: leaves prepared at their own size, its own copy of the swing
-//   paint:  draws it at its moment of growth (C.t); feel: lets the cursor brush it; wake: redraws it on the next frame
+//   paint:  draws it at its moment of growth (C.t); feel / unfeel: lets the cursor brush it, or not; wake: redraws it on the next frame
+//   pick:   which leaf or flower is seen at a place on the canvas
 // At rest nothing is worked out or redrawn. Classic script; needs all the leaf and stem files.
 'use strict';
 const PlantView = (() => {
@@ -27,7 +28,7 @@ const PlantView = (() => {
       if (!made.has(k)) made.set(k, LeafShade.bake(LS.build(l.v.g, size, l.i + 1), l.a)); l.map = made.get(k); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l);
     }
     const coats = LR.coats(list.map(l => ({ x: (l.x + Math.cos(l.a) * l.L / 2) * PX, y: (l.y + Math.sin(l.a) * l.L / 2) * PX, L: l.L * PX, back: !l.front, fleshy: p.lg.flesh, tone: l.map.tone })), 0.6, 7);
-    list.forEach((l, i) => { l.coat = clampTo(coats[i] * (p.lg.w.tone ? 0.7 : 1) + l.v.tone * (p.lg.flesh ? 0.3 : 0.7), 0.65); });
+    list.forEach((l, i) => { l.tone = l.v.tone * (p.lg.flesh ? 0.3 : 0.7); l.coat = clampTo(coats[i] * (p.lg.w.tone ? 0.7 : 1) + l.tone, 0.65); });      // tone: the leaf's own part of its coat; the rest only keeps it apart from its neighbours
     C.list = list; C.ps = pose(own, C.t, false); return C;
   }
   // a leaf hangs by its own weight, but not into the soil or through the walls of the case
@@ -40,19 +41,28 @@ const PlantView = (() => {
 
   // where the stem holds the leaf now, and how far it has grown
   function place(C, l) { const [x, y] = LP.spot(C.p, C.ps, l); l.X = x * C.PX; l.Y = y * C.PX; l.A = C.ps.abs[l.seg] + l.rel; l.k = C.ps.g[l.seg] > 0 ? smooth((C.t - l.birth) / l.dur) : 0; }
-  function paint(C) {
-    const { p, list, ps, PX, W, H, SOIL, t } = C, { im, px } = image(W, H), D = LR.ink(p.lg.c.dark), L = LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); px.fill(BLACK, SOIL * W);
+  function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); C.x.putImageData(im, 0, 0); C.map = null; }
+  // ids: a list to fill instead of drawing in colours: every leaf and flower is drawn in its own number (its place in the list, from 1)
+  function compose(C, px, ids) {
+    const { p, list, ps, PX, W, H, SOIL, t } = C, D = LR.ink(p.lg.c.dark), L = LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); px.fill(BLACK, SOIL * W);
     const disc = (x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r && i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = c; };
     const line = (x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) disc(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, c); };
     const first = (smooth(t / 0.12) * 14 + smooth((t - 0.1) / 0.8) * 19) * Z;      // placeholder roots
     (p.rootsAt.length ? p.rootsAt : [{ x: p.cx, birth: 0 }]).forEach((r, i) => { const k = i ? smooth((t - r.birth) / 0.12) * 18 * Z : first; if (k > 0.5) for (const a of i ? [-0.5, 0.05, 0.55] : [0.03]) line(r.x * PX, SOIL + 2, r.x * PX + Math.sin(a) * k, SOIL + Math.cos(a) * k, i ? 0.8 : 1.3, WHITE); });
-    const leaves = front => { if (C.leaves) for (const l of list) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m = LeafMove.pose(l.mv, POSE); LR.drawBent(px, W, H, l.map, l.X, l.Y, l.A + m.turn, m, D, L, true, Math.max(0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
+    const leaves = front => { if (C.leaves) for (const l of list) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m = LeafMove.pose(l.mv, POSE), id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, l.map, l.X, l.Y, l.A + m.turn, m, id || D, id || L, true, Math.max(0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
     // a page that draws real flowers gets two layers: 'back' over the stems but under the front leaves, 'front' over everything
-    leaves(false); SR.draw(px, W, H, p, ps, p.look, t, PX, SOIL); if (C.bloom) C.bloom(px, W, H, C, 'back'); leaves(true);
-    if (C.bloom) C.bloom(px, W, H, C, 'front');
+    leaves(false); SR.draw(px, W, H, p, ps, p.look, t, PX, SOIL); if (C.bloom) C.bloom(px, W, H, C, 'back', ids); leaves(true);
+    if (C.bloom) C.bloom(px, W, H, C, 'front', ids);
     else for (const b of p.buds) { const k = smooth((t - b.birth) / 0.05) * Z; if (k <= 0 || b.grey) continue; const X = ps.ex[b.seg] * PX, Y = ps.ey[b.seg] * PX; disc(X, Y, 6.5 * k, LR.ink(p.look[p.P.kind].c.dark)); disc(X, Y, 5.3 * k, WHITE); }      // placeholder flowers
     if (C.nodes) for (let i = 0; i < p.segs.length; i++) if (ps.g[i] > 0 && !p.segs[i].stub) disc(ps.ex[i] * PX, ps.ey[i] * PX, 1.6, RED);
-    C.x.putImageData(im, 0, 0);
+  }
+  // The leaf or flower seen at (x, y), in canvas pixels, or the nearest one within r: { id, item } or null. It goes through the real drawing, so what covers
+  // what is always right. C.map is kept until the next paint. Real colours are opaque, so they are never below 2^24, and a number always is.
+  function pick(C, x, y, r = 4) {
+    if (!C.map) { const px = new Uint32Array(C.W * C.H), ids = []; compose(C, px, ids); C.map = { px, ids }; }
+    const { px, ids } = C.map; let best = r * r + 1, id = 0; x = Math.floor(x); y = Math.floor(y);
+    for (let j = Math.max(0, y - r); j <= Math.min(C.H - 1, y + r); j++) for (let i = Math.max(0, x - r); i <= Math.min(C.W - 1, x + r); i++) { const v = px[j * C.W + i], d = (i - x) ** 2 + (j - y) ** 2; if (v && v < 0x1000000 && d < best) { best = d; id = v; } }
+    return id ? { id, item: ids[id - 1] } : null;
   }
 
   // ---- touch: only plants that move are worked out and redrawn
@@ -62,6 +72,7 @@ const PlantView = (() => {
     canvas.onpointermove = e => { const q = at(e); if (brush.C !== C) { brush.C = C; brush.path = [q]; } else brush.path.push(q); awake.add(C); };
     canvas.onpointerleave = () => { if (brush.C === C) { brush.C = null; brush.path = []; } };
   }
+  function unfeel(C) { C.canvas.onpointermove = C.canvas.onpointerleave = null; if (brush.C === C) { brush.C = null; brush.path = []; } }
   const wake = C => { awake.add(C); };
   function moveOn(C, dt) {
     const { p, list, PX } = C, path = brush.C === C ? brush.path : [], from = path[0], to = path[path.length - 1]; let busy = false; p.loose = C.loose;
@@ -83,5 +94,5 @@ const PlantView = (() => {
     api.ms = api.ms * 0.9 + (performance.now() - t0) * 0.1;
   }
   if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(frame);
-  return Object.assign(api, { make, create, paint, feel, wake, moveOn, brush, awake });
+  return Object.assign(api, { make, create, paint, pick, feel, unfeel, wake, moveOn, brush, awake });
 })();

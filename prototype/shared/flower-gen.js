@@ -1,5 +1,5 @@
 // Rolls a flat flower seen from the front: its outline, petals, rings, heart, pattern and colours.
-// A first study: weights are guesses to judge the look, nothing here follows the habitat yet.
+// The weights here know nothing of the habitat; opts.bias (from FlowerHabitat) multiplies them.
 'use strict';
 const FlowerGen = (() => {
   const LC = typeof LeafColor !== 'undefined' ? LeafColor : require('./leaf-color.js');
@@ -7,11 +7,19 @@ const FlowerGen = (() => {
   function keyed(seed) { const R = k => { let h = 2166136261 ^ Math.imul(seed | 0, 374761393); for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); h = Math.imul(h ^ h >>> 13, 1274126177); h ^= h >>> 16; h = Math.imul(h, 2654435761); return ((h ^ h >>> 15) >>> 0) / 4294967296; }; R.in = (k, a, b) => mix(a, b, R(k)); return R; }
   const pick = (w, r) => { const e = Object.entries(w).filter(x => x[1] > 0); let s = 0; for (const x of e) s += x[1]; r *= s; for (const [k, x] of e) { r -= x; if (r < 0) return k; } return e[0][0]; };
 
+  // the habitat's nudge: weights times the multipliers of one part (look, petal, pattern, harmony, hold); no bias, no change
+  const nudge = (w, o, part) => { const b = o.bias && o.bias[part]; return b ? Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x * (b[k] ?? 1)])) : w; };
+
   // the outline seen from the front: [name, weight]
   // Side-view flowers: their profile is what makes them. [name, weight, how they hold themselves: up, side, down]
   const SIDE = { trumpet: ['Trumpet', 1.3, { up: 2, side: 2, down: 0.6 }], tube: ['Long tube', 1, { up: 0.6, side: 2, down: 1.4 }], bell: ['Bell', 1.3, { up: 0.3, side: 0.6, down: 3 }], tulip: ['Tulip', 1.2, { up: 4, side: 0.6, down: 0 }],
     urn: ['Urn', 0.8, { down: 3, side: 0.5 }], swept: ['Swept back', 0.9, { down: 2.4, side: 1 }], snap: ['Two lips', 1, { side: 4 }], lantern: ['Lantern', 0.7, { down: 3, side: 0.3 }], tassel: ['Tassel', 0.8, { up: 1.5, side: 1.5, down: 0.6 }] };
   const LOOKS = { open: ['Open petals', 2.4], star: ['Joined star', 1], round: ['Joined round', 0.9], rays: ['Many rays', 1.4], pinwheel: ['Pinwheel', 0.9], pompon: ['Spiral pompon', 0.8], ring: ['Floating ring', 0.6], layered: ['Layered', 1.2], spider: ['Spider', 0.8], lipped: ['Lipped', 1], cupped: ['Deep cup', 1] };
+  const SIDE_SHARE = 0.36, weights = (T, o) => nudge(Object.fromEntries(Object.entries(T).map(([k, x]) => [k, x[1]])), o, 'look'), total = w => Object.values(w).reduce((a, b) => a + b, 0);
+  // the share of side-view flowers follows from the looks: a habitat that favours tubes and bells gets more of them
+  const sideShare = o => { if (!o.bias) return SIDE_SHARE; const s = SIDE_SHARE * total(weights(SIDE, o)) / total(weights(SIDE, {})), f = (1 - SIDE_SHARE) * total(weights(LOOKS, o)) / total(weights(LOOKS, {})); return s / (s + f); };
+  // the chance of a side view and of each look
+  const odds = bias => { const o = { bias }, side = sideShare(o), look = {}; for (const [T, p] of [[LOOKS, 1 - side], [SIDE, side]]) { const w = weights(T, o), t = total(w); for (const k in w) look[k] = p * w[k] / t; } return { side, look }; };
   const HEARTS = { disc: 'Seed disc', stamens: 'Stamens', brush: 'Brush', club: 'Knob', orb: 'Pearl', star: 'Star', none: 'Bare' };
   const HARMONY = { near: 'Neighbours', opposite: 'Opposites', pale: 'With near-white', triad: 'Far apart' }, STRENGTH = { electric: 'Electric', rich: 'Rich', soft: 'Soft' };
   // Colours: the petal's, a second for patterns, the heart's, and for each of them its own shadow: the same colour made darker, never near-black,
@@ -22,7 +30,7 @@ const FlowerGen = (() => {
   // (the rule's draw is spread out with * 997 % 1: neighbouring seeds draw close numbers for one key)
   function colours(R, o = {}) {
     const rule = o.stemHue == null ? '' : o.rule || pick(Object.fromEntries(Object.entries(RULES).map(([k, x]) => [k, x[1]])), R('crule') * 997 % 1), turns = rule ? RULES[rule][2] : [0];
-    const str = o.strength || pick({ electric: 6, rich: 2.6, soft: 1.2 }, R('cs')), har = o.harmony || pick({ near: 3.2, opposite: 2, pale: 1.6, triad: 2 }, R('ch')), h = o.hue ?? (rule ? (o.stemHue + turns[Math.floor(R('cturn') * turns.length)] + R.in('cjit', -8, 8) + 720) % 360 : R('chue') * 360), sg = R('csg') < 0.5 ? -1 : 1;
+    const str = o.strength || pick({ electric: 6, rich: 2.6, soft: 1.2 }, R('cs')), har = o.harmony || pick(nudge({ near: 3.2, opposite: 2, pale: 1.6, triad: 2 }, o, 'harmony'), R('ch')), h = o.hue ?? (rule ? (o.stemHue + turns[Math.floor(R('cturn') * turns.length)] + R.in('cjit', -8, 8) + 720) % 360 : R('chue') * 360), sg = R('csg') < 0.5 ? -1 : 1;
     const top = q => { let b = 0, at = 0.7; for (let L = 0.6; L < 0.95; L += 0.02) { const c = LC.most(L, q); if (c > b) { b = c; at = L; } } return at; }, share = { electric: 1, rich: 0.82, soft: 0.42 }[str], C = (L, q, k = 1) => LC.hex(L, LC.most(L, q) * 0.98 * share * k, q);
     const L1 = clamp(top(h) + (str === 'soft' ? 0.12 : R.in('cl', 0, 0.06)), 0.64, 0.93), away = ((h - 105 + 540) % 360) - 180, hd = h + (Math.abs(away) < 12 ? -1 : Math.sign(away)) * R.in('chd', 18, 62), Ld = clamp(L1 - R.in('cld', 0.34, 0.48), 0.25, 0.44);      // shadows slide away from yellow (orange to red, green to blue), so they stay a colour instead of turning brown or grey
     const h2 = har === 'near' ? h + sg * R.in('c2', 40, 85) : har === 'opposite' ? h + R.in('c2', 150, 210) : har === 'triad' ? h + sg * R.in('c2', 100, 140) : h + R.in('c2', -40, 40), L2 = har === 'pale' ? 0.95 : clamp(top(h2) + 0.03, 0.66, 0.94);
@@ -33,18 +41,18 @@ const FlowerGen = (() => {
   }
 
   function roll(seed, o = {}) {
-    const R = keyed(seed), view = o.look ? (SIDE[o.look] ? 'side' : 'front') : o.view || (R('view') < 0.36 ? 'side' : 'front');
+    const R = keyed(seed), view = o.look ? (SIDE[o.look] ? 'side' : 'front') : o.view || (R('view') < sideShare(o) ? 'side' : 'front');
     if (view === 'side') return rollSide(R, seed, o);
-    const look = o.look || pick(Object.fromEntries(Object.entries(LOOKS).map(([k, x]) => [k, x[1]])), R('lo'));
+    const look = o.look || pick(weights(LOOKS, o), R('lo'));
     const N = w => +pick(w, R('n'));
     let n = look === 'rays' ? Math.round(R.in('n', 11, 22)) : look === 'pompon' ? Math.round(R.in('n', 16, 34)) : look === 'lipped' ? N({ 3: 1, 5: 2, 6: 0.6 }) : look === 'spider' ? N({ 4: 1, 5: 1.5, 6: 1, 8: 0.6, 9: 0.4 }) : N({ 1: 0.1, 2: 0.3, 3: 1.4, 4: 1.3, 5: 2.2, 6: 1.5, 7: 0.6, 8: 0.9, 11: 0.4, 13: 0.4 });
     const shapes = { rays: { strap: 2, oval: 1, point: 1.4, spoon: 0.6, tail: 0.5 }, spider: { thread: 3, tail: 1 }, pompon: { round: 2, point: 1, oval: 1, heart: 0.6 }, cupped: { round: 3, heart: 1, fan: 1 }, star: { point: 1 }, round: { round: 1 } }[look] || { round: 1.6, oval: 1.6, point: 1.8, strap: 0.8, spoon: 1, fan: 1.1, kite: 0.8, tail: 1.1, heart: 1.1, thread: 0.3 };
-    const petal = pick(shapes, R('pe')), joined = look === 'star' || look === 'round' || (look === 'ring' && R('rj') < 0.4), few = n < 3 && !joined;
+    const petal = pick(nudge(shapes, o, 'petal'), R('pe')), joined = look === 'star' || look === 'round' || (look === 'ring' && R('rj') < 0.4), few = n < 3 && !joined;
     if (joined && n < 3) n = 5;
     const natural = Math.PI / Math.max(n, 3) * (look === 'cupped' ? 1.15 : 0.62), wide = petal === 'thread' ? 0.03 : look === 'pompon' ? R.in('wi', 0.25, 0.45) : clamp(natural * mix(0.55, 1.7, R('wi')) + (few ? 0.2 : 0), 0.05, 0.75);
     // One standout detail per flower, as with the leaves: a bold pattern, a special petal edge, a detailed heart, or extra parts (sepals, a cup, a second ring). The rest stays plain or mild.
     const star = o.star || (o.pattern && o.pattern !== 'plain' ? 'pattern' : o.heart && !['club', 'none', 'orb'].includes(o.heart) ? 'heart' : pick({ pattern: 3, edge: 1.1, heart: 1.4, extra: 1.1, none: 1.2 }, R('star')));
-    const pattern = o.pattern || (star !== 'pattern' ? (R('pm') < 0.4 ? pick({ tip: 2, base: 1.2, eye: 1, other: n % 2 === 0 ? 1 : 0, half: 0.4 }, R('pa')) : 'plain') : pick({ plain: 0, tip: 2.4, base: 1.2, stripes: 1.7, band: 1.1, rim: 1.3, rings: 0.9, eye: 1.1, arrows: 0.6, half: 0.5, other: n % 2 === 0 ? 1 : 0, dots: 0.9, flame: 1 }, R('pa')));
+    const pattern = o.pattern || (star !== 'pattern' ? (R('pm') < 0.4 ? pick(nudge({ tip: 2, base: 1.2, eye: 1, other: n % 2 === 0 ? 1 : 0, half: 0.4 }, o, 'pattern'), R('pa')) : 'plain') : pick(nudge({ plain: 0, tip: 2.4, base: 1.2, stripes: 1.7, band: 1.1, rim: 1.3, rings: 0.9, eye: 1.1, arrows: 0.6, half: 0.5, other: n % 2 === 0 ? 1 : 0, dots: 0.9, flame: 1 }, o, 'pattern'), R('pa')));
     const loose = !['pompon', 'star', 'round'].includes(look), twist = look === 'pinwheel' ? R.in('tw', 0.5, 1.4) : look === 'spider' ? R.in('tw', 0.6, 2.2) : R('tw') < 0.12 ? R.in('tw', 0.15, 0.45) : 0;
     const w0 = { k: 0, n, len: 1, r0: look === 'ring' ? R.in('r0', 0.35, 0.6) : 0, wide, petal, phase: 0, twist: twist * (R('tws') < 0.5 ? -1 : 1), curl: look === 'spider' ? 2 : 1.3, dir: R('dir') < 0.5 ? -1 : 1,
       fused: joined ? 1 : look === 'open' && R('fu') < 0.18 ? R.in('fu2', 0.25, 0.55) : 0, sharp: look === 'star', lobe: look === 'star' ? R.in('lb', 0.45, 0.8) : joined ? R.in('lb', 0.05, 0.25) : 0,
@@ -84,10 +92,10 @@ const FlowerGen = (() => {
     return { seed, look, star, support, petal, n, whorls, heart, heartKind: kind, lip: w0.lip, layers, pattern, paint, c: colours(R, o), spin: R('sn') * 6.283 };
   }
   function rollSide(R, seed, o) {
-    const look = o.look || pick(Object.fromEntries(Object.entries(SIDE).map(([k, x]) => [k, x[1]])), R('lo')), hold = pick(SIDE[look][2], R('hold'));
+    const look = o.look || pick(weights(SIDE, o), R('lo')), hold = pick(nudge(SIDE[look][2], o, 'hold'), R('hold'));
     const star = o.star || (o.pattern && o.pattern !== 'plain' ? 'pattern' : pick({ pattern: 3, edge: 1.2, heart: 1.3, extra: 1.1, none: 1.2 }, R('star')));
     // lengthwise stripes and coloured mouths read best on a profile
-    const pattern = o.pattern || (star !== 'pattern' ? (R('pm') < 0.4 ? pick({ tip: 2.4, base: 1.4, band: 0.8 }, R('pa')) : 'plain') : pick({ tip: 2.4, base: 1.4, stripes: 2.2, band: 1.2, rim: 1, rings: 1.2, dots: 0.8, flame: 0.8, half: 0.5, arrows: 0.5 }, R('pa')));
+    const pattern = o.pattern || (star !== 'pattern' ? (R('pm') < 0.4 ? pick(nudge({ tip: 2.4, base: 1.4, band: 0.8 }, o, 'pattern'), R('pa')) : 'plain') : pick(nudge({ tip: 2.4, base: 1.4, stripes: 2.2, band: 1.2, rim: 1, rings: 1.2, dots: 0.8, flame: 0.8, half: 0.5, arrows: 0.5 }, o, 'pattern'), R('pa')));
     const body = { shape: { trumpet: 'trumpet', tube: 'tube', bell: 'bell', urn: 'urn', lantern: 'lantern', tassel: 'cup', snap: 'trumpet', tulip: 'cup', swept: 'cup' }[look], w0: R.in('w0', 0.05, 0.09), w1: 0.3, p: R.in('p', 2.5, 5), bulge: 0, bend: (R('bd') - 0.5) * 0.2 };
     const s = { kind: look, len: 1, body, lobes: null, stamens: null, spur: null, calyx: 0, sepals: 0, pistil: 0 };
     if (look === 'trumpet') { body.w1 = R.in('w1', 0.3, 0.52); s.lobes = { k: R('lk') < 0.6 ? 3 : 2, depth: R.in('ld', 0.06, 0.2), sharp: R('ls') < 0.5 }; }
@@ -112,6 +120,6 @@ const FlowerGen = (() => {
     return { seed, view: 'side', look, hold, star, side: s, pattern, paint, lineInk: R('hi') < 0.6 ? 4 : 2, whorls: [], heart: { kind: 'none' }, heartKind: 'none', n: 1, layers: 1, c: colours(R, o), rest: { angle: deg * Math.PI / 180 }, spin: 0 };
   }
   const describe = f => f.view === 'side' ? ['side: ' + SIDE[f.look][0].toLowerCase(), f.hold, f.side.lobes ? f.side.lobes.k + ' lobes' : '', f.side.spur ? 'spur' : '', f.side.calyx ? (f.side.sepals ? 'sepals' : 'calyx') : '', f.side.stamens && f.side.stamens.n ? 'stamens' : '', f.side.pistil ? 'pistil' : '', f.pattern === 'plain' ? '' : FlowerRender.PATTERNS[f.pattern].toLowerCase()].filter(Boolean).join(', ') : [LOOKS[f.look][0].toLowerCase(), f.n + ' ' + f.petal, f.layers > 1 ? f.layers + ' layers' : '', f.support ? 'held by ' + f.support : '', f.whorls.some(w => w.k === 9) ? 'sepals' : '', f.whorls.some(w => w.k === 7) ? 'cup' : '', f.pattern === 'plain' ? '' : FlowerRender.PATTERNS[f.pattern].toLowerCase(), HEARTS[f.heartKind].toLowerCase()].filter(Boolean).join(', ');
-  return { VIEWS: { front: 'Front view', side: 'Side view' }, SIDE: Object.fromEntries(Object.entries(SIDE).map(([k, x]) => [k, x[0]])), LOOKS: Object.fromEntries(Object.entries(LOOKS).map(([k, x]) => [k, x[0]])), HEARTS, HARMONY, STRENGTH, RULES: Object.fromEntries(Object.entries(RULES).map(([k, x]) => [k, x[0]])), roll, colours, keyed, describe };
+  return { VIEWS: { front: 'Front view', side: 'Side view' }, SIDE: Object.fromEntries(Object.entries(SIDE).map(([k, x]) => [k, x[0]])), LOOKS: Object.fromEntries(Object.entries(LOOKS).map(([k, x]) => [k, x[0]])), HEARTS, HARMONY, STRENGTH, RULES: Object.fromEntries(Object.entries(RULES).map(([k, x]) => [k, x[0]])), roll, odds, colours, keyed, describe };
 })();
 if (typeof module !== 'undefined') module.exports = FlowerGen;

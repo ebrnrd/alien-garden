@@ -14,7 +14,7 @@ The style is **digital-organic**: organic shapes and generative patterns, drawn 
 - **Leaves:** no white outline. The only line is a thin edge in the dark colour. See [How a leaf is drawn](#how-a-leaf-is-drawn).
 - **Stems:** the same look as leaves: two colours, a pattern on some, dithered shading, a thin edge in the dark colour. Woody stems have their own colours, mostly dark. See [Drawing stems](#drawing-stems).
 - **Line width never changes** with the size of the part.
-- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves and stems, growing and touchable; fruit and roots are placeholders; flowers are placeholder dots there, real ones are in the flower study), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/flower-style/` (the flower study, see [Flowers](#flowers)). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
+- Prototypes: `prototype/plant-lab/` (the whole generator from the habitat, with the new leaves, stems and flowers, growing and touchable; fruit and roots are placeholders), `prototype/leaf-style/` (the leaf look, on the real leaf renderer `prototype/shared/leaf-render.js`), `prototype/leaf-shapes/` (the leaf sheet), `prototype/leafy-stems/` (new leaves on real stems: how big, how many, where), `prototype/stem-style/` (the stem look, on `prototype/shared/stem-render.js`), `prototype/flower-style/` (the flower study, see [Flowers](#flowers)). The plant lab and leafy-stems draw whole plants with `prototype/shared/plant-view.js`.
 
 Flowers take their hue from the stem (see [Colour](#colour)). Open: how fruit colours sit next to them.
 
@@ -1330,7 +1330,7 @@ Changes from the stem lab, found by simulating:
 
 New parameter: **internode length** (short, normal, long), so shade can show as long, stretched stems and bright light as compact ones. Leaf size gets a rare **none** level outside succulents (leafless green stems, like broom or ephedra), mostly in arid habitats.
 
-The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Flowers, fruit and roots are placeholders. *New look* keeps the skeleton and rolls another leaf, colours and stem surface; a *sibling* keeps the leaf and colours and grows another skeleton. The generator is `prototype/shared/plant-gen.js`, the skeletons are in `prototype/shared/stem-engine.js`, the drawing in `prototype/shared/plant-view.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
+The prototype is `prototype/plant-lab/`: it grows plants from a habitat through every step so far, with locks for any habitat variable, the type and the sub-form, and each parameter's odds on hover. Flowers, fruit and roots are placeholders. *New look* keeps the skeleton and rolls another leaf, colours and stem surface; a *sibling* keeps the leaf and colours and grows another skeleton. Three buttons over the plant set what the cursor does: *Touch* brushes it, *Zoom* enlarges the finished picture (same pixels, never more detail), *Inspect* opens a clicked leaf or flower in a window, built again at large size with all its detail (`prototype/shared/close-up.js`). The generator is `prototype/shared/plant-gen.js`, the skeletons are in `prototype/shared/stem-engine.js`, the drawing in `prototype/shared/plant-view.js`. Sub-forms the engine can't draw yet borrow the closest builder (cushion → shrub, strings → creeping, climber grips → climber, corm, tuber and rhizome → bulb).
 
 ### Habitat nudges
 Blank cells have no opinion (1). Stem kind and squashed internodes have no table: the sub-form, cross-traits and signatures set them.
@@ -1726,7 +1726,7 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 # Flowers
 Flowers are where the plant's colour goes: leaves and stems are pale, flowers are vivid. Pretty first, then intriguing about the world they come from. All flowers are 2D and flat: there is no 3D model behind them (tried and dropped: a turned 3D flower looked out of place on the flat plant and made everything harder).
 
-Prototype: `prototype/flower-style/` (a sheet of random flowers, the chosen one big, at every size and on a generated plant you can brush). Code: `prototype/shared/flower-gen.js` (what a flower is), `flower-render.js` (drawing), `flower-move.js` (touch physics).
+Prototype: `prototype/flower-style/` (a sheet of random flowers, the chosen one big, at every size and on a generated plant you can brush). Code: `prototype/shared/flower-gen.js` (what a flower is), `flower-habitat.js` (how the habitat nudges it), `flower-render.js` (drawing), `flower-move.js` (touch physics), `flower-plan.js` (whether a plant flowers, where, how grouped, how many; drawn in the plant lab).
 
 Status: shapes and colours approved as a good point on 2026-12-22; physics in the prototype, awaiting a verdict.
 
@@ -1755,9 +1755,54 @@ Flowers are almost always small on the plant, so they must read at a glance.
 - **Green parts** (stalk, base, sepals) take the light and dark colours of the stem they grow from.
 
 ## On the plant
-- Where flowers go is not designed yet: the prototype uses flower stalks if the plant has them, otherwise stem tips.
+Draft, in the plant lab (2026-12-22): three choices, each a bias from the type, the body and the habitat, never a rule. Each can be fixed by hand in the lab.
+
+**Some plants never flower.** They spread by spores under the leaves, small cones or buds that drop off and root (only named for now, not drawn). About 10 % of plants, more in deep shade, the understory, wetlands and perched spots (ferns), and among cold woody plants (conifers); rare among geophytes, whose whole point is their flower. Between 2 % and 40 %.
+
+**Spot: where flowers sit.** One main spot per plant, so a player learns to read it ("this one flowers from its armpits"); one plant in seven also uses a second spot for a few more.
+| Spot | | Leans to |
+|---|---|---|
+| Stem tips | the stem ends in a flower; the spent tips of zig-zag (relay) stems count | herbaceous, succulents |
+| Leaf armpits | where a leaf meets the stem, the flower leaning between them | climbers, woody |
+| Flower stalks | the stalks the body grew for flowers (rosettes, bulbs, fountain threads) | geophytes; any plant that has them, strongly |
+| The old wood | straight out of the trunk or thick stems | rare; twice as likely in the shade and understory |
+| The soil | at the foot of the plant | very rare |
+
+Places higher on the plant are likelier. A climber's pinned main stem can flower, but its loose branches are likelier.
+
+**Group: how flowers bunch at a spot.** Alone; spike (up a short stalk, smaller towards the top, opening from the bottom); umbrella (rays from one point, opening from the edge in); spray (a looser bunch on longer stalks). The hanging chain (a spike that bends down into a hang) is set aside for now: it has problems to solve later. A plant with few places and many flowers bunches them up instead of leaving them alone. **A group needs enough flowers to read as one:** at least 5 for a spike, 3 for an umbrella or a spray; with fewer, the flowers stand alone. In a spike they sit close together, left and right in turn. **Stalks are never ruler-straight:** each picks its own bend once (and a slight S) and keeps it; the short stalks of single flowers bow a little too.
+
+**Budget: how many.** Big flowers come in few, small ones in many: *few and big* (1–3), *middle* (4–12), *many and tiny* (12–40). Woody plants lean to many, herbaceous and climbers to middle, succulents and geophytes to few. Open and bright places push towards many, shade towards few and big, dry and rocky places towards few. Taller plants carry more; flowers also grow a little with the plant's leaves, so they are never lost among huge ones. Cold keeps flower stalks short and close; dry and rocky places hold them clear.
+
+**One flower design per plant.** Flower stalks take the plant's soft (herbaceous) stem colours.
 - **Depth:** some flowers in the middle of the crown sit behind the front leaves; flowers held above all leaves are always in front.
-- **Side flowers point the way they are held**, starting from their stem's direction: tulips follow it up, two-lipped flowers lean out to the side, bells and urns droop most of the way down. Each flower picks its side once and keeps it, so it never flips over when its stem sways.
+- **Side flowers point the way they are held**, starting from their stem's direction: tulips follow it up, two-lipped flowers lean out to the side, bells and urns droop most of the way down. Each flower picks its side once and keeps it, so it never flips over when its stem sways. **Nothing ever snaps to its mirror image:** a flower or a hanging chain turns only from where it was, even when its stem swings past straight up.
+
+## What the habitat changes in a flower
+Draft, in the plant lab (2026-12-22), awaiting a verdict. The habitat also nudges which flower a plant gets. The levels multiply each other, softened (`product ^ 0.7`) and capped between 0.2 and 5, so every look stays possible everywhere. Levels not listed, and soil, have no opinion.
+
+| Habitat | Favours | Avoids | Idea |
+|---|---|---|---|
+| Frigid, cold | tulip, deep cup, bell, joined round; rounded petals | spider, tassel, thready petals | closed cups keep warmth in |
+| Hot, scorching | long tube, tassel, spider; straps and points | deep cup, layered | little surface to dry out |
+| Cold rest | tulip, deep cup, joined star | | simple early flowers |
+| Dry rest | trumpet, joined star | | funnels that open fast after rain |
+| Arid, dry | long tube, trumpet, many rays; narrow petals | layered, deep cup, lipped | closed tubes save water |
+| Waterlogged | deep cup, layered, floating ring; oval petals | long tube | like water lilies |
+| Dry air | urn, long tube | layered | mouths nearly shut |
+| Humid, saturated | lipped, spider, lantern; long tails. Saturated also: bell, swept back, held hanging | tulip | the mist runs off hanging flowers |
+| Open ground | many rays, open petals, pinwheel, layered | lipped | wide and flat, seen from far away |
+| Understory | lipped, floating ring, lantern, bell | many rays, pompon | odd shapes for a visitor close by |
+| Rocky | joined star, swept back, joined round, tassel | layered, spider, tails and threads | compact, holds up in the wind |
+| Wetland | deep cup, layered, two lips | | |
+| Perched | lipped, spider, two lips, swept back; held hanging | many rays, tulip | orchid-like, hanging in the air |
+| Deep shade, partial | deep cup, bell, lantern, joined round and star; near-white second colour. Deep shade also: marked rims, bases and eyes | many rays, pompon, layered | pale marks show in the dark |
+| Bright | many rays, open petals, layered | | |
+| Blazing | many rays, pompon, pinwheel; eyes, rings and tips; opposite colours | deep cup, bell, lantern, near-white | suns and targets |
+
+- **The main colour is left alone:** its hue comes from the stem and it stays vivid in every habitat. Only the second colour (patterns) is nudged.
+- **Front or side view follows from the looks:** a habitat that favours tubes and bells gets more side-view flowers.
+- The plant lab shows the likeliest looks for the current plant's habitat under its flowers.
 
 ## Flower physics
 Like the leaves: nothing moves on its own; a brush pushes a flower, and when its stem moves the flower lags behind, then swings after it. Two springs:
@@ -1775,7 +1820,7 @@ Ideas not used yet: petals that flutter on their own, hanging flowers spinning o
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
 - Rework some of the succulent skeletons, which are not convincing yet.
 - Stems: decide what the habitat and type nudge (cracked bark in dry places, for example).
-- Flowers: where they go on the plant, which habitat and type nudge them, and a verdict on their physics. Fruit is not started.
+- Flowers: a verdict on where they go, on what the habitat changes in them (drafts above) and on their physics; drawing the spores, cones and buds of plants without flowers. Fruit is not started.
 - The genome: how traits and habitat are stored so breeding mixes them naturally.
 
 # Parked

@@ -17,8 +17,23 @@
   select { font:inherit; font-size:12px; }
   main { display:flex; gap:14px; padding:14px; align-items:flex-start; }
   #left { flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; }
-  #caseWrap { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px; display:flex; justify-content:center; }
-  #case { cursor:crosshair; }
+  #caseWrap { position:relative; background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #tools { display:flex; }
+  #tools button { border-radius:0; margin-left:-1px; }
+  #tools button:first-child { border-radius:4px 0 0 4px; margin-left:0; }
+  #tools button:last-child { border-radius:0 4px 4px 0; }
+  #tools button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  #stage { position:relative; overflow:hidden; cursor:crosshair; }
+  #stage[data-mode=zoom] { cursor:zoom-in; }
+  #stage[data-mode=inspect] { cursor:default; }
+  #stage[data-mode=inspect].hit { cursor:pointer; }
+  #stage canvas { position:absolute; left:0; top:0; max-width:none; }
+  #mark { pointer-events:none; }
+  #closeUp { position:absolute; inset:0; z-index:2; width:auto; height:auto; max-width:none; max-height:none; margin:0; border:0; border-radius:6px; padding:0; overflow:visible; background:none; image-rendering:pixelated; }      /* the dithered overlay; its pattern is set when it opens */
+  #closeUp > div { position:sticky; top:52px; height:min(100%, 100vh - 66px); display:flex; }      /* stays in sight when the box is taller than the page */
+  #popup { position:relative; margin:auto; padding:40px; background:#fff; border:1px solid var(--ink); box-sizing:content-box; }
+  #closeUpClose { position:absolute; top:6px; right:6px; width:26px; height:26px; padding:0; border:0; font-size:18px; line-height:1; }
+  #caseWrap:has(#closeUp[open]) { overflow:clip; }      /* at ×2 the plant is wider than its box */
   canvas { display:block; image-rendering:pixelated; }
   #grid { display:grid; grid-template-columns:repeat(auto-fill, 254px); gap:8px; }
   .card { background:#fff; border:2px solid transparent; border-radius:6px; padding:4px; cursor:pointer; text-align:center; overflow:hidden; }
@@ -52,15 +67,26 @@
     <label class="inline">Growth <input type="range" id="growth" min="0" max="1" step="0.001" value="1"></label>
   </div>
   <div class="grp">
-    <label class="inline" title="Zoom of the main view">Zoom <select id="scale"><option value="1">×1</option><option value="2">×2</option></select></label>
+    <label class="inline" title="Size of the main view">View size <select id="scale"><option value="1">×1</option><option value="2">×2</option></select></label>
     <label class="inline"><input type="checkbox" id="showLeaves" checked> Leaves</label>
     <label class="inline" title="Mark the nodes"><input type="checkbox" id="showNodes"> Nodes</label>
   </div>
 </header>
 <main>
   <div id="left">
-    <div id="caseWrap"><canvas id="case"></canvas></div>
-    <div class="hint">Brush the plant with the mouse. Flowers (the white circles) and roots are placeholders. <span id="ms"></span></div>
+    <div id="caseWrap">
+      <div id="tools" role="group" aria-label="What the cursor does">
+        <button data-mode="touch" title="Brush the plant with the cursor">Touch</button>
+        <button data-mode="zoom" title="Enlarge the part under the cursor">Zoom</button>
+        <button data-mode="inspect" title="Click a leaf or a flower to see it large">Inspect</button>
+      </div>
+      <div id="stage"><canvas id="case"></canvas><canvas id="mark"></canvas></div>
+      <dialog id="closeUp"><div><div id="popup">
+        <button id="closeUpClose" aria-label="Close" title="Close">×</button>
+        <canvas id="closeUpImage"></canvas>
+      </div></div></dialog>
+    </div>
+    <div class="hint"><span id="modeHint"></span> Roots are placeholders. <span id="ms"></span></div>
     <div id="grid"></div>
   </div>
   <aside>
@@ -73,6 +99,10 @@
     <h2>Plant</h2>
     <div id="info"></div>
     <div class="row"><button id="bLook" title="The same skeleton with another leaf, other colours and another stem surface">New look</button><button id="bSibling" title="Same parameters, same leaf and colours, new seed: a sibling">New seed (sibling)</button><button id="bSameHab" title="A new plant from the same habitat">Same habitat, new plant</button><button id="bCopy">Copy as JSON</button></div>
+    <h2>Flowers</h2>
+    <div class="hint">Rolled from the type, the body and the habitat. Fix any choice to explore it.</div>
+    <div class="params" id="flowerLocks" style="margin-top:6px"></div>
+    <div class="row"><button id="bFlower" title="Another flower design; same places">Another flower</button></div>
     <h2>Structure</h2>
     <div class="hint">Rolled from the habitat. Hover a parameter for its odds. Change one to rebuild with the same seed. ★ = signature.</div>
     <div class="params" id="params" style="margin-top:6px"></div>
@@ -94,6 +124,12 @@
 <script src="../shared/leaf-lean.js"></script>
 <script src="../shared/leaf-plan.js"></script>
 <script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/close-up.js"></script>
 <script>
 'use strict';
 const G = PlantGen;
@@ -136,13 +172,25 @@ function grow(seed, o = {}) {
 }
 // skeleton, leaf, colours, and how many leaves it gets. look: see PlantView.make; leaf: a leaf size and habit to keep
 function withPlant(g, seed, look = {}, leaf = {}) {
-  const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, look); p.plan = LeafPlan.plan(p, p.gen, p.lg, leaf); return p;
+  const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, look); p.plan = LeafPlan.plan(p, p.gen, p.lg, leaf); return bloom(p);
+}
+// the flower plan: whether it flowers, where, how grouped, how many (FlowerPlan). Hand-fixed choices apply to every new plant.
+const fLocks = { flowers: '', spot: '', group: '', budget: '' };
+function bloom(p, n = p.flowerN || 0) {
+  p.flowerN = n; p.flower = FlowerPlan.flower(p, n); const f = p.flower;
+  p.fplan = FlowerPlan.roll(p, { ...Object.fromEntries(Object.entries(fLocks).filter(([, v]) => v)), hold: f.view === 'side' ? f.hold : 'front' }); return p;
+}
+function buildFlowerLocks() {
+  const box = $('flowerLocks'); box.innerHTML = '';
+  const add = (k, name, opts) => { const lab = document.createElement('label'); lab.textContent = name; const sel = makeSelect([['', '🎲 random'], ...Object.entries(opts)], fLocks[k], val => { fLocks[k] = val; buildFlowerLocks(); if (cur) { bloom(cur); showInfo(); showMain(); } }); if (fLocks[k]) sel.className = 'locked'; lab.appendChild(sel); box.appendChild(lab); };
+  add('flowers', 'Flowers', { yes: 'always', none: 'none' }); add('spot', 'Where', FlowerPlan.SPOTS); add('group', 'Group', FlowerPlan.GROUPS); add('budget', 'How many', FlowerPlan.BUDGETS);
 }
 // one parameter changed by hand: the same plant otherwise, leaf and colours included
 const changed = (k, val) => withPlant({ ...cur.gen, P: { ...cur.P, [k]: val } }, cur.seed, k === 'lflesh' ? { numb: cur.numb, flesh: val === 'fleshy' } : { like: cur });
 function setCurrent(p) { cur = p; buildPanel(); showInfo(); showMain(); }
 function showMain() {
-  const c = $('case'), z = +$('scale').value; view = PlantView.create(c, cur, cur.plan, { rows: CH, t: growT }); c.style.width = c.width * z + 'px'; tune(); PlantView.awake.clear(); PlantView.feel(view); PlantView.wake(view);
+  $('closeUp').close();
+  const c = $('case'), z = +$('scale').value; view = PlantView.create(c, cur, cur.plan, { rows: CH, t: growT }); FlowerPlan.attach(view, cur.fplan, cur.flower); $('stage').style.width = c.width * z + 'px'; $('stage').style.height = c.height * z + 'px'; $('mark').width = c.width; $('mark').height = c.height; $('mark').style.width = c.width * z + 'px'; tune(); PlantView.awake.clear(); setMode(mode); PlantView.wake(view);
 }
 const tune = () => { view.leaves = $('showLeaves').checked; view.nodes = $('showNodes').checked; };
 
@@ -174,6 +222,7 @@ function showInfo() {
     (cur.sports.length ? ` · bud sports: <b>${cur.sports.join(', ')}</b>` : '') + '<br>' +
     (cur.genes && Object.keys(cur.genes).length ? `Body genes: <span class="hint">${Object.entries(cur.genes).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : v.toFixed(2)}`).join(' · ')}</span><br>` : '') +
     `Leaves: <b>${LeafPlan.describe(cur.plan)}</b>${cur.plan.leaves.length ? `, ${LeafShape.describe(cur.lg)}, ${LeafMove.describe(cur.lg)} ${chips(cur.lg.c)}` : ''}<br>` +
+    `Flowers: <b>${FlowerPlan.describe(cur.fplan)}</b>${cur.fplan.none ? '' : `<br><span class="hint">${FlowerGen.describe(cur.flower)}<br>Likeliest here: ${FlowerHabitat.describe(g.habitat)}</span>`}<br>` +
     `Stems: ${StemRender.describe(cur.look, kinds)} ${kinds.map(k => chips(cur.look[k].c)).join(' ')}<br>` +
     `<span class="hint">${cur.stems} stems · ${cur.segs.length} internodes · ${cur.leaves.length} places for a leaf · arrangement ${cur.arrangement} · seed ${cur.seed}</span>`;
 }
@@ -189,13 +238,49 @@ function drawBatch() {
     const h = p.gen.habitat;
     d.innerHTML = `<b>${p.gen.sub}</b>${p.gen.cross ? ' + ' + p.gen.cross : ''}<br>${h.temp}, ${h.water}, ${h.niche}, ${h.light}`;
     card.append(c, d); card.onclick = () => { playing = false; $('bGrow').textContent = '▶ Grow'; growT = 1; $('growth').value = 1; setCurrent(p); markBatch(); scrollTo({ top: 0, behavior: 'smooth' }); };
-    g.appendChild(card); jobs.push(() => { const v = PlantView.create(c, p, p.plan, { px: 1.5, rows: 156 }); v.leaves = $('showLeaves').checked; PlantView.paint(v); });
+    g.appendChild(card); jobs.push(() => { const v = PlantView.create(c, p, p.plan, { px: 1.5, rows: 156 }); FlowerPlan.attach(v, p.fplan, p.flower); v.leaves = $('showLeaves').checked; PlantView.paint(v); });
   }); markBatch();
 }
+
+// ---- what the cursor does on the main view: touch the plant, zoom into it, or pick a leaf or flower --------
+const HINTS = { touch: 'Brush the plant with the cursor.', zoom: 'Move over the plant to enlarge it.', inspect: 'Click a leaf or a flower to see it large.' }, ZOOM = 3;
+let mode = 'touch', over = null, marked = 0;      // over: where the cursor is on the plant when inspecting, in canvas pixels; marked: the number of the outlined leaf or flower
+function setMode(m) {
+  mode = m; $('stage').dataset.mode = m; $('modeHint').textContent = HINTS[m]; document.querySelectorAll('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  zoomOut(); over = null; mark(null); if (m === 'touch') PlantView.feel(view); else PlantView.unfeel(view);
+}
+// The finished picture enlarged, never redrawn finer. Each of its pixels covers a whole number of screen pixels, whatever the display's scaling, so the dither stays even.
+function zoomTo(e) {
+  const c = $('case'), r = $('stage').getBoundingClientRect(), dpr = devicePixelRatio, k = Math.round(+$('scale').value * ZOOM * dpr) / dpr, w = c.width * k, h = c.height * k, clamp1 = x => Math.max(0, Math.min(1, x)), snap = x => Math.round(x * dpr) / dpr;
+  c.style.width = w + 'px'; c.style.left = -snap(clamp1((e.clientX - r.left) / r.width) * (w - r.width)) + 'px'; c.style.top = -snap(clamp1((e.clientY - r.top) / r.height) * (h - r.height)) + 'px';
+}
+function zoomOut() { const c = $('case'); c.style.width = c.width * $('scale').value + 'px'; c.style.left = c.style.top = '0'; }
+// a thin line around the leaf or flower a click would open
+function mark(hit) {
+  $('stage').classList.toggle('hit', !!hit); if (!hit && !marked) return; marked = hit ? hit.id : 0;
+  const { width: W, height: H } = $('mark'), x = $('mark').getContext('2d'); x.clearRect(0, 0, W, H); if (!hit) return;
+  const { px } = view.map, id = hit.id; x.fillStyle = '#e23b2e';
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = j * W + i; if (px[o] !== id && (i && px[o - 1] === id || i < W - 1 && px[o + 1] === id || j && px[o - W] === id || j < H - 1 && px[o + W] === id)) x.fillRect(i, j, 1, 1); }
+}
+const placeOf = e => { const r = $('stage').getBoundingClientRect(); return [(e.clientX - r.left) * view.W / r.width, (e.clientY - r.top) * view.H / r.height]; };
+$('stage').onpointermove = e => { if (mode === 'zoom') zoomTo(e); else if (mode === 'inspect') { over = placeOf(e); mark(PlantView.pick(view, ...over)); } };
+$('stage').onpointerleave = () => { if (mode === 'zoom') zoomOut(); over = null; mark(null); };
+$('stage').onclick = e => { if (mode !== 'inspect') return; const hit = PlantView.pick(view, ...placeOf(e)); if (hit) openCloseUp(hit.item); };
+document.querySelectorAll('#tools button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
+function openCloseUp(item) {
+  const c = $('closeUpImage'), dpr = devicePixelRatio, k = Math.max(1, Math.round(dpr)) / dpr;      // k: whole screen pixels again
+  CloseUp.draw(c, item, Math.round($('caseWrap').clientWidth * 0.5625 / k)); c.style.width = c.width * k + 'px';      // its longest side, as a share of the plant's box
+  $('closeUp').style.backgroundSize = 2 * k + 'px'; $('closeUp').setAttribute('aria-label', item.kind === 'leaf' ? 'Leaf' : 'Flower'); $('closeUp').show();
+}
+{ const t = document.createElement('canvas'), x = t.getContext('2d'); t.width = t.height = 2; x.fillStyle = '#111'; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); $('closeUp').style.backgroundImage = `url(${t.toDataURL()})`; }      // every other pixel dark
+$('closeUp').onclick = e => { if (!e.target.closest('#popup')) $('closeUp').close(); };
+$('closeUpClose').onclick = () => $('closeUp').close();
+addEventListener('keydown', e => { if (e.key === 'Escape') $('closeUp').close(); });
 
 // ---- main view --------------------------------------------------------------
 PlantView.onframe = dt => {
   if (!view) return;
+  if (over && !view.map) mark(PlantView.pick(view, ...over));      // the plant moved or grew under a still cursor
   if (playing) { growT = Math.min(1, growT + dt / 9); $('growth').value = growT; view.t = growT; PlantView.wake(view); if (growT >= 1) { playing = false; $('bGrow').textContent = '▶ Grow'; } }
   if (PlantView.awake.size) $('ms').textContent = `(${PlantView.ms.toFixed(1)} ms a frame)`;
 };
@@ -209,7 +294,8 @@ $('bLook').onclick = () => { setCurrent(withPlant(cur.gen, cur.seed, { numb: h32
 $('bSameHab').onclick = () => { const p = grow(newSeed(), { habitat: cur.gen.habitat }); batch.unshift(p); batch = batch.slice(0, 12); startGrow(); setCurrent(p); drawBatch(); };
 $('bLockCur').onclick = () => { locks.habitat = { ...cur.gen.habitat }; buildLocks(); };
 $('bUnlock').onclick = () => { locks.habitat = {}; locks.type = locks.sub = ''; buildLocks(); };
-$('bCopy').onclick = () => navigator.clipboard.writeText(JSON.stringify({ seed: cur.seed, habitat: cur.gen.habitat, type: cur.gen.type, sub: cur.gen.sub, cross: cur.gen.cross, look: cur.numb, leaf_drawn: LeafShape.describe(cur.lg), leaves_drawn: LeafPlan.describe(cur.plan), ...cur.P }, null, 1));
+$('bFlower').onclick = () => { bloom(cur, cur.flowerN + 1); showInfo(); showMain(); };
+$('bCopy').onclick = () => navigator.clipboard.writeText(JSON.stringify({ seed: cur.seed, habitat: cur.gen.habitat, type: cur.gen.type, sub: cur.gen.sub, cross: cur.gen.cross, look: cur.numb, leaf_drawn: LeafShape.describe(cur.lg), flowers: FlowerPlan.describe(cur.fplan), leaves_drawn: LeafPlan.describe(cur.plan), ...cur.P }, null, 1));
 $('bGrow').onclick = () => {
   if (playing) { playing = false; $('bGrow').textContent = '▶ Grow'; return; }
   if (growT >= 1) growT = 0;
@@ -222,6 +308,7 @@ $('showNodes').onchange = () => { tune(); PlantView.wake(view); };
 $('scale').onchange = showMain;
 
 buildLocks();
+buildFlowerLocks();
 newBatch();
 </script>
 </body>
