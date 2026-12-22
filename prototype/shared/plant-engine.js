@@ -1,4 +1,4 @@
-// Alien Garden plant engine: genome, expression, build, physics, drawing, render.
+// Cosmic Garden plant engine: genome, expression, build, physics, drawing, render.
 // Shared by prototype/plant-generator and prototype/cultivation. Load as a classic <script>.
 'use strict';
 // =====================================================================

@@ -287,10 +287,10 @@ After the chain, each care variable except soil rolls its **tolerance** (narrow,
 
 The generator rolls it in `PlantGen.genTolerance`; what it does to the plant is in [How care shapes a plant](#how-care-shapes-a-plant).
 
-Soil is a pick, not a slider, so it has no tolerance roll. How close a soil has to be (an idea: fit falls with the distance along gritty → lean → loam → rich → peat) is to be designed with the case.
+Soil is a pick, not a slider, so it has no tolerance roll. How wrong a soil is goes by its distance along gritty → lean → loam → rich → peat; first numbers in [[game_experience]].
 
 ### Exact optimum
-As in [[cultivation]], each slider variable's exact optimum is its band centre plus an offset of up to ±0.25 of a band, rolled from the seed with the variable's key and rounded to the slider step. The band gets the player close; the exact value gets them to 100 %. The humidity slider's scale is still to set.
+As in [[cultivation]], each slider variable's exact optimum is its band centre plus an offset of up to ±0.25 of a band, rolled from the seed with the variable's key and rounded to the slider step. The band gets the player close; the exact value gets them to 100 %. The scales of the knobs and the comfort zone around the best value are in [[game_experience]].
 
 # Growth types
 Five types, by growth form:
@@ -1892,8 +1892,7 @@ The ends of the lab sliders are 12 °C, 60 % and 5.3× away, so a wide plant nev
 **Checked:** no jumps when a slider moves while the plant grows; touched leaves always react; at most small specks hang loose.
 
 **Still open**
-- The lab sliders show the distance from what the plant wants, in real units. The real case still needs the plant's exact optimum, to turn its settings into that distance.
-- How wrong a soil can be.
+- The lab sliders show the distance from what the plant wants, in real units. The three cases of [[game_experience]] turn real settings into that distance (first draft).
 - How this fits with happiness, health and death in [[cultivation]]. There, an unhappy plant stops growing at a certain size; here, it grows on, but poorer.
 - An idea, not built: a few species that react in reverse, such as flowering more when thirsty.
 
@@ -1919,7 +1918,7 @@ Built 2026-12-22, times approved by the user the same day. ×1 is the real world
 
 **Checked:** at ×1 a second is a second. A herb raised at 70 % speed took 104 days including its fruit, 103 expected. The worst care halved a plant's strength in half its dying time.
 
-**Open:** the game's multiplier. Around ×100 a herb takes about a day and a tree about 11 days, but a herb with the worst care then dies in about 5 hours.
+**Open:** the game's multiplier. The first playable version tries ×15, with weakening three times slower than that ([[game_experience]]). Around ×100 a herb takes about a day and a tree about 11 days, but a herb with the worst care then dies in about 5 hours.
 
 ## How a plant dies
 Plan agreed and built 2026-12-22, approved by the user the same day. Code: `prototype/shared/life.js`. Goal, from the user: killing a plant is about as hard as making it perfect. In between lies a wide range where it simply grows, but poorer. A plant dies slowly, and only if its habitat is very wrong on many values, or extremely wrong on one it is picky about.
@@ -2208,7 +2207,6 @@ Fruit that falls when ripe or when brushed (set aside by the user for later).
 
 # Still to design
 - Leaves: done and approved, except [Ideas not used yet](#ideas-not-used-yet). Set aside: signature leaf traits, and calmer patterns on plants with many leaves.
-- Fit rule for soil (how wrong a soil texture is), and the humidity slider's scale.
 - Sub-forms the engine doesn't build yet (they borrow the closest builder in the plant lab): cushion, strings, the climber grips, and the corm, tuber and rhizome geophytes.
 - Tune the new body plans by eye (see [New body plans](#new-body-plans)), and decide which cross-traits they can take.
 - Rework some of the succulent skeletons, which are not convincing yet.

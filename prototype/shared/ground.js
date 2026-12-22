@@ -26,13 +26,16 @@ const Ground = (() => {
     const wide = feet.filter(f => f[1] > 2).map(([x, r]) => [x - r * 2.5 - 3, x + r * 2.5 + 3]); if (p.fins) for (const f of p.fins.list) wide.push([p.fins.x - f.reach - 2, p.fins.x + f.reach + 2]); return { rise: out, seed: s, wide };
   }
 
-  // o: { ground: the ground line in plant pixels, surface: from shape(), dim: how far buried things follow the soil into the dark, 0..1 }
+  // o: { ground: the ground line in plant pixels, surface: from shape(), dim: how far buried things follow the soil into the dark, 0..1, wet: 0 bone dry .. 1 soaked; without it, the plain soil }
+  // Soil dries from the top down: a pale layer that gets deeper. Wet soil is darker, and glistens at the surface when it is soaked.
+  const PALE = LR.ink('#5e5b56'), WET = LR.ink('#232323'), GLINT = LR.ink('#9fb2bd');
   function make(W, H, px, o) {
     const { rise, seed: s } = o.surface, top = new Int32Array(W), size = W * H, back = new Uint32Array(size), veil = new Uint8Array(size), { n, t: lut } = LR.SCREENS.dither, nn = n * n, dim = o.dim ?? api.dim, Z = px / 3; let first = H;
     for (let x = 0; x < W; x++) { const u = x / px, i = Math.min(rise.length - 2, Math.floor(u)), crumb = (noise(x / 4.5 + 5, 2.5, s) - 0.5) * 3.2 * Math.sqrt(Z); top[x] = Math.round((o.ground - mix(rise[i], rise[i + 1], u - i)) * px + crumb); first = Math.min(first, top[x]); }
     for (let x = 0; x < W; x++) for (let y = Math.max(0, top[x]); y < H; y++) {
       const O = y * W + x, down = (y - top[x]) / ((o.ground + CH - GROUND) * px - top[x]), dark = clamp(mix(0.1, 1, down / 0.95) + (noise(x / 50 + 7, y / 34 + 7, s) - 0.5) * 0.16 * Math.min(1, down * 5), 0.07), at = y % n * n + (x + 1) % n;      // one pixel aside from the plants' own dither: so it darkens a root's bright pixels first. In step with it, the shadows would go first and leave bright beads
-      back[O] = lut[Math.round(dark * 16) * nn + at] || y < top[x] + 1 ? BLACK : GREY; veil[O] = lut[Math.round(dark * dim * 16) * nn + at];      // the surface has the plants' own 1 px edge line
+      let c = GREY, deep = dark; if (o.wet != null) { const dry = clamp((0.62 - o.wet) / 0.62), wet = clamp((o.wet - 0.5) / 0.4), pale = dry ? clamp((dry * 0.55 - down + (noise(x / 26 + 3, y / 18 + 3, s) - 0.5) * 0.16 * dry) / 0.12) : 0; if (pale && lut[Math.round(pale * 16) * nn + (at + nn / 2 + 1 | 0) % nn]) { c = PALE; deep = clamp(dark - 0.05, 0.07); } else if (wet) { deep = clamp(dark + 0.3 * wet); c = wet > 0.5 ? WET : GREY; } if (wet > 0.6 && y - top[x] < 3 * Z && y > top[x] && noise(x / 5 + 11, 3.5, s) > 0.62) c = GLINT, deep = 0.07; }
+      back[O] = lut[Math.round(deep * 16) * nn + at] || y < top[x] + 1 ? BLACK : c; veil[O] = lut[Math.round(dark * dim * 16) * nn + at];      // the surface has the plants' own 1 px edge line
     }
     // where a wide foot stands: columns in which the soil hides the foot's flat underside, unless a root goes on below
     const cols = []; for (const [a, b] of o.surface.wide || []) for (let x = Math.max(0, Math.floor(a * px)); x < Math.min(W, b * px); x++) if (!cols.includes(x)) cols.push(x);

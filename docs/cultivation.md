@@ -1,3 +1,5 @@
+> The game's direction has changed: see [[game_experience]]. No shop and no seed currency any more, and new rules for care and death. This page stays for its ideas and numbers.
+
 Design for growing plants in cases. Builds on [[genetic_system]] and [[plant_generator]].
 Prototype: `prototype/cultivation/index.html` (open it in a browser, no build step; it loads `prototype/shared/plant-engine.js`). It has the cases, knobs, happiness, growth, health and death, the daily offer, harvesting with regrowth, the Shop (cases and seeds, paid in seeds), a speed control and skip buttons, a "Show hidden values" debug view, the Notebook, and saves to localStorage. Not in it yet: stress shown on the plant (drooping, flowers closing), the cross-genome notebook filter, and the "Not used for now" knobs. All numbers are first guesses to tune.
 

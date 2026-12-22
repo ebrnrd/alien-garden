@@ -99,8 +99,8 @@ const PlantView = (() => {
   function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); C.x.putImageData(im, 0, 0); C.map = null; }
   // the soil under this plant, worked out once per canvas
   function soil(C) {
-    if (typeof Ground === 'undefined') return null; const { p } = C, key = C.dim ?? Ground.dim; if (C.ground && C.groundKey === key && C.groundOf === p.roots) return C.ground;
-    C.groundKey = key; C.groundOf = p.roots; return C.ground = Ground.make(C.W, C.H, C.PX, { ground: GROUND, surface: Ground.shape(C.base), dim: key });
+    if (typeof Ground === 'undefined') return null; const { p } = C, dim = C.dim ?? Ground.dim, wet = C.wet == null ? null : Math.round(C.wet * 40) / 40, key = dim + ':' + wet; if (C.ground && C.groundKey === key && C.groundOf === p.roots) return C.ground;
+    if (C.groundOf !== p.roots) C.surface = null; C.groundKey = key; C.groundOf = p.roots; return C.ground = Ground.make(C.W, C.H, C.PX, { ground: GROUND, surface: C.surface ??= Ground.shape(C.base), dim, wet });
   }
   // ids: a list to fill instead of drawing in colours: every leaf and flower is drawn in its own number (its place in the list, from 1)
   function compose(C, px, ids) {
