@@ -101,6 +101,12 @@
     <h2>Plant</h2>
     <div id="info"></div>
     <div class="row"><button id="bLook" title="The same skeleton with another leaf, other colours and another stem surface">New look</button><button id="bSibling" title="Same parameters, same leaf and colours, new seed: a sibling">New seed (sibling)</button><button id="bSameHab" title="A new plant from the same habitat">Same habitat, new plant</button><button id="bCopy">Copy as JSON</button></div>
+    <h2>Leaves</h2>
+    <div class="hint">How they unfold comes from their shape. Fix it to explore it, then press Grow.</div>
+    <div class="params" id="leafLocks" style="margin-top:6px"></div>
+    <h2>Rhythm</h2>
+    <div class="hint">When it grows comes from its type and season; about one plant in twelve has an alien twist. The grown plant stays the same. Fix it to explore it, then press Grow.</div>
+    <div class="params" id="beatLocks" style="margin-top:6px"></div>
     <h2>Flowers</h2>
     <div class="hint">Rolled from the type, the body and the habitat. Fix any choice to explore it.</div>
     <div class="params" id="flowerLocks" style="margin-top:6px"></div>
@@ -136,6 +142,8 @@
 <script src="../shared/root-render.js"></script>
 <script src="../shared/root-plan.js"></script>
 <script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
 <script src="../shared/plant-view.js"></script>
 <script src="../shared/flower-render.js"></script>
 <script src="../shared/flower-gen.js"></script>
@@ -190,7 +198,7 @@ function grow(seed, o = {}) {
 }
 // skeleton, leaf, colours, and how many leaves it gets. look: see PlantView.make; leaf: a leaf size and habit to keep
 function withPlant(g, seed, look = {}, leaf = {}) {
-  const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, { ...look, roots: fixedRoots() }); p.plan = LeafPlan.plan(p, p.gen, p.lg, leaf); return bloom(p);
+  const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, { ...look, roots: fixedRoots(), rhythm: fixedBeat() }); p.plan = LeafPlan.plan(p, p.gen, p.lg, leaf); return bloom(p);
 }
 // the flower plan: whether it flowers, where, how grouped, how many (FlowerPlan). Hand-fixed choices apply to every new plant.
 const fLocks = { flowers: '', spot: '', group: '', budget: '' };
@@ -209,6 +217,19 @@ function buildRootLocks() {
   const add = (k, name, opts) => { const lab = document.createElement('label'); lab.textContent = name; const sel = makeSelect([['', '🎲 random'], ...Object.entries(opts)], rLocks[k], val => { rLocks[k] = val; buildRootLocks(); if (cur) { cur.roots = RootPlan.roll(cur, fixedRoots()); showInfo(); showMain(); } }); if (rLocks[k]) sel.className = 'locked'; lab.appendChild(sel); box.appendChild(lab); };
   add('form', 'Form', { ...RG.LAYOUTS, ...RG.ORGANS, breathing: RG.AIR.breathing, buttress: RG.AIR.buttress }); add('relief', 'Shape', RG.RELIEFS); add('marks', 'Marks', RG.MARKS); add('trim', 'Extras', RG.TRIMS); add('hanging', 'Hanging roots', { yes: 'always', none: 'none' });
 }
+// how young leaves unfold (LeafGrow)
+let unfold = '';
+function buildLeafLocks() {
+  const box = $('leafLocks'), lab = document.createElement('label'), sel = makeSelect([['', '🎲 random'], ...Object.entries(LeafGrow.WAYS)], unfold, val => { unfold = val; buildLeafLocks(); if (cur) { showMain(); showInfo(); } }); if (unfold) sel.className = 'locked'; box.innerHTML = ''; lab.textContent = 'Unfolding'; lab.appendChild(sel); box.appendChild(lab);
+}
+// when it grows (Rhythm). The roots follow the plant above, so they are worked out again
+const tLocks = { type: '', twist: '' };
+function fixedBeat() { return Object.fromEntries(Object.entries(tLocks).filter(([, v]) => v)); }
+function buildBeatLocks() {
+  const box = $('beatLocks'); box.innerHTML = '';
+  const add = (k, name, any, opts) => { const lab = document.createElement('label'); lab.textContent = name; const sel = makeSelect([['', any], ...Object.entries(opts)], tLocks[k], val => { tLocks[k] = val; buildBeatLocks(); if (cur) { cur.beat = Rhythm.roll(cur, fixedBeat()); cur.roots = RootPlan.roll(cur, fixedRoots()); showMain(); showInfo(); } }); if (tLocks[k]) sel.className = 'locked'; lab.appendChild(sel); box.appendChild(lab); };
+  add('type', 'Rhythm', 'from its type', Rhythm.TYPES); add('twist', 'Twist', '🎲 random', { none: 'none', ...Rhythm.TWISTS });
+}
 function buildFruitLocks() {
   const box = $('fruitLocks'); box.innerHTML = '';
   const add = (k, name, opts) => { const lab = document.createElement('label'); lab.textContent = name; const sel = makeSelect([['', '🎲 random'], ...Object.entries(opts)], uLocks[k], val => { uLocks[k] = val; buildFruitLocks(); if (cur) { bear(cur); showInfo(); showMain(); } }); if (uLocks[k]) sel.className = 'locked'; lab.appendChild(sel); box.appendChild(lab); };
@@ -221,10 +242,10 @@ function buildFlowerLocks() {
 }
 // one parameter changed by hand: the same plant otherwise, leaf and colours included
 const changed = (k, val) => withPlant({ ...cur.gen, P: { ...cur.P, [k]: val } }, cur.seed, k === 'lflesh' ? { numb: cur.numb, flesh: val === 'fleshy' } : { like: cur });
-function setCurrent(p) { cur = p; buildPanel(); showInfo(); showMain(); }
+function setCurrent(p) { cur = p; buildPanel(); showMain(); showInfo(); }
 function showMain() {
   $('closeUp').close();
-  const c = $('case'), z = +$('scale').value; view = PlantView.create(c, cur, cur.plan, { rows: CH, t: growT }); view.fruit = fruitT; FlowerPlan.attach(view, cur.fplan, cur.flower, { fruit: cur.uplan }); $('stage').style.width = c.width * z + 'px'; $('stage').style.height = c.height * z + 'px'; $('mark').width = c.width; $('mark').height = c.height; $('mark').style.width = c.width * z + 'px'; tune(); PlantView.awake.clear(); setMode(mode); PlantView.wake(view);
+  const c = $('case'), z = +$('scale').value; view = PlantView.create(c, cur, cur.plan, { rows: CH, t: growT, unfold }); view.fruit = fruitT; FlowerPlan.attach(view, cur.fplan, cur.flower, { fruit: cur.uplan }); $('stage').style.width = c.width * z + 'px'; $('stage').style.height = c.height * z + 'px'; $('mark').width = c.width; $('mark').height = c.height; $('mark').style.width = c.width * z + 'px'; tune(); PlantView.awake.clear(); setMode(mode); PlantView.wake(view);
 }
 const tune = () => { view.leaves = $('showLeaves').checked; view.nodes = $('showNodes').checked; };
 
@@ -255,9 +276,10 @@ function showInfo() {
     `Signatures: <b>${(P.sig || []).map(k => G.LABELS[k] + (k.startsWith('b_') ? ' (branches)' : '') + ' → ' + P[k]).join(', ') || 'none'}</b>` +
     (cur.sports.length ? ` · bud sports: <b>${cur.sports.join(', ')}</b>` : '') + '<br>' +
     (cur.genes && Object.keys(cur.genes).length ? `Body genes: <span class="hint">${Object.entries(cur.genes).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : v.toFixed(2)}`).join(' · ')}</span><br>` : '') +
-    `Leaves: <b>${LeafPlan.describe(cur.plan)}</b>${cur.plan.leaves.length ? `, ${LeafShape.describe(cur.lg)}, ${LeafMove.describe(cur.lg)} ${chips(cur.lg.c)}` : ''}<br>` +
+    `Leaves: <b>${LeafPlan.describe(cur.plan)}</b>${cur.plan.leaves.length ? `, ${LeafShape.describe(cur.lg)}, ${LeafMove.describe(cur.lg)}, ${LeafGrow.describe(view.way)} ${chips(cur.lg.c)}` : ''}<br>` +
     `Flowers: <b>${FlowerPlan.describe(cur.fplan)}</b>${cur.fplan.none ? '' : `<br><span class="hint">${FlowerGen.describe(cur.flower)}<br>Likeliest here: ${FlowerHabitat.describe(g.habitat)}</span>`}<br>` +
     `Fruit: <b>${FruitPlan.describe(cur.uplan, cur.fplan)}</b>${cur.uplan.none ? '' : `<br><span class="hint">${FruitGen.describe(cur.uplan.f)}<br>Likeliest here, from this flower: ${FruitHabitat.describe(g.habitat, cur.flower)}</span>`}<br>` +
+    `Rhythm: ${Rhythm.describe(cur, !cur.fplan.none)}<br>` +
     `Roots: <b>${RootPlan.describe(cur)}</b> ${chips(cur.roots.c)}<br><span class="hint">Likeliest here: ${RootPlan.likely(cur)}</span><br>` +
     `Stems: ${StemRender.describe(cur.look, kinds)} ${kinds.map(k => chips(cur.look[k].c)).join(' ')}<br>` +
     `<span class="hint">${cur.stems} stems · ${cur.segs.length} internodes · ${cur.leaves.length} places for a leaf · arrangement ${cur.arrangement} · seed ${cur.seed}</span>`;
@@ -317,7 +339,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') $('closeUp').close();
 PlantView.onframe = dt => {
   if (!view) return;
   if (over && !view.map) mark(PlantView.pick(view, ...over));      // the plant moved or grew under a still cursor
-  if (playing) { if (growT < 1) growT = Math.min(1, growT + dt / 9); else setFruit(Math.min(1, fruitT + dt / 7)); $('growth').value = growT; view.t = growT; PlantView.wake(view); if (growT >= 1 && (fruitT >= 1 || cur.uplan.none)) { playing = false; $('bGrow').textContent = '▶ Grow'; } }
+  if (playing) { if (growT < 1) growT = Math.min(1, growT + dt / (9 * cur.beat.time)); else setFruit(Math.min(1, fruitT + dt / 7)); $('growth').value = growT; view.t = growT; PlantView.wake(view); if (growT >= 1 && (fruitT >= 1 || cur.uplan.none)) { playing = false; $('bGrow').textContent = '▶ Grow'; } }
   if (PlantView.awake.size) $('ms').textContent = `(${PlantView.ms.toFixed(1)} ms a frame)`;
 };
 
@@ -349,7 +371,7 @@ $('scale').onchange = showMain;
 $('dim').value = Ground.dim; $('dim').oninput = () => { Ground.dim = +$('dim').value; PlantView.wake(view); }; $('dim').onchange = drawBatch;
 
 buildLocks();
-buildFlowerLocks();
+buildLeafLocks(); buildBeatLocks(); buildFlowerLocks();
 buildFruitLocks();
 buildRootLocks();
 newBatch();

@@ -43,8 +43,8 @@ const LEAF_PX = { none: 0, tiny: 4, small: 7, medium: 11, large: 17, huge: 26 };
 const LEAF_ANG = { upright: 0.45, spreading: 0.95, drooping: 1.9 };
 const BR_ANG = { steep: 0.35, spreading: 0.8, flat: 1.25, drooping: 1.0, 'curl back': 1.1 };
 const TIP_W = { woody: { slender: 0.7, medium: 1.1, stout: 3.2 }, herbaceous: { slender: 0.8, medium: 1.1, stout: 2 }, fleshy: { slender: 2.2, medium: 3.2, stout: 5 } };
-const PL = 0.05;   // plastochron: time between two nodes on one axis (raw units, normalized later)
-const DUR = 0.14;  // time an internode takes to stretch
+// While building, births only say what comes after what: PL between two nodes, DUR for one to stretch. schedule() turns them into the real clock.
+const PL = 0.05, DUR = 0.14;
 
 const wrapA = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const UP = -Math.PI / 2;
@@ -551,11 +551,11 @@ function build(P, seed) {
       if (last < 0) break;
       const [ex, ey] = endOf(last);
       if (ey < GROUND - 3) break;
-      rootsAt.push({ x: ex, birth: segs[last].birth + DUR });
+      rootsAt.push({ x: ex, at: last });
       if (j === 0 && both && (sd > 0 ? rootsAt[0].x : CW - rootsAt[0].x) > 1.8 * r) {
         const lb = axis({ ...base, x: rootsAt[0].x, heading: UP - sd * 0.2, nodes: n, inter: L * 0.8, path: 'archB', mains: M + 1, side: -sd, dive: true, stopAtSoil: true, anchored: true,
                           gtrop: 0.5, birth: PL * 3, curve: softCurve, target: u => UP - sd * Math.min(2.7, tj * u), bareBelow: 0.1, branchZone: () => false });
-        if (lb >= 0 && endOf(lb)[1] >= GROUND - 3) rootsAt.push({ x: endOf(lb)[0], birth: segs[lb].birth + DUR });
+        if (lb >= 0 && endOf(lb)[1] >= GROUND - 3) rootsAt.push({ x: endOf(lb)[0], at: lb });
       }
       if (ex < 10 || ex > CW - 10) break;
       x0 = ex; sc *= decay; birth0 = segs[last].birth + PL * 2;
@@ -713,7 +713,7 @@ function build(P, seed) {
       const last = polyAxis(chunk, { parent, parentAbs: pAbs, path: 'spr' + c, mains: chunks.length + 1, kind, wFix: w0 ? w0 * (1 - 0.04 * c) : undefined, noPinch: c > 0, birth, side: sd,
                                      anchored: onSoil, leavesPerNode: 1, leafK: 0.75, branchZone: depth > 0 && !fleshy ? () => true : () => false, branchK: 0.25, branchTarget: () => () => UP, branchGtrop: 0.3, branchLen: 0.5 });
       if (last < 0) return;
-      if (onSoil && c % 2 === 1) rootsAt.push({ x: chunk[chunk.length - 1][0], birth: segs[last].birth });
+      if (onSoil && c % 2 === 1) rootsAt.push({ x: chunk[chunk.length - 1][0], at: last });
       parent = last; pAbs = segs[last].ang; birth = segs[last].birth + PL;
     });
   } else if (f === 'lantern') {
@@ -749,16 +749,7 @@ function build(P, seed) {
 
   while (queue.length) axis(queue.shift());
 
-  // normalize births: germination first, everything done by ~0.95
-  let maxEnd = 0;
-  for (const s of segs) maxEnd = Math.max(maxEnd, s.birth + DUR);
-  for (const l of leaves) maxEnd = Math.max(maxEnd, l.birth + DUR * 1.4);
-  const T0 = 0.07, k = (0.95 - T0) / Math.max(maxEnd, 0.001);
-  for (const s of segs) { s.birth = T0 + s.birth * k; s.dur = DUR * k; }
-  for (const l of leaves) { l.birth = T0 + l.birth * k; l.dur = DUR * 1.4 * k; }
-  for (const a of arms) a.birth = T0 + a.birth * k + DUR * k;
-  for (const b of buds) b.birth = T0 + b.birth * k;
-  for (const r of rootsAt) r.birth = T0 + r.birth * k;
+  schedule({ segs, leaves, arms, buds, rootsAt, links, R, form: f });
 
   // derived: arrangement name, for the notebook
   let arrangement = P.squash === 'base' || ['rosette', 'tuft', 'bulb', 'leaf rosette'].includes(f) ? 'basal rosette' : P.squash === 'tips' || f === 'palm-like' ? 'tip clusters' :
@@ -768,6 +759,54 @@ function build(P, seed) {
   keepAbove(segs);
   return { P, seed, segs, leaves, arms, buds, links, rootsAt, stilt, pod, genes, wTip, stems: plantState.axes, arrangement, cx, sports: sportsFound, maxW: H * 0.28,
            state: { th: new Float32Array(segs.length), om: new Float32Array(segs.length), lth: new Float32Array(leaves.length), lom: new Float32Array(leaves.length), prevAbs: null } };
+}
+
+// ---------------------------------------------------------------------------
+//  The clock: when each part starts and how long it takes
+// ---------------------------------------------------------------------------
+// A stem grows at its tip, and the tip moves at a steady pace: a long internode takes longer than a short one. Only the stretch just behind
+// the tip (the zone) is still lengthening; a piece that has left it never stretches again. Longer stems have faster tips, but not in full
+// proportion. A side branch rests as a bud until the node it sits on is done. A rosette makes its leaves first, then sends up its stalk.
+// Works in plant pixels of tip travel, then fits everything between germination (T0) and just before 1.
+const T0 = 0.07, T_END = 0.95, SPROUT = 0.05;      // SPROUT: how long a thorn or a rung takes to grow out
+function schedule({ segs, leaves, arms, buds, rootsAt, links, R, form }) {
+  // rank: the leaf's place in the order of birth, 0..1. What a leaf looks like depends on it, so it must not change with the clock.
+  let old = 0; for (const s of segs) old = Math.max(old, s.birth + DUR); for (const l of leaves) old = Math.max(old, l.birth + DUR * 1.4);
+  for (const l of leaves) l.rank = T0 + l.birth * ((T_END - T0) / Math.max(old, 0.001));
+
+  const axes = new Map(), runOf = new Map(), runs = [], nb = new Float64Array(segs.length), nd = new Float64Array(segs.length);
+  for (const s of segs) if (!s.stub) { if (!axes.has(s.axis)) axes.set(s.axis, []); axes.get(s.axis).push(s); }
+  // a stem built in several pieces (the loops of a spring, a trunk on its first stem) has one tip: one run
+  for (const [id, list] of axes) {
+    const f = list[0], p = f.parent < 0 ? null : segs[f.parent], end = p && !p.shape && !f.shape && axes.get(p.axis).at(-1) === p;
+    if (end && p.order === f.order && Math.abs(f.birth - p.birth - PL) < 1e-6 && p.kids.filter(k => !segs[k].stub && segs[k].order === f.order).length === 1) { const r = runOf.get(p.axis); r.push(...list); runOf.set(id, r); f.goesOn = true; }
+    else { const r = [...list]; runs.push(r); runOf.set(id, r); }
+  }
+  const several = ['shrub', 'upright', 'tentacle', 'column', 'tree', 'palm-like', 'climber'].includes(form);      // stems from one foot don't all start at once
+  for (const run of runs) {
+    const f = run[0], p = f.parent < 0 ? null : segs[f.parent]; let start = 0;
+    if (p) start = nb[p.id] + nd[p.id] * (p.shape ? 0.75 : 1) + Math.max(0, (f.birth - p.birth) / PL - 2) * 1.5 + (f.order > p.order && !f.shape ? 2 + 6 * R('wake' + f.id) : 0);
+    else if (f.birth > 0) { let a = null; for (const s of segs) if (s.id < f.id && !s.stub && s.birth <= f.birth + 1e-6 && (!a || s.birth >= a.birth)) a = s; if (a) start = nb[a.id] + (f.birth - a.birth > PL * 1.9 ? nd[a.id] * (a.shape ? 0.5 : 1) : 0); }
+    else if (several && f !== segs[0]) start = 14 * R('start' + f.id);
+    // what each piece costs the tip: its length; the squashed nodes of a rosette or a crown share a time of their own
+    const flat = s => !s.shape && s.len <= 0.36, squashed = run.filter(flat).length, len = run.reduce((q, s) => q + (flat(s) ? 0 : s.len), 0), mean = len / Math.max(1, run.length - squashed);
+    const each = squashed ? (len > 0 ? len * (flat(f) ? 1.2 : 0.3) : squashed * 3) / squashed : 0, cost = run.map(s => flat(s) ? each : Math.max(s.len, mean * 0.15)), C = cost.reduce((a, b) => a + b, 0);
+    const zone = run.length < 2 ? C : Math.max(3 * Math.max(...cost), 0.22 * C, 4), D = 2.2 * Math.pow(C, 0.75), pace = D / (C - cost[cost.length - 1] + zone); let at = start;
+    run.forEach((s, i) => { nb[s.id] = at; nd[s.id] = zone * pace; at += cost[i] * pace; });
+  }
+  let E = 1; for (const s of segs) if (!s.stub) E = Math.max(E, nb[s.id] + nd[s.id]);
+  for (const s of segs) if (!s.stub) nd[s.id] = Math.max(nd[s.id], 0.07 * E);      // nothing darts out, however short
+  for (const s of segs) if (s.stub) { nb[s.id] = nb[s.parent] + nd[s.parent]; nd[s.id] = 0.06 * E; }
+  const ld = 0.22 * E; for (const l of leaves) { const s = segs[l.seg]; l.birth = nb[s.id] + nd[s.id] * (l.birth - s.birth) / DUR; l.dur = ld; }
+  E = 0; for (const s of segs) E = Math.max(E, nb[s.id] + nd[s.id]); for (const l of leaves) E = Math.max(E, l.birth + l.dur);
+  const k = (T_END - T0) / E, time = x => T0 + x * k;
+  for (const s of segs) { s.birth = time(nb[s.id]); s.dur = nd[s.id] * k; }
+  for (const l of leaves) { l.birth = time(l.birth); l.dur *= k; }
+  const done = i => segs[i].birth + segs[i].dur;
+  for (const a of arms) { a.birth = segs[a.seg].birth + segs[a.seg].dur * 0.6; a.dur = SPROUT; }
+  for (const b of buds) b.birth = done(b.seg);
+  for (const l of links) { l.birth = Math.max(done(l.a), done(l.b)); l.dur = SPROUT; }
+  for (const r of rootsAt) r.birth = r.at == null ? T0 : done(r.at);
 }
 
 // Stems that would sag into the soil lie along it instead, and at a wall of the case they turn up. What grows from them keeps its own direction and moves along.
@@ -793,7 +832,19 @@ function keepAbove(segs) {
 //  Growth + pose: current lengths, widths, positions
 // ---------------------------------------------------------------------------
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+// A seedling pushes through the soil bent over, its tip hanging, and straightens in the light. How far each piece of the first stem turns for that,
+// or null: once it is straight, for bulbs (they send up a straight nose) and for bodies and stems that creep.
+const CROOK = { turn: 2.3, over: 9, time: 0.17 };      // how far, over how much of the tip (plant pixels), how long until it is straight
+function crook(plant, g, t) {
+  const { segs } = plant, f = segs[0]; if (!f || f.shape || f.runner || Math.abs(f.rel) > 0.6 || f.by < GROUND - 6 || plant.gen && plant.gen.type === 'geophyte') return null;
+  const H = CROOK.turn * (1 - smooth((t - f.birth - 0.03) / CROOK.time)); if (H <= 0 || t <= f.birth) return null;
+  const run = []; for (const s of segs) if (s.axis === f.axis && !s.stub && g[s.id] > 0) run.push(s); const out = new Float32Array(segs.length), sd = f.rel > 0.02 ? 1 : f.rel < -0.02 ? -1 : segs.length % 2 ? 1 : -1; let d = 0;
+  for (let k = run.length - 1; k >= 0; k--) { const e = d + run[k].len * g[run[k].id], B = x => Math.max(0, 1 - x / CROOK.over); out[run[k].id] = sd * Math.min(H * (B(d) - B(e)), k ? 1 : 0.22); d = e; } return out;      // the foot stays upright: only what is above it hangs
+}
+const YOUNG = { woody: [0.5, 0], herbaceous: [0.65, 4], fleshy: [0.45, 0] };      // how thick a new piece is, and after how many times its stretching time it is full (0: when the plant is)
+// t: the plant's growth. Lengthening and thickening each follow their own clock (Rhythm), if the plant has one.
 function pose(plant, t, physics) {
+  const beat = plant.beat, wide = beat ? Rhythm.at(plant, 'thick', t) : t, breath = beat ? Rhythm.breath(plant, t) : 0; if (beat) t = Rhythm.at(plant, 'stem', t);
   const { segs, P } = plant, n = segs.length;
   const g = new Float32Array(n), area = new Float32Array(n), w = new Float32Array(n);
   const ax = new Float32Array(n), ay = new Float32Array(n), ex = new Float32Array(n), ey = new Float32Array(n), abs = new Float32Array(n);
@@ -801,7 +852,7 @@ function pose(plant, t, physics) {
   // Leonardo: a stem's cross-section = the sum of its children's
   for (let i = n - 1; i >= 0; i--) {
     let sum = 0; if (!segs[i].noLoad) for (const c of segs[i].kids) sum += area[c];
-    area[i] = (segs[i].kind === 'woody' ? g[i] : 1) * Math.max(1, sum);
+    area[i] = g[i] * Math.max(1, sum);
   }
   const taper0 = clean(P.taper), bTaper = P.b_taper && P.b_taper !== 'same' ? clean(P.b_taper) : null;
   for (let i = 0; i < n; i++) {
@@ -814,21 +865,26 @@ function pose(plant, t, physics) {
     else if (taper === 'segmented') m = 0.7 + 0.3 * Math.abs(Math.cos(s.u * Math.PI * 3));
     else if (taper === 'lobed') m = 1 + 0.35 * Math.sin(s.u * Math.PI * 4) ** 2;
     const kw = s.kind === 'fleshy' && !s.wFix ? 2.4 : 1;
-    const ramp = s.kind === 'woody' && !s.wFix ? 1 : 0.3 + 0.7 * g[i];
+    // Thickness comes slowly: a new piece is thin and fills out long after it has stopped stretching. Wood and fleshy stems go on till the
+    // plant is grown, soft stems are done sooner. A new branch starts from nothing; a pad or globe swells from a bud.
+    const [thin, till] = YOUNG[s.kind], b0 = s.birth + s.dur * 0.3, end = Math.min(0.97, till ? s.birth + s.dur * till : 0.97);
+    const ramp = s.shape ? (s.shape === 'caudex' ? 0.3 + 0.7 * g[i] : Math.pow(g[i], 0.8)) : (thin + (1 - thin) * smooth((wide - b0) / Math.max(0.02, end - b0)))
+      * (s.wFix && (s.parent < 0 || segs[s.parent].axis !== s.axis) ? (s.goesOn ? 0.6 + 0.4 * g[i] : smooth(g[i] / 0.6)) : 1);
     // fleshy stems grow with their branch load more gently than woody ones (else a fleshy trunk balloons)
     const load = s.kind === 'fleshy' ? Math.pow(area[i], 0.3) : Math.sqrt(area[i]);
     w[i] = (s.wn || 1) * (s.wk || 1) * (s.wFix ? s.wFix * m * ramp : Math.min(plant.maxW, (s.wt ?? plant.wTip) * kw * load * m * ramp * (s.stub ? 0.7 : 1)));
   }
+  if (breath) for (let i = 0; i < n; i++) w[i] *= 1 + (segs[i].shape ? 0.06 : 0.13) * breath;
   // a branch starts no wider than the stem it grows from, then swells to its own width
   for (let i = 0; i < n; i++) {
     const s = segs[i], p = s.parent; if (p < 0 || s.shape || segs[p].shape || segs[p].noLoad) continue;
     w[i] = Math.min(w[i], w[p] * (segs[p].axis === s.axis ? 1.6 : 0.95));
   }
-  const th = physics ? plant.state.th : null;
+  const th = physics ? plant.state.th : null, hook = t < 0.45 ? crook(plant, g, t) : null;
   for (let i = 0; i < n; i++) {
     const s = segs[i];
     const pa = s.parent < 0 ? UP : abs[s.parent];
-    abs[i] = pa + s.rel + (th ? th[i] : 0) + (plant.droop ? plant.droop[i] : 0);      // droop: bent by the fruit it carries (FruitMove.bend)
+    abs[i] = pa + s.rel + (th ? th[i] : 0) + (plant.droop ? plant.droop[i] : 0) + (hook ? hook[i] : 0);      // droop: bent by the fruit it carries (FruitMove.bend)
     if (s.parent < 0) { ax[i] = s.bx; ay[i] = s.by; }
     else if (segs[s.parent].shape === 'caudex') { ax[i] = ex[s.parent]; ay[i] = ey[s.parent] + w[s.parent] * 0.08; }
     else if (s.att) {   // attached on the parent's body (pads sprout from the rim), scaled with the parent's growth
@@ -1014,14 +1070,14 @@ function blobPath(s, ps, i) {
 // width at each node, a rounded tip. Replaces per-internode quads, which look mechanical.
 function axisBody(ids, ps, plant, minW0) {
   const minW = minW0 ?? (plant.segs[ids[0]].kind === 'woody' ? 1 : 0);   // woody twigs never thinner than one pixel
-  const pts = [], ws = [];
+  const pts = [], ws = []; let tipW = 0;
   for (let k = 0; k < ids.length; k++) {
     const i = ids[k]; if (ps.g[i] <= 0) break;
     if (!k) { pts.push([ps.ax[i], ps.ay[i]]); ws.push(Math.max(minW, ps.w[i])); }
     const nx = ids[k + 1], grown = nx != null && ps.g[nx] > 0;
     pts.push([ps.ex[i], ps.ey[i]]);
-    ws.push(Math.max(minW, grown ? (ps.w[i] + ps.w[nx]) / 2 : ps.w[i] * (plant.segs[i].wFix ? 0.92 : 0.6)));
-    if (ps.g[i] < 1) break;
+    const own = ps.w[i] * (plant.segs[i].wFix ? 0.92 : 0.6); tipW = tipW + (own - tipW) * ps.g[i];      // the width of the tip passes smoothly to the next piece
+    ws.push(Math.max(minW, grown ? tipW + ((ps.w[i] + ps.w[nx]) / 2 - tipW) * ps.g[nx] : tipW));
   }
   if (pts.length < 2) return null;
   // drop near-duplicate points (squashed internodes)

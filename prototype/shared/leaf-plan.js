@@ -60,7 +60,8 @@ const LeafPlan = (() => {
   const most = L => Math.round(clamp(MAX * Math.pow(9 / L, 1.4), MAX, MAX_TINY));
   // (its foot may dip a little into the soil it grows from)
   // turns a leaf as little as possible until it stays inside the case and above the soil, else shortens it. 0: no room at all
-  function fitIn(x, y, a, L, edge) {
+  const BOX = [[0.5, 0.2], [0.5, -0.2], [1, 0.1], [1, -0.1]];      // the outline of a plain leaf, for a leaf that isn't measured
+  function fitIn(x, y, a, L, edge = BOX) {
     if (y > GROUND + 2) return [0, 0]; const soil = GROUND + 1, foot = Math.max(soil, y + 1 + Math.min(3, L * 0.13)), ok = (A, r) => { const c = Math.cos(A) * L * r, s = Math.sin(A) * L * r; for (const [u, v] of edge) { const X = x + u * c - v * s, Y = y + u * s + v * c; if (X < 1 || X > CW - 1 || Y < 1 || Y > (u < 0.35 ? foot : soil)) return false; } return true; };
     for (const r of [1, 0.8, 0.62, 0.45]) for (let d = 0; d <= 1.6; d += 0.12) for (const s of [1, -1]) if (ok(a + d * s, r)) return [d * s, r];
     return [0, 0];
@@ -82,11 +83,11 @@ const LeafPlan = (() => {
     out.twoSizes = !!big;
 
     // every place, with the leaf it would get
-    const ls = plant.leaves, b0 = Math.min(...ls.map(l => l.birth)), b1 = Math.max(...ls.map(l => l.birth)), axisEnd = new Map(), axisLen = new Map(), along = new Float32Array(segs.length);
+    const ls = plant.leaves, b0 = Math.min(...ls.map(l => l.rank)), b1 = Math.max(...ls.map(l => l.rank)), axisEnd = new Map(), axisLen = new Map(), along = new Float32Array(segs.length);
     segs.forEach((s, i) => { if (s.stub) return; const p = s.parent; along[i] = (p >= 0 && segs[p].axis === s.axis ? along[p] : 0) + s.len; axisEnd.set(s.axis, along[i]); axisLen.set(s.axis, along[i]); });
     const sideOf = R('side') < 0.5 ? -1 : 1, groups = new Map(), old = OLD[P.leaf] || 7;
     ls.forEach((l, i) => {
-      const [x, y] = spot(plant, ps, l), q = l.wid / old, p = b1 > b0 ? (l.birth - b0) / (b1 - b0) : 1, v = LV.at(g, p, i + 1);
+      const [x, y] = spot(plant, ps, l), q = l.wid / old, p = b1 > b0 ? (l.rank - b0) / (b1 - b0) : 1, v = LV.at(g, p, i + 1);
       let L = len * (q > 1 ? Math.pow(q, 0.55) : q) * Math.max(0.78, l.len / l.wid) * Math.pow(v.size, 0.8) * 1.2;      // 1.2: so the usual leaf has the plant's leaf size, not only the biggest ones
       if (big && R('two:' + i) < big) L *= bigger;
       L = Math.min(L, 100 / reach); const a0 = ps.abs[l.seg] + l.rel * v.open, [turn, short] = fitIn(x, y, a0, L, edge); if (!short) return; L *= short; const a = a0 + turn;
@@ -121,6 +122,6 @@ const LeafPlan = (() => {
     out.leaves.sort((a, b) => a.i - b.i); out.area = area; out.room = cells * CELL * CELL; return out;
   }
   const describe = q => q.leaves.length ? `${q.leaves.length} ${q.size} ${q.leaves.length === 1 ? 'leaf' : 'leaves'}` : 'no leaves';
-  return { HABITS: Object.fromEntries(Object.entries(HABITS).map(([k, x]) => [k, x[0]])), most, prepare, plan, spot, describe };
+  return { HABITS: Object.fromEntries(Object.entries(HABITS).map(([k, x]) => [k, x[0]])), most, prepare, plan, spot, fitIn, describe };
 })();
 if (typeof module !== 'undefined') module.exports = LeafPlan;

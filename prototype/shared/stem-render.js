@@ -128,13 +128,13 @@ const StemRender = (() => {
 
   // ---------------------------------------------------------------- strips from the skeleton (px: screen pixels in a plant pixel)
   function chain(plant, ps, ids, l, s, px) {
-    const { segs } = plant, first = segs[ids[0]], P = [], thin = { woody: 0.8, herbaceous: 1.1, fleshy: 1.6 }[first.kind], rest = i => segs[i].ang ?? ps.abs[i]; let u = 0;
+    const { segs } = plant, first = segs[ids[0]], P = [], thin = { woody: 0.8, herbaceous: 1.1, fleshy: 1.6 }[first.kind], rest = i => segs[i].ang ?? ps.abs[i]; let u = 0, tw = 0;
     for (let k = 0; k < ids.length; k++) {
       const i = ids[k]; if (ps.g[i] <= 0) break; const nx = ids[k + 1], grown = nx != null && ps.g[nx] > 0;
       if (!k) P.push({ x: ps.ax[i] * px, y: ps.ay[i] * px, w: ps.w[i] * px / 2, u: 0, a: rest(i) });
-      u += segs[i].len * ps.g[i] * px; const z = P[P.length - 1], q = { x: ps.ex[i] * px, y: ps.ey[i] * px, w: (grown ? (ps.w[i] + ps.w[nx]) / 2 : ps.w[i] * (segs[i].wFix ? 0.92 : 0.6)) * px / 2, u, a: rest(i) };
-      if (Math.hypot(q.x - z.x, q.y - z.y) < 1.2 && k < ids.length - 1) z.w = Math.max(z.w, q.w); else P.push(q);
-      if (ps.g[i] < 1) break;
+      u += segs[i].len * ps.g[i] * px; const z = P[P.length - 1], q = { x: ps.ex[i] * px, y: ps.ey[i] * px, w: 0, u, a: rest(i) };
+      tw = mix(tw, ps.w[i] * (segs[i].wFix ? 0.92 : 0.6), ps.g[i]); q.w = (grown ? mix(tw, (ps.w[i] + ps.w[nx]) / 2, ps.g[nx]) : tw) * px / 2;      // tw: the width of the tip, passed on smoothly from piece to piece
+      if (Math.hypot(q.x - z.x, q.y - z.y) < 1.2 && k < ids.length - 1) { if (ps.g[i] < 1 && P.length > 1) P[P.length - 1] = q; else z.w = Math.max(z.w, q.w); } else P.push(q);
     }
     if (P.length < 2) return null;
     // a smooth curve through the nodes, one cross-section every pixel and a half
@@ -179,11 +179,11 @@ const StemRender = (() => {
   // o: { l: look, seed, coat, id, order, fuse: [[x, y, radius]] where it melts into what is below, cache, soil: first soil row or 0 }
   const ASIN = new Float32Array(513); for (let i = 0; i <= 512; i++) ASIN[i] = Math.asin(clamp(i / 256 - 1, -0.985, 0.985));
   function paint(S, W, H, n, o) {
-    const { l, seed: s, coat, id, fuse, soil } = o, dark = l.ground === 'dark', other = dark ? 0 : 1, skin = l.skin, f = PAINT[skin], R = S.R, p = Math.max(SKINS[skin][4], Math.min(R * 2.2, 46) * mix(0.17, 0.5, l.scale));
+    const { l, seed: s, coat, id, fuse, soil } = o, dark = l.ground === 'dark', other = dark ? 0 : 1, skin = l.skin, f = PAINT[skin], R = o.R || S.R, p = Math.max(SKINS[skin][4], Math.min(R * 2.2, 46) * mix(0.17, 0.5, l.scale));
     const facet = PI / (3 + Math.floor(l.n * 3)), rib = PI / (3 + Math.round(l.n * 6 + Math.min(4, R / 14))), pitch = Math.max(14, R * mix(2.2, 5, l.k)) * l.hand, ox = hash(1, 5, s) * 400 + 60, oy = hash(2, 5, s) * 400 + 60, nodes = S.nodes, kn = KINDS.indexOf(l.kind);
     // the skin is worked out once per point and kept: it belongs to the stem, not to the screen
     let tex = null, tw = 0, th = 0;
-    if (f) { const c = o.cache, w = Math.ceil((S.full || S.len + R * 2) * SS) + 4, h = Math.ceil(R * PI / 2 * SS) + 2; if (!c.tex || c.w < w || c.h < h) { c.w = Math.max(w, c.w || 0); c.h = Math.ceil(Math.max(h, c.h || 0) * 1.2); c.tex = new Uint8Array(c.w * c.h * 2); } tex = c.tex; tw = c.w; th = c.h; }
+    if (f) { const c = o.cache, w = Math.ceil((S.full || S.len + S.R * 2) * SS) + 4, h = Math.ceil(R * PI / 2 * SS) + 2; if (!c.tex || c.w < w || c.h < h) { c.w = Math.max(w, c.w || 0); if (!(c.h >= h)) c.h = Math.ceil(h * 1.2); c.tex = new Uint8Array(c.w * c.h * 2); } tex = c.tex; tw = c.w; th = c.h; }
     const melt = (x, y) => { let g = 1; for (const [a, b, r] of fuse) g = Math.min(g, ease((Math.hypot(x - a, y - b) / r - 0.45) / 0.55)); return g; };
     if (soil) for (let k = 0; k < n; k++) if (list[k] >= soil * W) stamp[list[k]] = 0;
     for (let k = 0; k < n; k++) {
@@ -240,14 +240,14 @@ const StemRender = (() => {
     const n = raster(S, W, H); for (let k = 0; k < n; k++) { const O = list[k]; if (soil && O >= soil * W) continue; tone[O] = LEVELS; bare[O] = 1; owner[O] = id; kindOf[O] = kn; }
   }
   function arm(plant, ps, ar, t, W, H, px, soil, id) {
-    const i = ar.seg, s = plant.segs[i], kn = KINDS.indexOf(s.kind); if (t < ar.birth || ps.g[i] <= 0) return; const a = ps.abs[i], v = ar.v ?? fr(ar.t * 97.13 + i * 0.618);
+    const i = ar.seg, s = plant.segs[i], kn = KINDS.indexOf(s.kind); const out01 = ar.dur ? ease((t - ar.birth) / ar.dur) : t < ar.birth ? 0 : 1; if (out01 <= 0 || ps.g[i] <= 0) return; const a = ps.abs[i], v = ar.v ?? fr(ar.t * 97.13 + i * 0.618);
     let x = mix(ps.ax[i], ps.ex[i], ar.t), y = mix(ps.ay[i], ps.ey[i], ar.t), hw = ps.w[i] / 2;
     if (s.shape) { const L = s.len * ps.g[i], b = blobBend(s, ar.t, L); hw = blobHalf(s, ar.t, ar.side, s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i]); x = ps.ax[i] + Math.cos(a) * L * ar.t - Math.sin(a) * b; y = ps.ay[i] + Math.sin(a) * L * ar.t + Math.cos(a) * b; }
-    const out = a + ar.side * PI / 2, r = hw * 0.75, X = (x + Math.cos(out) * r) * px, Y = (y + Math.sin(out) * r) * px, inn = (hw - r) * px, z = (0.85 + 0.3 * v) * px, sd = -ar.side;      // starts inside the body, which then covers its foot
+    const out = a + ar.side * PI / 2, r = hw * 0.75, X = (x + Math.cos(out) * r) * px, Y = (y + Math.sin(out) * r) * px, inn = (hw - r) * px, z = (0.85 + 0.3 * v) * px * out01, sd = -ar.side;      // starts inside the body, which then covers its foot
     if (ar.type === 'prickle') thorn(W, H, X, Y, out - sd * 0.25, inn + 3.2 * z, 1.4 * z, -sd * 1.1, soil, id, kn);
     else if (ar.type === 'thorn') thorn(W, H, X, Y, out + sd * 0.35, inn + 5.4 * z, 0.95 * z, sd * 0.25, soil, id, kn);
     else if (ar.type === 'hook') thorn(W, H, X, Y, out + sd * 0.7, inn + 5.6 * z, 0.95 * z, -sd * 2.7, soil, id, kn);
-    else for (let q = 0, m = 1 + Math.floor(v * 3); q < m; q++) spine(W, H, X, Y, out + (q - (m - 1) / 2) * 0.55 + sd * 0.2 + (fr(v * 7.3 + q * 0.37) - 0.5) * 0.4, inn + 4.4 * px * (0.6 + 0.8 * fr(v * 13.7 + q * 3.1)), soil, id, kn);
+    else for (let q = 0, m = 1 + Math.floor(v * 3); q < m; q++) spine(W, H, X, Y, out + (q - (m - 1) / 2) * 0.55 + sd * 0.2 + (fr(v * 7.3 + q * 0.37) - 0.5) * 0.4, inn + 4.4 * px * out01 * (0.6 + 0.8 * fr(v * 13.7 + q * 3.1)), soil, id, kn);
   }
 
   // ---------------------------------------------------------------- the whole plant
@@ -265,21 +265,25 @@ const StemRender = (() => {
   }
   // out: Uint32Array of W × H pixels; px: screen pixels in a plant pixel; soilRow: main stems are cut there
   function draw(out, W, H, plant, ps, look, t, px, soilRow) {
+    if (plant.beat) t = Rhythm.at(plant, 'stem', t);
     room(W * H); const { segs } = plant, mem = plant.stemMem && plant.stemMem.look === look ? plant.stemMem : prepare(plant, look);
+    // how thick each stem is once grown: it sets the scale of its skin and light, so the pattern doesn't jump as the stem thickens
+    if (mem.px !== px) { mem.px = px; mem.R = new Map(); const end = pose({ ...plant, segs, P: plant.P, droop: null, maxW: plant.maxW, wTip: plant.wTip }, 1, false); for (const a of mem.order) { const ids = mem.groups.get(a), s = segs[ids[0]], l = look[s.kind], q = (s.shape ? blob(plant, end, ids[0], l, look.seed + a * 131, px) : chain(plant, end, ids, l, look.seed + a * 131, px)); mem.R.set(a, q ? q.R : 0); } }
     for (const a of mem.order) {
       const ids = mem.groups.get(a), i0 = ids[0], s0 = segs[i0], l = look[s0.kind], seed = look.seed + a * 131, rooted = s0.parent < 0, soil = rooted ? soilRow : 0;
       for (const ar of mem.arms.get(a) || []) arm(plant, ps, ar, t, W, H, px, soil, a);
       const S = s0.shape ? blob(plant, ps, i0, l, seed, px) : chain(plant, ps, ids, l, seed, px); if (!S) continue;
-      if (!s0.shape) S.full = ids.reduce((q, i) => q + segs[i].len, 0) * px + S.R * 2;
+      S.full = ids.reduce((q, i) => q + segs[i].len, 0) * px + (mem.R.get(a) || S.R) * 2;
       const pw = rooted ? S.w0 : Math.min(ps.w[s0.parent] * px / 2, S.w0 * 2.2), r = s0.shape ? Math.min(S.R * 0.35, 9) : Math.max(pw, S.w0 * 0.7) + S.w0 * 0.9;
-      paint(S, W, H, raster(S, W, H), { l, seed, coat: mem.coat.get(a), id: a, order: s0.order, cache: mem.cache.get(a), soil, fuse: [[ps.ax[i0] * px, ps.ay[i0] * px, r + 2.5]] });
+      paint(S, W, H, raster(S, W, H), { l, seed, coat: mem.coat.get(a), id: a, order: s0.order, cache: mem.cache.get(a), R: mem.R.get(a), soil, fuse: [[ps.ax[i0] * px, ps.ay[i0] * px, r + 2.5]] });
       if (plant.fins && plant.fins.axis === a) RootRender.fins(plant.fins, W, H, l, seed, t, px, mem.coat.get(a));      // buttress roots are part of the trunk
     }
     for (const i of mem.stubs) if (ps.g[i] > 0 && ps.g[segs[i].parent] >= 1) thorn(W, H, ps.ax[i] * px, ps.ay[i] * px, ps.abs[i], segs[i].len * ps.g[i] * px, Math.max(0.8, ps.w[i] * px * 0.4), 0, 0, segs[i].axis, KINDS.indexOf(segs[i].kind));
     // fused crossings and rungs
     (plant.links || []).forEach((k, j) => {
-      if (ps.g[k.a] < 1 || ps.g[k.b] < 1) return; const h = Math.max(1.1, Math.min(ps.w[k.a], ps.w[k.b]) * 0.4 * (k.wk || 1) * px), x1 = ps.ex[k.a] * px, y1 = ps.ey[k.a] * px, x2 = ps.ex[k.b] * px, y2 = ps.ey[k.b] * px, L = Math.hypot(x2 - x1, y2 - y1), sag = (k.sag || 0) * L, S = strip(), K = Math.max(2, Math.ceil(L / 1.6)); if (L < 1) return;
-      for (let i = 0; i <= K; i++) { const T = i / K, e = h * (1 + 0.5 * Math.exp(-Math.min(T, 1 - T) * L / h / 1.3)); cut(S, mix(x1, x2, T), mix(y1, y2, T) + 2 * sag * T * (1 - T), Math.atan2(y2 - y1 + 2 * sag * (1 - 2 * T), x2 - x1), e, e, T * L, 0, 0.5); }
+      if (ps.g[k.a] < 1 || ps.g[k.b] < 1) return; const go = k.dur ? clamp((t - k.birth) / k.dur) : 1, far = ease(go / 0.7), fat = go < 1 ? mix(0.5, 1, go) : 1; if (far <= 0) return;      // a rung reaches across, then thickens
+      const h = Math.max(1.1, Math.min(ps.w[k.a], ps.w[k.b]) * 0.4 * (k.wk || 1) * px), x1 = ps.ex[k.a] * px, y1 = ps.ey[k.a] * px, x2 = ps.ex[k.b] * px, y2 = ps.ey[k.b] * px, L = Math.hypot(x2 - x1, y2 - y1), sag = (k.sag || 0) * L, S = strip(), K = Math.max(2, Math.ceil(L / 1.6)); if (L < 1) return;
+      for (let i = 0; i <= K; i++) { const T = i / K * far, e = h * fat * (far < 1 ? Math.sqrt(1 - i / K * 0.9) : 1) * (1 + 0.5 * Math.exp(-Math.min(T, 1 - T) * L / h / 1.3)); cut(S, mix(x1, x2, T), mix(y1, y2, T) + 2 * sag * T * (1 - T), Math.atan2(y2 - y1 + 2 * sag * (1 - 2 * T), x2 - x1), e, e, T * L, 0, 0.5); }
       S.len = L; S.R = h * 1.5; S.nodes = [0, L]; const key = 'link' + j; if (!mem.cache.has(key)) mem.cache.set(key, {});
       paint(S, W, H, raster(S, W, H), { l: look[segs[k.a].kind], seed: look.seed + 9000 + j, coat: 0, id: 20000 + j, order: 1, cache: mem.cache.get(key), soil: 0, fuse: [[x1, y1, h * 2 + 2], [x2, y2, h * 2 + 2]] });
     });

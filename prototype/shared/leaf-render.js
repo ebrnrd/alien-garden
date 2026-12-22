@@ -166,6 +166,13 @@ const LeafRender = (() => {
     });
   }
   const mix = new Uint8Array(LEVELS + 1);
+  // A leaf drawn smaller than it was prepared has stalks and tips thinner than a pixel, which would fall between the pixels. Is this empty place
+  // right beside such a thin part (less than a pixel wide)? Then it is drawn too. gap: how far to look, in pixels; it fades to 0 at full size.
+  const GAP = 0.6;
+  function besideThin(m, w, h, u, v, ku, kv, gap) {
+    const n = Math.ceil(gap * kv / 1.2), on = (a, b) => a >= 0 && b >= 0 && a < w && b < h && m[(b | 0) * w + (a | 0)] > 0;
+    for (let i = 1; i <= n; i++) { const g = gap * i / n, a = g * ku, b = g * kv, A = (g + 1) * ku, B = (g + 1) * kv; if (on(u, v + b) && !on(u, v + B) || on(u, v - b) && !on(u, v - B) || on(u + a, v) && !on(u + A, v) || on(u - a, v) && !on(u - A, v)) return true; } return false;
+  }
 
   // px: Uint32Array over W × Ht pixels. scale < 1 draws a leaf that is still growing.
   function draw(px, W, Ht, leaf, bx, by, a, inkDark, inkLight, edge = true, scale = 1, coat = 0) {
@@ -176,7 +183,7 @@ const LeafRender = (() => {
     const du = c * k, dv = -s * k, eu = s * k, ev = c * k;
     const at = (u, v) => u >= 0 && v >= 0 && u < w && v < h && m[(v | 0) * w + (u | 0)] > 0;
     for (let l = 0; l <= LEVELS; l++) mix[l] = Math.round(coat < 0 ? l * (1 + coat) : l + (LEVELS - l) * coat);
-    const nn = n * n, code = edge ? 0 : -1, uMax = w - 0.001, vMax = h - 0.001;
+    const gap = scale < 1 ? GAP * Math.sqrt(1 - scale) : 0, nn = n * n, code = edge ? 0 : -1, uMax = w - 0.001, vMax = h - 0.001;
     for (let y = y0; y <= y1; y++) {
       let u = ((x0 - bx) * c + (y - by) * s) * k + leaf.back * SS, v = (-(x0 - bx) * s + (y - by) * c) * k + h / 2; const row = y % n * n;
       // the stretch of this row that lies on the map
@@ -186,7 +193,7 @@ const LeafRender = (() => {
       i0 = Math.ceil(i0); i1 = Math.floor(i1); if (i1 < i0) continue;
       u += du * i0; v += dv * i0; const o = y * W; let xm = (x0 + i0) % n;
       for (let x = x0 + i0, xe = x0 + i1; x <= xe; x++, u += du, v += dv, xm = xm + 1 === n ? 0 : xm + 1) {
-        let q = m[(v | 0) * w + (u | 0)]; if (!q) continue;
+        let q = m[(v | 0) * w + (u | 0)]; if (!q) { if (gap && besideThin(m, w, h, u, v, k, k, gap)) px[o + x] = inkDark; continue; }
         if (q >= RIM) { q -= RIM; if (code === 0 && !(at(u + du, v + dv) && at(u - du, v - dv) && at(u + eu, v + ev) && at(u - eu, v - ev))) { px[o + x] = inkDark; continue; } }
         px[o + x] = lut[mix[q - 1] * nn + row + xm] ? inkDark : inkLight;
       }
@@ -235,7 +242,7 @@ const LeafRender = (() => {
     for (let l = 0; l <= LEVELS; l++) mix[l] = Math.round(coat < 0 ? l * (1 + coat) : l + (LEVELS - l) * coat);
     const at = (u, v) => u >= 0 && v >= 0 && u < w && v < h && m[(v | 0) * w + (u | 0)] > 0;
     // the same as flatten(), written out for speed: most points outside are thrown away before the costly part
-    const { s: S, ks, kb, px: Px, py: Py, hs, ch, sh } = C, short = S <= 2, r2 = kb ? 1 / kb : 0, r1 = ks ? 1 / ks : 0, bent2 = kb > 1e-6 || kb < -1e-6, bent1 = ks > 1e-6 || ks < -1e-6, vm = h / 2;
+    const { s: S, ks, kb, px: Px, py: Py, hs, ch, sh } = C, short = S <= 2, r2 = kb ? 1 / kb : 0, r1 = ks ? 1 / ks : 0, bent2 = kb > 1e-6 || kb < -1e-6, bent1 = ks > 1e-6 || ks < -1e-6, vm = h / 2, gap = scale < 1 ? GAP * Math.sqrt(1 - scale) : 0;
     for (let y = y0; y <= y1; y++) {
       const x0 = Math.max(0, rowA[y]), x1 = Math.min(W - 1, rowB[y]), Y = y - by, row = y % n * n, o = y * W;
       for (let x = x0; x <= x1; x++) {
@@ -251,7 +258,7 @@ const LeafRender = (() => {
           if (u > S + 0.01) continue;
         }
         u = u * k + back; v = v * kv + vm; if (!(u >= 0 && v >= 0 && u < w && v < h)) continue;
-        let q = m[(v | 0) * w + (u | 0)]; if (!q) continue;
+        let q = m[(v | 0) * w + (u | 0)]; if (!q) { if (gap && besideThin(m, w, h, u, v, k, kv, gap)) px[o + x] = inkDark; continue; }
         if (q >= RIM) { q -= RIM; if (edge) { const ca = Math.cos(a + A), sa = Math.sin(a + A), du = ca * k, dv = -sa * kv, eu = sa * k, ev = ca * kv; if (!(at(u + du, v + dv) && at(u - du, v - dv) && at(u + eu, v + ev) && at(u - eu, v - ev))) { px[o + x] = inkDark; continue; } } }
         px[o + x] = lut[mix[q - 1] * nn + row + x % n] ? inkDark : inkLight;
       }
@@ -263,13 +270,14 @@ const LeafRender = (() => {
     let r = t * (0.99997726 + z * (-0.33262347 + z * (0.19354346 + z * (-0.11643287 + z * (0.05265332 - z * 0.01172120))))); if (p > q) r = 1.5707963267948966 - r; if (x < 0) r = Math.PI - r; return y < 0 ? -r : r;
   }
   // Is there leaf within r pixels of a point on screen? Fills out with the place on the leaf and the way it points there.
-  function locate(leaf, bx, by, a, pose, x, y, r, out) {
-    curl(leaf, pose, 1); const c = Math.cos(a), s = Math.sin(a), { m, w, h } = leaf;
-    for (let q = 0; q < 9; q++) { const z = q * PI4, d = q ? r : 0, X = x + (q ? Math.cos(z) * d : 0) - bx, Y = y + (q ? Math.sin(z) * d : 0) - by; if (!flatten(X * c + Y * s, Y * c - X * s)) continue; const u = UV.u * SS + leaf.back * SS, v = UV.v * SS / C.f + h / 2; if (u >= 0 && v >= 0 && u < w && v < h && m[(v | 0) * w + (u | 0)]) { out.u = Math.max(0, UV.u); out.v = UV.v; out.head = a + UV.a; return true; } }
+  function locate(leaf, bx, by, a, pose, x, y, r, out, scale = 1) {
+    curl(leaf, pose, scale); const k = SS / scale, c = Math.cos(a), s = Math.sin(a), { m, w, h } = leaf;
+    for (let q = 0, all = scale < 1 ? 25 : 9; q < all; q++) { const z = q * PI4, d = !q ? 0 : q < 9 ? r : q < 17 ? r * 0.35 : r * 0.7,      // a small bud could slip between the middle and the outer ring
+      X = x + (q ? Math.cos(z) * d : 0) - bx, Y = y + (q ? Math.sin(z) * d : 0) - by; if (!flatten(X * c + Y * s, Y * c - X * s)) continue; const u = UV.u * k + leaf.back * SS, v = UV.v * k / C.f + h / 2; if (u >= 0 && v >= 0 && u < w && v < h && m[(v | 0) * w + (u | 0)]) { out.u = Math.max(0, UV.u); out.v = UV.v; out.head = a + UV.a; return true; } }
     return false;
   }
   const PI4 = Math.PI / 4;
 
-  return { SHAPES, DECOS, SHADES, SCREENS, COATS, FLESHY_COAT, bake, draw, coats, coatAt, drawBent, locate, grownAt, spread, ink, hash, simplify };
+  return { SS, LEVELS, RIM, SHAPES, DECOS, SHADES, SCREENS, COATS, FLESHY_COAT, bake, draw, coats, coatAt, drawBent, locate, grownAt, spread, ink, hash, simplify };
 })();
 if (typeof module !== 'undefined') module.exports = LeafRender;

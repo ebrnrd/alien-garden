@@ -15,8 +15,8 @@ const CloseUp = (() => {
     for (let k = 0; k < 5; k++) { m = LeafShade.bake(LeafShape.build(l.v.g, L, l.i + 1), LEAN); b = bounds(m, LEAN); const q = box / Math.max(b[2] - b[0], b[3] - b[1]); if (q >= 1 && q < 1.05) break; L *= q * 0.98; }
     LR.draw(px, W, H, m, (W - b[0] - b[2]) / 2, (H - b[1] - b[3]) / 2, LEAN, LR.ink(c.dark), LR.ink(c.light), true, 1, l.tone);
   }
-  function flower(px, W, H, box, { f, spin, inks }) {
-    let R = 40, v; for (let k = 0; k < 4; k++) { v = FR.bake(f, R, { spin, edge: 'full' }); const q = box / Math.max(v.bw, v.bh); if (q >= 1 && q < 1.04) break; R *= q * 0.99; }
+  function flower(px, W, H, box, { f, spin, open, bud, inks }) {
+    let R = 40, v; for (let k = 0; k < 4; k++) { v = FR.bake(f, R, { spin, open, bud, edge: 'full' }); const q = box / Math.max(v.bw, v.bh); if (q >= 1 && q < 1.04) break; R *= q * 0.99; }
     FR.draw(px, W, H, v, W / 2 - v.cx, H / 2 - v.cy, inks);
   }
   function fruit(px, W, H, box, { f, own, grow, inks }) {

@@ -35,15 +35,17 @@ const LeafMove = (() => {
 
   // A brush: the cursor at (cx, cy) moving with speed (vx, vy) in pixels a second. (bx, by, a): the base and angle the stem gives the leaf now.
   const P = {}, HIT = { u: 0, v: 0, head: 0 };
-  function touch(s, bx, by, a, cx, cy, vx, vy, dt, r = 7) {
-    const speed = Math.hypot(vx, vy); if (speed < 1) return false; const reach = s.L * 1.5 + s.map.stalk + r + s.map.back; if (Math.abs(cx - bx) > reach || Math.abs(cy - by) > reach) return false;
-    pose(s, P); if (!LR.locate(s.map, bx, by, a + P.turn, P, cx, cy, r, HIT)) return false;
-    const c = Math.cos(HIT.head), n = Math.sin(HIT.head), across = c * vy - n * vx, along = c * vx + n * vy, S = s.map.stalk, B = s.map.reach - S, grip = 1 - Math.exp(-dt * 60), lim = 17;
+  // now: a leaf still growing, as it is drawn: { map (folded), scale, stalk, blade (how much more than at rest it bends) }
+  const OPEN = { map: null, scale: 1, stalk: 0, blade: 0 };
+  function touch(s, bx, by, a, cx, cy, vx, vy, dt, r = 7, now = OPEN) {
+    const speed = Math.hypot(vx, vy); if (speed < 1) return false; const z = now.scale, L = s.L * z, reach = (s.L * 1.5 + s.map.stalk + s.map.back) * z + r; if (Math.abs(cx - bx) > reach || Math.abs(cy - by) > reach) return false;
+    pose(s, P); P.stalk += now.stalk; P.blade += now.blade; if (!LR.locate(now.map || s.map, bx, by, a + P.turn, P, cx, cy, r, HIT, z)) return false;
+    const c = Math.cos(HIT.head), n = Math.sin(HIT.head), across = c * vy - n * vx, along = c * vx + n * vy, S = s.map.stalk * z, B = s.map.reach * z - S, grip = 1 - Math.exp(-dt * 60), lim = 17;
     const push = (k, want) => { s.v[k] += (clamp(want, -lim, lim) - s.v[k]) * grip * s.give; };
-    push(0, across / Math.max(HIT.u, s.L * 0.35) * s.share[0]);
+    push(0, across / Math.max(HIT.u, L * 0.35) * s.share[0]);
     if (s.share[1] > 0.02) push(1, across / Math.max(HIT.u, S * 0.8) * 1.6 * s.share[1]);
     if (HIT.u > S) push(2, across / Math.max(HIT.u - S, B * 0.4) * 1.8 * s.share[2]);
-    push(3, ((HIT.v < 0 ? -1 : 1) * Math.abs(across) + along * 0.5) / Math.max(18, s.L * 0.3) * s.share[3]);
+    push(3, ((HIT.v < 0 ? -1 : 1) * Math.abs(across) + along * 0.5) / Math.max(18, L * 0.3) * s.share[3]);
     return (s.awake = true);
   }
   // The stem under the leaf turned by da: the leaf lags behind, then swings after it.

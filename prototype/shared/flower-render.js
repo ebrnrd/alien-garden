@@ -74,12 +74,15 @@ const FlowerRender = (() => {
     return { ...f, whorls, heart, paint: P };
   }
 
-  // f: a flower from FlowerGen. R: pixels in the main petal's length. o: { open: 0 bud .. 1 open, spin: radians, edge: 'none' | 'inner' (only where parts overlap) | 'full' }
+  // f: a flower from FlowerGen. R: pixels in the main petal's length. o: { open: 0 closed .. 1 open, spin: radians, edge: 'none' | 'inner' (only where parts overlap) | 'full',
+  //   bud: 0 all green .. 1 the green has drawn back (left out: a fading flower, which closes but is no bud again), full: its grown size, so a small bud drops no more detail than the flower will }
   function bake(f, R, o = {}) {
-    f = simplify(f, R);
-    if (f.view === 'side') { const q = side(f, R, o); return finish(q.parts, q.S, o.edge || 'none', R); }
+    f = simplify(f, o.full || R);
+    if (f.view === 'side') { const q = side(f, R, o); return finish(q.parts, q.S, o.edge || 'none', R, o.bud !== undefined && o.open < 1); }
     const open = o.open ?? 1, edges = o.edge || 'none', spin = (o.spin || 0) * (f.lip ? 0.25 : 1), P = f.paint, sh = SHADES[P.shade][1];
     let reach = f.heart.reach || 0; for (const w of f.whorls) reach = Math.max(reach, w.r0 + w.len * (1 + 0.6 * w.lip + w.uneven) + (w.bead || 0)); reach *= mix(0.45, 1, open);
+    // a bud: petals folded over the heart. It opens in the middle, and the green around it draws back
+    let rb = 0; const young = o.bud !== undefined && open < 1; if (young) { rb = 0.42; for (const w of f.whorls) if (w.petal !== 'thread') rb = Math.max(rb, Math.min(0.6, 0.4 * w.r0 + 0.3 * w.len)); reach = Math.max(reach, rb); }
     const S = Math.ceil(reach * R) + 3, w = 2 * S + 1, h = w, n = w * h;
     const parts = [];      // back to front; each: (x, y in pixels from the middle) → what is there, or null
     f.whorls.forEach((W, q) => {
@@ -111,13 +114,32 @@ const FlowerRender = (() => {
     } else if (H.kind === 'club') parts.push(ball(0, 0, Math.max(1.5, H.r * R * g), 1));
     else if (H.kind === 'star') { const hr = H.r * R * g; parts.push((x, y) => { const r = Math.hypot(x, y) / hr, e = 0.5 + 0.5 * Math.pow(Math.abs(Math.cos((Math.atan2(y, x) - spin) * H.n / 2)), 3); return r < e ? { set: 2, d: smooth(0.2, 1, r / e) * 0.7, two: 0 } : null; }); }
 
-    return finish(parts, S, edges, R);
+    if (young && open < 0.6) {
+      const hole = rb * 1.02 * smooth(0, 0.6, open), lim = mix(-0.45, 1.45, o.bud), n = clamp(f.whorls.length ? f.whorls[0].n : 5, 3, 8), tiny = (o.full || R) < 9;
+      parts.push((x, y) => {
+        const r = Math.hypot(x, y) / R; if (r > rb || r < hole) return null; const a = Math.atan2(y, x) - spin, q = r / rb, l = 0.72 + 0.3 * (-0.6 * x - 0.8 * y) / (rb * R) - 0.35 * q * q;
+        if (q > lim + 0.3 * Math.cos(a * 5)) return { set: 3, d: clamp((1 - l) * 0.8), two: 0 };
+        const s = Math.abs(wrap((a + 1.5 * q) * n)) / n * r * R, seam = !tiny && s < 0.55 && r * R > 1.5;      // where one folded petal lies over the next
+        return { set: 0, d: seam ? 1 : P.ground === 'dark' ? clamp(0.3 + (1 - l) * 0.8) : clamp((1 - l) * P.k), two: 0 };
+      });
+    }
+    return finish(parts, S, edges, R, young);
   }
 
   // Works out every pixel from the parts (back to front), then the edges.
-  function finish(parts, S, edges, R) {
+  // tidy: a flower that still opens has thinner parts, which can break up on the grid. Specks that hang loose from the rest are left out.
+  function finish(parts, S, edges, R, tidy) {
     const w = 2 * S + 1, h = w, n = w * h, id = new Int16Array(n), lv = new Uint8Array(n), tw = new Uint8Array(n), set = new Uint8Array(n), joined = new Uint8Array(n), own = new Array(n);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = j * w + i; for (let k = parts.length - 1; k >= 0; k--) { const p = parts[k](i - S, j - S); if (p) { id[o] = k + 1; own[o] = { ...p }; joined[o] = p.join || 0; break; } } }
+    if (tidy) {
+      const seen = new Uint8Array(n), bits = []; let most = 0;
+      for (let s = 0; s < n; s++) if (id[s] && !seen[s]) {
+        const bit = [s]; seen[s] = 1;
+        for (let k = 0; k < bit.length; k++) { const x = bit[k] % w, y = (bit[k] - x) / w; for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) { const q = j * w + i; if (id[q] && !seen[q]) { seen[q] = 1; bit.push(q); } } }
+        bits.push(bit); most = Math.max(most, bit.length);
+      }
+      for (const bit of bits) if (bit.length < most * 0.25) for (const q of bit) { id[q] = 0; own[q] = undefined; joined[q] = 0; }
+    }
     // the thin dark edge, if wanted: wherever a part's own outline is seen (where its neighbour pixel is no longer on it). Thin threads keep their colour.
     // 'inner' leaves the outside of the flower without one and keeps only the lines where one part lies over another.
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -142,12 +164,14 @@ const FlowerRender = (() => {
   };
   function side(f, R, o) {
     const s = f.side, open = o.open ?? 1, P = f.paint, sh = SHADES[P.shade][1], pat = PATTERNS[f.pattern || 'plain'][1], K = R * 1.6, A = o.angle ?? f.rest.angle, g = mix(0.55, 1, open), wg = mix(0.45, 1, open);
+    // a bud's mouth is shut to a point, and green reaches up from its base
+    const young = o.bud !== undefined && open < 1, shut = young ? 0.92 * (1 - smooth(0, 0.7, open)) : 0, green = young ? mix(1.25, -0.2, o.bud) : 0;
     const pieces = [], balls = [];      // back to front
     const piece = (pts, W, more = {}) => pieces.push({ pts, W, kind: 'tube', role: 0, i: 0, ...more });
     const b = s.body, L = s.len * g, prof = BODIES[s.body.shape] || BODIES.trumpet, axis = (n = 16) => curve(n, t => [t * L, b.bend * t * t * L]);
     // behind the body: the spur, stamens (their base hides inside), petals swept back, the back petals of a tulip
     if (s.spur) piece(bendLine(0.03, -0.01, PI + s.spur.turn0, s.spur.len * g, s.spur.turn), t => mix(b.w0 * 0.9, 0.022, Math.pow(t, 0.7)));
-    const st = s.stamens; if (st && st.n) for (let i = 0; i < st.n; i++) { const u = st.n > 1 ? i / (st.n - 1) - 0.5 : 0, a = u * st.spread * open + (hash(i, 3, f.seed) - 0.5) * 0.15, from = st.from * L; const p = bendLine(from, 0, a, (L - from + st.len) * mix(0.5, 1, open), st.curl * (u || 0.3)); piece(p, () => 0.55 / K, { thin: true, role: f.lineInk }); balls.push({ u: p[p.length - 1][0], v: p[p.length - 1][1], r: st.r, set: 2 }); }
+    const st = s.stamens; if (st && st.n) for (let i = 0; i < st.n; i++) { const u = st.n > 1 ? i / (st.n - 1) - 0.5 : 0, a = u * st.spread * open + (hash(i, 3, f.seed) - 0.5) * 0.15, from = st.from * L; const p = bendLine(from, 0, a, (L - from + st.len * open) * mix(0.5, 1, open), st.curl * (u || 0.3)); piece(p, () => 0.55 / K, { thin: true, role: f.lineInk }); balls.push({ u: p[p.length - 1][0], v: p[p.length - 1][1], r: st.r, set: 2 }); }
     if (s.kind === 'swept') for (let j = 0; j < s.petals; j++) { const u = s.petals > 1 ? j / (s.petals - 1) - 0.5 : 0, a = PI - (u * s.spread + s.lean) * mix(0.3, 1, open) - (1 - open) * 2.2 * Math.sign(u || 1); piece(bendLine(0.04, u * 0.06, a + s.curl * 0.5, s.plen * g, -s.curl), t => s.pw * (PETALS[s.petal] || PETALS.oval)(t) * wg, { kind: 'flat', i: j }); }
     if (s.kind === 'tulip') for (const j of [-1, 1]) piece(curve(16, t => [t * L, j * (0.03 + s.spread * Math.pow(t, 1.6) * open)]), t => s.pw * (PETALS[s.petal] || PETALS.point)(t) * wg, { i: j < 0 ? 1 : 2, dark: 0.18 });
     // the body
@@ -156,11 +180,13 @@ const FlowerRender = (() => {
     // two lips: one tube whose upper and lower sides open by different amounts into a hood and a lip, split at the mouth
     else if (s.kind === 'snap') piece(axis(), t => (b.w0 + s.puff * smooth(0, 0.6, t) + s.hood * smooth(0.6, 1, t)) * wg, { W2: t => (b.w0 + s.puff * smooth(0, 0.6, t) + s.lip * Math.pow(smooth(0.55, 1, t), 0.8)) * wg, lobes: { round: true, depth: s.gap * mix(0.4, 1, open) }, lowerRole: s.lipRole });
     else piece(axis(), t => prof(t, b) * wg, { lobes: s.lobes });
+    if (shut) for (const q of pieces) if (!q.thin) for (const k of ['W', 'W2']) if (q[k]) { const W = q[k]; q[k] = t => W(t) * (1 - shut * smooth(0.35, 1, t)); }
+    if (green > 0) for (const q of pieces) if (!q.thin) q.green = green;
     // in front: the green swelling where the flower sits on its stalk, and its sepals
     const sw = Math.max(0.05, (s.kind === 'tulip' ? 0.07 : b.w0) + 0.02), cl = s.calyx || 0.06, stw = s.stalk.w;
     const swell = { pts: curve(10, t => [mix(-0.07, cl, t), 0]), W: t => mix(stw, sw * (s.calyx ? 1.15 : 1), smooth(0, 0.55, t)) * (1 - 0.3 * smooth(0.8, 1, t)) + 0.012 * Math.sin(PI * t), kind: 'tube', role: 3, i: 0, join: 200 };
     if (s.calyx) { const w = sw; for (let j = 0; j < s.sepals; j++) { const v = (j % 2 ? 1 : -1) * w * 0.85; piece(bendLine(s.calyx * 0.6, v, Math.sign(v) * 0.25, s.slen, -Math.sign(v) * 0.15), t => 0.04 * Math.sin(PI * Math.min(1, 0.25 + t * 0.85)) + 0.006, { kind: 'flat', role: 3 }); } }
-    if (s.pistil) { const p = bendLine(0.3 * L, 0, 0, L * 0.75 + s.pistil, 0.1); piece(p, () => 0.6 / K, { thin: true, role: f.lineInk }); balls.push({ u: p[p.length - 1][0], v: p[p.length - 1][1], r: 0.045, set: 1 }); }
+    if (s.pistil) { const p = bendLine(0.3 * L, 0, 0, L * 0.75 + s.pistil * open, 0.1); piece(p, () => 0.6 / K, { thin: true, role: f.lineInk }); balls.push({ u: p[p.length - 1][0], v: p[p.length - 1][1], r: 0.045, set: 1 }); }
     // the stalk: from where it grows (the origin) to the flower's base, bending softly; the flower sits at its end, turned the way it ends
     const sp = bendLine(0, 0, 0, s.stalk.len * mix(0.7, 1, open), s.stalk.turn, 12), [pu, pv] = sp[12], pa = Math.atan2(pv - sp[11][1], pu - sp[11][0]), pc = Math.cos(pa), ps = Math.sin(pa);
     const stalk = { pts: sp, W: t => stw * (1 + 0.25 * smooth(0.75, 1, t) + 0.2 * (1 - smooth(0, 0.2, t))), kind: 'tube', role: 3, i: 0, stalk: true, join: 200 };
@@ -192,7 +218,7 @@ const FlowerRender = (() => {
       if (q.thin) return out;
       const [ax, ay] = pts[bk], dx = pts[bk + 1][0] - ax, dy = pts[bk + 1][1] - ay, l = Math.hypot(dx, dy) || 1, nx = -dy / l * c * flat, ny = dx / l * c * flat, nz = Math.sqrt(Math.max(0, 1 - c * c * flat * flat)), nn = Math.hypot(nx, ny, nz) || 1;
       const lit = clamp(0.42 + 0.62 * (nx * -0.48 + ny * -0.66 + nz * 0.58) / nn), lum = clamp(sh(bt, c, hash(q.i, 5, seed) < 0.5 ? 1 : -1, P.folds)) * (0.5 + 0.7 * lit), d = 1 - clamp(lum);
-      if (q.role === 3) return { set: 3, d: clamp(d * 0.8), two: 0, join };
+      if (q.role === 3 || q.green && bt < q.green - 0.22 * c * c) return { set: 3, d: clamp(d * 0.8), two: 0, join };
       if (q.role === 2) return { set: 2, d: clamp(d * 0.7), two: 0 };
       const role = q.lowerRole && c * q.fl > 0 && bt > 0.55 ? 1 : q.role;      // a lip in the second colour
       return { set: role, d: clamp((P.ground === 'dark' ? 0.3 + d * 0.8 : (d - 0.22) * P.k) + (q.dark || 0)), two: pat(bt, c, P, q.i) };

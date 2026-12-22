@@ -57,8 +57,8 @@ const RootGen = (() => {
       }
       const k = ++id, n = Math.max(3, Math.round(o.L / STEP)), pts = [], pull = o.pull ?? 0.09, wob = (o.wob ?? 0.5) * (0.35 + 1.3 * spec.wander), wl = o.wl ?? 13, rest = 1.5 + rnd(k, 1) * 5; let { x, y, a } = o, shove = 0;
       for (let i = 0; i <= n; i++) {
-        const t = i / n; let r = o.r * mix(1, o.end ?? 0.3, Math.pow(t, o.pow ?? 0.8)); for (const [at, len, h] of o.bumps || []) { const z = Math.abs((t - at) * o.L / len); if (z < 1) r = Math.max(r, r + h * Math.pow(1 - z * z, 0.8)); }
-        if (o.collar > o.r) r += (o.collar - o.r) * Math.exp(-i * STEP / (o.collar * 0.7)); if (o.neck) r = Math.min(r, o.neck + i * STEP * 1.1); pts.push({ x, y, a, u: i * STEP, r }); if (i === n) break;      // neck: how wide it may be where it meets the stem
+        const t = i / n; let r = o.r * mix(1, o.end ?? 0.3, Math.pow(t, o.pow ?? 0.8)), b = r; for (const [at, len, h] of o.bumps || []) { const z = Math.abs((t - at) * o.L / len); if (z < 1) r = Math.max(r, r + h * Math.pow(1 - z * z, 0.8)); }
+        const shape = r => { if (o.collar > o.r) r += (o.collar - o.r) * Math.exp(-i * STEP / (o.collar * 0.7)); return o.neck ? Math.min(r, o.neck + i * STEP * 1.1) : r; }; r = shape(r); pts.push({ x, y, a, u: i * STEP, r, b: shape(b) }); if (i === n) break;      // neck: how wide it may be where it meets the stem; b: the width without its swellings, which fill up late
         const inSoil = y > G, goal = o.want ? o.want(t) : 0, w = (noise(i * STEP / wl + 30, k * 3.7 + 9, S) - 0.5) * 2 * wob + (noise(i * STEP / wl * 2.7 + 70, k * 5.1, S) - 0.5) * wob * 0.8;
         if (spec.kinks && inSoil && !o.fine && hash(i, k, S + 5) < 0.035 * spec.kinks) shove = (hash(i, k, S + 6) < 0.5 ? -1 : 1) * mix(0.5, 1.1, hash(i, k, S + 7));      // it meets a stone and goes round it
         a += Math.sin(goal + w + shove - a) * pull * STEP * (1 + Math.abs(shove) * 2); shove *= 0.86;
@@ -70,7 +70,7 @@ const RootGen = (() => {
           if (!o.up && y < G + r + 1.5 && Math.cos(a) < 0.05) a += ((Math.sin(a) >= 0 ? 1 : -1) * 1.45 - a) * 0.4;
         }
         x += Math.sin(a) * STEP; y += Math.cos(a) * STEP; x = clamp(x, X0 + 1, X1 - 1); if (inSoil) y = Math.min(y, F - 1 - r * 0.5);
-        if (o.stop && o.stop(x, y, a)) { pts.push({ x, y, a, u: (i + 1) * STEP, r }); break; }
+        if (o.stop && o.stop(x, y, a)) { pts.push({ x, y, a, u: (i + 1) * STEP, r, b: r }); break; }
       }
       const P = o.parent, len = pts[pts.length - 1].u, birth = P ? P.birth + P.dur * (1 - Math.pow(1 - clamp((o.at || 0) / P.len), 1 / 1.6)) + (o.wait ?? 0.03) : o.birth || 0;
       const A = { id: k, from: P ? P.from + (o.at || 0) : Math.max(0, o.y - G), parent: P ? P.id : 0, order: o.order ?? (P ? P.order + 1 : 0), pts, len, r: o.r, birth, dur: o.dur ?? 0.3 + 0.5 * clamp(len / 70), layer: o.layer ?? (P ? P.layer + (rnd(k, 3) - 0.5) * 0.2 : rnd(k, 4)), role: o.role || 'root', swell: !!o.swell, bumps: o.bumps, fine: !!o.fine, tip: o.tip };
@@ -94,7 +94,8 @@ const RootGen = (() => {
 
     const thick = spec.thick, dense = spec.dense, D = deep * spec.depth, Wd = half * spec.width, stem = Math.max(1, env.stem);
     // the crown: the short body all roots leave from when there is no main root
-    const crown = (r = stem, L = 3.5) => root({ x: cx, y: G - 0.5, a: 0, L: L + r * 0.6, r, end: 0.75, pow: 1.6, wob: 0, role: 'crown', tip: 'blunt', layer: 0.5, dur: 0.12 });
+    // under a wide stem it is a shallow bowl, so it doesn't stick out below the roots
+    const crown = (r = stem, L = 3.5) => root({ x: cx, y: G - 0.5, a: 0, L: (L + Math.min(r * 0.6, 1.5 + r * 0.17)) * mix(1, 0.55, clamp((r - 4) / 5)), r, end: mix(0.75, 0.3, clamp((r - 3.5) / 5)), pow: 1.6, wob: 0, role: 'crown', tip: 'blunt', layer: 0.5, dur: 0.12 });
     const fan = (n, reach, i) => (n < 2 ? 0 : i / (n - 1) * 2 - 1) * reach + (rnd(i, 31) - 0.5) * reach * 1.1 / n + spec.lop * 0.3;
     // n roots leaving a body at (x, y), wide half its width, spread like a fan
     function mop(P, x, y, wide, n, reach, L, r, o = {}) {
@@ -103,9 +104,9 @@ const RootGen = (() => {
 
     let lead = [];      // the roots that carry the coral tips and the like
     // roots that pour out from under an organ held above the soil. pod: its middle line from top to bottom
-    function drops(pod, count) {
+    function drops(pod, count, host) {
         const n = count || 4 + Math.round(dense * 7); for (let i = 0; i < n; i++) {
-          const f = fan(n, 1, i), k = clamp(Math.abs(f)), s = f < 0 ? -1 : 1, t = mix(0.93, 0.68, k), p = pod[Math.round((pod.length - 1) * t)], a0 = f * mix(0.5, 1.35, spec.width), up = G - p.y, A = root({ x: p.x + s * k * p.r * 0.75, y: p.y, a: a0, L: up * 1.35 + 30, r: mix(0.8, 1.9, spec.n) * rr(i, 164, 0.7, 1.25), end: 0.4, want: () => s * 0.05, pull: 2.2 / up, wob: 0.3, wl: 20, birth: 0.1 + rnd(i, 165) * 0.25, dur: 0.55, layer: k > 0.5 ? 0.9 : rnd(i, 166), order: 0 }); if (!A) continue; A.fuse = env.pod ? 0 : 3;
+          const f = fan(n, 1, i), k = clamp(Math.abs(f)), s = f < 0 ? -1 : 1, t = mix(0.93, 0.68, k), p = pod[Math.round((pod.length - 1) * t)], a0 = f * mix(0.5, 1.35, spec.width), up = G - p.y, A = root({ x: p.x + s * k * p.r * 0.75, y: p.y, a: a0, L: up * 1.35 + 30, r: mix(0.8, 1.9, spec.n) * rr(i, 164, 0.7, 1.25), end: 0.4, want: () => s * 0.05, pull: 2.2 / up, wob: 0.3, wl: 20, birth: 0.1 + rnd(i, 165) * 0.25, dur: 0.55, layer: k > 0.5 ? 0.9 : rnd(i, 166), order: 0 }); if (!A) continue; A.fuse = env.pod ? 0 : 3; if (host) A.on = host.id;
           lead.push(A); const so = A.pts.findIndex(p => p.y > G + 2); if (so > 0) sides(A, { gap: 9, from: so / A.pts.length, len: 15, ang: [0.5, 1.2], r: 0.5, fine: true });
         }
     }
@@ -119,7 +120,7 @@ const RootGen = (() => {
       spread() {
         const c = crown(Math.max(stem, 2)), n = 2 + Math.round(dense * 5); lead = [];
         for (let i = 0; i < n; i++) {
-          const s = i % 2 ? -1 : 1, ang = rr(i, 51, 1.15, 1.55) - Math.floor(i / 2) * 0.22, A = root({ x: cx + s * stem * 0.6, y: G + 2 + i * 0.7, a: s * ang * 0.8, L: half * mix(0.7, 1.35, spec.width) * rr(i, 52, 0.6, 1.1), r: mix(1.1, 3.2, thick) * rr(i, 53, 0.8, 1.2), end: 0.25, want: t => s * mix(ang, ang * 0.85, t), wob: 0.45, wl: 17, parent: c, at: 2, order: 0, layer: rnd(i, 54), dur: 0.7 });
+          const s = i % 2 ? -1 : 1, ang = rr(i, 51, 1.15, 1.55) - Math.floor(i / 2) * 0.22, A = root({ x: cx + s * Math.min(stem * 0.6, 1.5 + stem * 0.2), y: G + 2 + i * 0.7, a: s * ang * 0.8, L: half * mix(0.7, 1.35, spec.width) * rr(i, 52, 0.6, 1.1), r: mix(1.1, 3.2, thick) * rr(i, 53, 0.8, 1.2), end: 0.25, want: t => s * mix(ang, ang * 0.85, t), wob: 0.45, wl: 17, parent: c, at: 2, order: 0, layer: rnd(i, 54), dur: 0.7 });
           lead.push(A); if (A) twigs(sides(A, { gap: rr(i, 55, 9, 22), from: 0.18, len: D * 0.75, ang: [0.1, 0.7], down: true, r: 0.55, pull: 0.12 }));
         }
         twigs(lead, 0.6);
@@ -150,15 +151,15 @@ const RootGen = (() => {
 
       // ------------------------------------------------------------ storage organs
       bulb() {
-        const one = (x, y, H, w, a, P, z) => { const nk = rr(z, 101, 0.12, 0.3), pk = rr(z, 102, 0.42, 0.68); return body(x, y, a, H, t => w * (t < pk ? Math.max(nk * (1 - t * 0.5), Math.pow(Math.sin(PI / 2 * clamp(t / pk)), rr(z, 103, 1.3, 2.4))) : Math.sqrt(Math.max(0.03, 1 - ((t - pk) / (1 - pk) * 0.97) ** 2))), P, 'bulb', z); };
+        const one = (x, y, H, w, a, P, z) => { const nk = rr(z, 101, 0.12, 0.3), pk = rr(z, 102, 0.42, 0.68); return body(x, y, a, H, t => w * (t < pk ? Math.max(nk * (1 - t * 0.5), Math.pow(Math.sin(PI / 2 * clamp(t / pk)), rr(z, 103, 1.3, 2.4))) : Math.sqrt(Math.max(0.03, 1 - ((t - pk) / (1 - pk) * 0.97) ** 2))), P, 'bulb', z, P ? 0 : stem); };
         const H = mix(17, 34, thick), w = H * rr(1, 104, 0.27, 0.55), M = one(cx, G - 1, H, w, spec.lop * 0.25, null, 1), e = M.pts[M.pts.length - 1];
-        const kids = Math.floor(rnd(1, 105) * 3.4); for (let i = 0; i < kids; i++) { const s = i % 2 ? -1 : 1, k = rr(i, 106, 0.35, 0.55), y = G + H * rr(i, 107, 0.42, 0.6), T = one(cx + s * w * rr(i, 108, 0.75, 1), y, H * k, w * k, s * -0.25, null, 9 + i); T.birth = 0.45 + i * 0.12; T.layer = M.layer - 0.2 + (i > 1 ? 0.4 : 0); }
+        const kids = Math.floor(rnd(1, 105) * 3.4); for (let i = 0; i < kids; i++) { const s = i % 2 ? -1 : 1, k = rr(i, 106, 0.35, 0.55), y = G + H * rr(i, 107, 0.42, 0.6), T = one(cx + s * w * rr(i, 108, 0.75, 1), y, H * k, w * k, s * -0.25, M, 9 + i); T.birth = 0.45 + i * 0.12; T.layer = M.layer - 0.2 + (i > 1 ? 0.4 : 0); }
         lead = mop(M, e.x, e.y - 1.5, w * 0.38, Math.round(mix(6, 15, dense)), mix(0.6, 1.25, spec.width), Math.max(16, (F - e.y) * 1.1), 0.55 + spec.n * 0.35, { lift: 1 }); if (spec.k > 0.5) twigs(lead, 0.5);
       },
       corm() {
         const n = 1 + Math.round(mix(0.6, 5, spec.k)), w0 = mix(6, 13, thick), sh = rr(1, 111, 0.72, 0.95), flat = rr(1, 112, 0.75, 1.15); let y = G + 1, x = cx, P = null, a = spec.lop * 0.4;
         root({ x: cx, y: G - 1, a: 0, L: 4, r: stem, end: 1, wob: 0, role: 'crown', tip: 'blunt', dur: 0.1, layer: 0.4 });
-        for (let i = 0; i < n; i++) { const w = w0 * sh ** i * rr(i, 113, 0.88, 1.1), H = w * flat; if (y + H > F - 6) break; const M = body(x, y, a, H, t => w * Math.pow(Math.max(0.02, Math.sin(PI * (0.04 + 0.92 * Math.pow(t, 0.9)))), 0.55), null, 'corm', 20 + i); M.birth = i * 0.09; M.layer = 0.8 - i * 0.02; const e = M.pts[M.pts.length - 1];
+        for (let i = 0; i < n; i++) { const w = w0 * sh ** i * rr(i, 113, 0.88, 1.1), H = w * flat; if (y + H > F - 6) break; const M = body(x, y, a, H, t => w * Math.pow(Math.max(0.02, Math.sin(PI * (0.04 + 0.92 * Math.pow(t, 0.9)))), 0.55), P, 'corm', 20 + i, P ? 0 : stem); M.birth = i * 0.09; M.layer = 0.8 - i * 0.02; const e = M.pts[M.pts.length - 1];
           lead.push(...mop(M, (x + e.x) / 2, (y + e.y) / 2 + H * 0.3, w * 0.75, Math.round(mix(4, 9, dense) * (i === n - 1 ? 1.4 : 0.7)), i === n - 1 ? 1.1 : 1.5, mix(14, 32, spec.width), 0.6, { sink: i === n - 1 ? 0.3 : 0.6 })); x = e.x; y = e.y - H * 0.12; a += (rnd(i, 114) - 0.5) * 0.5; P = M; }
       },
       tuber() {
@@ -170,7 +171,7 @@ const RootGen = (() => {
         }
       },
       rhizome() {
-        const s0 = spec.hand, r = mix(2.6, 6, thick), two = rnd(1, 131) < 0.6, L = half * mix(0.45, 0.85, spec.width), seg = r * rr(1, 132, 1.7, 3), low = r + 4 + rnd(1, 133) * 7, neck = root({ x: cx, y: G - 1, a: 0, L: low, r: stem, end: 1, wob: 0, role: 'crown', tip: 'blunt', dur: 0.1, layer: 0.9 });
+        const s0 = spec.hand, r = mix(2.6, 6, thick), two = rnd(1, 131) < 0.6, L = half * mix(0.45, 0.85, spec.width), seg = r * rr(1, 132, 1.7, 3), low = r + 4 + rnd(1, 133) * 7, neck = root({ x: cx, y: G - 1, a: 0, L: low, r: stem, end: 1, wob: 0, role: 'crown', tip: 'blunt', dur: 0.04, layer: 0.9 });
         const rootsOf = A => { for (let u = seg * 0.5; u < A.len; u += seg) { const p = at(A, u), m = 1 + Math.round(dense * 2); for (let j = 0; j < m; j++) { const z = A.id * 40 + u * 3 + j, T = root({ x: p.x + (rnd(z, 134) - 0.5) * seg * 0.6, y: p.y + p.r * 0.4, a: (rnd(z, 135) - 0.5) * 1.2, L: D * rr(z, 136, 0.3, 0.75), r: 0.6, end: 0.5, wob: 0.5, parent: A, at: u, layer: A.layer - 0.3 }); if (T) lead.push(T); } } };
         const go = (P, x, y, a, L, r, s, g) => {      // thick joints lying in the soil; short knobs branch off, the end turns up toward the light
           const A = root({ x, y, a, L, r, end: 0.8, pow: 2, want: t => s * (t > 0.82 ? 2.3 : 1.57), wob: 0.4, wl: 22, pull: 0.14, parent: P, at: P ? Math.min(P.len, seg) : 0, order: g, role: 'rhizome', tip: 'bud', layer: 0.7 + g * 0.05, dur: 0.75 }); if (!A) return; A.seg = seg; rootsOf(A);
@@ -190,7 +191,7 @@ const RootGen = (() => {
       },
       lantern() { if (env.pod) return drops(env.pod, env.n);      // the organ rides on its own roots: they pour out from under it, bow out and reach the soil
         const H = mix(20, 36, thick), w = H * rr(1, 161, 0.34, 0.6), lift = mix(12, 40, spec.depth), y = G - lift - H, pk = rr(1, 162, 0.45, 0.65), M = body(cx, y, 0, H, t => w * Math.pow(Math.max(0.02, Math.sin(PI * Math.pow(0.05 + 0.9 * t, Math.log(0.5) / Math.log(pk)))), rr(1, 163, 0.5, 0.9)), null, 'pod', 1); M.birth = 0.05; M.layer = 0.75; hub = { x: cx, y, top: true };
-        drops(M.pts);
+        drops(M.pts, 0, M);
       },
       hanging() {      // thin roots let down from a branch: straight down, a little sway, some reach the soil and take hold
         const src = env.from, y = G - 88, L = half * mix(0.7, 1.1, spec.width), n = src ? src.length : Math.round(mix(5, 17, dense)); hub = { x: cx, y, branch: L, trunk: true };
@@ -212,7 +213,8 @@ const RootGen = (() => {
       },
     };
     // a storage body: a straight strip with its own outline, w(t): half-width from top to bottom. It swells instead of growing at the tip
-    function body(x, y, a, H, w, P, role, z) { const n = Math.max(6, Math.round(H / STEP)), pts = [], b = (rnd(z, 201) - 0.5) * 0.25, k = ++id; for (let i = 0; i <= n; i++) { const t = i / n, A = a + b * (t - 0.5); pts.push({ x, y, a: A, u: i * H / n, r: w(t) }); x += Math.sin(A) * H / n; y += Math.cos(A) * H / n; } const M = { id: k, from: Math.max(0, pts[0].y - G), parent: 0, order: 0, pts, len: H, r: Math.max(...pts.map(p => p.r)), birth: 0, dur: 0.7, layer: 0.8, role, swell: true, tip: 'blunt' }; axes.push(M); return M; }
+    // top: half the width of the stem on it, which it must not stick out from. P: the body it hangs from
+    function body(x, y, a, H, w, P, role, z, top) { const n = Math.max(6, Math.round(H / STEP)), pts = [], b = (rnd(z, 201) - 0.5) * 0.25, k = ++id; for (let i = 0; i <= n; i++) { const t = i / n, A = a + b * (t - 0.5); pts.push({ x, y, a: A, u: i * H / n, r: top ? Math.min(w(t), top * 1.1 + i * H / n * 1.1) : w(t) }); x += Math.sin(A) * H / n; y += Math.cos(A) * H / n; } const M = { id: k, from: Math.max(0, pts[0].y - G), parent: 0, order: 0, pts, len: H, r: Math.max(...pts.map(p => p.r)), birth: 0, dur: 0.7, layer: 0.8, role, swell: true, tip: 'blunt', on: P ? P.id : 0 }; axes.push(M); return M; }
 
     B[spec.layout]();
     lead = lead.filter(Boolean);
@@ -220,7 +222,15 @@ const RootGen = (() => {
     if (spec.trim === 'nodules') for (const A of axes) if (A.role === 'root' && A.len > 7) { for (let u = 3 + rnd(A.id, 221) * 6; u < A.len - 2; u += 14 + rnd(A.id * 31 + (u | 0), 222) * 30) { const z = A.id * 77 + (u | 0), p = at(A, u), s = rnd(z, 223) < 0.5 ? -1 : 1, r = mix(0.6, 1.35, rnd(z, 224) ** 2) * (1 + spec.n * 0.5); if (p.y > G + 3) for (let j = 0, m = rnd(z, 225) < 0.3 ? 3 : 1; j < m; j++) balls.push({ x: p.x + Math.cos(p.a) * s * (p.r + r * 0.6) + (j ? (rnd(z, 226 + j) - 0.5) * r * 2.6 : 0), y: p.y - Math.sin(p.a) * s * (p.r + r * 0.6) + (j ? (rnd(z, 229 + j) - 0.5) * r * 2.6 : 0), r: j ? r * 0.8 : r, birth: 0, axis: A.id, u }); } }
     // everything is grown when the clock reaches 1. Side roots were placed on their parent's own clock, so the whole system is stretched together
     const end = Math.max(...axes.map(A => A.birth + A.dur)); for (const A of axes) { A.birth /= end; A.dur /= end; }
-    const by = new Map(axes.map(A => [A.id, A])); for (const b of balls) { const A = by.get(b.axis); b.birth = A.birth + A.dur * clamp(b.u / A.len) * 0.9 + 0.03; }
+    const by = new Map(axes.map(A => [A.id, A])); if (spec.group !== 'air' || spec.layout === 'breathing') order();
+    // One root goes down first, the others follow one after another. A root takes everything that grows on it along, so its side roots still leave from it as its tip passes
+    function order() {
+      const lead = A => { let T = A; while (T.parent && !(by.get(T.parent).swell || by.get(T.parent).role === 'crown')) T = by.get(T.parent); return T; }, kids = new Map(); for (const A of axes) { if (A.role === 'crown' || A.swell) continue; const T = lead(A); if (!kids.has(T)) kids.set(T, []); kids.get(T).push(A); }
+      const later = (list, to, len) => { let a = 1e9, z = 0; for (const A of list) { a = Math.min(a, A.birth); z = Math.max(z, A.birth + A.dur); } const k = Math.min(1 - to, Math.max(len, z - a)) / Math.max(0.01, z - a); for (const A of list) { A.birth = to + (A.birth - a) * k; A.dur *= k; } };
+      const down = A => { const p = A.pts[A.pts.length - 1], o = A.pts[0]; return p.y - o.y - Math.abs(p.x - o.x) * 0.6; }, tops = [...kids.keys()].sort((a, b) => down(b) - down(a)), first = tops.shift(), rest = tops.sort((a, b) => rnd(a.id, 241) - rnd(b.id, 241)); if (!first) return;
+      later(kids.get(first), 0, 0.7); rest.forEach((T, i) => later(kids.get(T), 0.1 + 0.42 * i / rest.length, 0.45));
+      if (!rest.length) for (const A of kids.get(first)) if (A !== first) { A.birth = 0.1 + 0.9 * A.birth; A.dur *= 0.9; }
+    } for (const b of balls) { const A = by.get(b.axis); b.birth = A.birth + A.dur * clamp(b.u / A.len) * 0.9 + 0.03; }
     // drawn from the back to the front, a parent always before what grows from it
     const key = new Map(); for (const A of axes) key.set(A.id, A.parent && key.has(A.parent) ? key.get(A.parent) + 0.001 + 0.05 * rnd(A.id, 231) : A.role === 'crown' ? -1 : A.layer); axes.sort((a, b) => key.get(a.id) - key.get(b.id));
     for (const A of axes) { let T = A; while (T.parent) T = by.get(T.parent); A.sky = spec.group === 'air'; A.organ = spec.group === 'organ'; A.start = T.pts[0].y; }      // sky: may be seen above the soil; start: the height its first root left from

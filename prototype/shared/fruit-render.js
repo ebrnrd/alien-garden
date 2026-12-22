@@ -195,7 +195,9 @@ const FruitRender = (() => {
 
   // I: { main, dark, light (only in the three-colour version), main2, dark2, light2 (only in the test with two hues), green: [dark, light] } as numbers from ink()
   // turn: swung this far (radians) from how it was prepared, around where its stalk grows. Its light turns with it, as on the leaves; the dots stay on the screen's grid and the thin edge is found anew.
-  function draw(px, W, H, v, x0, y0, I, turn = 0) {
+  // scale: below 1 a fruit that still grows: the same fruit, smaller, so nothing on it jumps about. Its stalk and spikes never get thinner than about a pixel.
+  const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function draw(px, W, H, v, x0, y0, I, turn = 0, scale = 1) {
     const X = Math.round(x0), Y = Math.round(y0), three = I.light !== undefined, w = v.w;
     const dot = (x, y, o, line) => {
       const b = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16, q = v.lum[o] / 255;
@@ -203,12 +205,14 @@ const FruitRender = (() => {
       const two = I.main2 !== undefined && v.tw[o] > BAYER[(x + 1 & 3) * 4 + (y + 2 & 3)] + 0.5, dark = line || (three ? (0.56 - q) * 2 : (0.84 - q) * 1.35) > b, light = three && !dark && (q - 0.74) * 3.2 > b;
       px[y * W + x] = dark ? (two ? I.dark2 : I.dark) : light ? (two ? I.light2 : I.light) : two ? I.main2 : I.main;
     };
-    if (Math.abs(turn) * Math.max(v.bw, v.bh) < 0.4) { for (let j = Math.max(0, v.oy - Y); j < v.h && j + Y - v.oy < H; j++) for (let i = Math.max(0, v.ox - X); i < w && i + X - v.ox < W; i++) { const o = j * w + i; if (v.id[o]) dot(i + X - v.ox, j + Y - v.oy, o, v.edge[o]); } return; }
+    if (scale >= 1 && Math.abs(turn) * Math.max(v.bw, v.bh) < 0.4) { for (let j = Math.max(0, v.oy - Y); j < v.h && j + Y - v.oy < H; j++) for (let i = Math.max(0, v.ox - X); i < w && i + X - v.ox < W; i++) { const o = j * w + i; if (v.id[o]) dot(i + X - v.ox, j + Y - v.oy, o, v.edge[o]); } return; }
     // edges between two parts, kept apart from the outline
     if (!v.inner) { v.inner = new Uint8Array(v.id.length); for (let o = w; o < v.id.length - w; o++) if (v.edge[o] && v.id[o - 1] && v.id[o + 1] && v.id[o - w] && v.id[o + w]) v.inner[o] = 1; }
-    const c = Math.cos(turn), s = Math.sin(turn), from = (x, y) => { const i = Math.round(x * c + y * s) + v.ox, j = Math.round(y * c - x * s) + v.oy; return i < 0 || j < 0 || i >= w || j >= v.h || !v.id[j * w + i] ? -1 : j * w + i; };
-    const cx = v.cx * c - v.cy * s, cy = v.cx * s + v.cy * c, hw = (v.bw * Math.abs(c) + v.bh * Math.abs(s)) / 2 + 1, hh = (v.bw * Math.abs(s) + v.bh * Math.abs(c)) / 2 + 1;
-    for (let y = Math.max(-Y, Math.floor(cy - hh)); y <= cy + hh && y + Y < H; y++) for (let x = Math.max(-X, Math.floor(cx - hw)); x <= cx + hw && x + X < W; x++) { const o = from(x, y); if (o >= 0) dot(x + X, y + Y, o, v.inner[o] || from(x - 1, y) < 0 || from(x + 1, y) < 0 || from(x, y - 1) < 0 || from(x, y + 1) < 0); }
+    const c = Math.cos(turn) / scale, s = Math.sin(turn) / scale, from = (x, y) => { const i = Math.round(x * c + y * s) + v.ox, j = Math.round(y * c - x * s) + v.oy; return i < 0 || j < 0 || i >= w || j >= v.h || !v.id[j * w + i] ? -1 : j * w + i; };
+    const z = scale * scale, cx = (v.cx * c - v.cy * s) * z, cy = (v.cx * s + v.cy * c) * z, hw = (v.bw * Math.abs(c) + v.bh * Math.abs(s)) * z / 2 + 1, hh = (v.bw * Math.abs(s) + v.bh * Math.abs(c)) * z / 2 + 1;
+    const gap = scale < 1 ? 0.6 * Math.sqrt(1 - scale) : 0, tries = Math.ceil(gap / scale), keep = (scale - 0.4) / 0.4;
+    const thin = (x, y) => { for (let i = 1; i <= tries; i++) { const g = gap * i / tries; for (const [a, b] of SIDES) { const o = from(x + a * g, y + b * g); if (o >= 0 && from(x + a * (g + 1), y + b * (g + 1)) < 0) return o; } } return -1; };
+    for (let y = Math.max(-Y, Math.floor(cy - hh)); y <= cy + hh && y + Y < H; y++) for (let x = Math.max(-X, Math.floor(cx - hw)); x <= cx + hw && x + X < W; x++) { const o = from(x, y); if (o < 0) { if (gap) { const q = thin(x, y); if (q >= 0) dot(x + X, y + Y, q, true); } continue; } dot(x + X, y + Y, o, v.inner[o] && (scale >= 1 || (BAYER[(y + Y & 3) * 4 + (x + X & 3)] + 0.5) / 16 < keep) || from(x - 1, y) < 0 || from(x + 1, y) < 0 || from(x, y - 1) < 0 || from(x, y + 1) < 0); }
   }
   return { SKINS: Object.fromEntries(Object.entries(SKINS).map(([k, x]) => [k, x[0]])), SHADES, bake, draw, ink };
 })();

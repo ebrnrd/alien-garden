@@ -1738,10 +1738,121 @@ On 400 random plants the stems took about 1 ms per frame, under 5 ms on 95% of t
 Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 
 1. **Build once:** generate the fully grown plant as a skeleton (nodes, internodes, branches, leaves). Every part gets a **birth time**.
-2. **Grow by revealing:** at growth stage *t*, each part's size is a function of its age (*t − birth*). Internodes stretch from zero just behind the tip and then stop; leaves unfold from nothing; a branch starts when its node is old enough. Only the tip region is young, as on real shoots. A younger plant is always the start of the older one, so nothing jumps between stages.
-3. **Thickness** follows **Leonardo's rule**: a parent stem's cross-section equals the sum of its children's. Woody stems thicken as branches are added, with no separate rule.
+2. **Grow by revealing:** at growth stage *t*, each part's size is a function of its age (*t − birth*). See [How stems grow](#how-stems-grow).
+3. **Thickness** follows **Leonardo's rule**: a parent stem's cross-section equals the sum of its children's. Every kind of stem thickens as its branches grow.
 4. **Pose each frame:** every segment is a damped angular spring, as in [[plant_generator]]. Herbaceous stems are springy, woody and fleshy stems stiff, climbers pinned.
 5. **Draw** stems as strips of cross-sections and leaves from their prepared maps, both dithered each frame (see [Drawing stems](#drawing-stems) and [How a leaf is drawn](#how-a-leaf-is-drawn)).
+
+## How stems grow
+Drafted 2026-12-22, step 1 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `schedule` and `pose` in `prototype/shared/stem-engine.js`.
+
+- **The tip moves at a steady pace.** A long internode takes longer than a short one. Only the stretch just behind the tip is still lengthening; a piece that has left it never stretches again.
+- **Longer stems have faster tips,** but not in full proportion, so short stems finish earlier.
+- **Branches wait as buds** until the node they sit on is done, each for a slightly different time. Several stems from one foot don't all start at once.
+- **Rosettes make their leaves first,** then the flower stalk rises.
+- **Thickness comes slowly.** A new piece is thin and fills out long after it stopped stretching: wood and fleshy stems until the plant is grown, soft stems sooner. No stem ever gets thinner.
+- **Pads and globes swell from a bud.** Thorns and spines grow out of the stem; a rung reaches across, then thickens.
+- **The skin keeps its scale** from the start, so its pattern doesn't change while the stem thickens.
+- **The grown plant doesn't depend on the clock:** changing how a plant grows never changes how it ends up.
+
+**Check** on 60 plants: the biggest single jump (the most stem pixels changed in one of 200 steps, as a share of all of them) went from 35 % to 5 % at worst, usually under 2 %.
+
+## How leaves grow
+Approved by the user 2026-12-22, step 2 of the [growth plan](#growth-plan). Code: `prototype/shared/leaf-grow.js`, used by `plant-view.js`; the plant lab can fix the way of unfolding.
+
+**A leaf's life:** a small closed bud → it lengthens while still closed → it opens → it firms up and settles. The young leaf is the grown leaf itself, folded, so nothing changes when it is done.
+
+**One way of unfolding per plant.** The leaf's shape decides what is likeliest; most flat leaves can surprise.
+
+| Way | Looks like | Likeliest on |
+|---|---|---|
+| **Book** | two halves folded along the rib, one opening a little ahead | wide leaves, compound leaves |
+| **Scroll** | both edges rolled in, the tip letting go first | wide leaves |
+| **Curl** | a coil at the tip, like a fern | feathered and forking leaves |
+| **Fan** | closed pleats spreading around the stalk | round, fan and wheel leaves |
+| **Swell** | a bead that grows long, then full | fleshy leaves |
+| **Slide** | the tip comes out first, full size, the rest follows from the base | needles; narrow leaves of rosettes and tufts |
+
+- **Angle:** a young leaf stands along its stem and leans out as it opens; less on fat bodies, and only as far as the whole swing stays clear of the soil and the walls. Leaves that lie on the soil when grown don't swing.
+- **Firmness:** stiff in the bud, limp just after opening, then firm.
+- **Colour:** young leaves are paler, with the same two inks.
+- **First leaves:** up to eight small, plain leaves on the lower main stems, only at nodes where the grown plant has none. They keep a young plant from standing bare, and fold, droop and shrink away before it is grown.
+- **Touch:** a leaf feels the cursor from the first bud on, by its folded shape as drawn, not by the leaf it will become.
+- **Minimum thickness:** while a leaf is small or folded, its stalks and tips are never drawn thinner than about a pixel, so no part floats loose. This fades out by the time it is grown.
+- **Leaves made of several leaflets** don't unroll or slide out, and only fan if their leaflets start at one point; otherwise they open like a book.
+- **Cost:** 4 to 5 ms a frame on average, up to 9 ms on the heaviest plants tested, single frames up to 18 ms.
+
+## How seedlings, flowers and fruit grow
+Drafted 2026-12-22, step 3 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `crook` in `stem-engine.js`, `seedLeaves` in `leaf-grow.js`, `flower-plan.js`, `flower-render.js`, `fruit-render.js`.
+
+**Seedling.** The root comes first. Then the shoot pushes up bent over, and straightens in the light. Its foot stays upright; only what is above it hangs.
+- **Straight from the start:** bulbs and other geophytes, bodies such as globes and rosettes, creeping stems.
+- **Seed leaves:** plain, small, rounder than the plant's own, low on the young stem. Two on most plants, now and then three, one where leaves slide out from the base (as in grass). None on geophytes, on bodies, or where the first stem comes late. They wither early.
+
+**Flower.** A small green bud → it swells → its colour shows → it opens from the middle → full size.
+- Buds appear well before the flowers, as soon as there is a stem to carry them, so the player sees flowers coming.
+- Flowers seen from the front are a closed ball of folded petals; flowers seen from the side are shut to a point, and stamens come out only as they open.
+- Every flower is open when the plant is grown, as before.
+
+**Fruit.** The petals close and shrink, a tiny green fruit swells in their place, then takes its colour. It is the same fruit drawn smaller, so no detail jumps on or off.
+
+**For all three:** they feel touch at every stage, have no loose bits while they grow, and change size in small steps.
+
+**Checked:** 60 grown plants are identical to before. With Fruiting at the end, only fruit that is meant to be unripe still (plants that ripen over time) looks slightly different. The average cost rose from 3.9 to 4.1 ms a frame; the heaviest plant tested has single frames of about 60 ms, and had them before (53 ms).
+
+## How roots grow with the plant
+Drafted 2026-12-22, added to the [growth plan](#growth-plan) when the user asked about roots; approved by the user the same day. Code: `order` in `root-gen.js`, `tie`, `pace` and `clockOf` in `root-plan.js`, `root-render.js`.
+
+- **One root first:** the one that goes down deepest starts alone, the others follow one after another. Side roots leave a root only after its tip has passed.
+- **Roots go ahead, the plant follows:** the roots' clock is worked out from how the plant above the soil grows. They are a little ahead of it and grow in four pushes with rests between them. A different [rhythm](#growth-rhythms) above ground changes the roots by itself.
+- **Stores fill up late:** bulbs, corms, tubers and swollen roots stay thin for about a third of their life, then swell. Roots that sit on a bulb move along with it.
+- **Roots wait for their stem:** hanging roots start once the stem they hang from is grown; where a creeping stem roots, once it has landed, also when a new stem rises from that spot.
+
+**Where stems and roots meet** (errors reported by the user 2026-12-22):
+- Stems side by side go on below the ground, bend in and meet in one crown a little deeper down.
+- Where roots are wider than the stem, they start deeper and a neck widens smoothly from the stem to them. Wide bodies narrow into their roots the same way.
+- Bulbs and corms never stick out from under a thin stem with a flat top.
+- Under a wide stem the crown is a shallow bowl, without the pattern of the roots.
+- So the grown roots of these plants did change: they start up to 9 plant pixels deeper, and some have a thinner crown.
+
+**Checked:** 300 grown plants, no stem without its root (before: 10 in 250). While growing, 130 plants show no jumps; on 7 of them specks hang loose for a moment.
+
+## Growth rhythms
+Drafted 2026-12-22, step 4 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `prototype/shared/rhythm.js`.
+
+Stems, stem thickness, leaves and flowers each have their own clock. A rhythm bends these clocks: they all start and end together and never run backward, so a rhythm changes how a plant grows, never the grown plant. Roots follow the stems by themselves.
+
+| Type | Rhythm | Growing time in the lab |
+|---|---|---|
+| Woody | 3 to 5 bursts with rests between them; the trunk thickens during the rests too | 11 s |
+| Herb | quick and nearly even | 7 s |
+| Climber | races up on thin stems, then fills out with leaves and thickness | 9 s |
+| Geophyte | waits underground with only a small nose showing, then shoots up | 10 s |
+| Succulent | slow, in gulps: it lengthens and swells by turns | 14 s |
+
+Each plant has its own number of bursts or length of wait. A dry or cold rest in its habitat makes the pauses longer.
+
+**Alien twists**, on about one plant in twelve:
+
+| Twist | What happens | Likelier with |
+|---|---|---|
+| Breathes | swells and sinks as it grows, and its leaves move with it | succulents, waterlogged ground |
+| Opens all its leaves at once | stands with closed buds until its stems are grown | a dry rest |
+| Opens its leaves in a wave | the same, but from the top down | deep shade, perched plants |
+| Flowers first, leaves after | bare stems bloom, then the leaves come; without flowers it just stands bare for long | a cold rest |
+
+In the plant lab, "Rhythm" fixes either one to explore it.
+
+**Checked:** 117 of 120 grown plants are the same to the pixel as before, the other 3 differ in at most 26 pixels of their roots. No sudden jumps in 72 plants, though big single leaves open quickly. Leaves and hanging roots react to touch while growing.
+
+## Growth plan
+Agreed with the user 2026-12-22. A plant is a diary: **genes decide what it wants to be, care decides how much of it comes true.** Each piece keeps the marks of the days when it grew.
+
+1. Stems (drafted, see above).
+2. Leaves (approved, see above).
+3. Seedling, flowers and fruit on the same clock (drafted, see above), and roots in step with the plant (approved, see above).
+4. A rhythm per type, plus rare alien twists (drafted, see above).
+5. Care: each slider leaves its own mark. Care changes size, number and whether a bud survives, and never re-rolls the plant. Old marks stay, new growth recovers. A struggling plant gives up fruit, then flowers, new branches, leaf size, old leaves.
 
 ## What stems tell the player
 | Seen | Suggests |
@@ -1887,7 +1998,7 @@ Approved by the user 2026-12-22, in the plant lab. Code: `prototype/shared/fruit
 
 **Fruit has no places of its own: it grows where a flower was**, on the same stalk, in the same group. So whatever the flowers taught the player about a plant (it flowers from its armpits, in spikes) holds for its fruit. One fruit design per plant.
 
-- **Some flowering plants show no fruit:** their seeds are too small to see. About 1 in 10; 1 in 5 among geophytes, which spread by their bulbs.
+- **Some flowering plants show no fruit:** their seeds are too small to see. The chance that a flowering plant bears fruit depends on its type (set by the user 2026-12-22): woody 80%, herbs 60%, climbers 40%, succulents 20%, geophytes 20% (they spread by their bulbs).
 - **Size: small, middle or big**, a bias, never a rule. Few big flowers lean to big fruit, many tiny ones to small fruit; climbers lean to big (they have something to hold on to); dry places to smaller fruit, the understory to bigger.
 - **Most flowers turn into fruit, but usually not all** (asked by the user 2026-12-22): some were never pollinated. The aim is 55 to 90% of a plant's flowers; where fruits would sit on top of each other fewer fit, so in practice it is about 60% on plants with 3 to 5 flowers and a bit under half on plants with more (approved for now 2026-12-22). With three flowers or more it is rare that all of them set fruit (about 1 plant in 100), with two flowers about 1 in 3, and a lone flower always does. Big fruit stays few: up to 5, middle up to 14. The other flowers fall, or some stay open on plants that ripen over time. Two fruits never sit right on top of each other.
 - **Fruit has to fit:** it is drawn smaller where the soil or a wall of the case is close, and a flower with no room sets none.

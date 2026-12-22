@@ -7,7 +7,7 @@
 // At rest nothing is worked out or redrawn. Classic script; needs all the leaf and stem files.
 'use strict';
 const PlantView = (() => {
-  const LR = LeafRender, LS = LeafShape, LP = LeafPlan, SR = StemRender, WHITE = 0xffffffff, BLACK = 0xff000000, RED = 0xff2e3be2, POSE = {}, smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const LR = LeafRender, LS = LeafShape, LP = LeafPlan, SR = StemRender, LG = typeof LeafGrow !== 'undefined' ? LeafGrow : null, WHITE = 0xffffffff, BLACK = 0xff000000, RED = 0xff2e3be2, POSE = {}, smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   const clampTo = (x, m) => Math.max(-m, Math.min(m, x));
 
   // opts: { follow: what the leaf's shape follows ('all', 'plant' or ''), numb: the number the look comes from, like: a plant whose leaf and colours it shares, flesh: true/false fixes the leaf's thickness }
@@ -15,7 +15,7 @@ const PlantView = (() => {
     const like = opts.like, numb = opts.numb ?? (like ? like.numb : h32(seed + ':look') % 1e6), lg = like && opts.flesh === undefined ? like.lg : LeafLean.roll(gen, numb, opts.follow ?? 'all', opts.flesh);
     if (!like && gen.odds && gen.odds.lflesh) { const q = LeafLean.of(gen).p; gen.odds = { ...gen.odds, lflesh: [['flat', 'fleshy'], [1 - q, q]] }; }
     gen.P.lflesh = lg.flesh ? 'fleshy' : 'flat';      // the plant's own data says what is drawn
-    const p = build(gen.P, seed); p.gen = gen; p.numb = numb; p.lg = lg; p.look = SR.roll(LS.keyed(numb + 7), gen.P.kind, lg.c, lg.s.ground); if (typeof RootPlan !== 'undefined') p.roots = RootPlan.roll(p, opts.roots); return p;
+    const p = build(gen.P, seed); p.gen = gen; p.numb = numb; p.lg = lg; p.look = SR.roll(LS.keyed(numb + 7), gen.P.kind, lg.c, lg.s.ground); if (typeof Rhythm !== 'undefined') p.beat = Rhythm.roll(p, opts.rhythm); if (typeof RootPlan !== 'undefined') p.roots = RootPlan.roll(p, opts.roots); return p;
   }
 
   const images = new Map(), image = (w, h) => { const k = w + 'x' + h; if (!images.has(k)) { const im = new ImageData(w, h); images.set(k, { im, px: new Uint32Array(im.data.buffer) }); } return images.get(k); };
@@ -26,11 +26,22 @@ const PlantView = (() => {
     const made = new Map(), list = [...q.leaves].sort((a, b) => a.front - b.front).map(l => ({ ...l }));      // leaves almost alike share one map
     for (const l of list) {
       const n = Math.max(4, Math.exp(Math.round(Math.log(l.L * PX) * 16) / 16)), d = Math.round(l.a / 0.6), few = list.length < 40, k = few ? l.i : [n | 0, d, Math.round(l.p * 5), l.i % 4].join(), size = few ? l.L * PX : n;
-      if (!made.has(k)) made.set(k, LeafShade.bake(LS.build(l.v.g, size, l.i + 1), l.a)); l.map = made.get(k); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l);
+      if (!made.has(k)) made.set(k, bake(l, size)); l.map = made.get(k); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l);
     }
     const coats = LR.coats(list.map(l => ({ x: (l.x + Math.cos(l.a) * l.L / 2) * PX, y: (l.y + Math.sin(l.a) * l.L / 2) * PX, L: l.L * PX, back: !l.front, fleshy: p.lg.flesh, tone: l.map.tone })), 0.6, 7);
     list.forEach((l, i) => { l.tone = l.v.tone * (p.lg.flesh ? 0.3 : 0.7); l.coat = clampTo(coats[i] * (p.lg.w.tone ? 0.7 : 1) + l.tone, 0.65); });      // tone: the leaf's own part of its coat; the rest only keeps it apart from its neighbours
+    // how its leaves unfold, and the first small leaves it loses again
+    C.way = LG ? p.unfold || LG.roll(LS.keyed(p.numb + 13), p.lg, ['rosette', 'tuft', 'bulb', 'leaf rosette'].includes(p.P.form), opts.unfold) : null; C.early = LG && !(p.beat && p.beat.bare) ? [...LG.early(p, q, rndOf(p.seed + ':early')), ...LG.seedLeaves(p, q, C.way, rndOf(p.seed + ':seedleaf'))] : [];
+    for (const l of C.early) { const size = l.L * PX; l.map = bake(l, size); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l); l.tone = 0; l.coat = l.front ? -0.15 : 0.15; }
+    C.all = C.early.length ? [...C.early, ...list] : list; for (const l of C.all) { l.lean = Math.atan2(Math.sin(l.rel), Math.cos(l.rel)); l.lift = lift(C, l); if (LG) l.way = LG.fit(C.way, l.v.g); l.low = Math.max(C.SOIL + PX, l.y * PX + Math.sin(l.a) * l.map.reach); }      // lean: the short way round; low: how deep its tip may hang
+    const ys = list.map(l => l.y), top = Math.min(...ys), foot = Math.max(...ys); for (const l of list) l.down = foot > top ? (l.y - top) / (foot - top) : 0;
     C.list = list; C.ps = pose(own, C.t, false); return C;
+  }
+  const bake = (l, size) => { const geo = LS.build(l.v.g, size, l.i + 1), m = LeafShade.bake(geo, l.a); if (geo.g.str === 'single' && geo.g.b.kind === 'radial' && geo.blades.length) m.pivot = geo.blades[0].x; return m; };
+  // A young leaf stands along its stem and leans out as it grows. How far it may lean in: less on a fat body, not at all where that would put it into the soil or a wall.
+  function lift(C, l) {
+    if (l.f !== undefined) return 0.25; const r = l.map.reach / C.PX, low = GROUND - 3; let k = 0; if (l.y + Math.sin(l.a) * r > low) return 0;      // it lies on the soil anyway
+    for (; k < 0.75; k += 0.05) { const a = l.a - l.lean * (k + 0.05), x = l.x + Math.cos(a) * r, y = l.y + Math.sin(a) * r, more = l.y + Math.sin(a - Math.sign(l.lean) * 0.5) * r; if (Math.max(y, more) > low || x < 1 || x > CW - 1 || y < 1) break; } return k;      // the whole way it swings has to be free, and a bit more: its stem may still be moving
   }
   // a leaf hangs by its own weight, but not into the soil or through the walls of the case
   function settle(C, l) {
@@ -41,7 +52,20 @@ const PlantView = (() => {
   }
 
   // where the stem holds the leaf now, and how far it has grown
-  function place(C, l) { const [x, y] = LP.spot(C.p, C.ps, l); l.X = x * C.PX; l.Y = y * C.PX; l.A = C.ps.abs[l.seg] + l.rel; l.k = C.ps.g[l.seg] > 0 ? smooth((C.t - l.birth) / l.dur) : 0; }
+  function place(C, l) { const [x, y] = LP.spot(C.p, C.ps, l); l.X = x * C.PX; l.Y = y * C.PX; l.A = C.ps.abs[l.seg] + l.rel;
+    const B = C.p.beat, T = !B ? C.t : Rhythm.at(C.p, l.gone ? 'stem' : 'leaf', C.t); let x0 = C.ps.g[l.seg] > 0 ? (T - l.birth) / l.dur : 0; if (B && B.opens && !l.gone) x0 = Rhythm.open(C.p, l.down, x0, C.t); if (!LG) { l.k = smooth(x0); return; } if (x0 <= 0) { l.k = 0; return; }
+    const S = LG.stage(x0, l.way), out = l.gone ? smooth((T - l.gone) / l.end) : 0; l.st = S; l.out = out; l.k = out >= 1 ? 0 : S.size * (1 - 0.75 * out * out); l.A -= l.lean * l.lift * (1 - S.settle); if (B && B.breath) l.A -= l.lean * Math.min(0.12, l.lift * 0.3) * Rhythm.breath(C.p, C.t);
+    // while the stem under it still moves, its tip stays above the soil
+    const r = l.map.reach * l.k; if (C.t < 1 && l.Y < l.low && l.Y + Math.sin(l.A) * r > l.low) { const a = Math.asin((l.low - l.Y) / r), to = Math.cos(l.A) >= 0 ? a : Math.PI - a; l.A += Math.atan2(Math.sin(to - l.A), Math.cos(to - l.A)); }
+  }
+  // A leaf that is still opening, or already withering: its own map, folded as far as it is now. Kept until it opens a step further.
+  const SHOW = {};
+  function youngLeaf(C, l, m) {
+    const S = l.st, way = l.way, steps = clampTo(Math.round(l.map.reach * 0.7), 60) + 8, wilt = l.out > 0, k = wilt ? 1 - Math.round(l.out * 0.8 * steps) / steps : Math.round(S.open * steps) / steps; if (k >= 1) { l.fold = null; l.map.polar = l.map.near = null; }
+    else if (!l.fold || l.fold.k !== k || l.fold.wilt !== wilt) l.fold = { k, wilt, map: LG.fold(l.map, wilt ? (l.v.g.flesh ? 'swell' : 'book') : way, k, Math.cos(l.a) >= 0 ? -1 : 1, l.fold && l.fold.map.m) };
+    // in the bud it is stiff and straight; just open it is limp and hangs more than it will; then it firms up
+    const f = S.firm, limp = f * (1 + 0.7 * (1 - f) * (l.lift > 0.5 ? 1 : 0)) + l.out * 0.8, mv = l.mv, ds = mv.restS * (limp - 1), db = mv.restB * (limp - 1) + l.out * 0.9 * Math.cos(l.a); l.now = { map: l.fold && l.fold.map, scale: Math.max(0.04, l.k), stalk: ds, blade: db }; SHOW.turn = m.turn; SHOW.stalk = m.stalk + ds; SHOW.blade = m.blade + db; SHOW.narrow = m.narrow; SHOW.tint = m.tint - 0.38 * S.young + 0.3 * l.out; return SHOW;
+  }
   function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); C.x.putImageData(im, 0, 0); C.map = null; }
   // the soil under this plant, worked out once per canvas
   function soil(C) {
@@ -51,12 +75,12 @@ const PlantView = (() => {
   // ids: a list to fill instead of drawing in colours: every leaf and flower is drawn in its own number (its place in the list, from 1)
   function compose(C, px, ids) {
     if (C.weigh && C.weigh()) C.ps = pose(C.p, C.t, true);      // a page with fruit: the stems bend as it grows
-    const { p, list, ps, PX, W, H, SOIL, t } = C, D = LR.ink(p.lg.c.dark), L = LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); const g = soil(C); if (g) Ground.lay(px, g); else px.fill(BLACK, SOIL * W);
+    const { p, ps, PX, W, H, SOIL, t } = C, D = LR.ink(p.lg.c.dark), L = LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); const g = soil(C); if (g) Ground.lay(px, g); else px.fill(BLACK, SOIL * W);
     const disc = (x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r && i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = c; };
     const line = (x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) disc(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, c); };
     if (!p.roots) { const first = (smooth(t / 0.12) * 14 + smooth((t - 0.1) / 0.8) * 19) * Z;      // placeholder roots
     (p.rootsAt.length ? p.rootsAt : [{ x: p.cx, birth: 0 }]).forEach((r, i) => { const k = i ? smooth((t - r.birth) / 0.12) * 18 * Z : first; if (k > 0.5) for (const a of i ? [-0.5, 0.05, 0.55] : [0.03]) line(r.x * PX, SOIL + 2, r.x * PX + Math.sin(a) * k, SOIL + Math.cos(a) * k, i ? 0.8 : 1.3, WHITE); }); }
-    const leaves = front => { if (C.leaves) for (const l of list) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m = LeafMove.pose(l.mv, POSE), id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, l.map, l.X, l.Y, l.A + m.turn, m, id || D, id || L, true, Math.max(0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
+    const leaves = front => { if (C.leaves) for (const l of C.all) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m0 = LeafMove.pose(l.mv, POSE), young = LG && (l.st.young > 0 || l.st.open < 1 || l.out > 0), m = young ? youngLeaf(C, l, m0) : (l.now = undefined, m0), map = young && l.fold ? l.fold.map : l.map, id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, map, l.X, l.Y, l.A + m.turn, m, id || D, id || L, true, Math.max(LG ? 0.04 : 0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
     // a page that draws real flowers gets two layers: 'back' over the stems but under the front leaves, 'front' over everything
     leaves(false); if (g) Ground.mark(px, g); SR.draw(px, W, H, p, ps, p.look, t, PX, SOIL); if (p.roots) RootPlan.paint(px, C); if (g) Ground.cover(px, g); if (C.bloom) C.bloom(px, W, H, C, 'back', ids); leaves(true);
     if (C.bloom) C.bloom(px, W, H, C, 'front', ids);
@@ -82,16 +106,16 @@ const PlantView = (() => {
   function unfeel(C) { C.canvas.onpointermove = C.canvas.onpointerleave = null; if (brush.C === C) { brush.C = null; brush.path = []; } }
   const wake = C => { awake.add(C); };
   function moveOn(C, dt) {
-    const { p, list, PX } = C, path = brush.C === C ? brush.path : [], from = path[0], to = path[path.length - 1]; let busy = false; p.loose = C.loose;
+    const { p, PX } = C, path = brush.C === C ? brush.path : [], from = path[0], to = path[path.length - 1]; let busy = false; p.loose = C.loose;
     if (path.length > 1) {      // leaves feel the whole way the cursor went, in short steps
       const vx = (to[0] - from[0]) / dt, vy = (to[1] - from[1]) / dt; let len = 0; for (let i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-      const all = Math.max(1, Math.min(24, Math.ceil(len / 9))); if (C.leaves) for (const l of list) place(C, l);
-      // a page that draws real flowers can feel the brush too: C.onBrush(x, y, vx, vy, dt), in the same short steps
-      if (C.leaves || C.onBrush || p.roots) for (let i = 1; i < path.length; i++) { const [x0, y0] = path[i - 1], [x1, y1] = path[i], n = Math.max(1, Math.round(all * Math.hypot(x1 - x0, y1 - y0) / Math.max(1, len))); for (let z = 1; z <= n; z++) { const x = x0 + (x1 - x0) * z / n, y = y0 + (y1 - y0) * z / n; if (C.leaves) for (const l of list) if (l.k > 0.4) LeafMove.touch(l.mv, l.X, l.Y, l.A, x, y, vx, vy, dt / all); if (C.onBrush) C.onBrush(x, y, vx, vy, dt / all); if (p.roots) RootPlan.touch(C, x, y, vx, dt / all); } }
+      const all = Math.max(1, Math.min(24, Math.ceil(len / 9))); if (C.leaves) for (const l of C.all) place(C, l);
+      // a page that draws real flowers can feel the brush too: C.onBrush(x, y, vx, vy, dt), in the same short steps      // a young leaf feels it where it is drawn
+      if (C.leaves || C.onBrush || p.roots) for (let i = 1; i < path.length; i++) { const [x0, y0] = path[i - 1], [x1, y1] = path[i], n = Math.max(1, Math.round(all * Math.hypot(x1 - x0, y1 - y0) / Math.max(1, len))); for (let z = 1; z <= n; z++) { const x = x0 + (x1 - x0) * z / n, y = y0 + (y1 - y0) * z / n; if (C.leaves) for (const l of C.all) if (l.k > (LG ? 0 : 0.4)) LeafMove.touch(l.mv, l.X, l.Y, l.A, x, y, vx, vy, dt / all, 7, l.now); if (C.onBrush) C.onBrush(x, y, vx, vy, dt / all); if (p.roots) RootPlan.touch(C, x, y, vx, dt / all); } }
       mouse.over = true; mouse.x = to[0] / PX; mouse.y = to[1] / PX; mouse.vx = (to[0] - from[0]) / PX; mouse.vy = (to[1] - from[1]) / PX; brush.path = [to]; busy = true;
     }
     const old = C.ps.abs; if (step(p, C.ps, C.t, dt * 60)) busy = true; mouse.over = false; mouse.vx = mouse.vy = 0; if (C.weigh) C.weigh(); C.ps = pose(p, C.t, true);
-    for (const l of list) { LeafMove.drag(l.mv, C.ps.abs[l.seg] - old[l.seg]); if (LeafMove.step(l.mv, dt)) busy = true; }
+    for (const l of C.all) { LeafMove.drag(l.mv, C.ps.abs[l.seg] - old[l.seg]); if (LeafMove.step(l.mv, dt)) busy = true; }
     if (C.onStep && C.onStep(dt, old, C.ps)) busy = true;      // the page's flowers: lag behind their stems, settle; true while any still moves
     if (p.roots && RootPlan.step(C, dt)) busy = true;
     paint(C); return busy;
