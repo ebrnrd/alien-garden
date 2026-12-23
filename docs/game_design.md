@@ -31,7 +31,7 @@ Solar systems, planets, packets and the catalogue are a concept. None of it is b
 - Each system needs its own character. Without it there is no reason to care about this one: the plants are random and give nothing, so only filling the catalogue would be left.
 
 **Suggested**
-- A system stays one real week and has three planets with about 12 plants each.
+- A system stays one real week and has three planets with about 12 plants each (a number for few players, see below).
 - What each level decides:
 
 | Level | Decides |
@@ -102,11 +102,40 @@ Three cases and three packets are the numbers for now; the number of cases is no
 - It doesn't have to be finished first. New traits can arrive with new systems, as long as old plants keep being drawn by the old rules.
 - A first test: one page with five systems and twelve plants of each. Can you tell the systems apart without labels?
 
+# How many plants, how many players
+The suggestions here and in the next section: the user finds them interesting and stored them for later (2026-12-23).
+
+**Decided**
+- One catalogue for the whole world.
+- The number of plants in a system follows the number of players. Every new system is a chance to adjust it.
+- Normally every plant of a system should be discovered before it leaves, not half of them.
+
+**Suggested**
+- The number alone doesn't spread discoveries over the week: 1,000 players with three cases can plant 3,000 seeds on the first day. So a part of the unknown plants becomes findable each day, slow growers first.
+- The catalogue shows new discoveries once a day, together with the new unknown plants. Then it doesn't matter at what hour someone plays.
+- Random unknown packets only draw from what is still undiscovered, so towards the end everyone works on the last ones. That helps to complete a system.
+
+# When everything is discovered
+**Open**, suggested so far:
+- A planet that is complete is marked so, and its known plants can still be grown. The system stays until its time is up; the next one never comes early.
+- When the whole system is complete, one last plant appears, with the system's signature trait at its strongest. Anyone can try it until the system leaves.
+
+# Signs that change with every system
+**Open**, being discussed. The problem, raised by the user: the signs of trouble always mean the same, so experienced players will know them by heart and the puzzle becomes trivial.
+
+Ideas from the user:
+- Procedural signs: in each solar system they mean something else, so everyone learns them anew.
+- The guide as a group effort: it fills up as the system is explored. Or no guide at all, and players work it out together on Discord and elsewhere.
+
+**Suggested**
+- One set of meanings per system, the same on all its planets, so everyone works on the same puzzle.
+- Not everything changes. A few signs that explain themselves stay the same everywhere (leaning toward the light, wilting from thirst, how a plant has grown), so nobody starts from nothing. The others are dealt again.
+- What experienced players keep is the method: change one knob, wait, compare.
+- The guide stays in the game. It shows the signs from the start, but not their causes. Players mark which cause they suspect, and the guide shows how many think so. No written text, and it can be wrong.
+- The guide of a system is kept with its catalogue, for those who still grow its plants.
+- This would replace the rule in [[game_experience]] that signs mean the same on every species.
+
 # Open questions
-- **Many players.** With 1,000 players and three cases each, 3,000 seeds are planted on the first day, for about 36 plants. Nearly everything would be discovered at once. Ideas so far:
-    - Many more plants per system: always something left to find, but a catalogue nobody can take in.
-    - A plant needs several growers before it counts: only slows it down.
-    - Small expeditions of about 20 players, each with its own plants and catalogue in the same system (suggested, to be discussed next).
 - **How many plants per planet?** It depends on how fast plants grow, and that differs a lot. With perfect care, in real time: a herb about 5 hours, a geophyte 7, a climber 19, a succulent 32, a woody plant 82. Plants that bear fruit take about 4 hours more. So in one week there is time for many herbs, but only two woody plants in a row.
 - **Few players:** is it still fun for five people, or alone?
 - **Who names a plant?** The first idea was that the first grower names it. Now several players can discover the same one.
@@ -121,6 +150,7 @@ Three cases and three packets are the numbers for now; the number of cases is no
 |---|---|
 | Trading, money, currency, a seed shop | Not this game |
 | Planets that open one after the other as players discover plants | The planet should be the player's choice |
+| Small expeditions, each with its own catalogue | Would undermine the feeling of everyone exploring together |
 | Packets handed out every day | They pile up, and visiting becomes a duty |
 | All seeds of a packet count once the first was planted in time | More complicated, and it removes the choice between planting all at once or one by one |
 | Keeping it secret that the plant in your packet has been discovered | The player has to know before planting the next seed |
