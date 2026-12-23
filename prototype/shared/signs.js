@@ -1,5 +1,5 @@
 // Signs: what a plant shows when something is wrong right now.
-// A problem has several signs, and most signs belong to several problems (docs/plant_generation.md, "Shared signs"). Every plant has its own few for each problem, always the same ones:
+// A problem has several signs, and most signs belong to several problems (docs/plant_generation.md, "Signs of trouble"). Every plant has its own few for each problem, always the same ones:
 // the first comes at once, often one that could mean something else too, the others follow as it gets worse.
 // Nothing here is rolled into the plant: without signs, or at strength 0, PlantView draws exactly what it drew before.
 //   attach(C):           gives a plant (PlantView.create, with a care diary) its signs → C.signs;  set(C, { cold: 0.5 }): how bad each problem is, 0..1

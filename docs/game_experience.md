@@ -77,24 +77,14 @@ Built 2026-12-23, not judged by the user yet: `prototype/home/replay.js`, the "R
 - Not built: a replay of a plant's whole life in the diary.
 
 ## The guide
-Built 2026-12-22 as a wireframe, not judged by the user yet: `prototype/home/guide.js`, the "Guide" button.
+Rebuilt 2026-12-23 at the user's request; not judged yet. `prototype/home/guide.js`, the "Guide" button. It used to be sorted by knob, one page per problem, which gave the answer away.
 
-- One page per problem (too little and too much of each knob): **the same plant healthy and badly kept**, drawn by the plant generator, with the same numbered spots on both and a few words for each. No long texts, no style of its own yet.
-- "Easy to confuse with" links to the page that looks alike and says how to tell them apart. Three example plants, young or grown.
-- The drawings show a whole life at the far end of a knob, for a plant of medium tolerance.
-
-**What the drawings show about the care marks**
-
-| Problem | How clear |
-|---|---|
-| Too dark | clear |
-| Too dry (water), air too dry, too wet | readable: bare and small; curled leaves; tiny roots under a big plant |
-| Too bright, too cold, soil too poor | hard: all three mostly look "smaller" |
-| Too hot | hard: slightly stretched, no flowers |
-| Too wet and soil too rich | nearly the same |
-| Air too damp | looks healthy |
-
-Most marks are differences in size, and a player with an unknown plant has no healthy one to compare with. So every problem also has one unmistakable sign, one you can see without knowing the healthy plant (in the game and in the guide since 2026-12-23), see "Signs of trouble" in [[plant_generation]].
+- **It starts from what the player sees.** A wall of close-ups asks "What do you see on your plant?", sorted by where to look: leaves, whole plant, stem, roots, how it has grown.
+- **Each page** has a healthy plant beside one that shows the sign, every problem that could cause it, and for each of them what else to check. Every sign named there can be clicked. "Looks similar" says how to tell look-alikes apart.
+- **It never says which problem it is.** Most signs belong to several (see "Signs of trouble" in [[plant_generation]]), so the player compares.
+- **Marks of growth** (long thin stems, stunted, few flowers, few roots) have pages too, with the warning that the cause may be long gone. So does a dying plant.
+- Which problem shows what comes from the same table as the game, so the two can't disagree.
+- Still a wireframe: no style of its own, few words.
 
 ## First feedback
 2026-12-22, from skipping days:
