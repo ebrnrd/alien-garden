@@ -38,8 +38,8 @@ const PlantView = (() => {
     C.fallen = []; if (own.life) ages(C);
     C.list = list; C.ps = pose(own, C.t, false); C.hang = hangs(C); return C;
   }
-  // how much its leaves hang right now, from the care it gets at this moment
-  const hangs = C => { const now = C.p.care && Care.sync(C.p.care) ? Care.look(C.p.care, 'now', C.t) : 0, L = C.p.life; return L ? 1 - (1 - now) * (1 - 0.9 * smooth((1 - L.life.s) / 0.6)) : now; };
+  // how much its leaves hang right now, from the care it gets at this moment. With signs, hanging only means thirst or weakness, and Signs does the thirst
+  const hangs = C => { const now = !C.signs && C.p.care && Care.sync(C.p.care) ? Care.look(C.p.care, 'now', C.t) : 0, L = C.p.life; return L ? 1 - (1 - now) * (1 - 0.9 * smooth((1 - L.life.s) / 0.6)) : now; };
   // How weak the plant is when each leaf goes: the oldest first. A few never fall and stay on the dead plant, more where the leaves are all there is.
   function ages(C) { const L = C.p.life, all = [...C.all].sort((a, b) => a.birth - b.birth); all.forEach((l, i) => { const k = l.gone ? 0 : i / Math.max(1, all.length - 1); l.stays = !l.gone && L.hash('stay' + l.i) < (L.basal ? 0.55 : 0.12); l.goes = clampTo(0.58 - 0.42 * k + 0.12 * (L.hash('leaf' + l.i) - 0.5), 0.6); l.lost = !l.stays && L.life.s < l.goes; }); }
   // what weakness does to a leaf: it dries, then falls; when the plant recovers it grows again
@@ -48,6 +48,7 @@ const PlantView = (() => {
     if (!l.lost && (s < l.goes || stem > 0.9)) { l.lost = true; if (C.live && l.k > 0.06 && C.leaves) C.fallen.push({ map: l.map, coat: l.coat, x: l.X, y: l.Y, a: l.A, k: l.k, dry: 1, t: 0, side: l.i % 2 ? 1 : -1, r: l.map.reach * l.k }); }
     if (l.lost) { const k = stem > 0.1 ? 0 : smooth((s - l.goes - 0.05) / 0.12); l.k *= k; l.dry = 0; if (k >= 1) l.lost = false; }
   }
+  const wilt = C => { if (C.p.life) for (const l of C.all) wither(C, l); };      // which leaves it has lost by now, without drawing it (Replay)
   // Fallen leaves and fruit: they sail down, lie on the soil for a while and crumble away
   const LIE = 6, CRUMBLE = 2;
   function falling(C, dt) {
@@ -95,7 +96,7 @@ const PlantView = (() => {
   const FINE = { limp: 0, pale: 0, narrow: 1 };
   // the marks of care on a leaf: paler or darker, limp, curled in at its edges
   function cared(C, l, m) {
-    const K = C.p.care; const M = K && K.on && l.care || FINE; if (M === FINE && !C.hang && !l.dry) return m; const dry = l.dry || 0, more = (0.5 * M.limp + 0.75 * Math.max(C.hang, dry * 0.9)) * Math.min(1, l.st ? l.st.open : 1) * (l.slack ?? 0) * Math.cos(l.a); m.blade += more; m.tint += M.pale; m.narrow *= M.narrow * (1 - 0.35 * dry); l.now ??= { map: null, scale: Math.max(0.04, l.k), stalk: 0, blade: 0 }; l.now.blade += more; return m;
+    const K = C.p.care; const M = K && K.on && l.care || FINE; if (M === FINE && !C.hang && !l.dry) return m; const dry = l.dry || 0, more = ((C.signs ? 0 : 0.5 * M.limp) + 0.75 * Math.max(C.hang, dry * 0.9)) * Math.min(1, l.st ? l.st.open : 1) * (l.slack ?? 0) * Math.cos(l.a); m.blade += more; m.tint += M.pale; m.narrow *= M.narrow * (1 - 0.35 * dry); l.now ??= { map: null, scale: Math.max(0.04, l.k), stalk: 0, blade: 0 }; l.now.blade += more; return m;
   }
   function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); C.x.putImageData(im, 0, 0); C.map = null; }
   // the soil under this plant, worked out once per canvas
@@ -162,5 +163,5 @@ const PlantView = (() => {
     api.ms = api.ms * 0.9 + (performance.now() - t0) * 0.1;
   }
   if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(frame);
-  return Object.assign(api, { make, create, paint, pick, feel, unfeel, wake, moveOn, brush, awake, hangs });
+  return Object.assign(api, { make, create, paint, pick, feel, unfeel, wake, moveOn, brush, awake, hangs, wilt });
 })();

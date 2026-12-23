@@ -75,10 +75,11 @@ const SIGNS = {
   cold: ['Too cold', 'Leaves press against the stem, and tips turn a dull blue from the ends inward (violet on a plant that is blue already).'], dryair: ['Air too dry', 'Leaves roll up. Cacti and wood crack.'],
   bright: ['Too bright', 'Bleached patches on the top of the plant, in a bright tone of its own colour.'], hot: ['Too hot', 'Burnt edges that creep inward, in a very dark tone of its own colour.'],
   wet: ['Too wet', 'A dark, soaked stain climbs from the soil. Roots rot from their tips.'], damp: ['Air too damp', 'A lumpy mass of mould grows over parts of the stems.'],
-  poor: ['Soil too poor', 'The oldest leaves lose their colour, and their veins stand out. Roots are thin and bare; young ones reach far.'], rich: ['Soil too rich', 'White salt on the soil and around the foot. Root tips are burnt, with salt around them; young roots stay short.'],
+  poor: ['Soil too poor', 'The oldest leaves lose their colour, and their veins stand out. Roots are thin and bare; young ones reach far.'], rich: ['Soil too rich', 'Root tips are burnt. Past 60 % (two steps too rich in the game), white salt gathers around them. Young roots stay short.'],
 };
 // a few of each to look through; the first is shown at the start
 const PLANTS = [['Leafy plant', ["sign335", "sign272", "sign458", "sign304", "sign380", "sign150"]], ['Woody plant', ["sign155", "sign98", "sign238", "sign12", "sign77", "sign240"]], ['Cactus', ["sign199", "sign8", "sign20", "sign175", "sign237", "sign172"]]];
+const OPPOSITE = { dark: 'bright', bright: 'dark', dry: 'wet', wet: 'dry', cold: 'hot', hot: 'cold', dryair: 'damp', damp: 'dryair', poor: 'rich', rich: 'poor' };      // these can't happen together
 const ROWS = 216; let key = 'dark', all = false, playing = 0, views = []; const much = Object.fromEntries(Object.keys(SIGNS).map(k => [k, 0])), at = PLANTS.map(() => 0), made = new Map(); much.dark = 1;
 const plant = i => { const s = PLANTS[i][1][at[i]]; if (!made.has(s)) made.set(s, Case.plant(s)); return made.get(s); };
 $('size').value = innerWidth >= 1980 ? '2' : '1.5';
@@ -98,7 +99,7 @@ function show() {
   for (const { v, on } of views) Signs.set(v, on()); for (const b of $('signs').children) b.setAttribute('aria-pressed', much[b.dataset.k] > 0 || b.dataset.k === key && !$('mix').checked); const q = Math.round(much[key] * 100); $('much').value = q; $('muchOut').textContent = q + ' %'; $('bPlay').textContent = playing ? 'Stop' : 'Let it get worse';
   $('what').replaceChildren(...(all ? [document.createTextNode('The same plant with each problem.')] : [el('b', '', SIGNS[key][0]), document.createTextNode(SIGNS[key][1])]));
 }
-for (const [k, [name]] of Object.entries(SIGNS)) { const b = el('button', '', name); b.dataset.k = k; b.onclick = () => { playing = 0; if ($('mix').checked) { if (much[k] && k === key) much[k] = 0; else { much[k] ||= 1; key = k; } } else { const q = much[key] || 1; for (const o in much) much[o] = 0; much[k] = q; key = k; } show(); }; $('signs').append(b); }
+for (const [k, [name]] of Object.entries(SIGNS)) { const b = el('button', '', name); b.dataset.k = k; b.onclick = () => { playing = 0; if ($('mix').checked) { if (much[k] && k === key) much[k] = 0; else { much[k] ||= 1; much[OPPOSITE[k]] = 0; key = k; } } else { const q = much[key] || 1; for (const o in much) much[o] = 0; much[k] = q; key = k; } show(); }; $('signs').append(b); }
 PLANTS.forEach(([name], i) => { const o = el('option', '', name); o.value = i; $('which').append(o); });
 $('which').onchange = $('size').onchange = $('age').onchange = build; $('bAll').onclick = () => { all = !all; if (all) for (const k in much) if (k !== key) much[k] = 0; build(); }; $('much').oninput = e => { playing = 0; much[key] = e.target.value / 100; show(); }; $('mix').onchange = e => { if (!e.target.checked) for (const k in much) if (k !== key) much[k] = 0; show(); };
 $('bPlay').onclick = () => { playing = playing ? 0 : performance.now(); if (playing) much[key] = 0; show(); };

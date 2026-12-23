@@ -184,7 +184,7 @@ const FlowerPlan = (() => {
       const K = p.care, on = K && Care.sync(K), v = on ? K.v : 0; if (v === seen) return; seen = v; weighed = -1;
       for (const g of groups) {
         g.none = false; g.dry = 9; let last = 0, left = 0; const W = x => Care.when(K, 'flower', x), of = (name, x) => Care.look(K, name, W(x)); if (on) g.none = K.hash('fg' + g.i) > Math.sqrt(of('flower', g.from));
-        g.mem.forEach((m, j) => { m.none = false; m.lost = 9; m.fac = 1; m.bears = !!m.fr; if (m.fr) m.fr.at = null; m.at = null; if (!on) return; const k = g.i + ':' + j; m.none = g.none || K.hash('f' + k) > Math.sqrt(of('flower', m.from)); m.fac = 0.65 + 0.35 * clamp(of('vigor', m.from) / 0.8);
+        g.mem.forEach((m, j) => { m.none = m.fell = false; m.lost = 9; m.fac = 1; m.bears = !!m.fr; if (m.fr) m.fr.at = null; m.at = null; if (!on) return; const k = g.i + ':' + j; m.none = g.none || K.hash('f' + k) > Math.sqrt(of('flower', m.from)); m.fac = 0.65 + 0.35 * clamp(of('vigor', m.from) / 0.8);
           const mid = mix(m.from, m.full, 0.5); if (K.hash('d' + k) < of('drop', mid)) m.lost = mid; if (m.none) last = Math.max(last, m.from); else if (m.lost < 9) last = Math.max(last, m.lost + 0.06); else left++; if (m.none || m.lost < 9 || K.hash('u' + k) > K.fruit) m.bears = false; });
         if (on && !left) g.dry = last;
       }
@@ -195,7 +195,7 @@ const FlowerPlan = (() => {
       for (const g of groups) { const off = g.seg >= 0 ? 1 - Life.dryAt(p, g.seg) : 1; g.vf = off * ease((life.s - 0.52) / 0.1);
         g.mem.forEach((m, j) => { const k = g.i + ':' + j, at = 0.65 + 0.33 * L.hash('fl' + k), low = 0.6 + 0.34 * L.hash('fr' + k); m.vf = off * ease((life.s - at + 0.06) / 0.06);
           if (!m.fr) return; if (!life.fallen.has(k) && F > m.fr.t0 && (life.s < low || off < 0.5 || F < m.fr.t0 + 0.12 * m.fr.dur && m.vf < 0.5)) { life.fallen.add(k); const o = m.drop; if (m.bears && C2.live && o) { const v = o.v, h = Math.max(1, (v.bh * o.scale) / 2 + v.cy * o.scale); C2.fallen.push({ x: o.x, y: o.y, a: o.turn, t: 0, low: h, fruit: (px, W, H, x, y, a, z) => FruitRender.draw(px, W, H, v, x, y + h * (1 - z), o.I, a, o.scale * z) }); } }
-          if (life.fallen.has(k) && m.bears) { m.bears = false; weighed = -1; } }); }
+          if (life.fallen.has(k) ? m.bears : m.fell) { m.fell = m.bears; m.bears = !m.bears; weighed = -1; } }); }      // back on again only when a replay goes back in time
     };
     const groups = q.groups.map(g => ({ g, T: timing(g) })).map(({ g, T }) => ({ ...g, ...T, mv: FM.make({ view: 'side', hold: g.hang ? 'down' : 'up', look: '' }, Math.max(4, (g.rl + g.mem[0].pl + q.R) * PX)),
       mem: g.mem.map((m, j) => { const own = hsh(g.i + ':' + j), R = Math.max(2, Math.round(q.R * m.k * PX * (0.9 + 0.2 * hsh(g.i + 'k' + j)))); const fr = fq && fq.set.get(g.i + ':' + j); return { ...m, own, own2: hsh(g.i + 'v' + j), R, mv: FM.make(f, R, own), full: T.start + m.d * T.step + T.dur, fr: fr && { ...fr, r: Math.max(3, Math.round(fr.R * PX)), mv: FruitMove.make(ff.hold, fr.R * PX, own) }, stays: fq && hsh(g.i + 'q' + j) < fq.stays }; }) }));
@@ -217,9 +217,9 @@ const FlowerPlan = (() => {
     const got = fq ? groups.flatMap(g => g.seg < 0 ? [] : g.mem.map((m, j) => ({ g, m, j })).filter(o => o.m.fr)) : [], places = new Map(got.length ? members(q, fq.sag).map(m => [m.g + ':' + m.j, m]) : []);
     let shares = null;
     C.weigh = got.length ? () => {
-      marks(); weak(C); const F = C.t >= 1 ? C.fruit ?? 0 : 0; if (F === weighed) return false; weighed = F; if (F <= 0) { const had = p.droop; p.droop = null; return !!had; }
+      marks(); weak(C); const F = C.t >= 1 ? C.fruit ?? 0 : 0; if (F === weighed) return false; weighed = F; if (F <= 0) { const had = p.droop; p.droop = C.load = null; return !!had; }
       shares ??= FruitMove.bend(p, got.map(({ g, m, j }) => { const at = places.get(g.i + ':' + j), up = ff.hold === 'up'; return { seg: g.seg, x: at.x, y: at.y, W: FruitMove.weight(ff, m.fr.R), down: m.fr.R * (up ? 1 : fq.down), half: m.fr.R * fq.half }; }), C.list, PX);
-      const D = new Float32Array(p.segs.length); got.forEach(({ m }, i) => { if (!m.bears) return; const k = ease(((F - m.fr.t0) / m.fr.dur - 0.12) / 0.75); if (k > 0) for (const [s, a] of shares[i]) D[s] += a * k * m.fac * m.fac; }); p.droop = D; return true;
+      const D = new Float32Array(p.segs.length); got.forEach(({ m }, i) => { if (!m.bears) return; const k = ease(((F - m.fr.t0) / m.fr.dur - 0.12) / 0.75); if (k > 0) for (const [s, a] of shares[i]) D[s] += a * k * m.fac * m.fac; }); p.droop = C.load = D; return true;      // load: kept for Signs, whose postures take its place for a while
     } : null;
     // A fruit hangs by its weight, or stands up along its stalk (pa). It is prepared once for each size, the way it hangs at rest, and turned when it swings.
     // Few are prepared in one frame: when time runs out a fruit keeps its last picture, and the plant stays awake until all are right.

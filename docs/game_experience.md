@@ -47,9 +47,34 @@ Built 2026-12-22, not judged by the user yet. Page: `prototype/home/`, logic: `p
 - A soil one step away is half as wrong as it gets, two steps away fully wrong.
 - **The case follows its knobs over some hours** (3 h for temperature and humidity, 6 h for water). Leaves react within seconds, so otherwise a player could sweep a knob and read off the answer.
 
+## Planet of origin
+Built 2026-12-23, the starting guess for every seed, not judged by the user yet. Three facts in real units, no texts:
+
+| Shown | Example |
+|---|---|
+| Temperature, coldest to warmest | 14 to 36 °C |
+| Distance to the star | 1.40 AU |
+| Star luminosity | 0.60 L☉ (1 = the Sun) |
+
+- **The light is not told.** The player works it out: light = 50 % × luminosity / distance². The Sun at 1 AU is the middle of the knob, twice as far is a quarter of the light. The game never explains this.
+- **The temperature range** is 10 to 30 °C wide: up to 30 on mild planets (around 20 °C), tighter the more extreme the planet is, about 10 on the coldest and hottest. It can go below 0 °C. The plant wants something in the middle 70 % of it, so a wide range is a vaguer hint.
+- **Hints, not answers.** The light is up to 25 % away from what the plant wants.
+- Humidity, water and soil stay unknown: the plant tells those.
+- With the knobs left in the middle about 32 % of plants end up in danger; with the middle of the temperature range and the right light, 15 %.
+- For now every seed gets a planet and a star (0.3 to 3 L☉) that fit it. In step 4 the planet comes first and shapes its plants, and more kinds of planet info can come in. A far planet can be hot (think of a thick atmosphere).
+- Decided against: written field notes (too specific, and no generated text in the game), and light as a plain percentage.
+
 ## Watering by hand
 - Hold the button to pour. The soil dries about 4 % a day, faster when it is wet, warm or in dry air.
 - Dry soil turns pale from the top down, wet soil turns dark and glistens. All cases show it. A word beside the button says how it feels: bone dry, dry, damp, moist, soaked.
+
+## The replay
+Built 2026-12-23, not judged by the user yet: `prototype/home/replay.js`, the "Replay" button.
+
+- Shows all three cases from the last visit to now: it plays by itself (5 to 12 seconds), and a slider goes to any moment, forwards or back. The knobs show how they stood then and can't be turned; "Back to now" or Esc ends it.
+- **A new visit** starts when more than an hour has passed with the page closed or hidden. "Skip a day" counts as one too.
+- **Nothing is filmed.** The page keeps the cases as they were when the player left (about 2 KB) and lives the same hours again, on copies. So it also works after a reload, and for plants removed or replaced since. The real plants are not touched.
+- Not built: a replay of a plant's whole life in the diary.
 
 ## The guide
 Built 2026-12-22 as a wireframe, not judged by the user yet: `prototype/home/guide.js`, the "Guide" button.
@@ -69,12 +94,12 @@ Built 2026-12-22 as a wireframe, not judged by the user yet: `prototype/home/gui
 | Too wet and soil too rich | nearly the same |
 | Air too damp | looks healthy |
 
-Most marks are differences in size, and a player with an unknown plant has no healthy one to compare with. Next: one unmistakable sign per problem, one you can see without knowing the healthy plant. Drafted on a test page, see "Signs of trouble" in [[plant_generation]].
+Most marks are differences in size, and a player with an unknown plant has no healthy one to compare with. So every problem also has one unmistakable sign, one you can see without knowing the healthy plant (in the game and in the guide since 2026-12-23), see "Signs of trouble" in [[plant_generation]].
 
 ## First feedback
 2026-12-22, from skipping days:
-- Without any hint, leaving the knobs in the middle feels like the best strategy (about two thirds survive that way). Idea: a short field note with every seed about where it was found.
-- Wants to replay the time-lapse since the last visit.
+- Without any hint, leaving the knobs in the middle feels like the best strategy (about two thirds survive that way). Now the planet of origin (above).
+- Wants to replay the time-lapse since the last visit: built (above).
 - Wants to try the same plant again. Idea: packets of 5 seeds of one plant; ripe fruit refills them.
 - Can't read the plants without botany: the guide.
 

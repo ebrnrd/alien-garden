@@ -1881,7 +1881,7 @@ The ends of the lab sliders are 12 °C, 60 % and 5.3× away, so a wide plant nev
 
 **What it gives up, in order:** fruit, flowers, new branches, then old leaves. Leaves get smaller all along. Small mistakes cost mostly some fruit; at full marks it loses most flowers and nearly all fruit, and with some sliders branches and leaves too.
 
-**Right now:** thirsty, overwatered or overheated plants also let their leaves hang. This passes within seconds once care is better.
+**Right now:** thirsty, overwatered or overheated plants also let their leaves hang. This passes within seconds once care is better. (In the lab only. In the game hanging means thirst or a weak plant, see [Signs of trouble](#signs-of-trouble).)
 
 **Limits**
 - Weak light only stretches a plant as far as the case has room. The tallest plants show it by being thin and pale instead.
@@ -1973,7 +1973,7 @@ A few leaves never fall and stay on the dead plant, more on plants that are all 
 | every slider two levels off | 99 % |
 
 ## Signs of trouble
-Second draft 2026-12-23 on a test page, after the user's first feedback; **not in the game**. Page: `prototype/signs/`, code: `prototype/shared/signs.js`. The care marks mostly change sizes, so many problems look alike ([[game_experience]], "The guide"). A sign is the opposite: one per problem, the same on every species, readable without knowing the healthy plant, and also on a plant that has stopped growing.
+**In the game** since 2026-12-23, at the user's word ("Connect them"); how it plays there is not judged yet. Test page: `prototype/signs/`, code: `prototype/shared/signs.js`. The care marks mostly change sizes, so many problems look alike ([[game_experience]], "The guide"). A sign is the opposite: one per problem, the same on every species, readable without knowing the healthy plant, and also on a plant that has stopped growing.
 
 | Problem | Sign | On a cactus or a plant with hardly any leaves | User |
 |---|---|---|---|
@@ -1986,27 +1986,52 @@ Second draft 2026-12-23 on a test page, after the user's first feedback; **not i
 | Too wet | a dark stain climbs from the soil, up to the lowest leaves | the same | pattern stays readable now |
 | Air too damp | a lumpy, thick mass of mould on random parts of the stems | the same | tufts rejected; the mass is new |
 | Soil too poor | the oldest leaves lose their colour, their veins stand out | fades from the base up | pattern stays readable now |
-| Soil too rich | white salt on the soil and around the foot | the same | fine, at half the first strength |
+| Soil too rich | only the roots show it (below) | the same | the salt on the ground was removed: the roots have some too |
 
 - **Colours come from the plant's own** wherever they can (user's wish). A stain never hides the plant's pattern.
-- **Four postures, six surface marks.** A leaf holds one posture at a time, so only the strongest shows. Surface marks can overlap.
+- **Signs combine** (asked by the user). Every problem keeps its own mark. Where several pull at the same leaf or stem, light comes first, then cold, then thirst; a thirsty blade still hangs from wherever that leaves it. Opposites (dark and bright, dry and wet, cold and hot, dry and damp air, poor and rich) never happen together.
 - **Nothing is rolled.** At strength 0 the plant is the approved one, to the pixel.
 - **Postures stay inside the case** and out of the soil; where there is no room they are weaker.
 
 **Checked:** 120 pictures of plants without signs are the same as before. Each sign at full strength on 120 grown plants: no errors. Not visible: too bright on 2 plants with thin bare stems, air too dry on 1 of them, too dark on 1 column.
 
-**Still open:** the user's verdict on the second draft; the look of the root signs (below); connecting the signs to care (when each starts, how fast marks come and go, damage that stays on old leaves); the hanging that today also means too wet and too hot; the guide.
+**In the game** (`Case.trouble` decides how strong, `Signs.follow` shows it). First values, to be tuned by playing:
+- **How strong:** nothing in the plant's comfort zone, about a third where its tolerance ends, full at twice that. Too bright starts higher (55 %), because it begins as a few small patches.
+- **How fast**, in real hours, to come up fully / to go away:
 
-**Roots** (agreed 2026-12-23, first version on the test page, awaiting the user's verdict). Roots only tell about the soil (water and soil richness), never about air, light or temperature. So healthy roots on a troubled plant are a clue too. Hanging roots and the parts of roots above the soil show nothing.
+| Sign | Comes | Goes |
+|---|---|---|
+| Too dry | 8 | 4 minutes: one hour of the plant's life, which runs 15 times faster than the clock. They may start while you still pour (user's wish) |
+| Too cold | 8 | 12 |
+| Too dark | 16 | 12 |
+| Air too dry | 12 | 12 |
+| Too hot | 16 | 60 |
+| Too bright | 24 | 60 |
+| Too wet | 30 | 40 |
+| Air too damp | 48 | 48 |
+| Too rich | 60 | 72 |
+| Too poor | 72 | 72 |
+
+- **From one mistake to its opposite,** the old sign goes four times as fast, and only then the new one comes.
+- **All signs heal,** burns too. Damage that stays on old leaves is not built.
+- **Hanging leaves now mean only two things:** thirst, or a plant that is weak and dying. Too wet, too hot and too damp have signs of their own.
+- **A dying plant** loses its signs in its last 15 % of strength, so a dead one shows only that it is dead.
+- The diary's pictures show the signs. The guide draws them, and its texts name them first.
+
+**Checked in the game's own time:** with perfect care, 144 pictures of 36 growing plants are the same as before. Each mistake on 30 young plants brings its own sign and no other. Hardly visible: too bright on 5 of 21, the others on 2 at most, mostly on very young plants with almost nothing above the soil.
+
+**Still open:** the user's verdict in play; the strengths and hours above; damage that stays.
+
+**Roots** (agreed 2026-12-23, liked by the user). Roots only tell about the soil (water and soil richness), never about air, light or temperature. So healthy roots on a troubled plant are a clue too. Hanging roots and the parts of roots above the soil show nothing.
 
 | Problem | Roots | Only while the plant is young |
 |---|---|---|
 | Too dry | thin and crooked, side roots dry up | |
 | Too wet | tips turn murky and soft, the rot climbs toward the stem | |
 | Soil too poor | thin and bare, most side roots are gone | main roots run ahead, reaching far |
-| Soil too rich | burnt, thick tips with salt around them | roots stay short |
+| Soil too rich | burnt, thick tips; salt crystals around them only when the soil is two steps too rich, so one step is harder to spot (user's wish) | roots stay short |
 
-- A root that is long already keeps its length: only side roots can wither away. Storage roots shrink less than thin ones.
+- A root that is long already keeps its length: only side roots can wither away. They pull back from their tips, twigs before the root that carries them, so nothing vanishes at once. Storage roots shrink less than thin ones.
 - Rot and burns count from the real tip, also on roots that fork. Their colours come from the roots' own hue.
 - The test page has three ages: seedling, young, grown. A seedling may have nothing above the soil yet; then only the four soil problems show, on its roots.
 

@@ -69,21 +69,25 @@ const RootRender = (() => {
   // Trouble in the soil (Signs), while such roots are being drawn: { dry, wet, poor, rich: 0..1, young: how much the plant still has to grow, seed, inks }. Without it nothing here changes a root
   let AIL = null;
   const side = (A, by) => { const P = A.parent && by.get(A.parent); return A.role === 'root' && !!P && P.role === 'root' && (A.from - P.from < P.len * 0.93 || A.order > 1 && !AIL.kids.has(A.id)); };      // where a root forks at its end, only the last twigs count as side roots
-  // How much of its length a root has now. Trouble costs side roots, the fine ones first; what is long already keeps its length, only a young plant's roots stay short or run ahead
-  function length(A, by, t) {
-    const g = clamp((t - A.birth) / A.dur); let q = 1 - Math.pow(1 - g, 1.6); if (AIL && A.role === 'root') { const { dry, wet, poor, rich, young } = AIL; if (side(A, by)) { const loss = Math.max(0.8 * poor, 0.6 * dry, 0.5 * rich); q *= clamp(1 - (loss - hash(A.id, 31, AIL.seed) * (A.fine ? 0.85 : 1.15)) / 0.3); } else if (poor) q = 1 - Math.pow(1 - q, 1 + 2 * poor); q *= 1 - 0.55 * rich * Math.min(1, young * 1.6); } return q * share(A, t);
-  }
-  // A root that forks at its end goes on in its forks. tail: how much further it is from its end to the real tip, whole: the length of the whole run
-  function runs(sys, now, clock, cut) {      // as far as it all has grown by now
-    const got = new Map(sys.axes.map(A => [A.id, lost(A, sys.by, now, clock, cut) ? 0 : A.len * (A.swell ? 1 : length(A, sys.by, A.real ? now : clock))])), on = A => { const P = A.parent && sys.by.get(A.parent); return P && P.role === 'root' && A.role === 'root' && A.from - P.from >= P.len * 0.93 ? P : null; }, tail = new Map(), whole = new Map(), old = [...sys.axes].sort((a, b) => a.from - b.from);
-    for (let i = old.length - 1; i >= 0; i--) { const A = old[i], P = on(A); if (P && got.get(A.id) > 1) tail.set(P.id, Math.max(tail.get(P.id) || 0, got.get(A.id) + (tail.get(A.id) || 0))); } for (const A of old) { const P = on(A); whole.set(A.id, P ? whole.get(P.id) ?? P.len : got.get(A.id) + (tail.get(A.id) || 0)); } return { tail, whole };
-  }
-  function lost(A, by, now, clock, m) {      // its parent doesn't reach that far any more
-    if (m.has(A.id)) return m.get(A.id); const P = A.parent && by.get(A.parent); let no = false; if (P) no = lost(P, by, now, clock, m) || P.role === 'root' && A.from - P.from > P.len * length(P, by, P.real ? now : clock) + 1; m.set(A.id, no); return no;
+  const length = (A, t) => (1 - Math.pow(1 - clamp((t - A.birth) / A.dur), 1.6)) * share(A, t);      // how much of its length a healthy root has now
+  // How long every root is in troubled soil. Trouble costs side roots, the fine ones first; what is long already keeps its length, only a young plant's roots stay short or run ahead.
+  // A root that forks at its end goes on in its forks: the whole run pulls back from its real tips, and what stands on it goes before its place is reached, so nothing vanishes at once
+  // len: length now, tail: how much further it is from a root's end to the real tip, whole: the length of the whole run
+  function plan(sys, now, clock) {
+    const { dry, wet, poor, rich, young, seed } = AIL, { by } = sys, list = [...sys.axes].sort((a, b) => a.from - b.from || a.id - b.id).filter(A => A.role === 'root'), root = A => { const P = A.parent && by.get(A.parent); return P && P.role === 'root' ? P : null; }, forks = A => { const P = root(A); return P && A.from - P.from >= P.len * 0.93 ? P : null; };
+    const sound = new Map(), full = new Map(), after = new Map(), rest = new Map(), len = new Map(), tail = new Map(), whole = new Map(), get = (m, A) => m.get(A.id) || 0, loss = Math.max(0.8 * poor, 0.6 * dry, 0.5 * rich), stay = 1 - 0.55 * rich * Math.min(1, young * 1.6);
+    for (const A of list) { const q = length(A, A.real ? now : clock); sound.set(A.id, A.len * q); full.set(A.id, A.len * (poor && !side(A, by) ? 1 - Math.pow(1 - q, 1 + 2 * poor) : q)); }
+    const longest = (m, of) => { for (let i = list.length - 1; i >= 0; i--) { const A = list[i], P = forks(A); if (P && get(of, A) > 0) m.set(P.id, Math.max(get(m, P), get(of, A) + get(m, A))); } }; longest(after, full);
+    for (const A of list) {
+      const P = root(A), F = forks(A), own = get(full, A), fate = side(A, by) ? clamp(1 - (loss - hash(A.id, 31, seed) * (A.fine ? 0.85 : 1.15)) / 0.5) : 1; let left;
+      if (F) left = get(rest, F) - get(full, F); else { left = (own + get(after, A)) * fate * stay; if (P) { const at = A.from - P.from, need = Math.min(8, get(sound, P) - at), room = get(len, P) - at; left *= need > 0 ? clamp(room / need) : room > -1 ? 1 : 0; } }
+      rest.set(A.id, left); len.set(A.id, Math.max(0, Math.min(own * (F ? fate : 1), left)));
+    }
+    longest(tail, len); for (const A of list) { const F = forks(A); whole.set(A.id, F ? get(whole, F) : get(len, A) + get(tail, A)); } return { len, tail, whole, sound };
   }
   function strip(A, l, sp, t, px, D0, by, soil) {
     const ail = AIL && A.role !== 'neck' && A.role !== 'crown' ? AIL : null;
-    const g = clamp((t - A.birth) / A.dur); if (g <= 0) return null; const grown = A.swell ? full(A, t) : length(A, by, t), P = A.pts, o = P[0], neck = A.role === 'neck', late = A.bumps && A.bumps.length ? fill(A, t) : 1, S = M.strip(), K = A.swell ? grown : 1, end = A.swell ? A.len * grown : A.len * grown, fat = A.swell ? grown : thickness(A, t);
+    const g = clamp((t - A.birth) / A.dur); if (g <= 0) return null; const grown = A.swell ? full(A, t) : A.role === 'root' && AIL ? AIL.len.get(A.id) / A.len : length(A, t), P = A.pts, o = P[0], neck = A.role === 'neck', late = A.bumps && A.bumps.length ? fill(A, t) : 1, S = M.strip(), K = A.swell ? grown : 1, end = A.swell ? A.len * grown : A.len * grown, fat = A.swell ? grown : thickness(A, t);
     if (end * px < 2) return null; const n = Math.max(3, Math.ceil(end * px / 1.4)), step = P[1].u - P[0].u, MIN = 0.78, tip = A.tip || (A.role === 'root' ? sp.tip : 'thin'), R = [];
     for (let i = 0; i <= n; i++) {
       const s = end * i / n / K, f = Math.min(P.length - 1.001, s / step), j = Math.max(0, Math.floor(f)), v = f - j, a = P[j], b = P[j + 1], left = end * (1 - i / n) * px, u = end * i / n * px; let r = mix(a.r, b.r, v); if (late < 1) r = mix(mix(a.b, b.b, v), r, late); r *= (neck ? mix(fat, A.now ?? 1, clamp(s / A.len)) : fat) * px;      // a neck is as wide as its stem is by now
@@ -118,7 +122,7 @@ const RootRender = (() => {
 
   // which places have turned: 1 rotten, 2 burnt. From the tip upward, with a wavering, dithered end
   function sick(A, S, x, y, u, px) {
-    const { wet, rich, seed } = AIL, more = AIL.tail.get(A.id) || 0, left = (S.len - u) / px + more, len = Math.max(S.len / px, AIL.whole.get(A.id)), wave = (noise(x / px / 4 + 5, y / px / 4 + 5, seed) - 0.5), at = LR.SCREENS.dither, far = (z, soft) => at.t[Math.round(clamp((z - left) / soft + 0.5) * LEVELS) * at.n * at.n + (y % at.n) * at.n + x % at.n];
+    const { wet, rich, seed } = AIL, more = AIL.tail.get(A.id) || 0, left = (S.len - u) / px + more, len = Math.max(S.len / px, AIL.whole.get(A.id) || 0), wave = (noise(x / px / 4 + 5, y / px / 4 + 5, seed) - 0.5), at = LR.SCREENS.dither, far = (z, soft) => at.t[Math.round(clamp((z - left) / soft + 0.5) * LEVELS) * at.n * at.n + (y % at.n) * at.n + x % at.n];
     if (rich && !A.swell && A.role === 'root') { const z = rich * clamp(len * 0.3, 2.5, 8); if (far(z + wave * 3 * rich, 2)) return 2; }
     if (wet && A.role !== 'crown') { const z = wet * (A.swell ? 0.45 : 0.6) * len + 2 * wet; if (far(z * (1 + wave * 0.9), Math.max(3, z * 0.35))) return 1; } return 0;
   }
@@ -156,8 +160,10 @@ const RootRender = (() => {
   }
   // fine hairs: single lines of pixels standing out from the root, behind it
   function hairs(S, W, H, A, sp, soil, brush, fadeAt) {
-    const R = S.pts, gap = brush ? 1 : 2; for (let i = 3; i < R.length - 2; i += gap) {
-      const m = R[i]; let len = 0; if (brush) { const p = 80 + sp.k * 60, f = fr(m.u / p + hash(A.id, 5, sp.seed)), w = 0.2 + sp.n * 0.1; if (f < w) len = (4 + 5 * sp.period) * Math.pow(Math.sin(PI * f / w), 0.6) * (0.8 + 0.4 * hash(i, 7, A.id)); } else if (m.u > S.len * 0.3 && m.u < S.len - 5) len = 2 + 4 * hash(i, 6, A.id);
+    const R = S.pts, gap = brush ? 1 : 2, own = AIL && AIL.sound.get(A.id) * AIL.px, step = own ? own / Math.max(3, Math.ceil(own / 1.4)) : 0, count = step ? Math.floor(S.len / step + 1e-6) + 1 : R.length, now = S.len / (R.length - 1);      // step: in troubled soil every hair keeps its place on the root, however long that is now
+    const place = i => { const f = Math.min(R.length - 1.001, i * step / now), j = Math.floor(f + 1e-6), v = Math.max(0, f - j), a = R[j], b = R[Math.min(R.length - 1, j + 1)]; return v < 1e-4 ? a : { x: mix(a.x, b.x, v), y: mix(a.y, b.y, v), a: mix(a.a, b.a, v), u: mix(a.u, b.u, v), hl: mix(a.hl, b.hl, v), hr: mix(a.hr, b.hr, v) }; };
+    for (let i = 3; i < count - 2; i += gap) {
+      const m = step ? place(i) : R[i]; let len = 0; if (brush) { const p = 80 + sp.k * 60, f = fr(m.u / p + hash(A.id, 5, sp.seed)), w = 0.2 + sp.n * 0.1; if (f < w) len = (4 + 5 * sp.period) * Math.pow(Math.sin(PI * f / w), 0.6) * (0.8 + 0.4 * hash(i, 7, A.id)); } else if (m.u > S.len * 0.3 && m.u < S.len - 5) len = 2 + 4 * hash(i, 6, A.id);
       if (len < 1) continue; for (const s of [-1, 1]) { const w = s > 0 ? m.hl : m.hr, a = PI / 2 - m.a, nx = -Math.sin(a) * s + Math.cos(a) * 0.35, ny = Math.cos(a) * s + Math.sin(a) * 0.35; for (let k = 0; k <= len; k++) { const X = Math.floor(m.x + nx * (w + k)), Y = Math.floor(m.y + ny * (w + k)); if (X < 0 || X >= W || Y < soil + 2 || Y >= H) continue; const O = Y * W + X; if (tone[O] === NONE) { tone[O] = LEVELS; tone2[O] = 0; bare[O] = 1; owner[O] = A.id; fade[O] = Math.round(fadeAt(m.u) * LEVELS); } } }
     }
   }
@@ -171,18 +177,18 @@ const RootRender = (() => {
     for (let k = 0; k < b.n; k++) if (!b.soft[k] || out[b.at[k]] === 0xffffffff) out[b.at[k]] = b.col[k];
   }
   function bake(W, H, sys, c, stem, now, px, clock = now, care = null, ail = null) {
-    CARE = care; AIL = ail && { ...ail, kids: new Set(sys.axes.map(A => A.parent)) }; if (AIL) Object.assign(AIL, runs(sys, now, clock, new Map())); const cut = new Map(), tips = ail ? [] : null; const gone = new Map();
+    CARE = care; AIL = ail && { ...ail, px, kids: new Set(sys.axes.map(A => A.parent)) }; if (AIL) Object.assign(AIL, plan(sys, now, clock)); const tips = ail ? [] : null; const gone = new Map();
     const moved = new Map(), necks = new Set(); for (const A of sys.axes) if (A.role === 'neck') necks.add(A.id);      // a neck runs on into its roots: no gap of soil between them
     room(W * H); const sp = sys.spec, soil = Math.round(sys.ground * px), balls = new Map(); for (const b of sys.balls) { if (!balls.has(b.axis)) balls.set(b.axis, []); balls.get(b.axis).push(b); }
     // under: does it hang from the stem below the ground? (roots that come down through the air have changed colour by then)
     const reach = stem ? sp.fade * px : 0, under = A => { while (A.parent) A = sys.by.get(A.parent); return A.pts[0].y >= sys.ground - 2; }, fadeAt = (A, u) => reach && under(A) ? clamp(1 - (A.from * px + u) / reach) : 0;
     for (const A of sys.axes) {
-      if (care && missing(A, sys.by, gone) || ail && lost(A, sys.by, now, clock, cut)) continue;
+      if (care && missing(A, sys.by, gone) || ail && A.role === 'root' && !(AIL.len.get(A.id) > 0)) continue;
       const l = A.look && A.look.px === px ? A.look : (A.look = Object.assign(reliefOf(A, sp, px), { px })), t = A.real ? now : clock, D0 = carried(A, sys.by, t, moved), S = strip(A, l, sp, t, px, D0, sys.by, soil); if (!S) continue; if (tips && A.role === 'root' && !AIL.tail.has(A.id)) { const e = S.pts[S.pts.length - 1]; if (e.y > soil + 5 * px) tips.push({ x: e.x, y: e.y, id: A.id, r: A.r }); } const p = A.parent && sys.by.get(A.parent), o = S.pts[0], high = !A.parent && A.pts[0].y < sys.ground - 2 && !A.swell;
       const fuse = p ? [o.x, o.y, Math.max(o.hl, o.hr) + Math.min(9, p.r * px * 0.8) + 2] : A.fuse || high ? [o.x, o.y, Math.max(o.hl, o.hr) * 1.6 + 3] : A.role === 'root' && !A.sky ? [o.x, o.y, Math.max(o.hl, o.hr) + 4] : null;
       if (A.role === 'root' && (sp.trim === 'hairs' && !A.fine || sp.trim === 'brush' && (!A.fine || A.len > 11))) hairs(S, W, H, A, sp, soil, sp.trim === 'brush', u => fadeAt(A, u));
       paint(S, W, H, M.raster(S, W, H), A, { l, sp, px, fuse, soil, from: A.from * px, up: A.role === 'neck', necks, reach: under(A) ? reach * (A.organ ? 0.7 : 1) : 0, deep: api.deep, air: A.sky && A.start < sys.ground - 2 ? (sys.ground - A.start) * px * 0.7 : 0, stemDark: stem && stem.ground === 'dark', seen: stem && stem.c.D ? clamp((stem.c.D[0] - 0.25) / 0.2) : 0, sink: high && !A.fuse });
-      for (const b of balls.get(A.id) || []) { const k = ease((t - b.birth) / 0.15); if (care && b.u > A.len * share(A, t) + 0.01 || ail && b.u > A.len * length(A, sys.by, t)) continue; if (b.r * px * k > 0.5) ball(W, H, (b.x + D0[0]) * px, (b.y + D0[1]) * px, b.r * px * k, A.id, soil + 2, clamp(sp.coat + api.deep) * 0.5, fadeAt(A, b.u * px)); }
+      for (const b of balls.get(A.id) || []) { const k = ease((t - b.birth) / 0.15); if (care && b.u > A.len * share(A, t) + 0.01 || ail && AIL.len.has(A.id) && b.u > AIL.len.get(A.id)) continue; if (b.r * px * k > 0.5) ball(W, H, (b.x + D0[0]) * px, (b.y + D0[1]) * px, b.r * px * k, A.id, soil + 2, clamp(sp.coat + api.deep) * 0.5, fadeAt(A, b.u * px)); }
     }
     const { n, t: lut } = LR.SCREENS.dither, nn = n * n, ink = [LR.ink(c.light), LR.ink(c.dark)], wood = stem ? [LR.ink(stem.c.light), LR.ink(stem.c.dark)] : ink;
     let k = 0; for (let o = 0; o < size; o++) if (tone[o] < GAP) k++; const b = { n: k, at: new Int32Array(k), col: new Uint32Array(k), soft: new Uint8Array(k), tips }; k = 0;
