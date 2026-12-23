@@ -1973,6 +1973,8 @@ A few leaves never fall and stay on the dead plant, more on plants that are all 
 | every slider two levels off | 99 % |
 
 ## Signs of trouble
+A second version is being tried out: [Shared signs](#shared-signs).
+
 **In the game** since 2026-12-23, at the user's word ("Connect them"); how it plays there is not judged yet. Test page: `prototype/signs/`, code: `prototype/shared/signs.js`. The care marks mostly change sizes, so many problems look alike ([[game_experience]], "The guide"). A sign is the opposite: one per problem, the same on every species, readable without knowing the healthy plant, and also on a plant that has stopped growing.
 
 | Problem | Sign | On a cactus or a plant with hardly any leaves | User |
@@ -2034,6 +2036,42 @@ A few leaves never fall and stay on the dead plant, more on plants that are all 
 - A root that is long already keeps its length: only side roots can wither away. They pull back from their tips, twigs before the root that carries them, so nothing vanishes at once. Storage roots shrink less than thin ones.
 - Rot and burns count from the real tip, also on roots that fork. Their colours come from the roots' own hue.
 - The test page has three ages: seedling, young, grown. A seedling may have nothing above the soil yet; then only the four soil problems show, on its roots.
+
+### Shared signs
+Second version, drafted 2026-12-23 from the user's own list; awaiting a verdict. Test page: `prototype/signs/`, code: `prototype/shared/signs-draft.js`. **The game and the guide still use the first version above** (`signs.js`); this one replaces it once approved. The marks of care on growth stay as they are.
+
+**Why:** with one sign per problem the game became trivial: see something odd, open the guide, fix it. Now most signs belong to several problems, as in real life, and the player weighs several clues.
+
+| Problem | Signs | On cacti and thick stems |
+|---|---|---|
+| Too cold | wilting; dark patches on the roots; dark patches spreading on the leaves | dark patches on the stem |
+| Too hot | cracked leaf edges; leaves roll up | the same dark patches as in the cold |
+| Too dark | dull, the pattern fades; leans toward the light | the same |
+| Too bright | pale bleached patches; leaves roll up | bleached patches |
+| Air too dry | dark leaf tips, later the edges too; cracks in wood | cracks in the stem |
+| Air too damp | a thin grey dusting of mould, first on old leaves and old stems; dark patches on the leaves; lower leaves fall | the mould; small round spots of rot; dark at the foot of the stem |
+| Too wet | wilting; dark patches on the roots; dark at the foot of the stem | the last two |
+| Too dry | wilting; cracked leaf edges; thin, bare roots | thinner and creased |
+| Soil too rich | dark leaf tips; lower leaves fall; dead root tips that spread | cracks in the stem |
+| Soil too poor | lower leaves fall; thin, bare roots; older leaves lose their colour | fades from the base up |
+
+- **Every plant has its own one to three signs per problem,** always the same ones, rolled from its seed.
+- **They come one by one.** With two signs the second starts at 40 %; with three, at 35 % and 65 %. The one that says least comes first.
+- **Something always shows above the soil,** and what is seen never fits more than three problems. Where the body allows it, no more than two at the worst.
+- **Thirst always shows as wilting** (or creases, on a cactus), because that sign answers to water within minutes.
+- **Added to the user's list, approved by them:** rolled leaves for too bright; falling leaves and thin roots for poor soil; thin roots for thirst; fading from the base on cacti.
+- **Mould is subtle** (user, 2026-12-23: the thick mass was too prominent): fewer, smaller places, drawn dot by dot, so the plant shows through. Damp air also got signs from other problems, because mould alone gave it away.
+- **Given up:** blue tips, leaves pressed to the stem, salt crystals, and three rules (roots only tell about water and soil; cracks mean dry air; hanging means thirst).
+- Thin needle leaves can't crack or roll. In the heat they get dark tips instead.
+
+**Checked** on 60 grown plants with their own signs, each problem alone (600 cases):
+- No errors, also on the same plants when young. Without problems all 60 look the same to the pixel as before.
+- The first sign alone could mean another problem in 72 % of cases. At the worst, 21 % still could.
+- Hardest to tell: air too dry (54 of 60 plants) and too hot (38 of 60). Their signs all belong to other problems too, so the player has to notice what is missing, such as healthy roots.
+- After damp air got its shared signs, counted again on 40 plants (400 cases): the first sign is unclear in 81 %, at the worst still 21 %. For damp air alone, the first sign is unclear on 37 of 40.
+- Hardly visible at the worst: too bright and air too dry, on the same very thin plant. At a third of the strength: 14 of 600.
+
+**Still open:** the verdict; bringing it into the game, with marks that stop spreading soon after the right fix; a guide sorted by sign instead of by problem.
 
 ### Note for later: young plants are more delicate
 The user's idea: the younger a plant, the narrower its tolerances; they widen as it grows. As in real life, a seedling is harder to keep than an adult. The doubt: it turns the difficulty curve around, hardest at the start. To come back to; not decided.

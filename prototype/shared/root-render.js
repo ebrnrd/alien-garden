@@ -66,7 +66,7 @@ const RootRender = (() => {
     if (m.has(A.id)) return m.get(A.id); const P = A.parent && by.get(A.parent); let no = !!A.off || !!P && missing(P, by, m);
     if (!no && P && P.role === 'root' && A.role === 'root') no = CARE.hash('root' + A.id) > Care.look(CARE, 'side', Care.when(CARE, part(A), A.birth)) || A.from - P.from > P.len * share(P, A.birth) + 1; m.set(A.id, no); return no;
   }
-  // Trouble in the soil (Signs), while such roots are being drawn: { dry, wet, poor, rich: 0..1, young: how much the plant still has to grow, seed, inks }. Without it nothing here changes a root
+  // Trouble in the soil (Signs), while such roots are being drawn: { thin: withered and bare, tips: dead from the tips, dark: dark patches, 0..1; young: how much the plant still has to grow, seed, inks }. Without it nothing here changes a root
   let AIL = null;
   const side = (A, by) => { const P = A.parent && by.get(A.parent); return A.role === 'root' && !!P && P.role === 'root' && (A.from - P.from < P.len * 0.93 || A.order > 1 && !AIL.kids.has(A.id)); };      // where a root forks at its end, only the last twigs count as side roots
   const length = (A, t) => (1 - Math.pow(1 - clamp((t - A.birth) / A.dur), 1.6)) * share(A, t);      // how much of its length a healthy root has now
@@ -74,9 +74,9 @@ const RootRender = (() => {
   // A root that forks at its end goes on in its forks: the whole run pulls back from its real tips, and what stands on it goes before its place is reached, so nothing vanishes at once
   // len: length now, tail: how much further it is from a root's end to the real tip, whole: the length of the whole run
   function plan(sys, now, clock) {
-    const { dry, wet, poor, rich, young, seed } = AIL, { by } = sys, list = [...sys.axes].sort((a, b) => a.from - b.from || a.id - b.id).filter(A => A.role === 'root'), root = A => { const P = A.parent && by.get(A.parent); return P && P.role === 'root' ? P : null; }, forks = A => { const P = root(A); return P && A.from - P.from >= P.len * 0.93 ? P : null; };
-    const sound = new Map(), full = new Map(), after = new Map(), rest = new Map(), len = new Map(), tail = new Map(), whole = new Map(), get = (m, A) => m.get(A.id) || 0, loss = Math.max(0.8 * poor, 0.6 * dry, 0.5 * rich), stay = 1 - 0.55 * rich * Math.min(1, young * 1.6);
-    for (const A of list) { const q = length(A, A.real ? now : clock); sound.set(A.id, A.len * q); full.set(A.id, A.len * (poor && !side(A, by) ? 1 - Math.pow(1 - q, 1 + 2 * poor) : q)); }
+    const { thin, tips, young, seed } = AIL, { by } = sys, list = [...sys.axes].sort((a, b) => a.from - b.from || a.id - b.id).filter(A => A.role === 'root'), root = A => { const P = A.parent && by.get(A.parent); return P && P.role === 'root' ? P : null; }, forks = A => { const P = root(A); return P && A.from - P.from >= P.len * 0.93 ? P : null; };
+    const sound = new Map(), full = new Map(), after = new Map(), rest = new Map(), len = new Map(), tail = new Map(), whole = new Map(), get = (m, A) => m.get(A.id) || 0, loss = Math.max(0.8 * thin, 0.5 * tips), stay = 1 - 0.55 * tips * Math.min(1, young * 1.6);
+    for (const A of list) { const q = length(A, A.real ? now : clock); sound.set(A.id, A.len * q); full.set(A.id, A.len * (thin && !side(A, by) ? 1 - Math.pow(1 - q, 1 + 2 * thin) : q)); }
     const longest = (m, of) => { for (let i = list.length - 1; i >= 0; i--) { const A = list[i], P = forks(A); if (P && get(of, A) > 0) m.set(P.id, Math.max(get(m, P), get(of, A) + get(m, A))); } }; longest(after, full);
     for (const A of list) {
       const P = root(A), F = forks(A), own = get(full, A), fate = side(A, by) ? clamp(1 - (loss - hash(A.id, 31, seed) * (A.fine ? 0.85 : 1.15)) / 0.5) : 1; let left;
@@ -95,9 +95,8 @@ const RootRender = (() => {
       if (tip === 'thin' && !A.swell) r *= Math.pow(clamp(left / Math.max(5, r * 4.5)), 0.6); else if (tip === 'club' || tip === 'bud') { const z = left / Math.max(3, r * 1.7); r *= 1 + (tip === 'club' ? 0.65 : 0.12) * Math.exp(-(z - 0.6) * (z - 0.6) * 1.6); }
       const foot = A.parent && A.role !== 'spike' ? 1 + 0.45 * Math.exp(-u / Math.max(2, r * 1.3)) : 1; r *= foot;      // a side root is wider where it joins
       const rel = r > 1.1 ? clamp(left / 8) * clamp(u / 6) : 0, x0 = o.x + D0[0] + (mix(a.x, b.x, v) - o.x) * K, y0 = o.y + D0[1] + (mix(a.y, b.y, v) - o.y) * K; let x = x0, y = y0;
-      if (ail) {      // only below the soil. Bends come from the place, so a side root stays on its bent parent
-        const z = clamp((y0 - soil / px) / 5); if (ail.dry && !A.swell) { const e = 5 * ail.dry * z; x += e * (noise(x0 / 3.4 + 9, y0 / 3.4 + 9, ail.seed) - 0.5); y += e * 0.6 * (noise(x0 / 3.4 + 50, y0 / 3.4 + 50, ail.seed) - 0.5); }
-        r *= 1 - z * mix(1, 0.45, clamp((r / px - 3) / 5)) * Math.min(0.55, A.swell ? 0.16 * ail.dry : 0.45 * ail.dry + 0.38 * ail.poor); if (!A.swell && !ail.tail.has(A.id)) { const q = left / px; r += z * px * (0.9 * ail.rich * Math.exp(-((q - 1) ** 2) / 2.2) + 0.55 * ail.wet * Math.exp(-((q - 2.5) ** 2) / 9)); }
+      if (ail) {      // only below the soil
+        const z = clamp((y0 - soil / px) / 5); if (!A.swell) { r *= 1 - z * mix(1, 0.45, clamp((r / px - 3) / 5)) * 0.38 * ail.thin; if (!ail.tail.has(A.id)) r += z * px * 0.9 * ail.tips * Math.exp(-((left / px - 1) ** 2) / 2.2); }
       }
       R.push({ x: x * px, y: y * px, a: mix(a.a, b.a, v), u, hl: Math.max(MIN, r * mix(1, width(l, u, 1), rel)), hr: Math.max(MIN, r * mix(1, width(l, u, -1), rel)) });
     }
@@ -120,11 +119,11 @@ const RootRender = (() => {
   };
   const skinOf = (A, sp) => A.role === 'bulb' ? ['meridians', 'shells', 'scales', 'shells', 'plain'][Math.floor(hash(1, 7, sp.seed) * 5)] : A.role === 'corm' ? 'rings' : A.role === 'tuber' ? 'eyes' : A.role === 'pod' ? ['meridians', 'shells', 'eyes', 'plain'][Math.floor(hash(1, 8, sp.seed) * 4)] : null;
 
-  // which places have turned: 1 rotten, 2 burnt. From the tip upward, with a wavering, dithered end
+  // which places have turned: 1 a dark patch, 2 dead. Dead from the tip upward, with a wavering, dithered end; patches lie anywhere and spread
   function sick(A, S, x, y, u, px) {
-    const { wet, rich, seed } = AIL, more = AIL.tail.get(A.id) || 0, left = (S.len - u) / px + more, len = Math.max(S.len / px, AIL.whole.get(A.id) || 0), wave = (noise(x / px / 4 + 5, y / px / 4 + 5, seed) - 0.5), at = LR.SCREENS.dither, far = (z, soft) => at.t[Math.round(clamp((z - left) / soft + 0.5) * LEVELS) * at.n * at.n + (y % at.n) * at.n + x % at.n];
-    if (rich && !A.swell && A.role === 'root') { const z = rich * clamp(len * 0.3, 2.5, 8); if (far(z + wave * 3 * rich, 2)) return 2; }
-    if (wet && A.role !== 'crown') { const z = wet * (A.swell ? 0.45 : 0.6) * len + 2 * wet; if (far(z * (1 + wave * 0.9), Math.max(3, z * 0.35))) return 1; } return 0;
+    const { tips, dark, seed } = AIL, at = LR.SCREENS.dither, dots = z => at.t[Math.round(clamp(z + 0.5) * LEVELS) * at.n * at.n + (y % at.n) * at.n + x % at.n];
+    if (tips && !A.swell && A.role === 'root') { const left = (S.len - u) / px + (AIL.tail.get(A.id) || 0), len = Math.max(S.len / px, AIL.whole.get(A.id) || 0), wave = noise(x / px / 4 + 5, y / px / 4 + 5, seed) - 0.5; if (dots((tips * clamp(len * 0.55, 3, 20) + wave * 3 * tips - left) / 2)) return 2; }
+    if (dark && A.role !== 'crown') { const v = noise(x / px / 5.5 + 11, y / px / 5.5 + 11, seed + 3) * 0.75 + noise(x / px / 2.2 + 40, y / px / 2.2, seed + 4) * 0.25; if (dots((v - mix(0.8, 0.46, dark)) / 0.07)) return 1; } return 0;
   }
 
   // ---------------------------------------------------------------- painting
@@ -177,21 +176,21 @@ const RootRender = (() => {
     for (let k = 0; k < b.n; k++) if (!b.soft[k] || out[b.at[k]] === 0xffffffff) out[b.at[k]] = b.col[k];
   }
   function bake(W, H, sys, c, stem, now, px, clock = now, care = null, ail = null) {
-    CARE = care; AIL = ail && { ...ail, px, kids: new Set(sys.axes.map(A => A.parent)) }; if (AIL) Object.assign(AIL, plan(sys, now, clock)); const tips = ail ? [] : null; const gone = new Map();
+    CARE = care; AIL = ail && { ...ail, px, kids: new Set(sys.axes.map(A => A.parent)) }; if (AIL) Object.assign(AIL, plan(sys, now, clock)); const gone = new Map();
     const moved = new Map(), necks = new Set(); for (const A of sys.axes) if (A.role === 'neck') necks.add(A.id);      // a neck runs on into its roots: no gap of soil between them
     room(W * H); const sp = sys.spec, soil = Math.round(sys.ground * px), balls = new Map(); for (const b of sys.balls) { if (!balls.has(b.axis)) balls.set(b.axis, []); balls.get(b.axis).push(b); }
     // under: does it hang from the stem below the ground? (roots that come down through the air have changed colour by then)
     const reach = stem ? sp.fade * px : 0, under = A => { while (A.parent) A = sys.by.get(A.parent); return A.pts[0].y >= sys.ground - 2; }, fadeAt = (A, u) => reach && under(A) ? clamp(1 - (A.from * px + u) / reach) : 0;
     for (const A of sys.axes) {
       if (care && missing(A, sys.by, gone) || ail && A.role === 'root' && !(AIL.len.get(A.id) > 0)) continue;
-      const l = A.look && A.look.px === px ? A.look : (A.look = Object.assign(reliefOf(A, sp, px), { px })), t = A.real ? now : clock, D0 = carried(A, sys.by, t, moved), S = strip(A, l, sp, t, px, D0, sys.by, soil); if (!S) continue; if (tips && A.role === 'root' && !AIL.tail.has(A.id)) { const e = S.pts[S.pts.length - 1]; if (e.y > soil + 5 * px) tips.push({ x: e.x, y: e.y, id: A.id, r: A.r }); } const p = A.parent && sys.by.get(A.parent), o = S.pts[0], high = !A.parent && A.pts[0].y < sys.ground - 2 && !A.swell;
+      const l = A.look && A.look.px === px ? A.look : (A.look = Object.assign(reliefOf(A, sp, px), { px })), t = A.real ? now : clock, D0 = carried(A, sys.by, t, moved), S = strip(A, l, sp, t, px, D0, sys.by, soil); if (!S) continue; const p = A.parent && sys.by.get(A.parent), o = S.pts[0], high = !A.parent && A.pts[0].y < sys.ground - 2 && !A.swell;
       const fuse = p ? [o.x, o.y, Math.max(o.hl, o.hr) + Math.min(9, p.r * px * 0.8) + 2] : A.fuse || high ? [o.x, o.y, Math.max(o.hl, o.hr) * 1.6 + 3] : A.role === 'root' && !A.sky ? [o.x, o.y, Math.max(o.hl, o.hr) + 4] : null;
       if (A.role === 'root' && (sp.trim === 'hairs' && !A.fine || sp.trim === 'brush' && (!A.fine || A.len > 11))) hairs(S, W, H, A, sp, soil, sp.trim === 'brush', u => fadeAt(A, u));
       paint(S, W, H, M.raster(S, W, H), A, { l, sp, px, fuse, soil, from: A.from * px, up: A.role === 'neck', necks, reach: under(A) ? reach * (A.organ ? 0.7 : 1) : 0, deep: api.deep, air: A.sky && A.start < sys.ground - 2 ? (sys.ground - A.start) * px * 0.7 : 0, stemDark: stem && stem.ground === 'dark', seen: stem && stem.c.D ? clamp((stem.c.D[0] - 0.25) / 0.2) : 0, sink: high && !A.fuse });
       for (const b of balls.get(A.id) || []) { const k = ease((t - b.birth) / 0.15); if (care && b.u > A.len * share(A, t) + 0.01 || ail && AIL.len.has(A.id) && b.u > AIL.len.get(A.id)) continue; if (b.r * px * k > 0.5) ball(W, H, (b.x + D0[0]) * px, (b.y + D0[1]) * px, b.r * px * k, A.id, soil + 2, clamp(sp.coat + api.deep) * 0.5, fadeAt(A, b.u * px)); }
     }
     const { n, t: lut } = LR.SCREENS.dither, nn = n * n, ink = [LR.ink(c.light), LR.ink(c.dark)], wood = stem ? [LR.ink(stem.c.light), LR.ink(stem.c.dark)] : ink;
-    let k = 0; for (let o = 0; o < size; o++) if (tone[o] < GAP) k++; const b = { n: k, at: new Int32Array(k), col: new Uint32Array(k), soft: new Uint8Array(k), tips }; k = 0;
+    let k = 0; for (let o = 0; o < size; o++) if (tone[o] < GAP) k++; const b = { n: k, at: new Int32Array(k), col: new Uint32Array(k), soft: new Uint8Array(k) }; k = 0;
     for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o++) { const q = tone[o]; if (q >= GAP) continue; const at = y % n * n + x % n, own = !fade[o] || !lut[fade[o] * nn + (y + 1) % n * n + (x + 2) % n]; b.at[k] = o; b.soft[k] = soft[o]; b.col[k++] = ill[o] ? ail.inks[ill[o] - 1][lut[q * nn + at]] : own ? ink[lut[q * nn + at]] : wood[lut[tone2[o] * nn + at]]; }
     AIL = null; return b;
   }

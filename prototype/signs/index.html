@@ -18,6 +18,7 @@
   main { padding:14px 16px 30px; display:flex; flex-wrap:wrap; gap:20px; justify-content:center; }
   section h2 { font-size:14px; margin:0; } .head { display:flex; justify-content:space-between; align-items:center; height:36px; }
   .pair { display:flex; border:2px solid var(--ink); background:#fff; } figure { margin:0; } figure + figure { border-left:1px solid var(--ink); } figcaption { padding:4px 8px; border-bottom:1px solid var(--line); } canvas { display:block; } .alone { border:2px solid var(--ink); background:#fff; }
+  .tell { margin:8px 0 0; padding:0; list-style:none; min-height:6.2em; } .tell li { color:var(--mute); } .tell li.on { color:var(--ink); font-weight:600; } .tell .like { margin-top:4px; color:var(--ink); }
 </style>
 </head>
 <body>
@@ -27,7 +28,7 @@
     <label>Age <select id="age"><option value="0.2">Seedling</option><option value="0.35">Young</option><option value="1" selected>Grown</option></select></label>
     <label>Size <select id="size"><option value="1.5">Small</option><option value="2">Medium</option><option value="3">Full</option></select></label></div>
   <div class="row" id="signs" role="group" aria-label="Problems"></div>
-  <div class="row"><label>How bad <input type="range" id="much" min="0" max="100" value="100"><output id="muchOut" for="much"></output></label><button id="bPlay">Let it get worse</button><label id="mixBox"><input type="checkbox" id="mix"> Several at once</label></div>
+  <div class="row"><label>How bad <input type="range" id="much" min="0" max="100" value="100"><output id="muchOut" for="much"></output></label><button id="bPlay">Let it get worse</button><label id="mixBox"><input type="checkbox" id="mix"> Several at once</label><label><input type="checkbox" id="every"> Show every sign it could have</label></div>
   <p id="what"></p>
 </div>
 <main id="plants"></main>
@@ -67,15 +68,13 @@
 <script src="../shared/case.js"></script>
 <script>
 'use strict';
-// The ten signs of prototype/shared/signs.js on three plants, each beside its healthy twin. Only a test page: the game doesn't show these signs yet.
+// The signs of prototype/shared/signs.js on three plants, each beside its healthy twin.
 (() => {      // the shared scripts have globals of their own, such as build
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const SIGNS = {
-  dark: ['Too dark', 'Leaves and soft tips turn toward one upper corner of the case.'], dry: ['Too dry', 'Leaves hang. A cactus gets thinner and creased. Roots are thin and crooked, and side roots dry up.'],
-  cold: ['Too cold', 'Leaves press against the stem, and tips turn a dull blue from the ends inward (violet on a plant that is blue already).'], dryair: ['Air too dry', 'Leaves roll up. Cacti and wood crack.'],
-  bright: ['Too bright', 'Bleached patches on the top of the plant, in a bright tone of its own colour.'], hot: ['Too hot', 'Burnt edges that creep inward, in a very dark tone of its own colour.'],
-  wet: ['Too wet', 'A dark, soaked stain climbs from the soil. Roots rot from their tips.'], damp: ['Air too damp', 'A lumpy mass of mould grows over parts of the stems.'],
-  poor: ['Soil too poor', 'The oldest leaves lose their colour, and their veins stand out. Roots are thin and bare; young ones reach far.'], rich: ['Soil too rich', 'Root tips are burnt. Past 60 % (two steps too rich in the game), white salt gathers around them. Young roots stay short.'],
+const SIGNS = { cold: 'Too cold', hot: 'Too hot', dark: 'Too dark', bright: 'Too bright', dryair: 'Air too dry', damp: 'Air too damp', wet: 'Too wet', dry: 'Too dry', rich: 'Soil too rich', poor: 'Soil too poor' };
+const TELL = {
+  droop: 'Wilting leaves', lean: 'Leans toward the light', roll: 'Leaves roll up', edges: 'Cracked leaf edges', tips: 'Dark leaf tips', leafDark: 'Dark patches on the leaves', dull: 'Dull, its pattern fades', bleach: 'Pale bleached patches', old: 'Older parts lose their colour', drop: 'Lower leaves fall',
+  stemDark: 'Dark patches on the stem', crack: 'Cracks in the stem', crease: 'Thinner and creased', rot: 'Small round spots of rot', base: 'Dark at the foot of the stem', mould: 'Grey mould on its older parts', rootDark: 'Dark patches on the roots', rootThin: 'Thin, bare roots', rootTips: 'Dead root tips',
 };
 // a few of each to look through; the first is shown at the start
 const PLANTS = [['Leafy plant', ["sign335", "sign272", "sign458", "sign304", "sign380", "sign150"]], ['Woody plant', ["sign155", "sign98", "sign238", "sign12", "sign77", "sign240"]], ['Cactus', ["sign199", "sign8", "sign20", "sign175", "sign237", "sign172"]]];
@@ -86,22 +85,31 @@ $('size').value = innerWidth >= 1980 ? '2' : '1.5';
 
 function view(i, on) {      // on: null for the healthy twin, else () => the strengths it shows
   const p = plant(i), c = el('canvas'), v = PlantView.create(c, p, p.plan, { rows: ROWS, px: +$('size').value, t: +$('age').value, care: Care.make() }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); c.setAttribute('role', 'img');
-  if (on) { Signs.attach(v); v.signs.S.still = true; Signs.set(v, on()); PlantView.paint(v); v.signs.S.still = false; views.push({ v, on }); } else PlantView.paint(v); PlantView.feel(v); PlantView.wake(v); return c;
+  if (on) { Signs.attach(v); v.signs.S.still = true; Signs.every(v, $('every').checked); Signs.set(v, on()); PlantView.paint(v); v.signs.S.still = false; views.push({ v, on, tell: null }); } else PlantView.paint(v); PlantView.feel(v); PlantView.wake(v); return c;
 }
+const note = c => { const t = el('ul', 'tell'); t.style.maxWidth = c.width + 'px'; return views[views.length - 1].tell = t; };
 const only = k => Object.fromEntries(Object.keys(SIGNS).map(q => [q, q === k ? much[key] : 0]));
 function build() {
   for (const { v } of views) PlantView.unfeel(v); views = []; const box = $('plants'); box.replaceChildren(); $('which').hidden = !all; $('bAll').setAttribute('aria-pressed', all); $('mixBox').hidden = $('signs').hidden = all; if (all) $('mix').checked = false;
-  if (all) { const i = +$('which').value; for (const k of [null, ...Object.keys(SIGNS)]) { const s = el('section'), h = el('div', 'head'), b = el('div', 'alone'); h.append(el('h2', '', k ? SIGNS[k][0] : 'Healthy')); const c = view(i, k && (() => only(k))); c.setAttribute('aria-label', k ? SIGNS[k][0] : 'Healthy'); b.append(c); s.append(h, b); box.append(s); } }
-  else PLANTS.forEach(([name, list], i) => { const s = el('section'), h = el('div', 'head'), pair = el('div', 'pair'), next = el('button', '', 'Another'); next.setAttribute('aria-label', 'Another ' + name.toLowerCase()); next.onclick = () => { at[i] = (at[i] + 1) % list.length; build(); }; h.append(el('h2', '', name), next); for (const sick of [false, true]) { const f = el('figure'); const c = view(i, sick && (() => much)); c.setAttribute('aria-label', `${name}, ${sick ? 'in trouble' : 'healthy'}`); f.append(el('figcaption', '', sick ? 'In trouble' : 'Healthy'), c); pair.append(f); } s.append(h, pair); box.append(s); });
+  if (all) { const i = +$('which').value; for (const k of [null, ...Object.keys(SIGNS)]) { const s = el('section'), h = el('div', 'head'), b = el('div', 'alone'); h.append(el('h2', '', k ? SIGNS[k] : 'Healthy')); const c = view(i, k && (() => only(k))); c.setAttribute('aria-label', k ? SIGNS[k] : 'Healthy'); b.append(c); s.append(h, b); if (k) s.append(note(c)); box.append(s); } }
+  else PLANTS.forEach(([name, list], i) => { const s = el('section'), h = el('div', 'head'), pair = el('div', 'pair'), next = el('button', '', 'Another'); next.setAttribute('aria-label', 'Another ' + name.toLowerCase()); next.onclick = () => { at[i] = (at[i] + 1) % list.length; build(); }; h.append(el('h2', '', name), next); for (const sick of [false, true]) { const f = el('figure'); const c = view(i, sick && (() => much)); c.setAttribute('aria-label', `${name}, ${sick ? 'in trouble' : 'healthy'}`); f.append(el('figcaption', '', sick ? 'In trouble' : 'Healthy'), c); pair.append(f); if (sick) s.append(h, pair, note(c)); } box.append(s); });
   show();
 }
-function show() {
-  for (const { v, on } of views) Signs.set(v, on()); for (const b of $('signs').children) b.setAttribute('aria-pressed', much[b.dataset.k] > 0 || b.dataset.k === key && !$('mix').checked); const q = Math.round(much[key] * 100); $('much').value = q; $('muchOut').textContent = q + ' %'; $('bPlay').textContent = playing ? 'Stop' : 'Let it get worse';
-  $('what').replaceChildren(...(all ? [document.createTextNode('The same plant with each problem.')] : [el('b', '', SIGNS[key][0]), document.createTextNode(SIGNS[key][1])]));
+// under each plant: its own signs for the problems it has, the ones it shows by now in bold, and what else those could mean
+function tell({ v, on, tell }) {
+  const bad = on(), now = Signs.seen(v), all = $('every').checked, { can } = v.signs.S, rows = new Map(), one = Object.values(bad).filter(Boolean).length === 1;
+  for (const k in bad) if (bad[k]) for (const { sign, from } of all ? can[k].map(sign => ({ sign, from: 0 })) : Signs.sets(v)[k]) rows.set(sign, Math.min(rows.get(sign) ?? 1, from));
+  tell.replaceChildren(...[...rows].map(([k, from]) => el('li', now.includes(k) ? 'on' : '', TELL[k] + (from && !now.includes(k) ? `, from ${Math.round(from * 100)} %` : ''))));
+  if (now.length && one) { const o = Signs.fits(v, now).filter(k => !bad[k]); tell.append(el('li', 'like', o.length ? 'Could also be: ' + o.map(k => SIGNS[k].toLowerCase()).join(', ') : 'Nothing else shows this')); }
 }
-for (const [k, [name]] of Object.entries(SIGNS)) { const b = el('button', '', name); b.dataset.k = k; b.onclick = () => { playing = 0; if ($('mix').checked) { if (much[k] && k === key) much[k] = 0; else { much[k] ||= 1; much[OPPOSITE[k]] = 0; key = k; } } else { const q = much[key] || 1; for (const o in much) much[o] = 0; much[k] = q; key = k; } show(); }; $('signs').append(b); }
+function show() {
+  for (const o of views) { Signs.set(o.v, o.on()); if (o.tell) tell(o); } for (const b of $('signs').children) b.setAttribute('aria-pressed', much[b.dataset.k] > 0 || b.dataset.k === key && !$('mix').checked); const q = Math.round(much[key] * 100); $('much').value = q; $('muchOut').textContent = q + ' %'; $('bPlay').textContent = playing ? 'Stop' : 'Let it get worse';
+  $('what').replaceChildren(...(all ? [document.createTextNode('The same plant with each problem.')] : [el('b', '', SIGNS[key]), document.createTextNode('Each plant shows only a few of the possible signs, always the same ones. More follow as it gets worse.')]));
+}
+for (const [k, name] of Object.entries(SIGNS)) { const b = el('button', '', name); b.dataset.k = k; b.onclick = () => { playing = 0; if ($('mix').checked) { if (much[k] && k === key) much[k] = 0; else { much[k] ||= 1; much[OPPOSITE[k]] = 0; key = k; } } else { const q = much[key] || 1; for (const o in much) much[o] = 0; much[k] = q; key = k; } show(); }; $('signs').append(b); }
 PLANTS.forEach(([name], i) => { const o = el('option', '', name); o.value = i; $('which').append(o); });
 $('which').onchange = $('size').onchange = $('age').onchange = build; $('bAll').onclick = () => { all = !all; if (all) for (const k in much) if (k !== key) much[k] = 0; build(); }; $('much').oninput = e => { playing = 0; much[key] = e.target.value / 100; show(); }; $('mix').onchange = e => { if (!e.target.checked) for (const k in much) if (k !== key) much[k] = 0; show(); };
+$('every').onchange = e => { for (const { v } of views) Signs.every(v, e.target.checked); show(); };
 $('bPlay').onclick = () => { playing = playing ? 0 : performance.now(); if (playing) much[key] = 0; show(); };
 PlantView.onframe = () => { if (playing) { much[key] = Math.min(1, (performance.now() - playing) / 7000); if (much[key] >= 1) playing = 0; show(); } for (const { v } of views) if (Signs.restless(v)) PlantView.wake(v); };
 build(); window.signsPage = () => views;      // for testing from the console

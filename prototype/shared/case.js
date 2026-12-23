@@ -5,7 +5,7 @@
 //   wants(gen, seed):      the exact best value of every knob for this plant;  off(key, value, want, tol): how far off a value is, as Care wants it: -1 .. 1, 0 inside its comfort zone
 //   origin(wants, seed):   what is known about the planet it comes from: { temp: [coldest, warmest], °C; star: how bright its star is, in Suns (L☉); far: its distance from the star, AU }
 //   make(set, hand):       a new case;  sow(c, seed, id): plants a seed in it;  live(c, p, v, hours, onDay): time passes (v: its PlantView, onDay: called at the end of every day)
-//   trouble(c, p, hours): the signs of trouble on the plant, c.plant.signs
+//   trouble(c, p, hours): how far each problem shows on the plant, c.plant.signs (drawn by Signs)
 //   note(c, key, from, to): a knob was turned: into the diary;  pack / unpack: a plant's record for saving;  snap / unsnap: a whole case as it is now, for the replay
 // c.set: the knobs. c.air: what it is really like in the case. It follows the knobs over some hours, or a player could sweep a knob and watch the leaves for the answer.
 // c.hand: watered by hand: no water knob, the soil dries by itself.
@@ -61,15 +61,16 @@ const Case = (() => {
   function sense(c, p) { const { care, t } = c.plant; for (const k in KNOBS) { const x = off(k, c.air[k], p.wants[k], p.gen.tol[k]), was = Care.at(care, k, t); if (x !== was && (Math.abs(x - was) > 0.01 || x === 0 || Math.abs(x) === 1)) Care.set(care, k, x, t); } }
   const harm = (c, p) => { const { care, t } = c.plant, sum = Life.danger(care, t, p.gen.tol); return t < RESERVE ? Math.min(sum, Life.LIMIT) : sum; };      // a seedling lives on what was in its seed
 
-  // ---- signs of trouble: how strong each one is on this plant, 0..1 (drawn by Signs). It follows what the plant feels: nothing in its comfort zone, about a third (EDGE) where its tolerance ends, 1 at twice that.
-  // hours a sign needs to come up fully, and to go again. After watering the leaves rise within one hour of the plant's life: a few minutes here. Burns and stains take days
-  const SIGNS = { light: ['dark', 'bright'], water: ['dry', 'wet'], temp: ['cold', 'hot'], hum: ['dryair', 'damp'], soil: ['poor', 'rich'] }, EDGE = { bright: 0.55 }, AT = 2 / 7;      // bleaching starts so small that it needs a head start
-  const PACE = { dark: [16, 12], dry: [8, 1 / SPEED], cold: [8, 12], dryair: [12, 12], bright: [24, 60], hot: [16, 60], wet: [30, 40], damp: [48, 48], poor: [72, 72], rich: [60, 72] };
+  // ---- signs of trouble: how far each problem shows on this plant, 0..1 (Signs decides with which signs). It follows what the plant feels: nothing in its comfort zone, about a third (EDGE) where its tolerance ends, 1 at twice that.
+  // hours a problem needs to show fully, and to go again. After watering the leaves rise within one hour of the plant's life: a few minutes here. What thirst has cracked or withered (parched) takes days, like burns and stains
+  const SIGNS = { light: ['dark', 'bright'], water: ['dry', 'wet'], temp: ['cold', 'hot'], hum: ['dryair', 'damp'], soil: ['poor', 'rich'] }, EDGE = 0.35, AT = 2 / 7;
+  const PACE = { dark: [16, 12], dry: [8, 1 / SPEED], cold: [8, 12], dryair: [12, 12], bright: [24, 60], hot: [16, 60], wet: [30, 40], damp: [48, 48], poor: [72, 72], rich: [60, 72] }, PARCHED = 40;
   function trouble(c, p, h) {
     const q = c.plant, S = q.signs ??= {}; for (const k in SIGNS) { const x = Care.harm(k, off(k, c.air[k], p.wants[k], p.gen.tol[k]), p.gen.tol[k]), a = Math.abs(x);
       SIGNS[k].forEach((id, i) => {      // from one mistake to its opposite: the old sign goes fast, and only then the new one comes
-        const E = EDGE[id] || 0.35, wrong = i ? x > 0 : x < 0, goal = !wrong ? 0 : a <= AT ? E * a / AT : E + (1 - E) * (a - AT) / (1 - AT), now = S[id] || 0, other = S[SIGNS[k][1 - i]] || 0, [come, go] = PACE[id];
+        const E = EDGE, wrong = i ? x > 0 : x < 0, goal = !wrong ? 0 : a <= AT ? E * a / AT : E + (1 - E) * (a - AT) / (1 - AT), now = S[id] || 0, other = S[SIGNS[k][1 - i]] || 0, [come, go] = PACE[id];
         S[id] = goal > now ? other > 0 ? now : Math.min(goal, now + h / come) : Math.max(goal, now - h * (x && !wrong ? 4 : 1) / go); }); }
+    S.parched = Math.max(S.dry, (S.parched || 0) - h / PARCHED);
   }
 
   const rising = (c, p) => !!c.plant && !c.plant.life.dead && c.plant.signs?.dry > 0 && off('water', c.air.water, p.wants.water, p.gen.tol.water) >= 0;      // it was thirsty and has just been watered
