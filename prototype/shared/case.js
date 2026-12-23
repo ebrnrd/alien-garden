@@ -1,10 +1,11 @@
 // Case: one plant in one case. Turns what the player sets (24 °C, 60 % light) into care (how far that is from what this plant wants), and lets time pass.
-// The page keeps the state; nothing here draws. Times are real hours: a plant lives SPEED times faster than in the real world (Life.times).
-// Only weakening and recovering take FADE times longer than that: a player who looks in once a day has to see it coming and have time to act.
+// The page keeps the state; nothing here draws. Times are hours of the case, 24 to a day. How long such a day really takes is up to the page. Within it a plant lives SPEED times faster than in the real world (Life.times).
+// Only weakening and recovering take FADE times longer than that: a player who looks in once a day of the case has to see it coming and have time to act.
 //   plant(seed):           everything a plant is made of, ready for PlantView.create → p (p.plan, p.flower, p.fplan, p.uplan, p.days, p.wants, p.origin)
 //   wants(gen, seed):      the exact best value of every knob for this plant;  off(key, value, want, tol): how far off a value is, as Care wants it: -1 .. 1, 0 inside its comfort zone
 //   origin(wants, seed):   what is known about the planet it comes from: { temp: [coldest, warmest], °C; star: how bright its star is, in Suns (L☉); far: its distance from the star, AU }
 //   make(set, hand):       a new case;  sow(c, seed, id): plants a seed in it;  live(c, p, v, hours, onDay): time passes (v: its PlantView, onDay: called at the end of every day)
+//   grown(q, p, v): is it finished: grown, and its fruit ripe if it bears any
 //   trouble(c, p, hours): how far each problem shows on the plant, c.plant.signs (drawn by Signs)
 //   note(c, key, from, to): a knob was turned: into the diary;  pack / unpack: a plant's record for saving;  snap / unsnap: a whole case as it is now, for the replay
 // c.set: the knobs. c.air: what it is really like in the case. It follows the knobs over some hours, or a player could sweep a knob and watch the leaves for the answer.
@@ -62,7 +63,7 @@ const Case = (() => {
   const harm = (c, p) => { const { care, t } = c.plant, sum = Life.danger(care, t, p.gen.tol); return t < RESERVE ? Math.min(sum, Life.LIMIT) : sum; };      // a seedling lives on what was in its seed
 
   // ---- signs of trouble: how far each problem shows on this plant, 0..1 (Signs decides with which signs). It follows what the plant feels: nothing in its comfort zone, about a third (EDGE) where its tolerance ends, 1 at twice that.
-  // hours a problem needs to show fully, and to go again. After watering the leaves rise within one hour of the plant's life: a few minutes here. What thirst has cracked or withered (parched) takes days, like burns and stains
+  // hours a problem needs to show fully, and to go again. After watering the leaves rise within one hour of the plant's life: 4 minutes of the case. What thirst has cracked or withered (parched) takes days, like burns and stains
   const SIGNS = { light: ['dark', 'bright'], water: ['dry', 'wet'], temp: ['cold', 'hot'], hum: ['dryair', 'damp'], soil: ['poor', 'rich'] }, EDGE = 0.35, AT = 2 / 7;
   const PACE = { dark: [16, 12], dry: [8, 1 / SPEED], cold: [8, 12], dryair: [12, 12], bright: [24, 60], hot: [16, 60], wet: [30, 40], damp: [48, 48], poor: [72, 72], rich: [60, 72] }, PARCHED = 40;
   function trouble(c, p, h) {
@@ -74,6 +75,8 @@ const Case = (() => {
   }
 
   const rising = (c, p) => !!c.plant && !c.plant.life.dead && c.plant.signs?.dry > 0 && off('water', c.air.water, p.wants.water, p.gen.tol.water) >= 0;      // it was thirsty and has just been watered
+
+  const grown = (q, p, v) => q.t >= 1 && (p.uplan.none || q.f >= 1 || !!(v && v.barren && v.barren()));
 
   function live(c, p, v, hours, onDay) {
     while (hours > 1e-9) {
@@ -89,6 +92,6 @@ const Case = (() => {
   const pack = q => q && ({ ...q, life: { ...q.life, fallen: [...q.life.fallen] }, care: Object.fromEntries(Object.keys(Care.KEYS).map(k => [k, runs(q.care[k])])) });
   function unpack(q) { if (!q) return null; const care = Care.make(); for (const k in Care.KEYS) { let i = 0; for (const [x, n] of q.care[k]) { care[k].fill(x, i, i + n); i += n; } } return { ...q, care, life: { ...q.life, fallen: new Set(q.life.fallen) } }; }
   const clone = x => JSON.parse(JSON.stringify(x)), snap = c => clone({ hand: c.hand, set: c.set, air: c.air, plant: c.plant && pack({ ...c.plant, log: c.plant.log.slice(-1) }) }), unsnap = s => { const c = clone(s); c.plant = unpack(c.plant); return c; };
-  return { SPEED, KNOBS, SIGNS, show, feel, wants, origin, off, plant, make, sow, today, note, pour, settle, sense, trouble, rising, harm, live, pack, unpack, snap, unsnap };
+  return { SPEED, KNOBS, SIGNS, show, feel, wants, origin, off, plant, make, sow, today, note, pour, settle, sense, trouble, rising, harm, grown, live, pack, unpack, snap, unsnap };
 })();
 if (typeof module !== 'undefined') module.exports = Case;

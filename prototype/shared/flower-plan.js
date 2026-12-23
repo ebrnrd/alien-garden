@@ -178,7 +178,7 @@ const FlowerPlan = (() => {
     // buds come long before the flowers: as soon as there is a stem to sit on, at most BUD of the plant's growth before the flower is open
     const BUD = 0.3, soon = g => g.seg >= 0 ? p.segs[g.seg].birth + p.segs[g.seg].dur * 0.3 : 0.3;
     const fq = opts.fruit && !opts.fruit.none ? opts.fruit : null, ff = fq && fq.f, short = ff && { ...ff, stalk: { ...ff.stalk, len: ff.stalk.len * 0.45 } };      // a fruit on a flower's stalk needs less of its own
-    let stale = false, spent = 0, seen = -1, weighed = -1;
+    let stale = false, spent = 0, seen = -1, weighed = -1, barren = false;      // barren: care left it no fruit at all. Then it stays in flower, so a grown plant never ends up bare
     // Care decides which buds come, which dry up before they open, how big the flowers get and which of them set fruit. Each is decided at its own moment, so nothing vanishes later.
     const marks = () => {
       const K = p.care, on = K && Care.sync(K), v = on ? K.v : 0; if (v === seen) return; seen = v; weighed = -1;
@@ -188,7 +188,9 @@ const FlowerPlan = (() => {
           const mid = mix(m.from, m.full, 0.5); if (K.hash('d' + k) < of('drop', mid)) m.lost = mid; if (m.none) last = Math.max(last, m.from); else if (m.lost < 9) last = Math.max(last, m.lost + 0.06); else left++; if (m.none || m.lost < 9 || K.hash('u' + k) > K.fruit) m.bears = false; });
         if (on && !left) g.dry = last;
       }
+      barren = !groups.some(g => g.mem.some(m => m.bears));
     };
+    C.barren = () => { marks(); return barren; };
     // A weak plant drops its flowers and its fruit. The flowers come back with its strength, the fruit doesn't
     const weak = (C2, ps) => {
       const L = p.life; if (!L) return; const { life } = L, F = C2.t >= 1 && fq ? C2.fruit ?? 0 : 0;
@@ -234,7 +236,7 @@ const FlowerPlan = (() => {
     };
     // ids: as in PlantView's compose: each flower is drawn in its own number instead of its colours
     C.bloom = (px, W, H, C2, layer, ids) => {
-      const { ps } = C2, F = C2.t >= 1 && fq ? C2.fruit ?? 0 : 0, t = p.beat ? Rhythm.at(p, 'flower', C2.t) : C2.t; if (layer === 'back') { stale = false; spent = 0; marks(); weak(C2); }
+      if (layer === 'back') { stale = false; spent = 0; marks(); weak(C2); } const { ps } = C2, F = C2.t >= 1 && fq && !barren ? C2.fruit ?? 0 : 0, t = p.beat ? Rhythm.at(p, 'flower', C2.t) : C2.t;
       for (const g of groups) {
         if (g.back !== (layer === 'back')) continue;
         if (g.seg >= 0 && !(ps.g[g.seg] > 0)) continue;

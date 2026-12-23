@@ -1918,7 +1918,7 @@ Built 2026-12-22, times approved by the user the same day. ×1 is the real world
 
 **Checked:** at ×1 a second is a second. A herb raised at 70 % speed took 104 days including its fruit, 103 expected. The worst care halved a plant's strength in half its dying time.
 
-**Open:** the game's multiplier. The first playable version tries ×15, with weakening three times slower than that ([[game_experience]]). Around ×100 a herb takes about a day and a tree about 11 days, but a herb with the worst care then dies in about 5 hours.
+**Open:** the game's multiplier. The first playable version tries ×15 within its own days, and since 2026-12-23 such a day takes one real hour (×360 in all), with weakening three times slower than that ([[game_experience]]). Around ×100 a herb takes about a day and a tree about 11 days, but a herb with the worst care then dies in about 5 hours.
 
 ## How a plant dies
 Plan agreed and built 2026-12-22, approved by the user the same day. Code: `prototype/shared/life.js`. Goal, from the user: killing a plant is about as hard as making it perfect. In between lies a wide range where it simply grows, but poorer. A plant dies slowly, and only if its habitat is very wrong on many values, or extremely wrong on one it is picky about.
@@ -2011,7 +2011,7 @@ What a plant shows when something is wrong right now. The user's own list, appro
 
 **In the game.** `Case.trouble` works out how far each problem shows; `Signs` decides with which signs. First values, to be tuned by playing:
 - **How far:** nothing in the plant's comfort zone, about a third where its tolerance ends, fully at twice that.
-- **How fast**, in real hours, to show fully / to pass:
+- **How fast**, in hours of the game (24 of them take one real hour, see [[game_experience]]), to show fully / to pass:
 
 | Problem | Comes | Goes |
 |---|---|---|
@@ -2189,6 +2189,7 @@ Approved by the user 2026-12-22, in the plant lab. Code: `prototype/shared/fruit
 **Fruit has no places of its own: it grows where a flower was**, on the same stalk, in the same group. So whatever the flowers taught the player about a plant (it flowers from its armpits, in spikes) holds for its fruit. One fruit design per plant.
 
 - **Some flowering plants show no fruit:** their seeds are too small to see. The chance that a flowering plant bears fruit depends on its type (set by the user 2026-12-22): woody 80%, herbs 60%, climbers 40%, succulents 20%, geophytes 20% (they spread by their bulbs).
+- **Never bare in the end** (user, 2026-12-23): bad care lets fewer flowers set fruit, and a flower without fruit falls. But if none of them sets fruit, the plant stays in flower. Before, small mistakes left 7 of 93 plants with neither. Only a weak plant can still lose both.
 - **Size: small, middle or big**, a bias, never a rule. Few big flowers lean to big fruit, many tiny ones to small fruit; climbers lean to big (they have something to hold on to); dry places to smaller fruit, the understory to bigger.
 - **Most flowers turn into fruit, but usually not all** (asked by the user 2026-12-22): some were never pollinated. The aim is 55 to 90% of a plant's flowers; where fruits would sit on top of each other fewer fit, so in practice it is about 60% on plants with 3 to 5 flowers and a bit under half on plants with more (approved for now 2026-12-22). With three flowers or more it is rare that all of them set fruit (about 1 plant in 100), with two flowers about 1 in 3, and a lone flower always does. Big fruit stays few: up to 5, middle up to 14. The other flowers fall, or some stay open on plants that ripen over time. Two fruits never sit right on top of each other.
 - **Fruit has to fit:** it is drawn smaller where the soil or a wall of the case is close, and a flower with no room sets none.

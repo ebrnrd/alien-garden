@@ -43,7 +43,13 @@
   #guide .wall { flex:1; overflow:auto; padding:14px 16px 20px; display:flex; flex-direction:column; gap:18px; } #guide .cards { display:flex; flex-wrap:wrap; gap:10px; }
   #guide .card { width:162px; padding:5px 5px 7px; text-align:left; display:flex; flex-direction:column; gap:5px; font-size:13px; line-height:1.3; } #guide .card canvas { width:150px; height:112px; background:#fff; border:1px solid var(--line); }
   #guide .page { flex:1; min-height:0; overflow:auto; padding:12px 16px 20px; } #guide .row { display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start; } #guide .pair { display:flex; flex-wrap:wrap; gap:14px; } #guide figure { margin:0; } #guide figcaption { padding-bottom:4px; } #guide .pic { border:1px solid var(--ink); line-height:0; }
-  #guide .text { flex:1 1 320px; } #guide .text > p { margin:0 0 14px; } #guide .cause { border-top:1px solid var(--line); padding:8px 0 10px; } #guide .also { display:flex; flex-wrap:wrap; gap:4px 5px; align-items:center; margin-top:5px; } #guide .also span { color:var(--mute); font-size:12px; margin-right:2px; } #guide .chip { padding:2px 8px; font-size:12.5px; } #guide .text > .like { margin:0 0 7px; } #guide .tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  #guide .text { flex:1 1 200px; } #guide .text ul { list-style:none; margin:0; padding:0; } #guide .text li { padding:9px 0; border-top:1px solid var(--line); } #guide .tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .sow { display:flex; flex-direction:column; gap:8px; align-items:center; } .sow button { white-space:nowrap; } .top .over { color:var(--ink); font-weight:700; white-space:nowrap; } .foot { flex-wrap:wrap; } .foot .acts { display:flex; gap:8px; margin-left:auto; align-items:flex-start; } .foot .eval { background:var(--ink); color:#fff; border-color:var(--ink); } .foot .eval:hover { background:#333; }
+  .letter { font-weight:700; } .letter.big { font-size:96px; line-height:1; } .cut { overflow:hidden; line-height:0; position:relative; background:#fff; } .cut canvas { display:block; }
+  #result { max-width:94vw; } #result[open] { display:flex; flex-wrap:wrap; } #result .side { width:250px; padding:20px; display:flex; flex-direction:column; gap:10px; } #result p { margin:0; display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:8px; } #result input { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:4px; width:100%; } #result .acts { display:flex; flex-direction:column; gap:8px; margin-top:auto; }
+  #garden, #seeds { width:min(1240px, 96vw); max-width:none; max-height:92vh; } #garden .bar, #seeds .bar { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+  #plants { display:flex; flex-wrap:wrap; justify-content:center; padding:16px 16px 20px; row-gap:18px; } .plot { padding:0; border:0; border-radius:0; background:none; text-align:center; } .plot:hover { background:none; } .plot:hover .sign { text-decoration:underline; } .plot .sign { display:flex; gap:7px; justify-content:center; padding:7px 6px 0; font-size:13px; } .plot .sign span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:190px; }
+  #seeds { width:min(860px, 94vw); } #packets { display:flex; flex-wrap:wrap; gap:12px; padding:16px; } .packet { width:154px; padding:6px; text-align:left; display:flex; flex-direction:column; gap:3px; } .packet .pic { width:140px; height:189px; border:1px solid var(--line); background:#fff; display:grid; place-items:center; color:var(--mute); font-size:12px; margin-bottom:3px; } .packet img { width:100%; height:100%; display:block; }
   #ask { padding:18px 20px; max-width:360px; } #ask div { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
 </style>
 </head>
@@ -55,15 +61,19 @@
   <button id="bReplay" title="What happened since your last visit" disabled>Replay</button>
   <button id="bGuide">Guide</button>
   <button id="bDiary">Diary</button>
+  <button id="bGarden">Garden</button>
   <button id="bSkip" title="For testing: everything lives through one more day">Skip a day</button>
   <button id="bOver">Start over</button>
 </header>
 <main id="cases"></main>
 <dialog id="diary" aria-label="Diary">
-  <div class="bar"><select id="which" aria-label="Which plant"></select><input id="name" maxlength="40" aria-label="Its name" placeholder="Give it a name"><button id="bTell" title="Only for plants that are gone">What did it want?</button><span class="hint" id="told"></span><button id="bClose">Close</button></div>
+  <div class="bar"><select id="which" aria-label="Which plant"></select><input id="name" maxlength="40" aria-label="Its name" placeholder="Give it a name"><span id="told"></span><button id="bClose">Close</button></div>
   <div id="days"></div>
 </dialog>
 <dialog id="guide" aria-label="Guide"></dialog>
+<dialog id="garden" aria-label="Garden"><div class="bar"><b>Garden</b><button class="close">Close</button></div><div id="plants"></div></dialog>
+<dialog id="seeds" aria-label="Seeds you know"><div class="bar"><b>Plant a seed you know</b><button class="close">Close</button></div><div id="packets"></div></dialog>
+<dialog id="result" aria-label="Evaluation"></dialog>
 <dialog id="ask"><p style="margin:0"></p><div><button value="no">Cancel</button><button value="yes"></button></div></dialog>
 <script src="../shared/stem-engine.js"></script>
 <script src="../shared/plant-gen.js"></script>
@@ -99,13 +109,17 @@
 <script src="../shared/fruit-move.js"></script>
 <script src="../shared/fruit-plan.js"></script>
 <script src="../shared/case.js"></script>
+<script src="../shared/grade.js"></script>
 <script src="guide.js"></script>
 <script src="replay.js"></script>
+<script src="garden.js"></script>
 <script>
 'use strict';
 // Three cases to live with for a while: unknown seeds, hidden needs, one visit a day (docs/game_experience.md). ?peek shows what is hidden, for testing.
-const $ = id => document.getElementById(id), KEY = 'alien-garden-home', PEEK = new URLSearchParams(location.search).has('peek'), HOUR = 36e5, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const $ = id => document.getElementById(id), KEY = 'alien-garden-home', PEEK = new URLSearchParams(location.search).has('peek'), DAY = 36e5, HOUR = DAY / 24, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const PX = Math.max(1.75, Math.min(3, Math.floor(Math.min((innerWidth - 90) / 3 / CW, (innerHeight - 283) / CH) * 4) / 4)), SMALL = 1.25;
+
+// DAY: how long a day in the cases takes, in real milliseconds: one real hour. All other times here and in Case are hours of the cases, 24 to such a day.
 
 // ---- what is kept: everything but the pictures in localStorage, the pictures of the diary in IndexedDB (or only until the page closes, where there is none)
 const Pics = (() => {
@@ -113,8 +127,8 @@ const Pics = (() => {
   const store = async mode => (await db)?.transaction('pics', mode).objectStore('pics');
   return { put: async (k, b) => { kept.set(k, b); (await store('readwrite'))?.put(b, k); }, get: async k => { if (kept.has(k)) return kept.get(k); const s = await store('readonly'); return s && new Promise(done => { const q = s.get(k); q.onsuccess = () => done(q.result); q.onerror = () => done(null); }); }, clear: async () => { kept.clear(); (await store('readwrite'))?.clear(); } };
 })();
-const fresh = () => ({ v: 1, last: Date.now(), next: 1, cases: [Case.make(), Case.make(), Case.make(true)], past: [] });
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { for (const c of s.cases) c.plant = Case.unpack(c.plant); return s; } } catch (e) { console.error('The saved garden could not be read', e); try { localStorage.setItem(KEY + '-broken', localStorage.getItem(KEY)); } catch { /* storage is blocked: play on without saving */ } } return fresh(); }
+const fresh = () => ({ v: 1, day: DAY, last: Date.now(), next: 1, cases: [Case.make(), Case.make(), Case.make(true)], past: [] });
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { if (s.day !== DAY) { s.last = Date.now() - (Date.now() - s.last) * DAY / (s.day || 864e5); s.day = DAY; } for (const c of s.cases) c.plant = Case.unpack(c.plant); return s; } } catch (e) { console.error('The saved garden could not be read', e); try { localStorage.setItem(KEY + '-broken', localStorage.getItem(KEY)); } catch { /* storage is blocked: play on without saving */ } } return fresh(); }
 let S = load(), gone = false, late = 0;
 function save() { clearTimeout(late); late = 0; if (gone) return; try { localStorage.setItem(KEY, JSON.stringify({ ...S, cases: S.cases.map(c => ({ ...c, plant: Case.pack(c.plant) })) })); } catch (e) { $('clock').textContent = 'Saving failed: the browser’s storage is full or blocked.'; console.error(e); } }
 const saveSoon = () => { late ||= setTimeout(save, 400); };
@@ -125,11 +139,11 @@ function seedFor(i) { const fits = S.cases[i].started ? () => true : FIRST[i]; f
 
 // ---- the three cases on the page
 const ui = S.cases.map((c, i) => {
-  const box = el('section', 'case'), top = el('div', 'top'), name = el('b'), day = el('span', 'hint'), glass = el('div', 'glass'), canvas = el('canvas'), rain = el('canvas', 'rain'), sow = el('button', 'sow', 'Plant a seed'), origin = el('div', 'origin'), knobs = el('div', 'knobs'), foot = el('div', 'foot'), word = el('span', 'hint'), out = el('button', '', 'Remove');
-  top.append(name, day); glass.append(canvas, rain, sow); foot.append(word, out); box.append(top, glass, origin, knobs, foot); $('cases').append(box); rain.width = canvas.width = CW * PX; rain.height = canvas.height = CH * PX; box.style.width = canvas.width + 4 + 'px'; box.setAttribute('aria-label', 'Case ' + (i + 1));
-  const U = { i, name, day, origin, knobs, past: null, canvas, rain, sow, word, out, drops: [], pouring: false, turn: {} };
+  const box = el('section', 'case'), top = el('div', 'top'), name = el('b'), day = el('span', 'hint'), glass = el('div', 'glass'), canvas = el('canvas'), rain = el('canvas', 'rain'), sow = el('div', 'sow'), fresh = el('button', '', 'Plant a new seed'), again = el('button', '', 'Plant a seed you know'), origin = el('div', 'origin'), knobs = el('div', 'knobs'), foot = el('div', 'foot'), word = el('span', 'hint'), out = el('button', '', 'Remove'), done = el('button', 'eval', 'Evaluate'), acts = el('div', 'acts'); sow.append(fresh, again); acts.append(done, out);
+  top.append(name, day); glass.append(canvas, rain, sow); foot.append(word, acts); box.append(top, glass, origin, knobs, foot); $('cases').append(box); rain.width = canvas.width = CW * PX; rain.height = canvas.height = CH * PX; box.style.width = canvas.width + 4 + 'px'; box.setAttribute('aria-label', 'Case ' + (i + 1));
+  const U = { i, name, day, origin, knobs, past: null, canvas, rain, sow, again, done, word, out, drops: [], pouring: false, turn: {} };
   for (const k of ['temp', 'light', 'hum', 'water', 'soil']) knobs.append(k === 'water' && c.hand ? can(U) : knob(U, k));
-  sow.onclick = () => plantIn(i); out.onclick = async () => { const q = S.cases[i].plant; if (!q.life.dead && !await ask('Remove this plant? It can’t be planted again. Its diary stays.', 'Remove')) return; remove(i); };
+  fresh.onclick = () => plantIn(i); again.onclick = () => Garden.seeds(U); done.onclick = () => Garden.finish(U); out.onclick = async () => { const q = S.cases[i].plant; if (!q.life.dead && !await ask('Remove this plant without an evaluation? Its diary stays, and you can plant the same seed again.', 'Remove')) return; remove(i); };
   return U;
 });
 // what a case on the page shows: itself, or during a replay what it was
@@ -167,11 +181,12 @@ function bare(U) {
   const x = U.canvas.getContext('2d'), W = U.canvas.width, H = U.canvas.height, im = x.createImageData(W, H), px = new Uint32Array(im.data.buffer), wet = Math.round(shown(U).air.water / 2.5) / 40; if (U.bareAt === wet && U.bareShown) return;
   px.fill(0xffffffff); Ground.lay(px, Ground.make(W, H, PX, { ground: GROUND, surface: { rise: Float32Array.from({ length: CW + 1 }, (_, i) => Ground.wild(i, 77 + U.i)), seed: 77 + U.i, wide: [] }, wet })); x.putImageData(im, 0, 0); U.bareAt = wet; U.bareShown = true;
 }
-const title = q => q.name || 'Unknown plant ' + q.id;
-function refresh(U) { const c = shown(U), q = c.plant, day = q && (U.past ? Math.floor(q.hours / 24 + 1e-7) + 1 : Case.today(c).day); U.name.textContent = q ? title(U.past && all().find(z => z.id === q.id) || q) : 'Empty case'; U.day.textContent = q ? (q.life.dead ? 'died on day ' : 'day ') + day : ''; U.word.textContent = PEEK && q && !U.past ? peek(c, U.p) : ''; }
-const peek = (c, p) => `${p.gen.type}, ${p.gen.sub} · grown ${Math.round(c.plant.t * 100)} %, fruit ${Math.round(c.plant.f * 100)} %, strength ${Math.round(c.plant.life.s * 100)} %, harm ${Life.danger(c.plant.care, c.plant.t, p.gen.tol).toFixed(2)} · ` + Object.keys(Case.KNOBS).map(k => `${k} ${Case.show(k, c.air[k])} → ${Case.show(k, p.wants[k])} ${p.gen.tol[k] || ''}`).join(', ') + ' · signs ' + (Object.entries(c.plant.signs || {}).filter(e => e[1] >= 0.03).map(([k, x]) => k + ' ' + Math.round(x * 100)).join(', ') || 'none');
-function plantIn(i) { const c = S.cases[i]; if (c.plant) return; Case.sow(c, seedFor(i), S.next++); c.started = true; ui[i].bareShown = false; show(ui[i]); save(); }
-function remove(i) { const c = S.cases[i], q = c.plant; if (!q) return; S.past.push({ id: q.id, seed: q.seed, name: q.name, hand: c.hand, log: q.log, over: true }); c.plant = null; show(ui[i]); save(); }
+const base = q => q.name || 'Unknown plant ' + (q.first ?? q.id), title = q => base(q) + (q.try > 1 ? ', try ' + q.try : '');      // the same seed planted again keeps its name and number
+function refresh(U) { const c = shown(U), q = c.plant, full = !!q && !q.life.dead && Case.grown(q, U.past ? c.p : U.p, U.past ? c.view : U.view), day = q && (U.past ? Math.floor(q.hours / 24 + 1e-7) + 1 : Case.today(c).day); U.name.textContent = q ? title(U.past && all().find(z => z.id === q.id) || q) : 'Empty case'; U.day.textContent = q ? (q.life.dead ? 'died on day ' : 'day ') + day + (full ? ', fully grown' : '') : ''; U.day.classList.toggle('over', full || !!q && q.life.dead); U.done.hidden = !!U.past || !full; U.again.hidden = !S.past.length; U.word.textContent = PEEK && q && !U.past ? peek(c, U.p) : ''; }
+const peek = (c, p) => `${p.gen.type}, ${p.gen.sub} · grown ${Math.round(c.plant.t * 100)} %, fruit ${Math.round(c.plant.f * 100)} %, strength ${Math.round(c.plant.life.s * 100)} %, harm ${Life.danger(c.plant.care, c.plant.t, p.gen.tol).toFixed(2)} · ` + Object.keys(Case.KNOBS).map(k => `${k} ${Case.show(k, c.air[k])} → ${Case.show(k, p.wants[k])} ${p.gen.tol[k] || ''}`).join(', ') + (c.plant.life.dead ? '' : (g => ` · now worth ${g.all} (grew ${g.grew}, now ${g.now})`)(Grade.of(c.plant, p.gen.tol))) + ' · signs ' + (Object.entries(c.plant.signs || {}).filter(e => e[1] >= 0.03).map(([k, x]) => k + ' ' + Math.round(x * 100)).join(', ') || 'none');
+function plantIn(i, old) {      // old: a plant from before, to try its seed again
+  const c = S.cases[i]; if (c.plant) return; Case.sow(c, old ? old.seed : seedFor(i), S.next++); if (old) Object.assign(c.plant, { name: old.name, first: old.first ?? old.id, try: 1 + Math.max(...all().filter(q => q.seed === old.seed).map(q => q.try || 1)) }); c.started = true; ui[i].bareShown = false; show(ui[i]); save(); }
+function remove(i, more) { const c = S.cases[i], q = c.plant; if (!q) return; S.past.push({ id: q.id, seed: q.seed, name: q.name, hand: c.hand, log: q.log, first: q.first, try: q.try, over: true, ...more }); c.plant = null; show(ui[i]); save(); }
 
 // ---- the diary: a picture and the knobs of every day
 // The picture is taken as the day ends, by a small second view of the same plant.
@@ -179,10 +194,10 @@ function picture(U) {
   const c = S.cases[U.i], q = c.plant, day = Case.today(c).day; U.small ||= look(el('canvas'), U.p, q, SMALL); const v = U.small; v.signs.S.still = true; Signs.follow(v, q.signs, true); v.t = q.t; v.fruit = q.f; v.wet = c.air.water / 100; v.ps = pose(v.p, v.t, false); v.hang = PlantView.hangs(v); PlantView.paint(v);
   return new Promise(done => v.canvas.toBlob(b => { if (b) Pics.put(q.id + ':' + day, b); done(); }));
 }
-let open = null, urls = [];
+let open = null, urls = []; const ended = q => q.grade ? ' (in the garden)' : q.over ? ' (gone)' : '';
 const all = () => [...S.cases.filter(c => c.plant).map(c => c.plant), ...[...S.past].reverse()], handOf = q => q.over ? q.hand : S.cases.find(c => c.plant === q)?.hand;
 async function diary(q = open) {
-  const list = all(); if (!list.includes(q)) q = list[0]; open = q; const sel = $('which'); sel.replaceChildren(...list.map(x => { const o = el('option', '', title(x) + (x.over ? ' (gone)' : '')); o.value = x.id; return o; })); sel.disabled = $('name').disabled = !q; if (q) sel.value = q.id; $('name').value = q ? q.name : ''; $('bTell').hidden = !(q && (q.over || q.life.dead)); $('told').textContent = '';
+  const list = all(); if (!list.includes(q)) q = list[0]; open = q; const sel = $('which'); sel.replaceChildren(...list.map(x => { const o = el('option', '', title(x) + ended(x)); o.value = x.id; return o; })); sel.disabled = $('name').disabled = !q; if (q) sel.value = q.id; $('name').value = q ? q.name : ''; $('told').textContent = q && q.grade ? `${q.grade.all} · grew ${q.grade.grew}, at the end ${q.grade.now}` : '';
   urls.forEach(URL.revokeObjectURL); urls = []; const box = $('days'); box.replaceChildren(); if (!q) { box.append(el('p', 'hint', 'Nothing here yet. Plant a seed first.')); return; }
   const n = q.log.length; for (const e of q.log) {
     const d = el('article', 'day'), pic = el('div', 'pic'), dl = el('dl'), note = el('textarea'); d.append(el('h3', '', 'Day ' + e.day + (e.died ? ', it died' : e === q.log[n - 1] && !q.over ? ', today' : '')), pic, dl, note);
@@ -193,18 +208,18 @@ async function diary(q = open) {
   box.scrollLeft = box.scrollWidth;
 }
 $('bGuide').onclick = Guide.open; $('bDiary').onclick = () => { $('diary').showModal(); diary(); }; $('bClose').onclick = () => $('diary').close(); $('which').onchange = e => diary(all().find(q => q.id === +e.target.value));
-$('name').oninput = e => { if (!open) return; open.name = e.target.value.trim(); $('which').selectedOptions[0].textContent = title(open) + (open.over ? ' (gone)' : ''); ui.forEach(refresh); saveSoon(); };
-$('bTell').onclick = () => { const w = Case.wants(PlantGen.generate(open.seed, { weird: 0.3 }), open.seed); $('told').textContent = Object.keys(w).map(k => Case.KNOBS[k].name + ' ' + Case.show(k, w[k])).join(', '); };
+$('name').oninput = e => { if (!open) return; open.name = e.target.value.trim(); $('which').selectedOptions[0].textContent = title(open) + ended(open); ui.forEach(refresh); saveSoon(); };
 function ask(text, yes) { const d = $('ask'), [no, ok] = d.querySelectorAll('button'); d.querySelector('p').textContent = text; ok.textContent = yes; d.returnValue = 'no'; d.showModal(); no.focus(); return new Promise(done => { no.onclick = () => d.close('no'); ok.onclick = () => d.close('yes'); d.onclose = () => done(d.returnValue === 'yes'); }); }
 
 // ---- time. The page looks at the clock; what passed while it was closed or hidden is lived through in a second or two, so you see what changed
 const AWAY = 1;      // hours: anything longer was a new visit, and the replay starts where the last one ended
+let turned = false;      // a day has ended since the open diary was drawn
 let todo = 0, rate = 0, then = 0;      // hours still to live through, and how many of them a second
 function owe(h) { if (h >= AWAY) { if (todo <= 0) S.visit = { hours: h, cases: S.cases.map(Case.snap) }; else if (S.visit) S.visit.hours += h; } if (todo <= 0) then = performance.now(); todo += h; rate = Math.max(rate, todo / 1.8); }
 $('bSkip').onclick = () => owe(24);
 $('bOver').onclick = async () => { if (await ask('Start over? All plants, the diary and its pictures are deleted for good.', 'Delete everything')) { await Pics.clear(); S = fresh(); todo = rate = 0; ui.forEach(show); save(); $('bReplay').disabled = true; } };
 function pass(h) {
-  for (const U of ui) { const c = S.cases[U.i], q = c.plant; Case.live(c, U.p, U.view, h, () => { if (U.view) picture(U); }); if (q) { U.view.t = q.t; U.view.fruit = q.f; U.view.wet = c.air.water / 100; Signs.follow(U.view, q.signs); PlantView.wake(U.view); } else bare(U); if (U.turn.water) U.turn.water(); refresh(U); }
+  for (const U of ui) { const c = S.cases[U.i], q = c.plant; Case.live(c, U.p, U.view, h, () => { turned = true; if (U.view) picture(U); }); if (q) { U.view.t = q.t; U.view.fruit = q.f; U.view.wet = c.air.water / 100; Signs.follow(U.view, q.signs); PlantView.wake(U.view); } else bare(U); if (U.turn.water) U.turn.water(); refresh(U); }
 }
 function rain(U, dt) {
   const c = S.cases[U.i], q = c.plant, x = U.rain.getContext('2d'), Z = PX, floor = (GROUND - 1) * Z; if (!U.pouring && !U.drops.length) return;
@@ -215,8 +230,9 @@ function rain(U, dt) {
 PlantView.onframe = dt => {
   if (Replay.on()) return Replay.step();
   const now = Date.now(), h = Math.max(0, now - S.last) / HOUR; const often = !$('diary').open && ui.some(U => U.p && Case.rising(S.cases[U.i], U.p));      // leaves that rise after watering do so in small steps
-  if (h > (often ? 1 / 1800 : 1 / 60) || now < S.last) { S.last = now; owe(h); }
-  if (todo > 0) { const T = performance.now(), h1 = Math.min(todo, Math.max(rate * (T - then) / 1000, 1 / 60)); then = T; pass(h1); todo -= h1; if (todo <= 1e-9) { todo = rate = 0; save(); if ($('diary').open) diary(); } $('bSkip').disabled = todo > 0; $('bReplay').disabled = todo > 0 || !Replay.ready(); }
+  if (h > (often ? 1 / 600 : 1 / 60) || now < S.last) { S.last = now; owe(h); }
+  if (todo > 0) { const T = performance.now(), h1 = Math.min(todo, Math.max(rate * (T - then) / 1000, 1 / 60)); then = T; pass(h1); todo -= h1; if (todo <= 1e-9) { todo = rate = 0; save(); } $('bSkip').disabled = todo > 0; $('bReplay').disabled = todo > 0 || !Replay.ready(); }
+  if (turned && !todo) { if (!$('diary').open) turned = false; else if (!$('diary').contains(document.activeElement) || !/TEXTAREA|INPUT/.test(document.activeElement.tagName)) { turned = false; diary(); } }      // not while a note is being written
   for (const U of ui) if (U.view && Signs.restless(U.view)) PlantView.wake(U.view);
   for (const U of ui) if (U.turn.water && S.cases[U.i].hand) rain(U, dt);
 };
