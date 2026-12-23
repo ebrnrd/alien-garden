@@ -56,7 +56,7 @@ const PlantView = (() => {
   }
   const FLAT = { turn: 0, stalk: 0, blade: 0, narrow: 1, tint: 0 };
   function litter(C, px, W, H, D, L) { for (const f of C.fallen) { const k = f.down === undefined ? 1 : 1 - smooth((f.t - f.down - LIE) / CRUMBLE); if (k <= 0.03) continue; if (f.fruit) f.fruit(px, W, H, f.x, f.y, f.a, k); else { FLAT.narrow = 0.6; LR.drawBent(px, W, H, f.map, Math.max(2, Math.min(W - 2, f.x)), f.y, f.a, FLAT, Life.dry(D, 1, true), Life.dry(L, 1, false), true, Math.max(0.04, f.k * k), clampTo(f.coat, 0.75)); } } }
-  const bake = (l, size) => { const geo = LS.build(l.v.g, size, l.i + 1), m = LeafShade.bake(geo, l.a); if (geo.g.str === 'single' && geo.g.b.kind === 'radial' && geo.blades.length) m.pivot = geo.blades[0].x; return m; };
+  const bake = (l, size) => { const geo = LS.build(l.v.g, size, l.i + 1), m = LeafShade.bake(geo, l.a); if (geo.g.str === 'single' && geo.g.b.kind === 'radial' && geo.blades.length) m.pivot = geo.blades[0].x; m.src = { g: l.v.g, size, leaf: l.i + 1 }; return m; };
   // A young leaf stands along its stem and leans out as it grows. How far it may lean in: less on a fat body, not at all where that would put it into the soil or a wall.
   function lift(C, l) {
     if (l.f !== undefined) return 0.25; const r = l.map.reach / C.PX, low = GROUND - 3; let k = 0; if (l.y + Math.sin(l.a) * r > low) return 0;      // it lies on the soil anyway
@@ -82,6 +82,7 @@ const PlantView = (() => {
     const S = LG.stage(x0, l.way), out = l.gone ? smooth((T - l.gone) / l.end) : 0; l.st = S; const K = C.p.care && C.p.care.on ? C.p.care : null, M = K ? marks(C, l, K, T) : null, dry = M ? Math.max(out, smooth((C.t - M.falls) / 0.1)) : out; l.out = dry; l.k = dry >= 1 ? 0 : S.size * (1 - 0.75 * dry * dry) * (M ? M.size : 1); l.A -= l.lean * l.lift * (1 - S.settle); if (B && B.breath) l.A -= l.lean * Math.min(0.12, l.lift * 0.3) * Rhythm.breath(C.p, C.t); if (C.p.life) wither(C, l);
     // while the stem under it still moves, its tip stays above the soil
     const r = l.map.reach * l.k; if ((C.t < 1 || K) && l.Y < l.low && l.Y + Math.sin(l.A) * r > l.low) { const a = Math.asin((l.low - l.Y) / r), to = Math.cos(l.A) >= 0 ? a : Math.PI - a; l.A += Math.atan2(Math.sin(to - l.A), Math.cos(to - l.A)); }
+    if (C.signs) C.signs.turn(l);
   }
   // A leaf that is still opening, or already withering: its own map, folded as far as it is now. Kept until it opens a step further.
   const SHOW = {};
@@ -105,16 +106,18 @@ const PlantView = (() => {
   // ids: a list to fill instead of drawing in colours: every leaf and flower is drawn in its own number (its place in the list, from 1)
   function compose(C, px, ids) {
     if (C.weigh && C.weigh()) C.ps = pose(C.p, C.t, true);      // a page with fruit: the stems bend as it grows
+    const sg = C.signs; if (sg) sg.begin();      // what is wrong with it right now (Signs), only on pages that ask for it
     const { p, ps, PX, W, H, SOIL, t } = C, s = p.life ? p.life.life.s : 1, D = p.life ? Life.dull(LR.ink(p.lg.c.dark), s) : LR.ink(p.lg.c.dark), L = p.life ? Life.dull(LR.ink(p.lg.c.light), s) : LR.ink(p.lg.c.light), Z = PX / 3; px.fill(WHITE); const g = soil(C); if (g) Ground.lay(px, g); else px.fill(BLACK, SOIL * W);
     const disc = (x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r && i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = c; };
     const line = (x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) disc(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, c); };
     if (!p.roots) { const first = (smooth(t / 0.12) * 14 + smooth((t - 0.1) / 0.8) * 19) * Z;      // placeholder roots
     (p.rootsAt.length ? p.rootsAt : [{ x: p.cx, birth: 0 }]).forEach((r, i) => { const k = i ? smooth((t - r.birth) / 0.12) * 18 * Z : first; if (k > 0.5) for (const a of i ? [-0.5, 0.05, 0.55] : [0.03]) line(r.x * PX, SOIL + 2, r.x * PX + Math.sin(a) * k, SOIL + Math.cos(a) * k, i ? 0.8 : 1.3, WHITE); }); }
-    const leaves = front => { if (C.leaves) for (const l of C.all) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m0 = LeafMove.pose(l.mv, POSE), young = LG && (l.st.young > 0 || l.st.open < 1 || l.out > 0), m = cared(C, l, young ? youngLeaf(C, l, m0) : (l.now = undefined, m0)), map = young && l.fold ? l.fold.map : l.map, id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, map, l.X, l.Y, l.A + m.turn, m, id || (l.dry > 0 ? Life.dry(D, l.dry, true) : D), id || (l.dry > 0 ? Life.dry(L, l.dry, false) : L), true, Math.max(LG ? 0.04 : 0.1, l.k), clampTo(l.coat + m.tint, 0.75)); } };
+    const leaves = front => { if (C.leaves) for (const l of C.all) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m0 = LeafMove.pose(l.mv, POSE), young = LG && (l.st.young > 0 || l.st.open < 1 || l.out > 0), m = cared(C, l, young ? youngLeaf(C, l, m0) : (l.now = undefined, m0)), map0 = young && l.fold ? l.fold.map : l.map, own = sg ? sg.leaf(l, m, map0, D, L) : null, map = own ? own.map : map0, Dk = own ? own.D : D, Lt = own ? own.L : L, id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, map, l.X, l.Y, l.A + m.turn, m, id || (l.dry > 0 ? Life.dry(Dk, l.dry, true) : Dk), id || (l.dry > 0 ? Life.dry(Lt, l.dry, false) : Lt), true, Math.max(LG ? 0.04 : 0.1, l.k), clampTo(l.coat + m.tint, 0.75)); if (sg && !id) sg.onLeaf(px, l, m, map); } };
     // a page that draws real flowers gets two layers: 'back' over the stems but under the front leaves, 'front' over everything
-    leaves(false); if (g) Ground.mark(px, g); SR.draw(px, W, H, p, ps, p.look, t, PX, SOIL); if (p.roots) RootPlan.paint(px, C); if (g) Ground.cover(px, g); if (C.bloom) C.bloom(px, W, H, C, 'back', ids); leaves(true);
+    leaves(false); if (g) Ground.mark(px, g); const trunk = to => SR.draw(to, W, H, p, C.ps, p.look, t, PX, SOIL); if (sg) sg.stems(px, trunk); else trunk(px); if (p.roots) RootPlan.paint(px, C); if (g) Ground.cover(px, g); if (C.bloom) C.bloom(px, W, H, C, 'back', ids); leaves(true);
     if (C.bloom) C.bloom(px, W, H, C, 'front', ids);
     else for (const b of p.buds) { const k = smooth((t - b.birth) / 0.05) * Z; if (k <= 0 || b.grey) continue; const X = ps.ex[b.seg] * PX, Y = ps.ey[b.seg] * PX; disc(X, Y, 6.5 * k, LR.ink(p.look[p.P.kind].c.dark)); disc(X, Y, 5.3 * k, WHITE); }      // placeholder flowers
+    if (sg && !ids) sg.over(px, g);
     if (C.fallen.length && !ids) litter(C, px, W, H, D, L);
     if (C.nodes) for (let i = 0; i < p.segs.length; i++) if (ps.g[i] > 0 && !p.segs[i].stub) disc(ps.ex[i] * PX, ps.ey[i] * PX, 1.6, RED);
   }

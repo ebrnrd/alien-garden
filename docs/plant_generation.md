@@ -1972,6 +1972,44 @@ A few leaves never fall and stay on the dead plant, more on plants that are all 
 | all sliders at random | 64 % |
 | every slider two levels off | 99 % |
 
+## Signs of trouble
+Second draft 2026-12-23 on a test page, after the user's first feedback; **not in the game**. Page: `prototype/signs/`, code: `prototype/shared/signs.js`. The care marks mostly change sizes, so many problems look alike ([[game_experience]], "The guide"). A sign is the opposite: one per problem, the same on every species, readable without knowing the healthy plant, and also on a plant that has stopped growing.
+
+| Problem | Sign | On a cactus or a plant with hardly any leaves | User |
+|---|---|---|---|
+| Too dark | leaves and soft tips turn toward one upper corner | tips bend that way | works; should point at the case's light once there is one |
+| Too dry | leaves hang | the body gets thinner and creased | loved on cacti |
+| Too cold | leaves press against the stem, tips turn dull blue inward (violet on a blue plant) | arms draw in, tips turn blue | shivering rejected; the blue is new |
+| Air too dry | leaves roll up; wood splits along the grain | jagged cracks in the stem's own dark colour | works; crack colour changed; splits moved here from too dry, so cracks always mean dry air |
+| Too bright | bleached patches on the top leaves | the same, on the upper part | liked on leaves; colour now a bright tone of the plant's own hue |
+| Too hot | burnt edges creep inward | the same, from the tips down | now a very dark tone of its own hue, no reddish rim |
+| Too wet | a dark stain climbs from the soil, up to the lowest leaves | the same | pattern stays readable now |
+| Air too damp | a lumpy, thick mass of mould on random parts of the stems | the same | tufts rejected; the mass is new |
+| Soil too poor | the oldest leaves lose their colour, their veins stand out | fades from the base up | pattern stays readable now |
+| Soil too rich | white salt on the soil and around the foot | the same | fine, at half the first strength |
+
+- **Colours come from the plant's own** wherever they can (user's wish). A stain never hides the plant's pattern.
+- **Four postures, six surface marks.** A leaf holds one posture at a time, so only the strongest shows. Surface marks can overlap.
+- **Nothing is rolled.** At strength 0 the plant is the approved one, to the pixel.
+- **Postures stay inside the case** and out of the soil; where there is no room they are weaker.
+
+**Checked:** 120 pictures of plants without signs are the same as before. Each sign at full strength on 120 grown plants: no errors. Not visible: too bright on 2 plants with thin bare stems, air too dry on 1 of them, too dark on 1 column.
+
+**Still open:** the user's verdict on the second draft; the look of the root signs (below); connecting the signs to care (when each starts, how fast marks come and go, damage that stays on old leaves); the hanging that today also means too wet and too hot; the guide.
+
+**Roots** (agreed 2026-12-23, first version on the test page, awaiting the user's verdict). Roots only tell about the soil (water and soil richness), never about air, light or temperature. So healthy roots on a troubled plant are a clue too. Hanging roots and the parts of roots above the soil show nothing.
+
+| Problem | Roots | Only while the plant is young |
+|---|---|---|
+| Too dry | thin and crooked, side roots dry up | |
+| Too wet | tips turn murky and soft, the rot climbs toward the stem | |
+| Soil too poor | thin and bare, most side roots are gone | main roots run ahead, reaching far |
+| Soil too rich | burnt, thick tips with salt around them | roots stay short |
+
+- A root that is long already keeps its length: only side roots can wither away. Storage roots shrink less than thin ones.
+- Rot and burns count from the real tip, also on roots that fork. Their colours come from the roots' own hue.
+- The test page has three ages: seedling, young, grown. A seedling may have nothing above the soil yet; then only the four soil problems show, on its roots.
+
 ### Note for later: young plants are more delicate
 The user's idea: the younger a plant, the narrower its tolerances; they widen as it grows. As in real life, a seedling is harder to keep than an adult. The doubt: it turns the difficulty curve around, hardest at the start. To come back to; not decided.
 

@@ -153,7 +153,8 @@ const RootPlan = (() => {
     const { p, W, H, PX, t } = C, r = p.roots, m = C.rootMem || (C.rootMem = {});
     const s = p.life ? p.life.life.s : 1, old = Life01((0.25 - s) / 0.25), tint = s < 1 ? c => { const dark = (c & 255) + (c >> 8 & 255) + (c >> 16 & 255) < lum; return Life.dry(Life.dull(c, s), old, dark); } : null, sum = c => (c & 255) + (c >> 8 & 255) + (c >> 16 & 255), lum = s < 1 ? (sum(LeafRender.ink(r.c.light)) + sum(LeafRender.ink(r.c.dark))) / 2 : 0;      // the roots dry last
     const K = p.care && Care.sync(p.care) ? p.care : null, v = K ? K.v : 0; if (K && K.rootV !== v) { K.clock = r.clock; K.rootV = v; delete K.tabs.rootroot; }
-    if (m.t !== t || m.r !== r || m.v !== v) { for (const A of r.sys.axes) if (A.seg != null && A.role === 'neck') A.now = C.ps.w[A.seg] / A.w1; const k = t * 100, i = Math.min(99, Math.floor(k)); m.layer = RootRender.bake(W, H, r.sys, r.c, inks(p, r.kind), t, PX, t >= 1 ? 1 : mix(r.clock[i], r.clock[i + 1], k - i), K); m.v = v; m.t = t; m.r = r; } RootRender.put(px, m.layer, tint);
+    const ail = C.signs ? C.signs.roots() : null, a = ail ? ail.key : '';      // trouble in the soil, on pages that ask for it
+    if (m.t !== t || m.r !== r || m.v !== v || (m.a || '') !== a) { for (const A of r.sys.axes) if (A.seg != null && A.role === 'neck') A.now = C.ps.w[A.seg] / A.w1; const k = t * 100, i = Math.min(99, Math.floor(k)); m.layer = RootRender.bake(W, H, r.sys, r.c, inks(p, r.kind), t, PX, t >= 1 ? 1 : mix(r.clock[i], r.clock[i + 1], k - i), K, ail); m.a = a; m.v = v; m.t = t; m.r = r; } RootRender.put(px, m.layer, tint);
     if (!r.hang) return; const S = swing(C), { sys } = r.hang, moved = new Map();
     if (K) for (const A of sys.axes) A.off = !(C.ps.g[A.top.seg] > 0); else for (const A of sys.axes) A.off = false;      // the stem it hangs from never grew
     for (const A of sys.axes) {      // where each root is now: it follows the stem it hangs from, and swings if its end is free

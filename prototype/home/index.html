@@ -34,6 +34,12 @@
   .day { flex:0 0 200px; display:flex; flex-direction:column; gap:6px; font-size:12px; } .day h3 { font-size:13px; margin:0; } .day .pic { width:200px; height:270px; border:1px solid var(--line); background:#fff; display:grid; place-items:center; color:var(--mute); } .day img { width:100%; height:100%; display:block; }
   .day dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:0 8px; } .day dt { color:var(--mute); } .day dd { margin:0; } .day dd.turned { color:#b3261b; font-weight:600; }
   .day textarea { font:inherit; font-size:12px; width:100%; height:56px; resize:vertical; border:1px solid var(--line); border-radius:4px; padding:4px 6px; }
+  #guide { width:min(1240px, 96vw); height:min(680px, 94vh); max-width:none; max-height:none; } #guide[open] { display:flex; flex-direction:column; }
+  #guide .bar { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+  #guide .body { flex:1; display:flex; min-height:0; } #guide nav { flex:0 0 150px; overflow:auto; padding:4px 12px 14px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:4px; }
+  #guide h2 { font-size:18px; margin:0 0 8px; } #guide h3 { font-size:12px; color:var(--mute); margin:10px 0 2px; } #guide nav button { text-align:left; } #guide nav button[aria-current=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #guide .page { flex:1; min-width:0; overflow:auto; padding:12px 16px; } #guide .pair { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; } #guide figure { margin:0; } #guide figcaption { padding-bottom:4px; }
+  #guide .pic { position:relative; border:1px solid var(--ink); line-height:0; } #guide .pic svg { position:absolute; inset:0; width:100%; height:100%; } #guide .text { flex:1 1 220px; } #guide ol { margin:4px 0 14px; padding-left:20px; } #guide .text p { margin:6px 0 10px; } #guide .tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
   #ask { padding:18px 20px; max-width:360px; } #ask div { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
 </style>
 </head>
@@ -41,6 +47,7 @@
 <header>
   <h1>Cosmic Garden</h1>
   <span class="hint" id="clock"></span>
+  <button id="bGuide">Guide</button>
   <button id="bDiary">Diary</button>
   <button id="bSkip" title="For testing: everything lives through one more day">Skip a day</button>
   <button id="bOver">Start over</button>
@@ -50,6 +57,7 @@
   <div class="bar"><select id="which" aria-label="Which plant"></select><input id="name" maxlength="40" aria-label="Its name" placeholder="Give it a name"><button id="bTell" title="Only for plants that are gone">What did it want?</button><span class="hint" id="told"></span><button id="bClose">Close</button></div>
   <div id="days"></div>
 </dialog>
+<dialog id="guide" aria-label="Guide"></dialog>
 <dialog id="ask"><p style="margin:0"></p><div><button value="no">Cancel</button><button value="yes"></button></div></dialog>
 <script src="../shared/stem-engine.js"></script>
 <script src="../shared/plant-gen.js"></script>
@@ -84,6 +92,7 @@
 <script src="../shared/fruit-move.js"></script>
 <script src="../shared/fruit-plan.js"></script>
 <script src="../shared/case.js"></script>
+<script src="guide.js"></script>
 <script>
 'use strict';
 // Three cases to live with for a while: unknown seeds, hidden needs, one visit a day (docs/game_experience.md). ?peek shows what is hidden, for testing.
@@ -168,7 +177,7 @@ async function diary(q = open) {
   }
   box.scrollLeft = box.scrollWidth;
 }
-$('bDiary').onclick = () => { $('diary').showModal(); diary(); }; $('bClose').onclick = () => $('diary').close(); $('which').onchange = e => diary(all().find(q => q.id === +e.target.value));
+$('bGuide').onclick = Guide.open; $('bDiary').onclick = () => { $('diary').showModal(); diary(); }; $('bClose').onclick = () => $('diary').close(); $('which').onchange = e => diary(all().find(q => q.id === +e.target.value));
 $('name').oninput = e => { if (!open) return; open.name = e.target.value.trim(); $('which').selectedOptions[0].textContent = title(open) + (open.over ? ' (gone)' : ''); ui.forEach(refresh); saveSoon(); };
 $('bTell').onclick = () => { const w = Case.wants(PlantGen.generate(open.seed, { weird: 0.3 }), open.seed); $('told').textContent = Object.keys(w).map(k => Case.KNOBS[k].name + ' ' + Case.show(k, w[k])).join(', '); };
 function ask(text, yes) { const d = $('ask'), [no, ok] = d.querySelectorAll('button'); d.querySelector('p').textContent = text; ok.textContent = yes; d.returnValue = 'no'; d.showModal(); no.focus(); return new Promise(done => { no.onclick = () => d.close('no'); ok.onclick = () => d.close('yes'); d.onclose = () => done(d.returnValue === 'yes'); }); }

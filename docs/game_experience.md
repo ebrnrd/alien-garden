@@ -51,6 +51,33 @@ Built 2026-12-22, not judged by the user yet. Page: `prototype/home/`, logic: `p
 - Hold the button to pour. The soil dries about 4 % a day, faster when it is wet, warm or in dry air.
 - Dry soil turns pale from the top down, wet soil turns dark and glistens. All cases show it. A word beside the button says how it feels: bone dry, dry, damp, moist, soaked.
 
+## The guide
+Built 2026-12-22 as a wireframe, not judged by the user yet: `prototype/home/guide.js`, the "Guide" button.
+
+- One page per problem (too little and too much of each knob): **the same plant healthy and badly kept**, drawn by the plant generator, with the same numbered spots on both and a few words for each. No long texts, no style of its own yet.
+- "Easy to confuse with" links to the page that looks alike and says how to tell them apart. Three example plants, young or grown.
+- The drawings show a whole life at the far end of a knob, for a plant of medium tolerance.
+
+**What the drawings show about the care marks**
+
+| Problem | How clear |
+|---|---|
+| Too dark | clear |
+| Too dry (water), air too dry, too wet | readable: bare and small; curled leaves; tiny roots under a big plant |
+| Too bright, too cold, soil too poor | hard: all three mostly look "smaller" |
+| Too hot | hard: slightly stretched, no flowers |
+| Too wet and soil too rich | nearly the same |
+| Air too damp | looks healthy |
+
+Most marks are differences in size, and a player with an unknown plant has no healthy one to compare with. Next: one unmistakable sign per problem, one you can see without knowing the healthy plant. Drafted on a test page, see "Signs of trouble" in [[plant_generation]].
+
+## First feedback
+2026-12-22, from skipping days:
+- Without any hint, leaving the knobs in the middle feels like the best strategy (about two thirds survive that way). Idea: a short field note with every seed about where it was found.
+- Wants to replay the time-lapse since the last visit.
+- Wants to try the same plant again. Idea: packets of 5 seeds of one plant; ripe fruit refills them.
+- Can't read the plants without botany: the guide.
+
 ## What to find out
 - Can you tell from the plant what is wrong?
 - Do you want to come back the next day?
