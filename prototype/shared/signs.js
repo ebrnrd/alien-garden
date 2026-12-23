@@ -11,7 +11,7 @@
 'use strict';
 const Signs = (() => {
   const LR = LeafRender, { SS, LEVELS, RIM, hash, ink } = LR, { noise } = LeafDeco, PI = Math.PI, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = x => { x = clamp(x); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const KEYS = ['dark', 'bright', 'dry', 'wet', 'cold', 'hot', 'dryair', 'damp', 'poor', 'rich'], CORNER = -PI / 4, DOWN = PI / 2, UP = -PI / 2;      // CORNER: where the light comes from, for a plant that reaches
+  const KEYS = ['dark', 'bright', 'dry', 'wet', 'cold', 'hot', 'dryair', 'damp', 'poor', 'rich'], CORNER = -3 * PI / 4, DOWN = PI / 2, UP = -PI / 2;      // CORNER: where the light comes from (top left, as in Climate), for a plant that reaches
   // ---- which problem shows which signs. b: what the plant is like: leafy, many (leaves enough to lose some), flesh (a body that can shrink), broad (leaves wide enough to crack and roll), thick (a cactus, or hardly any leaves), stout (other stems with room for a patch), wood (enough to crack)
   const CAN = {
     cold: b => [b.leafy && 'droop', 'rootDark', b.leafy && 'leafDark', (b.thick || b.stout) && 'stemDark'], hot: b => [b.broad && 'edges', b.broad && 'roll', b.thick && 'stemDark', !b.broad && !b.thick && 'tips'],

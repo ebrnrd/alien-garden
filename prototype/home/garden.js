@@ -6,7 +6,7 @@
 const Garden = (() => {
   const $ = id => document.getElementById(id), PX_ = 1.5, BIG = 2.25, BELOW = 26, ORDER = 'SABCD', drawn = new Map(); let turn = 0;
   const kept = () => S.past.filter(q => q.grade), letter = (g, cls) => el('b', 'letter ' + (cls || ''), g);
-  function paint(canvas, q, px) { const p = Case.plant(q.seed), e = Case.unpack(q.end), v = look(canvas, p, e, px); v.wet = 0.5; v.signs.S.still = true; v.ps = pose(v.p, v.t, false); v.hang = PlantView.hangs(v); PlantView.paint(v); return v; }
+  function paint(canvas, q, px) { const p = Case.plant(q.seed), e = Case.unpack(q.end), v = look(canvas, p, e, px); v.wet = 0.5; v.signs.S.still = true; v.ps = pose(v.p, v.t, false); v.hang = PlantView.hangs(v); PlantView.paint(v); v.end = e; return v; }
   function cut(q, px) { const box = el('div', 'cut'), c = el('canvas'); box.style.height = Math.round((GROUND + BELOW) * px) + 'px'; box.style.width = Math.round(CW * px) + 'px'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', title(q)); box.append(c); return [box, c]; }
 
   // ---- evaluation: once, and for good. Otherwise it could be asked again after every turn of a knob
@@ -25,7 +25,7 @@ const Garden = (() => {
   function open() {
     const list = kept(), box = $('plants'), mine = ++turn, todo = []; drawn.clear(); box.replaceChildren(); $('garden').showModal(); if (!list.length) { box.append(el('p', 'hint', 'Nothing here yet. A plant can move here once it is fully grown.')); return; }
     for (const q of list) { const b = el('button', 'plot'), [pic, c] = cut(q, PX_), foot = el('span', 'sign'); foot.append(letter(q.grade.all), el('span', '', title(q))); b.append(pic, foot); b.onclick = () => { $('garden').close(); $('diary').showModal(); diary(q); }; box.append(b); todo.push([c, q]); }
-    const next = () => { const z = todo.shift(); if (!z || mine !== turn || !$('garden').open) return; const v = paint(z[0], z[1], PX_); drawn.set(z[1].id, v); PlantView.feel(v); setTimeout(next, 0); }; next();      // one at a time; the cursor brushes them
+    const next = () => { const z = todo.shift(); if (!z || mine !== turn || !$('garden').open) return; const v = paint(z[0], z[1], PX_); drawn.set(z[1].id, v); PlantView.feel(v); Zoom.watch(z[0].parentNode, () => ({ v, p: v.base, q: v.end, px: PX_ })); setTimeout(next, 0); }; next();      // one at a time; the cursor brushes them or zooms in (Zoom)
   }
 
   // ---- the same seed again

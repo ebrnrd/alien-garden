@@ -22,8 +22,10 @@
   .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; height:26px; }
   .top b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .glass { position:relative; border:2px solid var(--ink); background:#fff; line-height:0; }
-  .glass .rain { position:absolute; inset:0; pointer-events:none; }
+  .glass .rain, .glass .air { position:absolute; inset:0; pointer-events:none; }
   .glass .sow { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); line-height:1.45; }
+  .tools { display:inline-flex; } .tools button + button { margin-left:-1px; } .tools button:first-child { border-radius:4px 0 0 4px; } .tools button:last-child { border-radius:0 4px 4px 0; } .tools button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .lens { display:none; position:absolute; inset:0; overflow:hidden; cursor:zoom-in; touch-action:none; } .zooming .lens { display:block; } .lens canvas { position:absolute; max-width:none; }
   .knobs, .origin { display:grid; grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr)); background:#fff; border:2px solid var(--ink); border-top:0; padding:10px 4px 8px; }
   .origin { grid-template-columns:repeat(3,minmax(0,1fr)); padding:5px 4px 6px; font-size:11.5px; text-align:center; } .origin > :first-child { grid-column:1/-1; color:var(--mute); } .origin b { display:block; font-weight:600; font-variant-numeric:tabular-nums; }
   .knob { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11.5px; text-align:center; touch-action:none; cursor:ns-resize; user-select:none; border-radius:4px; }
@@ -47,7 +49,7 @@
   .sow { display:flex; flex-direction:column; gap:8px; align-items:center; } .sow button { white-space:nowrap; } .top .over { color:var(--ink); font-weight:700; white-space:nowrap; } .foot { flex-wrap:wrap; } .foot .acts { display:flex; gap:8px; margin-left:auto; align-items:flex-start; } .foot .eval { background:var(--ink); color:#fff; border-color:var(--ink); } .foot .eval:hover { background:#333; }
   .letter { font-weight:700; } .letter.big { font-size:96px; line-height:1; } .cut { overflow:hidden; line-height:0; position:relative; background:#fff; } .cut canvas { display:block; }
   #result { max-width:94vw; } #result[open] { display:flex; flex-wrap:wrap; } #result .side { width:250px; padding:20px; display:flex; flex-direction:column; gap:10px; } #result p { margin:0; display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:8px; } #result input { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:4px; width:100%; } #result .acts { display:flex; flex-direction:column; gap:8px; margin-top:auto; }
-  #garden, #seeds { width:min(1240px, 96vw); max-width:none; max-height:92vh; } #garden .bar, #seeds .bar { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+  #garden, #seeds { width:min(1240px, 96vw); max-width:none; max-height:92vh; } #garden .bar, #seeds .bar { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--line); }
   #plants { display:flex; flex-wrap:wrap; justify-content:center; padding:16px 16px 20px; row-gap:18px; } .plot { padding:0; border:0; border-radius:0; background:none; text-align:center; } .plot:hover { background:none; } .plot:hover .sign { text-decoration:underline; } .plot .sign { display:flex; gap:7px; justify-content:center; padding:7px 6px 0; font-size:13px; } .plot .sign span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:190px; }
   #seeds { width:min(860px, 94vw); } #packets { display:flex; flex-wrap:wrap; gap:12px; padding:16px; } .packet { width:154px; padding:6px; text-align:left; display:flex; flex-direction:column; gap:3px; } .packet .pic { width:140px; height:189px; border:1px solid var(--line); background:#fff; display:grid; place-items:center; color:var(--mute); font-size:12px; margin-bottom:3px; } .packet img { width:100%; height:100%; display:block; }
   #ask { padding:18px 20px; max-width:360px; } #ask div { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
@@ -109,10 +111,12 @@
 <script src="../shared/fruit-move.js"></script>
 <script src="../shared/fruit-plan.js"></script>
 <script src="../shared/case.js"></script>
+<script src="../shared/climate.js"></script>
 <script src="../shared/grade.js"></script>
 <script src="guide.js"></script>
 <script src="replay.js"></script>
 <script src="garden.js"></script>
+<script src="zoom.js"></script>
 <script>
 'use strict';
 // Three cases to live with for a while: unknown seeds, hidden needs, one visit a day (docs/game_experience.md). ?peek shows what is hidden, for testing.
@@ -140,8 +144,8 @@ function seedFor(i) { const fits = S.cases[i].started ? () => true : FIRST[i]; f
 // ---- the three cases on the page
 const ui = S.cases.map((c, i) => {
   const box = el('section', 'case'), top = el('div', 'top'), name = el('b'), day = el('span', 'hint'), glass = el('div', 'glass'), canvas = el('canvas'), rain = el('canvas', 'rain'), sow = el('div', 'sow'), fresh = el('button', '', 'Plant a new seed'), again = el('button', '', 'Plant a seed you know'), origin = el('div', 'origin'), knobs = el('div', 'knobs'), foot = el('div', 'foot'), word = el('span', 'hint'), out = el('button', '', 'Remove'), done = el('button', 'eval', 'Evaluate'), acts = el('div', 'acts'); sow.append(fresh, again); acts.append(done, out);
-  top.append(name, day); glass.append(canvas, rain, sow); foot.append(word, acts); box.append(top, glass, origin, knobs, foot); $('cases').append(box); rain.width = canvas.width = CW * PX; rain.height = canvas.height = CH * PX; box.style.width = canvas.width + 4 + 'px'; box.setAttribute('aria-label', 'Case ' + (i + 1));
-  const U = { i, name, day, origin, knobs, past: null, canvas, rain, sow, again, done, word, out, drops: [], pouring: false, turn: {} };
+  top.append(name, day); rain.width = canvas.width = CW * PX; rain.height = canvas.height = CH * PX; const air = Climate.make(canvas, PX, 'case' + i); air.to(c.set, true); glass.append(canvas); Zoom.watch(glass, () => { const c = shown(U); return U.past ? c.view && { v: c.view, p: c.p, q: c.plant, px: PX } : U.view && { v: U.view, p: U.p, q: c.plant, px: PX }; }); glass.append(...air.layers, rain, sow); foot.append(word, acts); box.append(top, glass, origin, knobs, foot); $('cases').append(box); box.style.width = canvas.width + 4 + 'px'; box.setAttribute('aria-label', 'Case ' + (i + 1));
+  const U = { i, name, day, origin, knobs, air, glass, past: null, canvas, rain, sow, again, done, word, out, drops: [], pouring: false, turn: {} };
   for (const k of ['temp', 'light', 'hum', 'water', 'soil']) knobs.append(k === 'water' && c.hand ? can(U) : knob(U, k));
   fresh.onclick = () => plantIn(i); again.onclick = () => Garden.seeds(U); done.onclick = () => Garden.finish(U); out.onclick = async () => { const q = S.cases[i].plant; if (!q.life.dead && !await ask('Remove this plant without an evaluation? Its diary stays, and you can plant the same seed again.', 'Remove')) return; remove(i); };
   return U;
@@ -227,7 +231,8 @@ function rain(U, dt) {
   x.clearRect(0, 0, U.rain.width, U.rain.height); x.fillStyle = '#3f7596'; for (const d of U.drops) { d.v += 1500 * Z / 3 * dt; d.y += d.v * dt; x.fillRect(Math.round(d.x), Math.round(d.y), Math.max(1, Math.round(Z / 2)), Math.round(3 * Z)); } U.drops = U.drops.filter(d => d.y < floor);
   if (!U.drops.length) x.clearRect(0, 0, U.rain.width, U.rain.height);
 }
-PlantView.onframe = dt => {
+PlantView.onframe = dt => { tick(dt); for (const U of ui) { U.air.to(shown(U).set); U.air.step(Zoom.seen(U.glass)); } Zoom.step(); };
+function tick(dt) {
   if (Replay.on()) return Replay.step();
   const now = Date.now(), h = Math.max(0, now - S.last) / HOUR; const often = !$('diary').open && ui.some(U => U.p && Case.rising(S.cases[U.i], U.p));      // leaves that rise after watering do so in small steps
   if (h > (often ? 1 / 600 : 1 / 60) || now < S.last) { S.last = now; owe(h); }
@@ -235,9 +240,9 @@ PlantView.onframe = dt => {
   if (turned && !todo) { if (!$('diary').open) turned = false; else if (!$('diary').contains(document.activeElement) || !/TEXTAREA|INPUT/.test(document.activeElement.tagName)) { turned = false; diary(); } }      // not while a note is being written
   for (const U of ui) if (U.view && Signs.restless(U.view)) PlantView.wake(U.view);
   for (const U of ui) if (U.turn.water && S.cases[U.i].hand) rain(U, dt);
-};
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
-ui.forEach(show); $('bReplay').disabled = !Replay.ready();
+Zoom.tools($('top'), $('bReplay')); Zoom.tools($('garden').querySelector('.bar'), $('garden').querySelector('.close')); ui.forEach(show); $('bReplay').disabled = !Replay.ready();
 </script>
 </body>
 </html>

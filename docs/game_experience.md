@@ -68,6 +68,21 @@ Built 2026-12-23, the starting guess for every seed, not judged by the user yet.
 - Hold the button to pour. The soil dries about 4 % a day, faster when it is wet, warm or in dry air.
 - Dry soil turns pale from the top down, wet soil turns dark and glistens. All cases show it. A word beside the button says how it feels: bone dry, dry, damp, moist, soaked.
 
+## Climate on the glass
+Built 2026-12-23, not judged by the user yet: `prototype/shared/climate.js`. Each case shows what its knobs are set to; in the middle of a knob nothing shows.
+
+| Knob | Low | High |
+|---|---|---|
+| Temperature | below 11 °C a thin frost along the edges, also over the soil, with zigzag lines all around: a few that merge into one, no two alike (user) | above 29 °C the air shimmers, and the plant in it (not the soil: tried, it didn't look like shimmer) |
+| Light | below 45 % a dither dims the case, least at the top left | above 60 % the top left corner glows |
+| Humidity | below 40 % dust hangs in the air (user) | above 60 % drops on the glass; now and then one runs down |
+
+- **The light comes from the top left** (user). Plants that are too dark lean there; before, they leaned to the right.
+- First feedback (2026-12-23): fern-like frost was too prominent and cluttered; drops and dust were too big. All three toned down; drops stop at the soil. Dust then got lost in low light: a bit larger again, drawn over the dimming and darker there.
+- It follows the knobs at once, not the slower air inside: it shows what the player did, never what the plant wants.
+- All effects stay visible while zooming and get larger with the plant (user): drawn again at that size, the dither still 1 px. Replays show the climate too; pictures in the diary and the garden don't.
+- With reduced motion switched on in the system, nothing moves.
+
 ## The replay
 Built 2026-12-23, not judged by the user yet: `prototype/home/replay.js`, the "Replay" button.
 
@@ -85,6 +100,13 @@ Rebuilt 2026-12-23 at the user's request; not judged yet. `prototype/home/guide.
 - **Marks of growth** (long thin stems, stunted, few flowers, few roots) have pages too. So does a dying plant.
 - Which problem shows what comes from the same table as the game, so the two can't disagree.
 - Still a wireframe: no style of its own, few words.
+
+## Zoom
+Built 2026-12-23 from the user's idea, not judged yet: `prototype/home/zoom.js`, the "Touch / Zoom" switch at the top and in the garden.
+
+- **One switch for the whole page:** the cursor either brushes the plants or zooms into the one it is over. The choice is remembered.
+- **Twice as large, and really finer:** the plant is not enlarged but drawn again at double size. The dither stays 1 px, so there is more of it, and veins and patterns too small for the normal size appear.
+- It works on the living plants, during a replay and in the garden.
 
 ## Finishing a plant
 Built 2026-12-23 from the user's idea, not judged yet. `prototype/shared/grade.js` (the letters), `prototype/home/garden.js` (the rest).
