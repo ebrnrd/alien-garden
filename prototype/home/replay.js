@@ -14,7 +14,7 @@ const Replay = (() => {
     return Object.assign(m, { hours: q.hours, t: q.t, f: q.f, life: copy(q.life), signs: { ...q.signs }, v: q.care.v, care: same ? was.care : diary(q.care), lost: c.view.all.map(l => !!l.lost) });
   }
   function live(U, old) {      // one case, from the last visit to now
-    const c = Case.unsnap(old), q = c.plant; if (q) { c.p = Case.plant(q.seed); c.view = look(U.canvas, c.p, q, PX); } c.frames = []; const v = c.view;
+    const c = Case.unsnap(old), q = c.plant; if (q) { c.p = Case.plant(q.seed); c.view = look(U.canvas, c.p, q, PX); c.view.clear = true; } c.frames = []; const v = c.view;
     for (let n = 0; n <= N; n++) { if (n) Case.live(c, c.p, v, hours / N); if (q) { v.t = q.t; v.fruit = q.f; if (v.weigh) v.weigh(); v.ps = pose(v.p, v.t, false); PlantView.wilt(v); } c.frames.push(moment(c, c.frames[n - 1])); } return c;
   }
 

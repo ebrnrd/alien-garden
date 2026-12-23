@@ -98,7 +98,7 @@ const PlantView = (() => {
   function cared(C, l, m) {
     const K = C.p.care; const M = K && K.on && l.care || FINE; if (M === FINE && !C.hang && !l.dry) return m; const dry = l.dry || 0, more = ((C.signs ? 0 : 0.5 * M.limp) + 0.75 * Math.max(C.hang, dry * 0.9)) * Math.min(1, l.st ? l.st.open : 1) * (l.slack ?? 0) * Math.cos(l.a); m.blade += more; m.tint += M.pale; m.narrow *= M.narrow * (1 - 0.35 * dry); l.now ??= { map: null, scale: Math.max(0.04, l.k), stalk: 0, blade: 0 }; l.now.blade += more; return m;
   }
-  function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); C.x.putImageData(im, 0, 0); C.map = null; }
+  function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); if (C.clear && C.ground) Ground.open(px, C.ground); C.x.putImageData(im, 0, 0); C.map = null; }      // clear: the air is see-through, for a page with something behind the plant
   // the soil under this plant, worked out once per canvas
   function soil(C) {
     if (typeof Ground === 'undefined') return null; const { p } = C, dim = C.dim ?? Ground.dim, wet = C.wet == null ? null : Math.round(C.wet * 40) / 40, key = dim + ':' + wet; if (C.ground && C.groundKey === key && C.groundOf === p.roots) return C.ground;

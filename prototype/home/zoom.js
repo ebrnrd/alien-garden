@@ -19,7 +19,7 @@ const Zoom = (() => {
   function watch(box, get) {
     const lens = el('div', 'lens'), canvas = el('canvas'); canvas.hidden = true; lens.append(canvas); box.append(lens); let z = null, of = null, late = 0, at = null;      // z: the zoomed view, of: the view it was made from
     const me = { lens, hide, step, box, seen: () => at && !canvas.hidden ? { canvas, left: Math.round(-parseFloat(canvas.style.left) || 0), top: Math.round(-parseFloat(canvas.style.top) || 0), times: TIMES } : null };
-    function build() { late = 0; const s = get(); if (over !== me || !s) return; z = look(canvas, s.p, s.q, s.px * TIMES); of = s.v; z.signs.S.still = s.v.signs.S.still; follow(z, s, true); PlantView.paint(z); PlantView.wake(z); }
+    function build() { late = 0; const s = get(); if (over !== me || !s) return; z = look(canvas, s.p, s.q, s.px * TIMES); of = s.v; z.signs.S.still = s.v.signs.S.still; z.clear = s.v.clear; follow(z, s, true); PlantView.paint(z); PlantView.wake(z); }
     function show(s) {      // at once the picture there is, enlarged; the fine one a moment later, so that just passing over costs nothing
       over = me; canvas.hidden = false; if (z && of === s.v) { follow(z, s, true); PlantView.wake(z); return; } drop();
       const c = s.v.canvas, x = canvas.getContext('2d'); canvas.width = Math.round(CW * s.px * TIMES); canvas.height = Math.round(CH * s.px * TIMES); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, canvas.width, canvas.height); late = setTimeout(build, WAIT);

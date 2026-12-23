@@ -1,4 +1,4 @@
-How the whole game should feel, and the first version to live with. Builds on [[plant_generation]]; replaces the loop, seeds and shop of [[cultivation]].
+How the whole game should feel, and the first version to live with. The design as a whole, with solar systems, seeds and the catalogue, is in [[game_design]]. Builds on [[plant_generation]]; replaces the loop, seeds and shop of [[cultivation]].
 
 # The feeling
 - **A slow conversation with a plant.** The player looks in about once a day, sees what changed, adjusts something, and leaves.
@@ -13,8 +13,8 @@ How the whole game should feel, and the first version to live with. Builds on [[
 # To be tested or discussed
 - **Watering by hand or by knob.** The fear is that it becomes a chore. The first version had both; since 2026-12-23 all three cases are watered by hand (user).
 - **Tending** (pruning and so on): kept as an idea, as long as it stays simple.
-- **Rotating solar systems** with several planets, as the source of seeds.
-- **Online:** a catalogue of discovered plants, how many people grew each, the best score, names. It needs the same seed to always grow the same plant, so the generator has to be frozen or versioned before that.
+- **Rotating solar systems** with several planets, as the source of seeds: see [[game_design]].
+- **Online:** a shared catalogue of discovered plants: see [[game_design]]. It needs the same seed to always grow the same plant, so the generator has to be frozen or versioned before that.
 
 # Steps
 1. Three cases to live with (below).
@@ -74,9 +74,10 @@ Built 2026-12-23, not judged by the user yet: `prototype/shared/climate.js`. Eac
 | Knob | Low | High |
 |---|---|---|
 | Temperature | below 11 °C a thin frost along the edges, also over the soil, with zigzag lines all around: a few that merge into one, no two alike (user) | above 29 °C the air shimmers, and the plant in it (not the soil: tried, it didn't look like shimmer) |
-| Light | below 45 % a dither dims the case, least at the top left | above 60 % the top left corner glows |
+| Light | below 45 % a dither dims the air behind the plant, least at the top left | above 60 % the top left corner glows, also behind the plant |
 | Humidity | below 40 % dust hangs in the air (user) | above 60 % drops on the glass; now and then one runs down |
 
+- **Dimming and glow lie behind the plant only** (user): in front they made it hard to read.
 - **The light comes from the top left** (user). Plants that are too dark lean there; before, they leaned to the right.
 - First feedback (2026-12-23): fern-like frost was too prominent and cluttered; drops and dust were too big. All three toned down; drops stop at the soil. Dust then got lost in low light: a bit larger again, drawn over the dimming and darker there.
 - It follows the knobs at once, not the slower air inside: it shows what the player did, never what the plant wants.

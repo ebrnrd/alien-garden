@@ -23,6 +23,7 @@
   .top b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .glass { position:relative; border:2px solid var(--ink); background:#fff; line-height:0; }
   .glass .rain, .glass .air { position:absolute; inset:0; pointer-events:none; }
+  .glass > canvas:not([class]) { position:relative; }
   .glass .sow { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); line-height:1.45; }
   .tools { display:inline-flex; } .tools button + button { margin-left:-1px; } .tools button:first-child { border-radius:4px 0 0 4px; } .tools button:last-child { border-radius:0 4px 4px 0; } .tools button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:#fff; }
   .lens { display:none; position:absolute; inset:0; overflow:hidden; cursor:zoom-in; touch-action:none; } .zooming .lens { display:block; } .lens canvas { position:absolute; max-width:none; }
@@ -144,7 +145,7 @@ function seedFor(i) { const fits = S.cases[i].started ? () => true : FIRST[i]; f
 // ---- the three cases on the page
 const ui = S.cases.map((c, i) => {
   const box = el('section', 'case'), top = el('div', 'top'), name = el('b'), day = el('span', 'hint'), glass = el('div', 'glass'), canvas = el('canvas'), rain = el('canvas', 'rain'), sow = el('div', 'sow'), fresh = el('button', '', 'Plant a new seed'), again = el('button', '', 'Plant a seed you know'), origin = el('div', 'origin'), knobs = el('div', 'knobs'), foot = el('div', 'foot'), word = el('span', 'hint'), out = el('button', '', 'Remove'), done = el('button', 'eval', 'Evaluate'), acts = el('div', 'acts'); sow.append(fresh, again); acts.append(done, out);
-  top.append(name, day); rain.width = canvas.width = CW * PX; rain.height = canvas.height = CH * PX; const air = Climate.make(canvas, PX, 'case' + i); air.to(c.set, true); glass.append(canvas); Zoom.watch(glass, () => { const c = shown(U); return U.past ? c.view && { v: c.view, p: c.p, q: c.plant, px: PX } : U.view && { v: U.view, p: U.p, q: c.plant, px: PX }; }); glass.append(...air.layers, rain, sow); foot.append(word, acts); box.append(top, glass, origin, knobs, foot); $('cases').append(box); box.style.width = canvas.width + 4 + 'px'; box.setAttribute('aria-label', 'Case ' + (i + 1));
+  top.append(name, day); rain.width = canvas.width = CW * PX; rain.height = canvas.height = CH * PX; const air = Climate.make(canvas, PX, 'case' + i); air.to(c.set, true); glass.append(air.behind, canvas); Zoom.watch(glass, () => { const c = shown(U); return U.past ? c.view && { v: c.view, p: c.p, q: c.plant, px: PX } : U.view && { v: U.view, p: U.p, q: c.plant, px: PX }; }); glass.append(...air.layers, rain, sow); foot.append(word, acts); box.append(top, glass, origin, knobs, foot); $('cases').append(box); box.style.width = canvas.width + 4 + 'px'; box.setAttribute('aria-label', 'Case ' + (i + 1));
   const U = { i, name, day, origin, knobs, air, glass, past: null, canvas, rain, sow, again, done, word, out, drops: [], pouring: false, turn: {} };
   for (const k of ['temp', 'light', 'hum', 'water', 'soil']) knobs.append(k === 'water' && c.hand ? can(U) : knob(U, k));
   fresh.onclick = () => plantIn(i); again.onclick = () => Garden.seeds(U); done.onclick = () => Garden.finish(U); out.onclick = async () => { const q = S.cases[i].plant; if (!q.life.dead && !await ask('Remove this plant without an evaluation? Its diary stays, and you can plant the same seed again.', 'Remove')) return; remove(i); };
@@ -172,7 +173,7 @@ function can(U) {
 const look = (canvas, p, q, px) => { const v = PlantView.create(canvas, p, p.plan, { rows: CH, t: q.t, px, care: q.care, life: q.life }); v.fruit = q.f; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); Signs.attach(v); Signs.follow(v, q.signs, true); return v; };
 function show(U) {      // everything about one case, after a plant came or went
   const c = S.cases[U.i], q = c.plant; if (U.view) { PlantView.unfeel(U.view); PlantView.awake.delete(U.view); } U.view = U.p = U.small = null;
-  if (q) { U.p = Case.plant(q.seed); U.view = look(U.canvas, U.p, q, PX); U.view.live = true; U.view.wet = c.air.water / 100; PlantView.feel(U.view); PlantView.wake(U.view); } else bare(U);
+  if (q) { U.p = Case.plant(q.seed); U.view = look(U.canvas, U.p, q, PX); U.view.live = U.view.clear = true; U.view.wet = c.air.water / 100; PlantView.feel(U.view); PlantView.wake(U.view); } else bare(U);
   U.sow.hidden = !!q; U.out.hidden = !q; for (const k in U.turn) U.turn[k](); home(U); refresh(U);
 }
 // what is known about the planet its seed came from. How that turns into light is for the player to find out
@@ -183,7 +184,7 @@ function home(U) {
 // an empty case: only its soil
 function bare(U) {
   const x = U.canvas.getContext('2d'), W = U.canvas.width, H = U.canvas.height, im = x.createImageData(W, H), px = new Uint32Array(im.data.buffer), wet = Math.round(shown(U).air.water / 2.5) / 40; if (U.bareAt === wet && U.bareShown) return;
-  px.fill(0xffffffff); Ground.lay(px, Ground.make(W, H, PX, { ground: GROUND, surface: { rise: Float32Array.from({ length: CW + 1 }, (_, i) => Ground.wild(i, 77 + U.i)), seed: 77 + U.i, wide: [] }, wet })); x.putImageData(im, 0, 0); U.bareAt = wet; U.bareShown = true;
+  px.fill(0xffffffff); const g = Ground.make(W, H, PX, { ground: GROUND, surface: { rise: Float32Array.from({ length: CW + 1 }, (_, i) => Ground.wild(i, 77 + U.i)), seed: 77 + U.i, wide: [] }, wet }); Ground.lay(px, g); Ground.open(px, g); x.putImageData(im, 0, 0); U.bareAt = wet; U.bareShown = true;
 }
 const base = q => q.name || 'Unknown plant ' + (q.first ?? q.id), title = q => base(q) + (q.try > 1 ? ', try ' + q.try : '');      // the same seed planted again keeps its name and number
 function refresh(U) { const c = shown(U), q = c.plant, full = !!q && !q.life.dead && Case.grown(q, U.past ? c.p : U.p, U.past ? c.view : U.view), day = q && (U.past ? Math.floor(q.hours / 24 + 1e-7) + 1 : Case.today(c).day); U.name.textContent = q ? title(U.past && all().find(z => z.id === q.id) || q) : 'Empty case'; U.day.textContent = q ? (q.life.dead ? 'died on day ' : 'day ') + day + (full ? ', fully grown' : '') : ''; U.day.classList.toggle('over', full || !!q && q.life.dead); U.done.hidden = !!U.past || !full; U.again.hidden = !S.past.length; U.word.textContent = PEEK && q && !U.past ? peek(c, U.p) : ''; }
