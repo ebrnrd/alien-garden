@@ -127,13 +127,13 @@ const Pics = (() => {
   const store = async mode => (await db)?.transaction('pics', mode).objectStore('pics');
   return { put: async (k, b) => { kept.set(k, b); (await store('readwrite'))?.put(b, k); }, get: async k => { if (kept.has(k)) return kept.get(k); const s = await store('readonly'); return s && new Promise(done => { const q = s.get(k); q.onsuccess = () => done(q.result); q.onerror = () => done(null); }); }, clear: async () => { kept.clear(); (await store('readwrite'))?.clear(); } };
 })();
-const fresh = () => ({ v: 1, day: DAY, last: Date.now(), next: 1, cases: [Case.make(), Case.make(), Case.make(true)], past: [] });
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { if (s.day !== DAY) { s.last = Date.now() - (Date.now() - s.last) * DAY / (s.day || 864e5); s.day = DAY; } for (const c of s.cases) c.plant = Case.unpack(c.plant); return s; } } catch (e) { console.error('The saved garden could not be read', e); try { localStorage.setItem(KEY + '-broken', localStorage.getItem(KEY)); } catch { /* storage is blocked: play on without saving */ } } return fresh(); }
+const fresh = () => ({ v: 1, day: DAY, last: Date.now(), next: 1, cases: [Case.make(true), Case.make(true), Case.make(true)], past: [] });
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { if (s.day !== DAY) { s.last = Date.now() - (Date.now() - s.last) * DAY / (s.day || 864e5); s.day = DAY; } for (const c of s.cases) { c.plant = Case.unpack(c.plant); if (!c.hand) { c.hand = true; const e = Case.today(c); if (e) { e.set.water = null; delete e.turned.water; } } } return s; } } catch (e) { console.error('The saved garden could not be read', e); try { localStorage.setItem(KEY + '-broken', localStorage.getItem(KEY)); } catch { /* storage is blocked: play on without saving */ } } return fresh(); }
 let S = load(), gone = false, late = 0;
 function save() { clearTimeout(late); late = 0; if (gone) return; try { localStorage.setItem(KEY, JSON.stringify({ ...S, cases: S.cases.map(c => ({ ...c, plant: Case.pack(c.plant) })) })); } catch (e) { $('clock').textContent = 'Saving failed: the browser’s storage is full or blocked.'; console.error(e); } }
 const saveSoon = () => { late ||= setTimeout(save, 400); };
 
-// ---- seeds: unknown to the player. The first three are chosen a little, so that the test says something: two quick plants, one of them thirsty enough for the case watered by hand
+// ---- seeds: unknown to the player. The first three are chosen a little, so that the test says something: two quick plants, one of them thirsty
 const newSeed = () => Math.floor(Math.random() * 1e9).toString(36), FIRST = [g => g.type === 'herb', () => true, g => ['herb', 'geophyte'].includes(g.type) && ['moderate', 'moist'].includes(g.habitat.water)];
 function seedFor(i) { const fits = S.cases[i].started ? () => true : FIRST[i]; for (let n = 0; n < 300; n++) { const s = newSeed(); if (fits(PlantGen.generate(s, { weird: 0.3 }))) return s; } return newSeed(); }
 
@@ -195,13 +195,13 @@ function picture(U) {
   return new Promise(done => v.canvas.toBlob(b => { if (b) Pics.put(q.id + ':' + day, b); done(); }));
 }
 let open = null, urls = []; const ended = q => q.grade ? ' (in the garden)' : q.over ? ' (gone)' : '';
-const all = () => [...S.cases.filter(c => c.plant).map(c => c.plant), ...[...S.past].reverse()], handOf = q => q.over ? q.hand : S.cases.find(c => c.plant === q)?.hand;
+const all = () => [...S.cases.filter(c => c.plant).map(c => c.plant), ...[...S.past].reverse()];
 async function diary(q = open) {
   const list = all(); if (!list.includes(q)) q = list[0]; open = q; const sel = $('which'); sel.replaceChildren(...list.map(x => { const o = el('option', '', title(x) + ended(x)); o.value = x.id; return o; })); sel.disabled = $('name').disabled = !q; if (q) sel.value = q.id; $('name').value = q ? q.name : ''; $('told').textContent = q && q.grade ? `${q.grade.all} · grew ${q.grade.grew}, at the end ${q.grade.now}` : '';
   urls.forEach(URL.revokeObjectURL); urls = []; const box = $('days'); box.replaceChildren(); if (!q) { box.append(el('p', 'hint', 'Nothing here yet. Plant a seed first.')); return; }
   const n = q.log.length; for (const e of q.log) {
     const d = el('article', 'day'), pic = el('div', 'pic'), dl = el('dl'), note = el('textarea'); d.append(el('h3', '', 'Day ' + e.day + (e.died ? ', it died' : e === q.log[n - 1] && !q.over ? ', today' : '')), pic, dl, note);
-    for (const [k, w] of Object.entries(Case.KNOBS)) { let t = Case.show(k, e.set[k] ?? 0); if (k === 'water' && handOf(q)) t = (e.poured ? 'watered' : 'not watered') + (e.wet != null ? ', ' + Case.feel(e.wet) : ''); else if (e.turned[k] != null) t = Case.show(k, e.turned[k]) + ' → ' + t; const dd = el('dd', e.turned[k] != null || k === 'water' && e.poured ? 'turned' : '', t); dl.append(el('dt', '', w.name), dd); }
+    for (const [k, w] of Object.entries(Case.KNOBS)) { let t = Case.show(k, e.set[k] ?? 0); if (k === 'water' && e.set[k] == null) t = (e.poured ? 'watered' : 'not watered') + (e.wet != null ? ', ' + Case.feel(e.wet) : ''); else if (e.turned[k] != null) t = Case.show(k, e.turned[k]) + ' → ' + t; const dd = el('dd', e.turned[k] != null || k === 'water' && e.poured ? 'turned' : '', t); dl.append(el('dt', '', w.name), dd); }
     note.value = e.note; note.placeholder = 'What did you see?'; note.setAttribute('aria-label', 'Note for day ' + e.day); note.oninput = () => { e.note = note.value; saveSoon(); }; box.append(d);
     Pics.get(q.id + ':' + e.day).then(b => { if (!b) { pic.textContent = e === q.log[n - 1] && !q.over ? 'The picture is taken when the day ends' : 'No picture'; pic.style.padding = '20px'; pic.style.textAlign = 'center'; return; } const im = el('img'), u = URL.createObjectURL(b); urls.push(u); im.alt = 'The plant on day ' + e.day; im.src = u; pic.replaceChildren(im); });
   }

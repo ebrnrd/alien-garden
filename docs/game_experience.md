@@ -11,7 +11,7 @@ How the whole game should feel, and the first version to live with. Builds on [[
 - The case shows its climate by itself: frost, heat shimmer, droplets, dimming with dither, soil texture.
 
 # To be tested or discussed
-- **Watering by hand or by knob.** The fear is that it becomes a chore. The first version has both.
+- **Watering by hand or by knob.** The fear is that it becomes a chore. The first version had both; since 2026-12-23 all three cases are watered by hand (user).
 - **Tending** (pruning and so on): kept as an idea, as long as it stays simple.
 - **Rotating solar systems** with several planets, as the source of seeds.
 - **Online:** a catalogue of discovered plants, how many people grew each, the best score, names. It needs the same seed to always grow the same plant, so the generator has to be frozen or versioned before that.
@@ -26,7 +26,7 @@ How the whole game should feel, and the first version to live with. Builds on [[
 # Step 1: three cases
 Built 2026-12-22, not judged by the user yet. Page: `prototype/home/`, logic: `prototype/shared/case.js`. All numbers are first guesses.
 
-- **Three cases, unknown seeds.** Nothing tells how the plant is doing except the plant. Two cases have a water knob, the third is watered by hand. The first seeds are chosen a little: case 1 gets a herb, case 3 a quick plant that likes moderate or moist soil.
+- **Three cases, unknown seeds.** Nothing tells how the plant is doing except the plant. All three are watered by hand (until 2026-12-23 two had a water knob). The first seeds are chosen a little: case 1 gets a herb, case 3 a quick plant that likes moderate or moist soil.
 - **A day in the game takes one real hour** (user, 2026-12-23: waiting a real day was too long; `DAY` in `prototype/home/index.html`). All hours and days in these notes are the game's own, 24 hours to a day. So a night away is 8 to 10 days. To watch: with the very worst care an average herb dies in about 4 days, so in one night.
 - **Growing speed:** within those days plants live ×15 faster than real ones, so ×360 in all. With perfect care, on average: a herb 5 days, a geophyte 7, a climber 19, a succulent 32, a woody plant 82. What passed while the page was closed is shown as a short time-lapse.
 - **Weakening and recovering** take three times longer than that (`FADE`). Without it, a quarter of the plants in danger died within 2 days.
