@@ -5,7 +5,7 @@ How sure each point is:
 - **Suggested:** proposed in the discussion, not confirmed. Don't build on it without asking.
 - **Open:** a question without an answer yet.
 
-Solar systems, planets, packets and the catalogue are a concept. None of it is in the game; two test pages try out parts of it (`prototype/systems/` and `prototype/planets/`).
+Solar systems, planets, packets and the catalogue are a concept. None of it is in the game; three test pages try out parts of it (`prototype/systems/`, `prototype/planets/` and `prototype/catalogue/`).
 
 # Pillars
 **Decided** 2026-12-24, from what the user felt while playing the prototype. New ideas are judged by these. They can still change: the slow test is running, and nothing with other players has been tried.
@@ -45,6 +45,19 @@ Solar systems, planets, packets and the catalogue are a concept. None of it is i
 - The game never tells what a plant wanted, not even afterwards. Trying again should stay interesting.
 - No written descriptions in the game: numbers, icons and short labels. All wording in the prototype is a placeholder.
 
+## The loop
+A recap from 2026-12-24. The user corrected the parts they disagreed with; those corrections are in the sections below.
+1. A solar system is here for a while, with a few planets. Then it leaves and another one comes.
+2. The player looks at its planets: labels, numbers, how much is discovered, the plants found so far. They wonder what lives there.
+3. They take a packet of seeds: an undiscovered plant, or a known one from the catalogue.
+4. They plant a seed in a case and set the knobs from what they know about the planet. That is a first guess, not the answer.
+5. They visit about once a day, see what changed, water, maybe turn a knob, and leave. Later stages of growth can change what the plant needs.
+6. The plant is fully grown. A letter tells how it went, never what it wanted. Whoever discovered it votes on its name.
+7. It moves to the garden for good and needs nothing any more.
+8. Again: the same plant, another one, or another planet.
+
+**Still unsolved:** the pace. On day 1 of the slow test the user was curious about the plants while away, but growing felt like it took forever. To judge when the test ends, around 2026-12-31.
+
 # Why players come back
 **Decided**
 - **Discovering is the pull of the week:** finding new plants and adding to a shared effort.
@@ -76,10 +89,9 @@ Solar systems, planets, packets and the catalogue are a concept. None of it is i
 # Choosing a planet
 **Decided**
 - The player chooses the planet freely.
-- To choose, they see the average difficulty of its plants, and how many are discovered and how many remain.
+- To choose, they see the average difficulty of its plants, and how much of the planet is discovered, probably as a percentage (user, 2026-12-24).
 
 **Suggested**
-- Show a count ("7 of 12") rather than a percentage.
 - Difficulty comes from real values: how extreme the planet is, how narrow its temperature range, how much its plants forgive.
 - Hard planets should fill up more slowly, so late in the week they are where something new can still be found.
 
@@ -118,10 +130,35 @@ Three cases and three packets are the numbers for now; the number of cases is no
 | Discovered by | Everyone who planted it while undiscovered and grew it to full | No |
 | Picture grown by | Whoever has grown it best so far | Until the system leaves |
 
-- An entry can be opened to see everyone's versions, with the best one as the cover. The same seed gives the same plant, but care leaves marks, so they differ.
+- An entry can be opened to see everyone's versions, with the best one as the cover. They are siblings, not clones (user, 2026-12-24): one species, but every plant has its own shape, and care leaves its marks on top.
 - It should not turn into a contest: no scores shown, no message to whoever loses the picture.
 - With equal results the first one keeps it. The game compares the finer number behind the letter.
+- **It is open from the start** (user, 2026-12-24): everyone can browse the plants and see how far each planet's discovery is. Browsing it is what the user misses most in the game right now.
+- The surprise has to come from the planets instead: more than one way of living on each, and recipes that are not too strict. Seeing the known plants then doesn't tell what the next one is.
 - Pictures are a hint at what a healthy plant looks like. That is fine. The knob settings are never shown.
+
+## Naming a plant
+**Decided** 2026-12-24. Only in the catalogue mock-up.
+- **A name has two parts, both chosen from lists of words** (user, after the interviews in Pokemon). Nothing is typed, so nothing has to be moderated.
+- **Everyone who discovered the plant votes on its name** (user: sharing the name strengthens the sense of community).
+- **The plant always has a name.** The first to finish proposes one, and the plant is called that at once, with a mark that it is still being voted on.
+- Everyone after that sees the proposals with their votes, and backs one or builds another.
+- The name with the most votes is the plant's name at any moment. A vote can be changed.
+- With equal votes the name that was proposed earliest wins.
+- When the system leaves, the name is final: the same rule as for the picture.
+- A name is used only once. It is reserved while it is proposed, and free again if it loses. While choosing, words that would make a used name turn grey (user: "build it"); choosing one says which plant has that name.
+- The code (3-07) stays visible, so a plant can be found after its name changed.
+- With many players only the leading proposals are shown.
+
+**Open**
+- **Which words?** The user's main doubt: the lists have to give enough choice. First ideas, only examples: look, mood, weather and time, character for the first part; body, objects, animals, people for the second. Surprising words, not only botanical ones. The user writes or approves them.
+- **Usernames** are the only typed text that is left. Offering names to pick from would remove moderation completely, but friends couldn't recognise each other.
+
+**Mock-up:** `prototype/catalogue/` (opens with a double-click), built 2026-12-24, not judged by the user yet.
+- Three views: the solar system, a planet (labels, numbers, difficulty, percentage, its plants), a plant (who discovered it, who grew the picture, everyone's versions).
+- The planets are fog, rain and wind from the recipes page. The plants are real, every sixth follows no recipe. Every player's plant is a sibling: same body shape, leaf, colours, flower and kind of roots; its own branches, leaf places and root paths. The generator could do this already (its "shape gene"), so nothing in it was changed.
+- Every plant has a name with proposals and votes, and a builder with 2 × 60 trial words (`words.js`, easy to edit). Anyone can vote on any plant there, to try it out.
+- Packets can be taken and put back, three at most. Planting doesn't work. Players, discoveries, difficulty and all names are made up (the players' names too).
 
 # The generator
 **Decided**
@@ -151,9 +188,9 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - A planet is a sentence, a climate and three to five recipes. A recipe is one way of living there; each plant follows one, plus a few oddities. Set for the whole planet at once, the settings would mix at random and no plant would make sense.
 - A recipe fixes a few settings as always, mostly or never. Everything else stays chance.
 - The planet tells the fact, never what the plants do about it.
-- Start from the sentence, and let it decide which new plant parts are worth drawing. Missing so far: a real fog net, a leaf cup that holds water, hairs on leaves and stems.
+- Start from the sentence, and let it decide which new plant parts are worth drawing. What is missing so far: see "New features for the generator" below.
 
-**The test page:** `prototype/planets/` (opens with a double-click). The user finds the method and the tool very interesting (2026-12-24); the single recipes are not judged yet.
+**The test page:** `prototype/planets/` (opens with a double-click). The user finds the method and the tool very interesting (2026-12-24); the single recipes are not judged yet. Mixed together, the plants of the wind planet look like they come from the same place (user).
 
 | Part | What it does |
 |---|---|
@@ -194,6 +231,7 @@ Discussed 2026-12-24.
 - A planet is described by short, factual labels ("Constant earthquakes"), not by sentences ("The ground never stops shaking").
 - Labels can be combined on one planet.
 - They could be shown as a bullet list under the planet's name in the eventual UI.
+- **Labels and care** (user: "fine like that i think"): every label is true for the looks, and some also matter for care ("Perennial fog": humid air; "Low gravity": nothing). The game doesn't say which. A label never contradicts what the plants want. The numbers (temperature range, distance, luminosity) stay beside them.
 
 **The first 40** (ideas, only Perennial fog, Constant rain, Low gravity and Extreme winds have been tried)
 - **Light:** Tidally locked, Months-long nights, Two suns, Glowing ground, Permanent eclipse, Frequent solar flares
@@ -209,6 +247,26 @@ Discussed 2026-12-24.
 - Each label sets a part of the climate; what no label sets stays chance. Labels that contradict each other can't be combined.
 - The recipes are written for the combination, not for each label alone.
 - The last three Life labels give away how the plants look, so the player shouldn't see them.
+
+# New features for the generator
+**Decided** 2026-12-24: the generator isn't changed for now. First the list of features has to be better defined (user).
+
+A first list, from imagining 14 planets with two labels each. **Suggested**, nothing is chosen yet:
+
+| Feature | Planets that need it |
+|---|---|
+| **Coat:** hairs, wool, crystals, crust | Perennial fog + Permanent eclipse; Permanent snow + Months-long nights; Two suns + Salt flats; Shifting dunes + Constant sandstorms |
+| **Cups:** leaves that hold water | Geyser fields + Thin atmosphere; High gravity + Constant rain; Epiphytes only + Perennial fog |
+| **Facing:** all leaves turned one way | Tidally locked + Extreme winds; Two suns + Salt flats; Life only in caves + Glowing ground |
+| **Dead parts that stay,** as a roof or a crust. Could be mistaken for a sick plant | Volcanic + Acid rain; One rainfall a year + Boiling days, freezing nights; Shifting dunes + Constant sandstorms |
+| **Closing:** leaves that fold shut and open again. It is movement, so more work | Permanent snow + Months-long nights; One rainfall a year + Boiling days, freezing nights; Geyser fields + Thin atmosphere |
+| **Floats:** parts filled with gas | Low gravity + Dense atmosphere; Extreme tides + Strong lunar pull |
+| **Growing from the ceiling** | Life only in caves + Glowing ground |
+| **Two plants in one,** a host and its guests | Epiphytes only + Perennial fog |
+
+- Unidentified herbivore + Bare rock needs nothing new: round, grey plants that look like stones.
+- Coat would be the first: it is needed most often, works on every plant, and changes the outline, so it doesn't depend on colour.
+- New features should show in the outline first. Patterns and colours alone don't make a planet recognisable.
 
 # Versions of the generator
 Discussed 2026-12-24. Not built.
@@ -254,6 +312,19 @@ The suggestions here and in the next section: the user finds them interesting an
 - **Needs change with the phase of the plant's life** (the user's idea for the basic rule): for example lots of water at first, and after the first stem almost none, but high air humidity.
 - **The needs could come from the seasons of the planet, or of the region the plant is from** (the user's idea, not settled): a planet with an extremely cold season after a very hot and humid one; a plant born in the cold season needs cold at the start of its life. This guides the player's decisions.
 
+**Where it stands since 2026-12-24 (user):** growth is divided into stages, and a plant's care can change when it goes from one stage to the next.
+- The stages are checkpoints the player can recognise, so a change there is easier to accept.
+- The changes differ from plant to plant. That is just how a plant is; the reason is left to the player's imagination.
+- It is systematic, so not everything has to be authored.
+- A new stage usually changes one need or none, in rare cases two.
+- This takes the place of the seasons idea above and of the suggestions about seasons below.
+
+Suggested for the stages, not confirmed:
+- Four stages, each announced by the plant itself: seedling (small first leaves), growing (they wither, the real leaves come), flowering (buds), fruit. Plants without flowers or fruit have fewer.
+- The changes are rolled from the seed, so all seeds of a packet have the same ones: what the first seed teaches helps with the second.
+- More changes make a harder plant. The soil never changes, and needs stay within what the planet allows.
+- A change comes slowly, after the new stage can be seen, so a mild sign comes long before any harm.
+
 **The user's doubts**
 - Letting the system decide when needs change, the planet what and the plant how much: not logical, felt like a gimmick. Dropped.
 - It could become a game of only reacting: nobody would guess that a plant needs less light on Wednesdays.
@@ -286,6 +357,7 @@ The suggestions here and in the next section: the user finds them interesting an
 | Company | It leans toward or away from the next case | A certain kind of neighbour, or none |
 
 **Looked at and set aside**
+- Changes in care that come from planet labels ("One rainfall a year", "Forty-year winters"): clunky, and such long times don't fit the time a plant lives in the game (user, 2026-12-24).
 - Signs that mean something else in each system: clunky, a sign has to make sense by itself. Why would cracks in a stem mean anything other than too little water or humidity?
 - The same sign being normal in one system and bad in another: still felt weird to the user.
 - Very alien signs that remind of nothing (the user's idea): would make the start even blinder.
@@ -304,8 +376,8 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 # Open questions
 - **How many plants per planet?** It depends on how fast plants grow, and that differs a lot. With perfect care, in real time: a herb about 5 hours, a geophyte 7, a climber 19, a succulent 32, a woody plant 82. Plants that bear fruit take about 4 hours more. So in one week there is time for many herbs, but only two woody plants in a row.
 - **Few players:** is it still fun for five people, or alone?
-- **Who names a plant?** The first idea was that the first grower names it. Now several players can discover the same one.
 - **Scores online:** the first idea was a catalogue with the best score of every plant. Now no scores are shown. How many people grew a plant could still be shown.
+- **Siblings in the game itself:** the seeds of one packet would each grow a sibling, with the same needs. In the prototype the same seed still grows the same plant.
 - **Planting again:** the prototype allows it without a limit, dead plants too. Packets and leaving systems would change that.
 - **How many cases** does a player have?
 - **More information about planets:** to be worked out later. Now: temperature range, distance to the star, luminosity.
@@ -320,5 +392,9 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 | Packets handed out every day | They pile up, and visiting becomes a duty |
 | All seeds of a packet count once the first was planted in time | More complicated, and it removes the choice between planting all at once or one by one |
 | Keeping it secret that the plant in your packet has been discovered | The player has to know before planting the next seed |
+| Hiding a planet's pictures, or showing only outlines, until the player has planted something from it | A forced limit just to solve one problem, not elegant |
+| Showing in the catalogue that someone is growing an undiscovered plant right now | The user said no; the percentage is enough |
+| Free text for plant names | Somebody would have to moderate it |
+| Latin names made by the game, with the discoverer's username in them | Usernames need moderation too, and combining words is more fun |
 | Written field notes about a seed | Too specific, and no generated text in the game |
 | Showing what a plant wanted, or a picture of the perfect plant | Takes away the reason to try again |
