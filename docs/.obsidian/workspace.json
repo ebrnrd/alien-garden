@@ -13,15 +13,36 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "plant_generation.md",
+                "file": "game_design.md",
                 "mode": "source",
-                "source": false
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "plant_generation"
+              "title": "game_design"
+            }
+          },
+          {
+            "id": "784f27e46594094b",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "slow_test_additional_feedback.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
+              "icon": "lucide-file",
+              "title": "slow_test_additional_feedback"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -188,8 +209,13 @@
       "bases:Create new base": false
     }
   },
-  "active": "7c23b178249d34fe",
+  "active": "784f27e46594094b",
   "lastOpenFiles": [
+    "game_design.md.tmp.30632.c3d2d0df630d",
+    "game_design.md.tmp.30632.f4cdb1a1c9d5",
+    "game_design.md",
+    "slow_test_additional_feedback.md",
+    "plant_generation.md",
     "plant_generator.md",
     "genetic_system.md",
     "plant_system_rework.md",

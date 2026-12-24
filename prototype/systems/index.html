@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cosmic Garden: five systems</title>
+<!-- Can five solar systems be told apart by their plants alone? docs/game_design.md, "The generator". Works with a double-click, without a server. -->
+<style>
+  :root { --ink:#111; --mute:#777; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:8px 14px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  h1 { font-size:14px; margin:0; }
+  button { font:inherit; padding:4px 10px; border:1px solid #bbb; background:#fff; border-radius:4px; cursor:pointer; color:var(--ink); }
+  button:hover { background:#f0f0f0; }
+  button:disabled { opacity:.4; cursor:default; }
+  label { display:flex; align-items:center; gap:4px; }
+  .grp { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
+  #state { color:var(--mute); }
+  main { padding:14px; display:flex; flex-direction:column; gap:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+  section h2 { font-size:16px; margin:0; display:inline-block; }
+  .rule { color:var(--mute); margin-left:10px; }
+  body:not(.told) .rule { display:none; }
+  .chip { display:inline-block; width:16px; height:12px; vertical-align:-1px; border:1px solid #999; }
+  .plants { display:grid; grid-template-columns:repeat(auto-fill, 160px); gap:6px 10px; margin-top:6px; }
+  canvas { display:block; image-rendering:pixelated; }
+  .plants canvas { width:160px; height:176px; background:#fafafa; }
+  #test { position:fixed; right:14px; bottom:14px; z-index:6; background:#fff; border:1px solid var(--ink); border-radius:6px; padding:10px; width:342px; max-width:calc(100vw - 28px); }
+  #test[hidden] { display:none; }
+  #test canvas { width:320px; height:352px; max-width:100%; }
+  #test p { margin:0 0 8px; }
+  #answers { display:flex; gap:6px; margin-top:8px; }
+  #answers button { flex:1; font-size:15px; }
+  #test table { border-collapse:collapse; margin:4px 0 10px; }
+  #test td, #test th { text-align:left; padding:1px 14px 1px 0; font-weight:400; }
+  #test th { color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Five systems</h1>
+  <div class="grp"><span>Each system shares:</span>
+    <label><input type="checkbox" id="shapes" checked> body shapes</label>
+    <label><input type="checkbox" id="colours" checked> leaf colours</label>
+    <label><input type="checkbox" id="trait" checked> one trait</label></div>
+  <button id="other">Five others</button>
+  <label><input type="checkbox" id="tell"> Show what they share</label>
+  <button id="start" disabled>Test me</button>
+  <span id="state" role="status"></span>
+</header>
+<main id="systems"></main>
+<div id="test" role="dialog" aria-label="Test" hidden></div>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="systems.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), NAMES = 'ABCDE', ROWS = 176, WAYS = ['shapes', 'colours', 'trait'];
+let search = null, jobs = [], extra = [], cells = [], drawn = 0, set = Math.max(1, parseInt(location.hash.slice(1), 10) || 1);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+
+function draw(canvas, plant, px) {      // grown and in flower
+  const p = Systems.grow(plant), v = PlantView.create(canvas, p, p.plan, { px, rows: ROWS }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v);
+}
+
+function begin() {
+  const by = Object.fromEntries(WAYS.map(k => [k, $(k).checked])); location.replace('#' + set); quit(); search = Systems.make(set, by); jobs = []; extra = []; drawn = 0; $('start').disabled = true; $('systems').innerHTML = '';
+  cells = [...NAMES].map(n => { const s = el('section'), rule = el('span', '', 'rule'), grid = el('div', '', 'plants'); s.append(el('h2', n), rule, grid); const c = Array.from({ length: Systems.SHOWN }, () => { const q = document.createElement('canvas'); q.width = 160; q.height = ROWS; grid.append(q); return q; }); $('systems').append(s); return { rule, c }; });
+  $('state').textContent = 'Looking for plants…'; search.by = by;
+}
+function told(rules, by) {
+  rules.forEach((q, i) => { const r = cells[i].rule, parts = []; if (by.shapes) parts.push(q.shapes.join(', ')); if (by.trait) parts.push(q.trait); r.textContent = parts.join(' · ') || (by.colours ? '' : 'nothing');
+    if (by.colours) for (const c of [q.colour.dark, q.colour.light]) { const x = el('span', '', 'chip'); x.style.background = c; r.append(' ', x); } });
+}
+function take(x) {
+  if (x.rules) return told(x.rules, search.by);
+  if (x.n < Systems.SHOWN) jobs.push([cells[x.sys].c[x.n], x.plant]); else extra.push(x);
+}
+// a bit of searching and one drawing at a time, so the page never freezes
+setInterval(() => {
+  const t = performance.now(); if (!search && !jobs.length) return;
+  while (search && performance.now() - t < 25) { const { value, done } = search.next(); if (done) search = null; else if (value) take(value); }
+  if (jobs.length) { draw(...jobs.shift(), 1); drawn++; }
+  const all = Systems.COUNT * Systems.SHOWN, ready = !search && !jobs.length; $('state').textContent = ready ? 'Set ' + set : `${drawn} of ${all} plants`; $('start').disabled = !ready;
+}, 10);
+
+// ---- the test: plants not on the page, one by one, and no answer until the end
+let quiz = null;
+function quit() { quiz = null; $('test').hidden = true; }
+function start() {
+  const order = extra.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (!order.length) return; $('tell').checked = false; tell(); quiz = { order, at: 0, said: [] }; ask();
+}
+function ask() {
+  const T = $('test'), { order, at } = quiz; T.hidden = false; T.innerHTML = ''; const c = document.createElement('canvas'), row = el('div'); row.id = 'answers';
+  for (const [i, n] of [...NAMES].entries()) { const b = el('button', n); b.onclick = () => { quiz.said.push(i); quiz.at++; quiz.at < order.length ? ask() : result(); }; row.append(b); }
+  T.append(el('p', `Plant ${at + 1} of ${order.length}. Which system is it from?`), c, row); draw(c, order[at].plant, 2);
+}
+function result() {
+  const T = $('test'), { order, said } = quiz, right = order.filter((x, i) => x.sys === said[i]).length; T.innerHTML = ''; const table = el('table'), head = el('tr'); for (const h of ['Plant', 'You said', 'It was']) head.append(el('th', h)); table.append(head);
+  order.forEach((x, i) => { const r = el('tr'); for (const s of [i + 1, NAMES[said[i]], NAMES[x.sys] + (x.sys === said[i] ? ' ✓' : '')]) r.append(el('td', String(s))); table.append(r); });
+  const p = el('p'), b = el('button', 'Close'); p.append(el('b', `${right} of ${order.length} right.`), ` Pure guessing gets about ${Math.round(order.length / Systems.COUNT)}.`); b.onclick = quit; T.append(p, table, b);
+}
+const tell = () => document.body.classList.toggle('told', $('tell').checked);
+
+for (const k of WAYS) $(k).onchange = begin;
+addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n > 0 && n !== set) { set = n; begin(); } });
+$('other').onclick = () => { set++; begin(); }; $('tell').onchange = tell; $('start').onclick = start; tell(); begin();
+</script>
+</body>
+</html>

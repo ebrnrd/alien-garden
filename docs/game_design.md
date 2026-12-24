@@ -5,7 +5,7 @@ How sure each point is:
 - **Suggested:** proposed in the discussion, not confirmed. Don't build on it without asking.
 - **Open:** a question without an answer yet.
 
-Solar systems, planets, packets and the catalogue are a concept. None of it is built.
+Solar systems, planets, packets and the catalogue are a concept. None of it is in the game; two test pages try out parts of it (`prototype/systems/` and `prototype/planets/`).
 
 # Pillars
 **Decided** 2026-12-24, from what the user felt while playing the prototype. New ideas are judged by these. They can still change: the slow test is running, and nothing with other players has been tried.
@@ -129,8 +129,77 @@ Three cases and three packets are the numbers for now; the number of cases is no
 
 **Suggested**
 - What it needs most is stronger contrast between systems: outlines and colours recognised at a glance.
-- It doesn't have to be finished first. New traits can arrive with new systems, as long as old plants keep being drawn by the old rules.
-- A first test: one page with five systems and twelve plants of each. Can you tell the systems apart without labels?
+- It doesn't have to be finished first. New traits can arrive with new systems, as long as old plants keep being drawn by the old rules (see [Versions of the generator](#versions-of-the-generator)).
+- A first test: one page with five systems and twelve plants of each. Can you tell the systems apart without labels? Built 2026-12-24, with a poor first result (below): `prototype/systems/` (opens with a double-click).
+  - Each system is held together by five body shapes, one family of leaf colours and one trait. Each of the three can be switched off; with all off it is any plants, as today.
+  - "Five others" rolls new systems by rule, nothing is chosen by hand: it tests whether systems could make themselves. Different climates per planet are not in it.
+  - "Test me" shows ten plants that are not on the page and asks which system each is from. Guessing gets about 2.
+  - First impression (Claude): the colours do most of the work. Without them the systems are hard to tell apart, so shapes and traits need to show more.
+  - First result (user, 2026-12-24): 3 of 10 with all three on, hardly better than guessing. The user is colorblind, so systems must also differ without hue: by outline, size, brightness or pattern.
+
+# Planets from recipes
+Discussed 2026-12-24, after the first result of the five-systems test.
+
+**From the user**
+- The question that describes the game well: "I wonder what plants would look like in a planet like this."
+- The focus is the conditions that rule how the plants look. The planet, its distance and the brightness of its star are worked out backwards from them.
+- A mild planet overrun by succulents gets interesting when they take over the roles of the other plants.
+- The most interesting planets are the ones with weather, like "Never rain, always fog", but only if the plants make you say "that makes sense" or at least "that's interesting". Animals are fine too.
+- An author should be able to combine many settings until the plants match the description, without constantly adding content.
+
+**Suggested**
+- A planet is a sentence, a climate and three to five recipes. A recipe is one way of living there; each plant follows one, plus a few oddities. Set for the whole planet at once, the settings would mix at random and no plant would make sense.
+- A recipe fixes a few settings as always, mostly or never. Everything else stays chance.
+- The planet tells the fact, never what the plants do about it.
+- Start from the sentence, and let it decide which new plant parts are worth drawing. Missing so far: a real fog net, a leaf cup that holds water, hairs on leaves and stems.
+
+**The test page:** `prototype/planets/` (opens with a double-click). The user finds the method and the tool very interesting (2026-12-24); the single recipes are not judged yet.
+
+| Part | What it does |
+|---|---|
+| Sentence and climate | What the player would know, and the habitat of the plants. Whatever is left on "chance" is rolled |
+| Recipes | Each setting is *always*, *mostly* (about six plants in seven) or *never* one of the chosen values. Settings that aren't listed stay chance |
+| Colours (the user's idea) | A list of possible colours; each plant picks one and may shift a little around it. Flowers and fruit pick from the same list, unless they are set free. Without a list, colours are random as today |
+| Contrast (the user's idea) | A lowest and a highest level of brightness difference; each plant gets its own in between, or random as today |
+| "No recipe" row | What today's rules make of the same climate, without the planet's colours |
+| Hide and mix | All plants in one crowd: do they fit the sentence? |
+| Copy as text | The whole planet, to keep or share. Changes are saved in the browser only; the first versions are in `recipes.js` |
+
+The generator itself is unchanged. It rolls a plant as always, and the page replaces what breaks a rule. What can't be replaced, like how closely a net is woven, is found by trying other seeds.
+
+**The planets so far**
+
+| Planet | Recipes |
+|---|---|
+| Never rain, always fog | Comb (large, finely divided leaves over wide, shallow roots), Curtain (long hanging roots, almost none in the soil), Net (stems woven into a mesh) |
+| Scorching hot, and it never stops raining | Gutter (long drip tips), Sieve (leaves full of holes), Snorkel (roots that come up for air), Stilts (a trunk on tall roots), Umbrella (giant leaves as roofs) |
+
+**First impressions (Claude)**
+- Most recipes can be recognised by outline or structure, without colour. Net is the weakest: it often looks like a knotted shrub. Gutter is subtle.
+- Every part already existed. The rain planet only needed more settings on the page.
+- Ideas in the leaves need many settings (eight to eleven) and calm plants: few, big leaves without a pattern. Ideas in the body or the roots need far fewer; Stilts has three.
+- On the rain planet the rain shows more than the heat. The heat may need a recipe of its own.
+- A narrow range of colours and contrast should give a planet more character than a wide one.
+
+**Open**
+- Conditions the case can't recreate, like wind: do they change only the looks?
+
+# Versions of the generator
+Discussed 2026-12-24. Not built.
+
+**The problem:** a saved plant is its seed and its care, and its look is grown again from the seed. In a trial, one new herbaceous body shape changed 11% of 5,000 old plants; most of those jumped to a different old shape, because a new option shifts the odds of the others.
+
+**The user's idea:** the generator comes in versions, and each plant knows which one it belongs to.
+
+**Suggested**
+- One generator that knows its history, not a full copy for every version. Every option is marked with the version it arrived in, and older plants don't see it. Old odds are kept for old versions.
+- A changed drawing is added as a new shape beside the old one. A version number alone doesn't protect against it.
+- A set of old plants from each version is compared automatically after every change.
+- A solar system can arrive with a new version, but doesn't have to: recipes made of existing parts change no old plants.
+- All plants of today are version 1. To be built after the slow test, before the generator gets new shapes.
+
+**Open**
+- Which version does a plant bred from two versions get?
 
 # How many plants, how many players
 The suggestions here and in the next section: the user finds them interesting and stored them for later (2026-12-23).
@@ -194,6 +263,17 @@ The suggestions here and in the next section: the user finds them interesting an
 - Signs that mean something else in each system: clunky, a sign has to make sense by itself. Why would cracks in a stem mean anything other than too little water or humidity?
 - The same sign being normal in one system and bad in another: still felt weird to the user.
 - Very alien signs that remind of nothing (the user's idea): would make the start even blinder.
+
+# Money
+Discussed 2026-12-24, for the version with other players. It is about paying for the project; inside the game there is still no money.
+
+**Decided**
+- It is a niche, weird shared experiment, not a business meant to support a team. It should at least pay for itself.
+
+**Suggested**
+- Free to play, with a one-time supporter purchase (case styles, garden backgrounds) that never touches discovering. No ads, paid packets, extra cases or subscription.
+- Before building the online part: one small solar system with 5 to 10 friends.
+- A first season with a planned end, instead of a promise to run forever. The user: feels safer, but they wonder if the generator could give enough variety to go on indefinitely (open).
 
 # Open questions
 - **How many plants per planet?** It depends on how fast plants grow, and that differs a lot. With perfect care, in real time: a herb about 5 hours, a geophyte 7, a climber 19, a succulent 32, a woody plant 82. Plants that bear fruit take about 4 hours more. So in one week there is time for many herbs, but only two woody plants in a row.

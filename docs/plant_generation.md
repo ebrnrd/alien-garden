@@ -47,7 +47,7 @@ Flowers take their hue from the stem (see [Colour](#colour)). Fruit uses the sam
   Habitat generator: constraints (optional) → habitat genes
   Plant generator:   habitat → type, body, organs…
   ```
-  Today the constraints are empty and the habitat generator uses its default weights. It can be tested alone (generate thousands of habitats, check the mix). Later a planet passes in ranges and biases without changing anything downstream. The plant generator doesn't care where a habitat came from: rolled, inherited, hand-made, or from a planet.
+  Today the constraints are empty and the habitat generator uses its default weights. It can be tested alone (generate thousands of habitats, check the mix). Later a planet passes in ranges and biases without changing anything downstream. The plant generator doesn't care where a habitat came from: rolled, inherited, hand-made, or from a planet. A first trial of planets, with recipes and colours laid over the generator from outside, is in `prototype/planets/` (see [[game_design]], "Planets from recipes").
 
 ## How influences combine
 Used at every step, not only for types:

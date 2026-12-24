@@ -1,0 +1,4 @@
+- Day 1
+	- I find myself curious of how my plants are doing when im not at the computer
+	- I feel like they are taking forever to grow
+	- 

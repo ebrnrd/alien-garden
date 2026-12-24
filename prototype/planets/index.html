@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cosmic Garden: a planet from recipes</title>
+<!-- Do these plants fit the sentence? A planet made of a few recipes, each one way of living there. docs/game_design.md, "The generator". Works with a double-click, without a server. -->
+<style>
+  :root { --ink:#111; --mute:#666; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  button, select { font:inherit; color:var(--ink); border:1px solid #bbb; background:#fff; border-radius:4px; }
+  button { padding:4px 10px; cursor:pointer; }
+  button:hover { background:#f0f0f0; }
+  select { padding:3px 4px; max-width:100%; }
+  label { display:flex; align-items:center; gap:5px; }
+  input[type=text], textarea { font:inherit; color:var(--ink); border:1px solid transparent; background:transparent; border-radius:4px; padding:2px 4px; margin-left:-5px; width:100%; }
+  input[type=text]:hover, textarea:hover { border-color:var(--line); }
+  input[type=text]:focus, textarea:focus { border-color:#888; background:#fff; outline:none; }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  #says { font-size:24px; font-weight:600; }
+  #state, .none { color:var(--mute); }
+  main { padding:14px; display:flex; flex-direction:column; gap:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; display:grid; grid-template-columns:300px minmax(0, 1fr); gap:16px; align-items:start; }
+  input.name, .name { font-size:17px; font-weight:600; }
+  .idea { color:var(--mute); resize:none; min-height:3.2em; }
+  .rule { border-top:1px solid #eee; padding:6px 0; display:grid; grid-template-columns:1fr auto auto; gap:4px 6px; align-items:center; }
+  .values { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .chip { padding:1px 6px; border-color:#888; }
+  .chip::after { content:" ×"; color:var(--mute); }
+  .x { padding:0 6px; border-color:transparent; color:var(--mute); }
+  .foot { border-top:1px solid #eee; padding-top:8px; }
+  .plants { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
+  .plants button { padding:0; border-color:transparent; background:#fafafa; display:flex; justify-content:center; overflow:hidden; }
+  .plants button:hover { border-color:#888; }
+  canvas { display:block; image-rendering:pixelated; }
+  .plants canvas { width:240px; height:324px; flex:none; }
+  .knob { display:grid; grid-template-columns:auto auto; gap:2px 12px; align-items:center; width:250px; }
+  .knob input[type=range] { grid-column:1 / -1; width:100%; margin:0; accent-color:var(--ink); }
+  .knob label { justify-self:end; }
+  .knob canvas { grid-column:1 / -1; width:100%; height:16px; border:1px solid #888; }
+  .knob label.end { grid-column:1 / -1; justify-self:stretch; display:grid; grid-template-columns:52px 1fr; }
+  .knob label.end input { grid-column:auto; }
+  .off { opacity:.45; }
+  body.mixed section { display:block; }
+  dialog { border:1px solid var(--ink); border-radius:6px; padding:12px; max-width:calc(100vw - 20px); max-height:calc(100vh - 20px); }
+  dialog::backdrop { background:#0006; }
+  dialog canvas { width:480px; height:648px; cursor:crosshair; }
+  dialog .row { justify-content:space-between; margin-bottom:8px; }
+  @media (max-width:760px) { section { grid-template-columns:minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <input type="text" id="says" aria-label="What the player knows about this planet">
+  <div class="row" id="climate"></div>
+  <div class="row" id="colour" style="align-items:flex-start"></div>
+  <div class="row">
+    <label>Planet <select id="which"></select></label>
+    <button id="other">Other plants</button>
+    <label><input type="checkbox" id="mixed"> Hide the recipes and mix the plants</label>
+    <label><input type="checkbox" id="bloom" checked> Flowers</label>
+    <button id="add">New recipe</button>
+    <button id="copy">Copy this planet as text</button>
+    <button id="reset">Back to the first version</button>
+    <span id="state" role="status"></span>
+  </div>
+</header>
+<main id="list"></main>
+<dialog id="big"><div class="row"><span id="bigName"></span><button id="close">Close</button></div><canvas></canvas></dialog>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="recipes.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), G = PlantGen, S = Recipes.SETTINGS, SHOWN = 8, PX = 1.5, PLANETS = Recipes.PLANETS, KEY = () => 'planet-recipes' + (which === 'fog' ? '' : ':' + which), CLIMATE = { temp: 'Temperature', water: 'Soil water', hum: 'Humidity', light: 'Light', season: 'Season', niche: 'Place', soil: 'Soil' };
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }, copyOf = x => JSON.parse(JSON.stringify(x));
+let which = 'fog', planet = null, set = 1, jobs = [], open = null, ids = [], nextId = 0;
+function load() {      // which planet: from the address (#rain)
+  const h = location.hash.slice(1); which = h in PLANETS ? h : 'fog'; planet = null; try { planet = JSON.parse(localStorage.getItem(KEY())); } catch (e) { /* nothing kept */ }
+  if (!planet || !Array.isArray(planet.recipes)) planet = copyOf(PLANETS[which]); number(); $('which').value = which;
+}
+const number = () => { ids = planet.recipes.map((r, i) => i); nextId = ids.length; };      // a recipe keeps its number, so removing one doesn't change the plants of the others
+const save = () => { try { localStorage.setItem(KEY(), JSON.stringify(planet)); } catch (e) { /* it only lasts until the page closes */ } };
+const select = (first, options, onchange, label) => { const s = el('select'); s.setAttribute('aria-label', label || first); if (first !== null) s.append(new Option(first, '')); for (const [v, t] of options) s.append(new Option(t, v)); s.onchange = () => onchange(s.value); return s; };
+
+// ---- plants: one at a time, so the page never freezes
+function draw(canvas, p, px) { const v = PlantView.create(canvas, p, p.plan, { px, rows: CH }); v.fruit = 0; if ($('bloom').checked) FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v); return v; }
+const frame = (grid, n) => { const b = el('button'), c = document.createElement('canvas'); c.width = CW * PX; c.height = CH * PX; b.append(c); b.setAttribute('aria-label', 'Enlarge plant ' + n); grid.append(b); return b; };
+const later = (grid, b, recipe, seed) => jobs.push({ grid, run: () => { const p = Recipes.grow(planet, recipe, seed); draw(b.firstChild, p, PX); b.onclick = () => show(p); } });
+function plants(grid, recipe, id) {      // the old plants stay until the new ones are ready
+  jobs = jobs.filter(j => j.grid !== grid); for (let n = 0; n < SHOWN; n++) later(grid, grid.children[n] || frame(grid, n + 1), recipe, `planet${set}-${id}-${n}`);
+}
+setInterval(() => { if (jobs.length) { const j = jobs.shift(); try { j.run(); } catch (e) { console.error(e); } } $('state').textContent = jobs.length ? jobs.length + ' plants to go' : ''; }, 10);
+function show(p) {
+  const g = p.gen; $('bigName').textContent = $('mixed').checked ? 'Brush it with the cursor' : `${p.recipe ? p.recipe.name : 'No recipe'}: ${g.sub}, ${G.TYPE_NAMES[g.type]}, ${RootPlan.describe(p)}`;
+  $('big').showModal(); open = draw($('big').querySelector('canvas'), p, 3); PlantView.feel(open);
+}
+$('big').onclose = () => { if (open) PlantView.unfeel(open); open = null; }; $('close').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+
+// ---- one recipe: its rules on the left, its plants on the right
+function panel(recipe, id, grid) {
+  const box = el('div', '', 'panel'), changed = () => { save(); box.replaceWith(panel(recipe, id, grid)); plants(grid, recipe, id); };
+  const name = el('input', '', 'name'), idea = el('textarea', '', 'idea'); name.type = 'text'; name.value = recipe.name; idea.value = recipe.idea; idea.rows = 2; name.setAttribute('aria-label', 'Name of the recipe'); idea.setAttribute('aria-label', 'How these plants live');
+  name.oninput = () => { recipe.name = name.value; save(); }; idea.oninput = () => { recipe.idea = idea.value; save(); }; box.append(name, idea);
+  for (const [k, rule] of Object.entries(recipe.rules)) {
+    const s = S[k]; if (!s) continue;
+    const r = el('div', '', 'rule'), mode = select(null, Recipes.MODES.map(m => [m, m]), v => { rule.mode = v; changed(); }, s.name + ': how strict'), x = el('button', '×', 'x'), vals = el('div', '', 'values');
+    mode.value = rule.mode; x.setAttribute('aria-label', 'Leave ' + s.name + ' to chance'); x.title = 'Leave to chance'; x.onclick = () => { delete recipe.rules[k]; changed(); };
+    for (const v of rule.values) { const c = el('button', s.values[v] || v, 'chip'); c.setAttribute('aria-label', 'Remove ' + (s.values[v] || v)); c.onclick = () => { rule.values = rule.values.filter(q => q !== v); changed(); }; vals.append(c); }
+    const left = Object.entries(s.values).filter(([v]) => !rule.values.includes(v)); if (left.length) vals.append(select(rule.values.length ? '+' : 'choose…', left, v => { if (v) rule.values.push(v); changed(); }, 'Add a value to ' + s.name));
+    r.append(el('span', s.name), mode, x, vals); box.append(r);
+  }
+  const foot = el('div', '', 'row foot'), free = Object.entries(S).filter(([k]) => !recipe.rules[k]).map(([k, s]) => [k, s.name]), gone = el('button', 'Remove recipe');
+  foot.append(select('Fix something else…', free, k => { if (k) recipe.rules[k] = { mode: 'always', values: [] }; changed(); }), gone);
+  gone.onclick = () => { if (!confirm(`Remove the recipe "${recipe.name}"?`)) return; const i = planet.recipes.indexOf(recipe); planet.recipes.splice(i, 1); ids.splice(i, 1); save(); layOut(); };
+  box.append(foot, el('div', 'Everything else is chance.', 'none')); return box;
+}
+// ---- the planet's colours: a list to pick from; without one they are random
+const RATES = ['very low', 'low', 'medium', 'high', 'very high'], pairOf = (x, d = 0) => { const C = { calm: 0.055, medium: 0.1, vivid: 0.2 }[x.strength] || 0.1, h = (x.hue + d + 360) % 360, at = L => [L, Math.min(C, LeafColor.most(L, h) * 0.98), h]; return { D: at(0.45), L: at(0.82) }; };
+function colours() {
+  const box = $('colour'), c = planet.colour = { ...planet.colour }, list = c.list = c.list || [], done = () => { save(); layOut(); }; box.innerHTML = '';
+  const slider = (name, max, step, value, oninput, onchange) => { const s = el('input'); Object.assign(s, { type: 'range', min: 0, max, step, value }); s.setAttribute('aria-label', name); s.oninput = () => oninput(+s.value); s.onchange = () => onchange(+s.value); return s; };
+  list.forEach((x, i) => {
+    const d = el('div', '', 'knob'), t = el('span'), right = el('label'), swatch = document.createElement('canvas'), gone = el('button', '×', 'x'); swatch.width = 250; swatch.height = 16;
+    const show = () => { t.textContent = LeafColor.describe(pairOf(x)); const g = swatch.getContext('2d'), shift = c.shift ?? Recipes.SHIFT; for (let k = 0; k < 250; k++) { const p = pairOf(x, (k / 249 * 2 - 1) * shift); g.fillStyle = LeafColor.hex(...p.D); g.fillRect(k, 0, 1, 8); g.fillStyle = LeafColor.hex(...p.L); g.fillRect(k, 8, 1, 8); } }; show();
+    const how = select('any strength', Object.entries(LeafColor.STRENGTH).map(([k, n]) => [k, n.toLowerCase()]), v => { if (v) x.strength = v; else delete x.strength; done(); }, 'Strength of colour ' + (i + 1)); how.value = x.strength || '';
+    gone.title = 'Remove this colour'; gone.setAttribute('aria-label', 'Remove colour ' + (i + 1)); gone.onclick = () => { list.splice(i, 1); done(); }; right.append(how, gone); d.append(t, right, slider('Hue of colour ' + (i + 1), 359, 1, x.hue, v => { x.hue = v; show(); }, done), swatch); box.append(d);
+  });
+  const add = el('button', list.length ? 'Add a colour' : 'Choose colours'); add.onclick = () => { list.push({ hue: list.length ? (list[list.length - 1].hue + 137) % 360 : 143 }); done(); }; if (!list.length) box.append(el('span', 'Colours: random')); box.append(add);
+  if (list.length) {
+    const d = el('div', '', 'knob'), t = el('span'), say = v => { t.textContent = 'Shift around each colour: ±' + v + '°'; }, now = c.shift ?? Recipes.SHIFT; say(now); d.append(t, slider('Shift around each colour', 90, 1, now, say, v => { c.shift = v; done(); })); box.append(d);
+    const lab = el('label'), f = el('input'); f.type = 'checkbox'; f.checked = !!c.free; f.onchange = () => { if (f.checked) c.free = true; else delete c.free; done(); }; lab.append(f, 'Flowers and fruit ignore the list'); box.append(lab);
+  }
+  // contrast: every plant gets its own level between the lowest and the highest; one slider pushes the other along
+  const d = el('div', '', 'knob'), t = el('span'), lab = el('label'), any = el('input'), rate = v => RATES[Math.min(4, Math.floor(v * 5))], now = c.contrast == null ? [0.25, 0.75] : [].concat(c.contrast, c.contrast).slice(0, 2);
+  const say = () => { t.textContent = 'Contrast: ' + (rate(now[0]) === rate(now[1]) ? rate(now[0]) : rate(now[0]) + ' to ' + rate(now[1])); }, ends = ['Lowest', 'Highest'].map((n, i) => slider(n + ' contrast', 1, 0.05, now[i], v => { now[i] = v; if (now[0] > now[1]) { now[1 - i] = v; ends[1 - i].value = v; } any.checked = false; say(); ends.forEach(e => e.classList.remove('off')); }, () => { c.contrast = now; done(); }));
+  any.type = 'checkbox'; any.checked = c.contrast == null; any.setAttribute('aria-label', 'Contrast: random'); any.onchange = () => { if (any.checked) delete c.contrast; else c.contrast = now; done(); }; if (any.checked) { t.textContent = 'Contrast'; ends.forEach(e => e.classList.add('off')); } else say();
+  lab.append(any, 'random'); d.append(t, lab); ends.forEach((e, i) => { const r = el('label', ['Lowest', 'Highest'][i], 'end'); r.append(e); d.append(r); }); box.append(d);
+}
+function layOut() {
+  jobs = []; const list = $('list'), mixed = $('mixed').checked; list.innerHTML = ''; document.body.classList.toggle('mixed', mixed); $('says').value = planet.says;
+  const C = $('climate'); C.innerHTML = '';
+  for (const [k, n] of Object.entries(CLIMATE)) { const lab = el('label', n), s = select('chance', G.LV[k].map(v => [v, v]), v => { if (v) planet.climate[k] = v; else delete planet.climate[k]; save(); layOut(); }, n); s.value = planet.climate[k] || ''; lab.append(s); C.append(lab); }
+  colours();
+  const part = left => { const s = el('section'), grid = el('div', '', 'plants'); if (left) s.append(left(grid)); s.append(grid); list.append(s); return grid; };
+  if (mixed) {      // all recipes in one crowd, in an order that says nothing
+    const grid = part(), all = planet.recipes.flatMap((r, i) => Array.from({ length: SHOWN }, (_, n) => ({ r, seed: `planet${set}-${ids[i]}-${n}` }))).sort((a, b) => h32(a.seed + 'mix') - h32(b.seed + 'mix')); all.forEach(({ r, seed }, i) => later(grid, frame(grid, i + 1), r, seed)); return;
+  }
+  planet.recipes.forEach((r, i) => plants(part(grid => panel(r, ids[i], grid)), r, ids[i]));
+  plants(part(() => { const box = el('div', '', 'panel'); box.append(el('div', 'No recipe', 'name'), el('div', 'What the generator makes today for the same climate.', 'none')); return box; }), null, 'free');
+}
+$('says').oninput = () => { planet.says = $('says').value; save(); }; $('other').onclick = () => { set++; layOut(); }; $('mixed').onchange = layOut; $('bloom').onchange = layOut;
+$('add').onclick = () => { planet.recipes.push({ name: 'New recipe', idea: 'How do these plants live here?', rules: {} }); ids.push(nextId++); save(); $('mixed').checked = false; layOut(); $('list').children[planet.recipes.length - 1].scrollIntoView({ block: 'center' }); };
+$('reset').onclick = () => { if (!confirm('Put this planet back as it was at first? Your changes are lost.')) return; planet = copyOf(PLANETS[which]); number(); save(); layOut(); };
+$('copy').onclick = async () => { const b = $('copy'); try { await navigator.clipboard.writeText(JSON.stringify(planet, null, 1)); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Copying was blocked'; } setTimeout(() => b.textContent = 'Copy this planet as text', 1500); };
+for (const [k, p] of Object.entries(PLANETS)) $('which').append(new Option(p.says, k)); $('which').onchange = () => { location.hash = $('which').value; }; addEventListener('hashchange', () => { load(); layOut(); });
+load(); layOut();
+</script>
+</body>
+</html>
