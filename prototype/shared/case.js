@@ -8,6 +8,7 @@
 //   grown(q, p, v): is it finished: grown, and its fruit ripe if it bears any
 //   trouble(c, p, hours): how far each problem shows on the plant, c.plant.signs (drawn by Signs)
 //   note(c, key, from, to): a knob was turned: into the diary;  pack / unpack: a plant's record for saving;  snap / unsnap: a whole case as it is now, for the replay
+//   week(): from now on every plant, whatever its type, lives about as long as a herb: a few days of the case (the slow test, prototype/slow)
 // c.set: the knobs. c.air: what it is really like in the case. It follows the knobs over some hours, or a player could sweep a knob and watch the leaves for the answer.
 // c.hand: watered by hand: no water knob, the soil dries by itself.
 'use strict';
@@ -39,9 +40,11 @@ const Case = (() => {
     if (k === 'soil') return clamp((value - want) / 2, -1, 1); const T = Care.edge(tol) * Care.REACH, d = Math.abs(value - want) / KNOBS[k].band, free = COMFORT * T, x = d <= free ? 0 : d < T ? T * (d - free) / (T - free) : d;
     return Math.sign(value - want) * Math.min(1, x / Care.REACH);
   }
+  let short = false; const week = () => { short = true; };
+  const span = (d, seed) => { const r = k => (h32(seed + ':week:' + k) % 1001) / 1000; return { grow: SPEED * mix(3.2, 4.4, r('grow')), fruit: SPEED * mix(0.8, 1.1, r('fruit')), fade: Math.min(d.fade, Life.DAYS.herb.fade) }; };
   function plant(seed) {
     const g = LeafPlan.prepare(G.generate(seed, { weird: 0.3 })), p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed); p.plan = LeafPlan.plan(p, p.gen, p.lg, {});
-    const f = p.flower = FlowerPlan.flower(p, 0); p.fplan = FlowerPlan.roll(p, { hold: f.view === 'side' ? f.hold : 'front' }); p.uplan = FruitPlan.roll(p, p.fplan, FruitPlan.fruit(p, 0), {}); p.days = Life.times(p.gen, seed); p.wants = wants(p.gen, seed); p.origin = origin(p.wants, seed); return p;
+    const f = p.flower = FlowerPlan.flower(p, 0); p.fplan = FlowerPlan.roll(p, { hold: f.view === 'side' ? f.hold : 'front' }); p.uplan = FruitPlan.roll(p, p.fplan, FruitPlan.fruit(p, 0), {}); p.days = Life.times(p.gen, seed); if (short) p.days = span(p.days, seed); p.wants = wants(p.gen, seed); p.origin = origin(p.wants, seed); return p;
   }
 
   // ---- the case
@@ -92,6 +95,6 @@ const Case = (() => {
   const pack = q => q && ({ ...q, life: { ...q.life, fallen: [...q.life.fallen] }, care: Object.fromEntries(Object.keys(Care.KEYS).map(k => [k, runs(q.care[k])])) });
   function unpack(q) { if (!q) return null; const care = Care.make(); for (const k in Care.KEYS) { let i = 0; for (const [x, n] of q.care[k]) { care[k].fill(x, i, i + n); i += n; } } return { ...q, care, life: { ...q.life, fallen: new Set(q.life.fallen) } }; }
   const clone = x => JSON.parse(JSON.stringify(x)), snap = c => clone({ hand: c.hand, set: c.set, air: c.air, plant: c.plant && pack({ ...c.plant, log: c.plant.log.slice(-1) }) }), unsnap = s => { const c = clone(s); c.plant = unpack(c.plant); return c; };
-  return { SPEED, KNOBS, SIGNS, show, feel, wants, origin, off, plant, make, sow, today, note, pour, settle, sense, trouble, rising, harm, grown, live, pack, unpack, snap, unsnap };
+  return { week, SPEED, KNOBS, SIGNS, show, feel, wants, origin, off, plant, make, sow, today, note, pour, settle, sense, trouble, rising, harm, grown, live, pack, unpack, snap, unsnap };
 })();
 if (typeof module !== 'undefined') module.exports = Case;

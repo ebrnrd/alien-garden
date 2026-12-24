@@ -54,6 +54,7 @@
   #plants { display:flex; flex-wrap:wrap; justify-content:center; padding:16px 16px 20px; row-gap:18px; } .plot { padding:0; border:0; border-radius:0; background:none; text-align:center; } .plot:hover { background:none; } .plot:hover .sign { text-decoration:underline; } .plot .sign { display:flex; gap:7px; justify-content:center; padding:7px 6px 0; font-size:13px; } .plot .sign span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:190px; }
   #seeds { width:min(860px, 94vw); } #packets { display:flex; flex-wrap:wrap; gap:12px; padding:16px; } .packet { width:154px; padding:6px; text-align:left; display:flex; flex-direction:column; gap:3px; } .packet .pic { width:140px; height:189px; border:1px solid var(--line); background:#fff; display:grid; place-items:center; color:var(--mute); font-size:12px; margin-bottom:3px; } .packet img { width:100%; height:100%; display:block; }
   #ask { padding:18px 20px; max-width:360px; } #ask div { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+  #visit { padding:18px 20px; width:min(460px, 94vw); } #visit p { margin:0 0 8px; } #visit .pick { display:flex; gap:8px; margin-bottom:18px; } #visit .pick button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:#fff; } #visit textarea { width:100%; font:inherit; padding:6px 8px; border:1px solid #aaa; border-radius:4px; resize:vertical; } #visit .end { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; } #visit textarea[readonly] { background:#f4f4f2; }
 </style>
 </head>
 <body>
@@ -77,6 +78,7 @@
 <dialog id="garden" aria-label="Garden"><div class="bar"><b>Garden</b><button class="close">Close</button></div><div id="plants"></div></dialog>
 <dialog id="seeds" aria-label="Seeds you know"><div class="bar"><b>Plant a seed you know</b><button class="close">Close</button></div><div id="packets"></div></dialog>
 <dialog id="result" aria-label="Evaluation"></dialog>
+<dialog id="visit" aria-label="Your visit"></dialog>
 <dialog id="ask"><p style="margin:0"></p><div><button value="no">Cancel</button><button value="yes"></button></div></dialog>
 <script src="../shared/stem-engine.js"></script>
 <script src="../shared/plant-gen.js"></script>
@@ -118,13 +120,15 @@
 <script src="replay.js"></script>
 <script src="garden.js"></script>
 <script src="zoom.js"></script>
+<script src="visits.js"></script>
 <script>
 'use strict';
-// Three cases to live with for a while: unknown seeds, hidden needs, one visit a day (docs/game_experience.md). ?peek shows what is hidden, for testing.
-const $ = id => document.getElementById(id), KEY = 'alien-garden-home', PEEK = new URLSearchParams(location.search).has('peek'), DAY = 36e5, HOUR = DAY / 24, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// Three cases to live with for a while: unknown seeds, hidden needs, one visit a day (docs/game_experience.md). ?peek shows what is hidden, for testing. ?slow is the slow test (visits.js): real days, short lives, its own plants.
+const $ = id => document.getElementById(id), SLOW = new URLSearchParams(location.search).has('slow'), KEY = SLOW ? 'alien-garden-slow' : 'alien-garden-home', PEEK = new URLSearchParams(location.search).has('peek'), DAY = SLOW ? 864e5 : 36e5, HOUR = DAY / 24, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+if (SLOW) Case.week();
 const PX = Math.max(1.75, Math.min(3, Math.floor(Math.min((innerWidth - 90) / 3 / CW, (innerHeight - 283) / CH) * 4) / 4)), SMALL = 1.25;
 
-// DAY: how long a day in the cases takes, in real milliseconds: one real hour. All other times here and in Case are hours of the cases, 24 to such a day.
+// DAY: how long a day in the cases takes, in real milliseconds: one real hour, in the slow test a real day. All other times here and in Case are hours of the cases, 24 to such a day.
 
 // ---- what is kept: everything but the pictures in localStorage, the pictures of the diary in IndexedDB (or only until the page closes, where there is none)
 const Pics = (() => {
@@ -140,7 +144,7 @@ const saveSoon = () => { late ||= setTimeout(save, 400); };
 
 // ---- seeds: unknown to the player. The first three are chosen a little, so that the test says something: two quick plants, one of them thirsty
 const newSeed = () => Math.floor(Math.random() * 1e9).toString(36), FIRST = [g => g.type === 'herb', () => true, g => ['herb', 'geophyte'].includes(g.type) && ['moderate', 'moist'].includes(g.habitat.water)];
-function seedFor(i) { const fits = S.cases[i].started ? () => true : FIRST[i]; for (let n = 0; n < 300; n++) { const s = newSeed(); if (fits(PlantGen.generate(s, { weird: 0.3 }))) return s; } return newSeed(); }
+function seedFor(i) { const others = SLOW && S.cases.filter(c => c.plant).map(c => PlantGen.generate(c.plant.seed, { weird: 0.3 }).type), fits = SLOW ? g => !others.includes(g.type) : S.cases[i].started ? () => true : FIRST[i]; for (let n = 0; n < 300; n++) { const s = newSeed(); if (fits(PlantGen.generate(s, { weird: 0.3 }))) return s; } return newSeed(); }
 
 // ---- the three cases on the page
 const ui = S.cases.map((c, i) => {
@@ -222,7 +226,7 @@ let turned = false;      // a day has ended since the open diary was drawn
 let todo = 0, rate = 0, then = 0;      // hours still to live through, and how many of them a second
 function owe(h) { if (h >= AWAY) { if (todo <= 0) S.visit = { hours: h, cases: S.cases.map(Case.snap) }; else if (S.visit) S.visit.hours += h; } if (todo <= 0) then = performance.now(); todo += h; rate = Math.max(rate, todo / 1.8); }
 $('bSkip').onclick = () => owe(24);
-$('bOver').onclick = async () => { if (await ask('Start over? All plants, the diary and its pictures are deleted for good.', 'Delete everything')) { await Pics.clear(); S = fresh(); todo = rate = 0; ui.forEach(show); save(); $('bReplay').disabled = true; } };
+$('bOver').onclick = async () => { if (await ask('Start over? All plants, the diary and its pictures are deleted for good.', 'Delete everything')) { await Pics.clear(); S = { ...fresh(), visits: S.visits }; todo = rate = 0; ui.forEach(show); save(); $('bReplay').disabled = true; } };
 function pass(h) {
   for (const U of ui) { const c = S.cases[U.i], q = c.plant; Case.live(c, U.p, U.view, h, () => { turned = true; if (U.view) picture(U); }); if (q) { U.view.t = q.t; U.view.fruit = q.f; U.view.wet = c.air.water / 100; Signs.follow(U.view, q.signs); PlantView.wake(U.view); } else bare(U); if (U.turn.water) U.turn.water(); refresh(U); }
 }
@@ -234,6 +238,7 @@ function rain(U, dt) {
 }
 PlantView.onframe = dt => { tick(dt); for (const U of ui) { U.air.to(shown(U).set); U.air.step(Zoom.seen(U.glass)); } Zoom.step(); };
 function tick(dt) {
+  if (SLOW && Visits.asking()) return;      // first the questions, then what happened
   if (Replay.on()) return Replay.step();
   const now = Date.now(), h = Math.max(0, now - S.last) / HOUR; const often = !$('diary').open && ui.some(U => U.p && Case.rising(S.cases[U.i], U.p));      // leaves that rise after watering do so in small steps
   if (h > (often ? 1 / 600 : 1 / 60) || now < S.last) { S.last = now; owe(h); }
@@ -243,7 +248,7 @@ function tick(dt) {
   for (const U of ui) if (U.turn.water && S.cases[U.i].hand) rain(U, dt);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
-Zoom.tools($('top'), $('bReplay')); Zoom.tools($('garden').querySelector('.bar'), $('garden').querySelector('.close')); ui.forEach(show); $('bReplay').disabled = !Replay.ready();
+Zoom.tools($('top'), $('bReplay')); Zoom.tools($('garden').querySelector('.bar'), $('garden').querySelector('.close')); ui.forEach(show); $('bReplay').disabled = !Replay.ready(); if (SLOW) Visits.start();
 </script>
 </body>
 </html>

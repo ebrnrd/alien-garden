@@ -134,6 +134,18 @@ Checked with 60 plants and simulated players:
 
 The simulated players always know which problem is the worst, so real ones will do less well.
 
+## The slow test
+Set up 2026-12-24. Open `prototype/slow/index.html` with a double-click; no server needed. Code: `prototype/home/visits.js` and `?slow` on the home page.
+
+**Why:** the fun was watching plants grow, not knowing how the next day would be, and having grown them. But after a while the urge to check on them faded. That can come from skipping days, from too little to see per visit, or from novelty wearing off. Only living with it can tell.
+
+- A day in the case is a real day, and no day can be skipped. What plants show and how fast they react was first made for this pace.
+- Every plant, whatever its type, takes 3.5 to 6 days with decent care, up to about 8 when mostly left alone (48 simulated plants; 2 of the 16 neglected ones died). In the normal version a woody plant would take 82 such days.
+- The seeds planted at the same time are of different types.
+- On returning after three hours or more, two questions come before the plants: did you want to open this, and what do you hope to see. Both can be left empty. "Visits" lists the answers to copy.
+- It has its own plants, diary and garden. The normal version is unchanged.
+- **To judge after about a week:** is there still curiosity on day four? What was hoped for, and did it come?
+
 ## First feedback
 2026-12-22, from skipping days:
 - Without any hint, leaving the knobs in the middle feels like the best strategy (about two thirds survive that way). Now the planet of origin (above).

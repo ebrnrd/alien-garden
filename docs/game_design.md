@@ -7,6 +7,36 @@ How sure each point is:
 
 Solar systems, planets, packets and the catalogue are a concept. None of it is built.
 
+# Pillars
+**Decided** 2026-12-24, from what the user felt while playing the prototype. New ideas are judged by these. They can still change: the slow test is running, and nothing with other players has been tried.
+
+**Core: you care how your plant is doing, and you can do something about it.** When other goals disagree with this one, it wins.
+
+| Pillar | What it rules out |
+|---|---|
+| **1. The plant answers, not the game.** You look, try something, wait, and read it from the plant | Health bars, "correct!" messages, changes only a calendar tells you about |
+| **2. Unsure while it grows, clear at the end** | Showing the right settings; a plant that ends without any sense of how it went |
+| **3. In the case it needs you now and then, but it's never a duty.** In the garden it needs nothing | Plants that need nothing once solved; daily chores, streaks, guilt for missing a day |
+| **4. A beautiful plant that you grew is the reward** | Money, points, prizes, growing a plant only to fill a list |
+| **5. Every plant comes from a real place.** Its looks and its needs make sense there | Rules that exist only for the puzzle; plants from nowhere; a planet that is just a name and a colour |
+
+**Where they come from** (the user, about the prototype)
+- Without knobs it would be like watching a video of a plant growing. A sick plant made them sad, and they wanted it to feel better.
+- They looked up the signs, followed a hunch, waited, tried another knob, and the plant recovered. They never knew if everything was right, and kind of liked that.
+- Once it was well, only watering was left. Some of the interest went, but they were satisfied: it was doing fine and pretty to look at.
+- The letter at the end felt good, because it made clear how it went.
+- Without a place, plants are just random, without a story. Solar systems give them context.
+
+**What they mean for the ideas below**
+
+| Idea | |
+|---|---|
+| Plants belong to a planet and a star | Supported (5): the part of solar systems the user cares about most. It also works without the next two |
+| Systems that leave | Untested. The wanted fear of missing out could clash with "never a duty" (3) |
+| Shared catalogue, playing with others | Untested, and the pillars say nothing about other players yet. Good for showing what people grew; a problem if filling it becomes the reason to grow (4) |
+| Needs that change with the seasons | Supported (3, 5), if the change shows on the plant first and not only on a calendar (1) |
+| Letters from S to D | The clear ending has to stay (2). Whether letters are the best way is open |
+
 # What the game is
 **Decided**
 - **A slow conversation with a plant.** The player looks in about once a day, sees what changed, adjusts something, and leaves.
@@ -120,20 +150,50 @@ The suggestions here and in the next section: the user finds them interesting an
 - A planet that is complete is marked so, and its known plants can still be grown. The system stays until its time is up; the next one never comes early.
 - When the whole system is complete, one last plant appears, with the system's signature trait at its strongest. Anyone can try it until the system leaves.
 
-# Signs that change with every system
-**Open**, being discussed. The problem, raised by the user: the signs of trouble always mean the same, so experienced players will know them by heart and the puzzle becomes trivial.
+# A new challenge with every system
+**Open**, being discussed. The problem, raised by the user: a new plant is frustrating, because you start almost blind. Once you have found its settings it is trivial, and only collecting is left. A family look alone may not be enough to tell systems apart in the long run.
 
-Ideas from the user:
-- Procedural signs: in each solar system they mean something else, so everyone learns them anew.
-- The guide as a group effort: it fills up as the system is explored. Or no guide at all, and players work it out together on Discord and elsewhere.
+**The direction (user: "a step in the right direction")**
+- Plants get more complex needs. Instead of finding a combination and leaving it there, the player understands how a plant behaves and responds to that.
+- Solar systems can be designed by hand to some degree. Not everything is left to chance, so complex rules can be authored (user).
+- **Needs change with the phase of the plant's life** (the user's idea for the basic rule): for example lots of water at first, and after the first stem almost none, but high air humidity.
+- **The needs could come from the seasons of the planet, or of the region the plant is from** (the user's idea, not settled): a planet with an extremely cold season after a very hot and humid one; a plant born in the cold season needs cold at the start of its life. This guides the player's decisions.
+
+**The user's doubts**
+- Letting the system decide when needs change, the planet what and the plant how much: not logical, felt like a gimmick. Dropped.
+- It could become a game of only reacting: nobody would guess that a plant needs less light on Wednesdays.
+- People writing guides for alien plants sounds fun, but maybe only in theory.
 
 **Suggested**
-- One set of meanings per system, the same on all its planets, so everyone works on the same puzzle.
-- Not everything changes. A few signs that explain themselves stay the same everywhere (leaning toward the light, wilting from thirst, how a plant has grown), so nobody starts from nothing. The others are dealt again.
-- What experienced players keep is the method: change one knob, wait, compare.
-- The guide stays in the game. It shows the signs from the start, but not their causes. Players mark which cause they suspect, and the guide shows how many think so. No written text, and it can be wrong.
-- The guide of a system is kept with its catalogue, for those who still grow its plants.
-- This would replace the rule in [[game_experience]] that signs mean the same on every species.
+- Phases the player can see: seedling, growing, flowering, fruit. The change hangs on the phase, never on the calendar.
+- One or two knobs change at a time. Easy plants change once, hard ones twice or more. The soil stays the same for life.
+- The changes should make sense as a story, not be random numbers: first it drinks from the soil, then from the air; shade when young, sun when grown; cool until it flowers, warm for the fruit.
+- The change comes gradually, so the first mild sign is a warning.
+- The planet's temperature range then gets a meaning: the young plant may want the cold end and the older one the warm end.
+- **With seasons:** a plant's life follows the year of its home. It sprouts in one season and flowers in another, so its phases and the seasons go together. The case has to give it the year it would have had.
+- The planet's seasons are shown from the start, as numbers and icons, not as text. Hidden: in which season the plant sprouts, and its exact values.
+- Difficulty is how far apart the seasons are. A planet with hardly any seasons is easy.
+- Regions (coast, heights, near the pole) give plants of one planet different years. A second step, after the seasons alone work.
+- Missing it costs flowers or fruit, not the plant's life.
+- Plants of one planet want similar things, so only the first one is a mystery.
+- It has to be fun alone. Guides by players are a bonus, never needed.
+- **Conflict to solve:** needs that change only work if a plant lives through several visits. At the present speed a herb is grown in about 5 real hours, between two visits. Idea: about one phase per real day, so three or four days per plant, and two rounds in a week.
+
+**Special rules, kept for later** (names are only for these notes). The user doubts that they fit the structure we have; perhaps for a rare system
+
+| Rule | What you see | What it needs |
+|---|---|---|
+| The rest | It stops growing and folds its leaves, as if it were dying | To be left alone, dry and cool, until it wakes |
+| Feast and drought | The stem swells after water, then creases | To dry out fully before the next watering |
+| Open and closed | The leaves open and close in phases | Light while open, dark while closed |
+| The helper | Flowers stand open | To be brushed with the cursor, or no fruit comes |
+| Hates change | It droops after a knob is turned far | Small steps |
+| Company | It leans toward or away from the next case | A certain kind of neighbour, or none |
+
+**Looked at and set aside**
+- Signs that mean something else in each system: clunky, a sign has to make sense by itself. Why would cracks in a stem mean anything other than too little water or humidity?
+- The same sign being normal in one system and bad in another: still felt weird to the user.
+- Very alien signs that remind of nothing (the user's idea): would make the start even blinder.
 
 # Open questions
 - **How many plants per planet?** It depends on how fast plants grow, and that differs a lot. With perfect care, in real time: a herb about 5 hours, a geophyte 7, a climber 19, a succulent 32, a woody plant 82. Plants that bear fruit take about 4 hours more. So in one week there is time for many herbs, but only two woody plants in a row.
