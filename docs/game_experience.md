@@ -143,6 +143,8 @@ Set up 2026-12-24. Open `prototype/slow/index.html` with a double-click; no serv
 - Every plant, whatever its type, takes 3.5 to 6 days with decent care, up to about 8 when mostly left alone (48 simulated plants; 2 of the 16 neglected ones died). In the normal version a woody plant would take 82 such days.
 - The seeds planted at the same time are of different types.
 - On returning after three hours or more, two questions come before the plants: did you want to open this, and what do you hope to see. Both can be left empty. "Visits" lists the answers to copy.
+- "Dry the soil" under each case takes all water out at once (user, 2026-12-24); the diary notes it. Only here.
+- **Soil dries three times faster** than in the normal version, about 12 % a day (user, 2026-12-24). Before, soaked soil took ten days to get down to half, longer than these plants live; now about 3.4. Simulated on 24 plants with everything else perfect: watered every day they are outside their tolerance 1 % of the time, every second day 9 %, every third 24 %; none died. At four times it was 3, 19 and 35 %. The normal version keeps the slow drying: a night away is many of its days.
 - It has its own plants, diary and garden. The normal version is unchanged.
 - **To judge after about a week:** is there still curiosity on day four? What was hoped for, and did it come?
 

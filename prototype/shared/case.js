@@ -8,7 +8,7 @@
 //   grown(q, p, v): is it finished: grown, and its fruit ripe if it bears any
 //   trouble(c, p, hours): how far each problem shows on the plant, c.plant.signs (drawn by Signs)
 //   note(c, key, from, to): a knob was turned: into the diary;  pack / unpack: a plant's record for saving;  snap / unsnap: a whole case as it is now, for the replay
-//   week(): from now on every plant, whatever its type, lives about as long as a herb: a few days of the case (the slow test, prototype/slow)
+//   week(): from now on every plant, whatever its type, lives about as long as a herb: a few days of the case, and the soil dries faster (the slow test, prototype/slow)
 // c.set: the knobs. c.air: what it is really like in the case. It follows the knobs over some hours, or a player could sweep a knob and watch the leaves for the answer.
 // c.hand: watered by hand: no water knob, the soil dries by itself.
 'use strict';
@@ -55,8 +55,9 @@ const Case = (() => {
   const today = c => c.plant && c.plant.log[c.plant.log.length - 1];
   function note(c, k, from, to) { const e = today(c); if (!e || c.plant.life.dead) return; e.set[k] = to; e.turned[k] ??= from; if (e.turned[k] === to) delete e.turned[k]; }
   function pour(c, much) { c.air.water = clamp(c.air.water + much, 0, 100); const e = today(c); if (e && !c.plant.life.dead) e.poured += much; }
-  // Soil dries faster when it is wet, warm and in dry air: about 4 % a day
-  const drying = a => (2 + 0.04 * a.water) * clamp(1 + (a.temp - 20) / 40 - (a.hum - 50) / 125, 0.4, 1.8);
+  function dry(c) { c.air.water = 0; const e = today(c); if (e && !c.plant.life.dead) e.dried = true; }      // all water out at once (only in the slow test)
+  // Soil dries faster when it is wet, warm and in dry air: about 4 % a day. In the slow test QUICK times that, or a plant would be grown before too much water is gone
+  const QUICK = 3, drying = a => (short ? QUICK : 1) * (2 + 0.04 * a.water) * clamp(1 + (a.temp - 20) / 40 - (a.hum - 50) / 125, 0.4, 1.8);
 
   function settle(c, h) {
     for (const [k, q] of Object.entries(KNOBS)) if (k === 'soil') c.air.soil = c.set.soil; else if (k === 'water' && c.hand) c.air.water = Math.max(0, c.air.water - drying(c.air) * h / 24); else c.air[k] = Math.abs(c.set[k] - c.air[k]) < 0.05 ? c.set[k] : c.air[k] + (c.set[k] - c.air[k]) * (1 - Math.exp(-h / q.slow));
@@ -95,6 +96,6 @@ const Case = (() => {
   const pack = q => q && ({ ...q, life: { ...q.life, fallen: [...q.life.fallen] }, care: Object.fromEntries(Object.keys(Care.KEYS).map(k => [k, runs(q.care[k])])) });
   function unpack(q) { if (!q) return null; const care = Care.make(); for (const k in Care.KEYS) { let i = 0; for (const [x, n] of q.care[k]) { care[k].fill(x, i, i + n); i += n; } } return { ...q, care, life: { ...q.life, fallen: new Set(q.life.fallen) } }; }
   const clone = x => JSON.parse(JSON.stringify(x)), snap = c => clone({ hand: c.hand, set: c.set, air: c.air, plant: c.plant && pack({ ...c.plant, log: c.plant.log.slice(-1) }) }), unsnap = s => { const c = clone(s); c.plant = unpack(c.plant); return c; };
-  return { week, SPEED, KNOBS, SIGNS, show, feel, wants, origin, off, plant, make, sow, today, note, pour, settle, sense, trouble, rising, harm, grown, live, pack, unpack, snap, unsnap };
+  return { week, SPEED, KNOBS, SIGNS, show, feel, wants, origin, off, plant, make, sow, today, note, pour, dry, settle, sense, trouble, rising, harm, grown, live, pack, unpack, snap, unsnap };
 })();
 if (typeof module !== 'undefined') module.exports = Case;
