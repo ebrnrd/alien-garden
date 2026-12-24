@@ -8,17 +8,17 @@
 // Some things can't be replaced in a finished roll (a borrowed trait, how closely a net is woven, enough hanging roots or leaves): there, other seeds are tried until one fits.
 'use strict';
 const Recipes = (() => {
-  const G = PlantGen, OFTEN = 0.85, TRIES = 40, LEAF_TRIES = 80, HANGING = 4, HIGH = 50, LEAFY = 4, WOVEN = 14;      // fewer hanging roots, leaves or crossings than this don't read as a curtain, a leafy plant or a net. HIGH: only hanging roots that start this far above the soil count
+  const G = PlantGen, OFTEN = 0.85, TRIES = 40, LEAF_TRIES = 80, HANGING = 4, HIGH = 50, LEAFY = 4, WOVEN = 14, SWEPT = 0.2, SPAN = 50;      // SWEPT: how far the leaves must sit to one side, as a part of the plant's size, to look blown over. SPAN: how far away an arch must come down to count as long. Fewer hanging roots, leaves or crossings than this don't read as a curtain, a leafy plant or a net. HIGH: only hanging roots that start this far above the soil count
   const same = list => Object.fromEntries(list.map(k => [k, k])), stem = (name, k) => ({ name, param: k, values: same(G.PARAMS[k]) });
   const SETTINGS = {
     body: { name: 'Body', values: Object.fromEntries(G.TYPES.flatMap(t => Object.keys(G.SF[t].base).map(s => [s, s]))) },
     size: stem('Plant size', 'size'), stout: stem('Stems', 'stout'), depth: stem('Branching levels', 'depth'), angle: stem('Branch angle', 'angle'), place: stem('Branches sit', 'place'),
     curve: stem('Stem line', 'curve'), taper: stem('Stem shape', 'taper'), arm: stem('Spines', 'arm'),
-    mesh: { name: 'Net woven', values: { loose: 'loosely', close: 'closely' } }, cross: { name: 'Borrowed trait', values: { none: 'none', ...same([...new Set(Object.values(G.CROSS).flat().map(c => c.trait))]) } },
+    span: { name: 'Arch lands', values: { none: 'not at all', near: 'close by', far: 'far away' } }, mesh: { name: 'Net woven', values: { loose: 'loosely', close: 'closely' } }, cross: { name: 'Borrowed trait', values: { none: 'none', ...same([...new Set(Object.values(G.CROSS).flat().map(c => c.trait))]) } },
     leaf: stem('Leaf size', 'leaf'), str: { name: 'Leaf kind', values: LeafShape.STRUCTURES }, outline: { name: 'Leaf outline', values: same(['needle', 'ribbon', 'lance', 'oval', 'wide', 'disc', 'fan', 'star']) },
     tip: { name: 'Leaf tip', values: { plain: 'plain', tail: 'long drip tip', notch: 'notched', fork: 'forked' } }, holes: { name: 'Holes in leaves', values: { none: 'none', slots: 'long slots', scatter: 'scattered', lace: 'lace', window: 'one big hole' } },
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
-    lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
+    sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
     roots: { name: 'Roots', values: { ...RootGen.LAYOUTS, breathing: RootGen.AIR.breathing, buttress: RootGen.AIR.buttress } }, rdeep: { name: 'Root depth', values: same(['shallow', 'medium', 'deep']) }, rwide: { name: 'Root width', values: same(['narrow', 'medium', 'wide']) }, rdense: { name: 'Root density', values: same(['sparse', 'normal', 'dense']) },
     hanging: { name: 'Hanging roots', values: { yes: 'yes', none: 'none' } }, flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none' } },
   };
@@ -38,6 +38,15 @@ const Recipes = (() => {
       { name: 'Snorkel', idea: 'The soil is always flooded, so the roots come up out of it for air', rules: { body: always('tree', 'palm-like', 'shrub'), size: always('large', 'huge'), roots: always('breathing'), rwide: always('wide'), rdense: always('dense'), hanging: always('none') } },
       { name: 'Stilts', idea: 'It stands on tall roots, with its trunk clear of the flood', rules: { body: always('stilt'), size: always('large', 'huge'), hanging: always('none') } },
       { name: 'Umbrella', idea: 'Giant leaves on tall stalks are roofs; everything below them stays out of the rain', rules: { body: always('periscope'), size: always('large', 'huge'), leaf: always('huge'), str: always('single'), outline: always('disc'), holes: always('none'), lflesh: always('flat') } },
+    ],
+  }, wind: {
+    says: 'Low gravity, extreme winds', climate: { temp: 'cool', water: 'dry', hum: 'dry air', light: 'bright', niche: 'open' },
+    recipes: [
+      { name: 'Kite', idea: 'Nothing weighs much, so a thread of a stem flies a few giant leaves downwind', rules: { body: always('upright', 'tree'), size: always('large', 'huge'), stout: always('slender'), depth: always('0'), curve: always('lean', 'arching', 'S-wave', 'hooked tip'), leaf: always('huge'), str: always('single'), outline: always('lance', 'oval', 'wide'), deco: always('none'), lflesh: always('flat'), amount: always('few'), sway: always('right'), rdeep: always('deep') } },
+      { name: 'Streamer', idea: 'Long ribbons stream from the top of a trunk so thin that only low gravity lets it stand', rules: { body: always('palm-like'), size: always('large', 'huge'), stout: always('slender'), curve: always('lean', 'arching'), leaf: always('huge'), str: always('single'), outline: always('ribbon', 'needle'), deco: always('none'), lflesh: always('flat'), sway: always('right') } },
+      { name: 'Bridge', idea: 'It comes down again and roots at both ends; without weight the span can be very long', rules: { body: always('arch'), span: always('far'), sway: always('right'), size: always('large', 'huge'), stout: always('slender'), depth: always('1'), leaf: always('tiny', 'small'), hanging: always('none'), amount: always('normal') } },
+      { name: 'Anchor', idea: 'Almost everything is underground; only a small, tight top dares to come out', rules: { body: always('rosette', 'cushion', 'leaf rosette'), size: always('tiny', 'small'), leaf: always('small'), roots: always('tap', 'heart', 'fork'), rdeep: always('deep'), rwide: always('wide'), rdense: always('dense') } },
+      { name: 'Creeper', idea: 'It never rises into the wind, and grows as long as it likes along the ground', rules: { body: always('mat'), size: always('large', 'huge'), leaf: always('large'), sway: always('right'), rdeep: always('shallow'), rwide: always('wide') } },
     ],
   } };
 
@@ -112,10 +121,16 @@ const Recipes = (() => {
     try { p.roots = RootPlan.roll(p, fixed); } finally { RootGen.grow = real; }
   }
 
+  // where the leaves are, seen from the foot of the plant; the bigger ones count for more
+  function sway(p) {
+    let n = 0, x = 0, lo = 1e9, hi = -1e9, top = GROUND; for (const l of p.plan.leaves) { const X = l.x + Math.cos(l.a) * l.L / 2; n += l.L; x += X * l.L; lo = Math.min(lo, X); hi = Math.max(hi, X); top = Math.min(top, l.y + Math.sin(l.a) * l.L / 2); }
+    const by = n ? (x / n - (p.rootsAt[0]?.x ?? CW / 2)) / Math.max(hi - lo, GROUND - top, 1) : 0; return by > SWEPT ? 'right' : by < -SWEPT ? 'left' : 'none';
+  }
   // whether a plant has what can only be found by trying seeds. root: the first seed, so all tries agree on whether a "mostly" counts this time
   function fits(p, rules, root) {
     const R = G.rndOf(root + ':fits'), asks = (k, v) => { const r = rules[k]; return !!r && r.mode === 'always' && r.values.length === 1 && r.values[0] === v; };
-    const has = { cross: p.gen.cross || 'none' }; if (p.P.form === 'net') has.mesh = p.links.length >= WOVEN ? 'close' : 'loose';
+    const has = { cross: p.gen.cross || 'none' }; if (p.P.form === 'arch') { const a = p.rootsAt.map(r => r.x); has.span = a.length < 2 ? 'none' : Math.abs(a[1] - a[0]) < SPAN ? 'near' : 'far'; } if (p.P.form === 'net') has.mesh = p.links.length >= WOVEN ? 'close' : 'loose';
+    if (rules.sway) has.sway = sway(p);
     for (const k in has) if (hold(rules[k], has[k], Object.keys(SETTINGS[k].values), R, k) !== has[k]) return false;
     if (asks('hanging', 'yes') && !(p.roots.hang && p.roots.hang.sys.axes.filter(A => A.rest0 && A.rest0[1] < GROUND - HIGH).length >= HANGING)) return false;
     return !(asks('amount', 'many') || asks('amount', 'normal')) || p.plan.leaves.length >= LEAFY;

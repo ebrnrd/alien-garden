@@ -173,16 +173,42 @@ The generator itself is unchanged. It rolls a plant as always, and the page repl
 |---|---|
 | Never rain, always fog | Comb (large, finely divided leaves over wide, shallow roots), Curtain (long hanging roots, almost none in the soil), Net (stems woven into a mesh) |
 | Scorching hot, and it never stops raining | Gutter (long drip tips), Sieve (leaves full of holes), Snorkel (roots that come up for air), Stilts (a trunk on tall roots), Umbrella (giant leaves as roofs) |
+| Low gravity, extreme winds | Kite (a few giant leaves on a thread of a stem), Streamer (long ribbons on a hair-thin leaning trunk), Bridge (arches that land far away and root again), Anchor (a tiny top over huge roots), Creeper (a flat mat with large leaves) |
 
 **First impressions (Claude)**
 - Most recipes can be recognised by outline or structure, without colour. Net is the weakest: it often looks like a knotted shrub. Gutter is subtle.
 - Every part already existed. The rain planet only needed more settings on the page.
 - Ideas in the leaves need many settings (eight to eleven) and calm plants: few, big leaves without a pattern. Ideas in the body or the roots need far fewer; Stilts has three.
 - On the rain planet the rain shows more than the heat. The heat may need a recipe of its own.
+- The wind planet is the first with two labels that disagree, and the recipes are different answers to that: use the low gravity (Kite, Streamer, Bridge) or hide from the wind (Anchor, Creeper).
+- Leaning needed a new setting on the page. In Kite, Streamer, Bridge and Creeper the leaves sit to the right, so the wind seems to come from one side. It is found by trying seeds; the generator has no wind.
 - A narrow range of colours and contrast should give a planet more character than a wide one.
 
 **Open**
 - Conditions the case can't recreate, like wind: do they change only the looks?
+
+# Planet labels
+Discussed 2026-12-24.
+
+**Decided**
+- A planet is described by short, factual labels ("Constant earthquakes"), not by sentences ("The ground never stops shaking").
+- Labels can be combined on one planet.
+- They could be shown as a bullet list under the planet's name in the eventual UI.
+
+**The first 40** (ideas, only Perennial fog, Constant rain, Low gravity and Extreme winds have been tried)
+- **Light:** Tidally locked, Months-long nights, Two suns, Glowing ground, Permanent eclipse, Frequent solar flares
+- **Water:** Constant rain, Acid rain, One rainfall a year, Extreme tides, Daily hailstorms, Salt flats, Permanent snow
+- **Air:** Perennial fog, Extreme winds, Dense atmosphere, Thin atmosphere, Constant sandstorms, Constant lightning, Permanent dust clouds
+- **Ground:** Volcanic with frequent ashfall, Scorching ground, Bare rock without soil, Shifting dunes, Constant earthquakes, Toxic soil, Life only in caves, Geyser fields
+- **Gravity:** Low gravity, High gravity, Strong lunar pull
+- **Heat and time:** Boiling days and freezing nights, Forty-year winters, One-hour days, Yearly wildfires
+- **Life:** Unidentified herbivore, Single pollinator species, Succulents only, Climbing plants only, Epiphytes only
+
+**Suggested**
+- One to three labels per planet.
+- Each label sets a part of the climate; what no label sets stays chance. Labels that contradict each other can't be combined.
+- The recipes are written for the combination, not for each label alone.
+- The last three Life labels give away how the plants look, so the player shouldn't see them.
 
 # Versions of the generator
 Discussed 2026-12-24. Not built.
