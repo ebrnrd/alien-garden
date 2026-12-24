@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden</title>
+<!-- A high-fidelity mock-up of the whole site, from the user's Figma draft ("visual identity"). The plants, cases, climate and care are the real ones from ../shared.
+     Players, discoveries, names and the plants you start with are made up; nothing is saved, a reload starts again. All wording is a placeholder. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header id="head">
+  <a class="logo" href="#">Cosmic Garden</a>
+  <nav aria-label="Main"><a href="#lab">Laboratory</a><a href="#garden">Your Garden</a><a href="#system">Solar System</a></nav>
+  <button id="bag" aria-haspopup="dialog"></button>
+</header>
+<main id="view" tabindex="-1"></main>
+<dialog id="box"></dialog>
+<div id="veil" aria-hidden="true"></div>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/signs.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="../shared/case.js"></script>
+<script src="../shared/climate.js"></script>
+<script src="../shared/grade.js"></script>
+<script src="../planets/recipes.js"></script>
+<script src="../catalogue/words.js"></script>
+<script src="art.js"></script>
+<script src="world.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

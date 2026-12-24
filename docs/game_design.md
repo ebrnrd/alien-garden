@@ -160,6 +160,12 @@ Three cases and three packets are the numbers for now; the number of cases is no
 - Every plant has a name with proposals and votes, and a builder with 2 × 60 trial words (`words.js`, easy to edit). Anyone can vote on any plant there, to try it out.
 - Packets can be taken and put back, three at most. Planting doesn't work. Players, discoveries, difficulty and all names are made up (the players' names too).
 
+# Look of the site
+**Suggested** A high-fidelity mock-up from 2026-12-25, built from the user's first draft in Figma ("visual identity"); not judged by the user yet: `prototype/site/` (opens with a double-click).
+- From the draft: DM Mono with DM Sans, black and white with dither, the title in large capitals with pale plants on black, the outlined control modules, the panel below the case or beside it.
+- Added in the mock-up: space is black and the player's own rooms are white. Soil is where white turns into black, so controls and labels stand in the earth. Only plants have colour, apart from the climate on the glass. Pages change between black and white through a dither.
+- Pages: title, laboratory, one case close up, garden, solar system, planet, plant. Knobs, watering, evaluating, packets, planting and replay work; nothing is saved. The guide and building a new name are not in it.
+
 # The generator
 **Decided**
 - It can't deliver enough meaningful variety yet, so it has to expand.
