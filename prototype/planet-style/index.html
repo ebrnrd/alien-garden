@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: Planet test</title>
+<!-- Planets made only by algorithms (planet.js), drawn flat, with clouds that drift and change shape. Works with a double-click, without a server. -->
+<style>
+  body { max-width:1240px; margin:0 auto; padding:16px 20px 60px; font:13px/1.45 system-ui, sans-serif; background:#15121a; color:#ddd; }
+  canvas { display:block; image-rendering:pixelated; } a { color:inherit; }
+  h1 { font-size:16px; margin:0 0 12px; color:#fff; } h2 { font-size:14px; margin:36px 0 10px; color:#fff; } .h { color:#aaa5b0; font-weight:400; font-size:13px; }
+  button { font:inherit; color:#ddd; background:none; border:1px solid #5d5866; border-radius:4px; padding:4px 10px; cursor:pointer; } button:hover { border-color:#fff; } button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  button[aria-pressed=true] { background:#fff; color:#000; border-color:#fff; }
+  .top { display:grid; grid-template-columns:minmax(0, 620px) minmax(260px, 1fr); gap:28px; align-items:start; } @media (min-width:901px) { #big { position:sticky; top:16px; } } .top canvas { max-width:100%; }
+  .set { margin:0 0 14px; } .set > span { display:block; margin-bottom:5px; color:#aaa5b0; } .set div { display:flex; flex-wrap:wrap; gap:5px; }
+  .grid { display:flex; flex-wrap:wrap; gap:14px; } .grid button { padding:0 0 6px; border-color:transparent; border-radius:0; text-align:center; } .grid button:hover { border-color:#777; } .grid button[aria-pressed=true] { background:none; color:#fff; border-color:#fff; } .grid canvas, .hole { margin-bottom:6px; }
+  @media (max-width:900px) { .top { grid-template-columns:minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<h1>Planet test</h1>
+<div class="top"><div id="big"></div><div id="panel"></div></div>
+<h2>The same planet with every ground <span class="h">Click one to put it on the planet above</span></h2>
+<div class="grid" id="grounds"></div>
+<h2>With every kind of clouds</h2>
+<div class="grid" id="clouds"></div>
+<h2>With every atmosphere</h2>
+<div class="grid" id="airs"></div>
+<h2>With every shade</h2>
+<div class="grid" id="shades"></div>
+<h2>Random planets <button id="others">Sixteen others</button> <span class="h">Click one to see it large</span></h2>
+<div class="grid" id="random"></div>
+<p class="h">Earlier: <a href="first-study.html">first study</a>, lit balls with many textures and dithers.</p>
+<script src="planet.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, zoom = Math.max(1, Math.round(devicePixelRatio)) / devicePixelRatio;      // whole screen pixels, or the dots come out uneven
+const start = /^#(\d+)-(\d+)$/.exec(location.hash) || [0, 313536, 313527], look = { soft: 0.25, shade: 'thin', flat: 0.6, pace: 1 }, state = { spec: Planet.random(+start[1]), page: +start[2], moving: !calm };      // look: kept when the planet changes
+
+// slots that fill one after the other, and move while they can be seen: the large one at every frame it can, the small ones less often
+const queue = [], live = new Map(), seen = new IntersectionObserver(list => { for (const e of list) { const s = live.get(e.target); if (s) s.on = e.isIntersecting; } }); let busy = false, time = 20, last = 0, frame = 0;
+function work() { const job = queue.shift(); if (!job) { busy = false; return; } if (job.box.isConnected && job.box.job === job) job.run(); setTimeout(work); }
+function show(box, size, spec) {
+  if (!box.querySelector('canvas, .hole')) { const hole = el('div', 'hole'); hole.style.width = hole.style.height = size * zoom + 'px'; box.prepend(hole); }
+  const job = box.job = { box, run() { const v = Planet.view(spec, size), old = live.get(box); v.canvas.style.width = size * zoom + 'px'; v.draw(time); box.firstChild.replaceWith(v.canvas); live.set(box, { v, on: old ? old.on : true }); seen.unobserve(box); seen.observe(box); job.done = true; } }; queue.push(job); if (!busy) { busy = true; setTimeout(work); }
+}
+requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); if (now - last < 30) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!state.moving) return; time += dt; frame++; let n = 0; for (const [box, s] of live) { if (!box.isConnected) live.delete(box); else if (s.on && (box.id === 'big' || (frame + n++) % 3 === 0)) s.v.draw(time); } });
+
+const button = (text, pressed, f) => { const b = el('button', '', text); if (pressed !== null) b.setAttribute('aria-pressed', pressed); b.onclick = f; return b; };
+const set = (name, ...buttons) => el('div', 'set', el('span', '', name), el('div', '', ...buttons)), pick = (list, now, f) => (Array.isArray(list) ? list : Object.entries(list)).map(([k, t]) => button(t, k === now, () => f(k)));
+const change = o => { state.spec = { ...state.spec, ...o }; all(); }, restyle = o => { Object.assign(look, o); all(); }, cover = k => k === 'none' ? 0.25 : Planet.KIND[k].cover || 0.25, chance = () => Math.random() * 1e6 | 0;
+function panel() {
+  const s = state.spec;
+  $('panel').replaceChildren(
+    set('Ground', ...pick(Planet.GROUNDS, s.ground, k => change(Planet.GIANTS.includes(k) ? { ground: k, clouds: 'none', over: 'none' } : { ground: k }))),
+    set('Pattern size', ...pick([[0.75, 'Fine'], [1, 'Medium'], [1.35, 'Large']], s.size, v => change({ size: v }))),
+    set('Clouds', ...pick(Planet.CLOUDS, s.clouds, k => change({ clouds: k, cover: cover(k), over: s.over === k || k === 'none' ? 'none' : s.over }))),
+    ...(s.clouds === 'none' ? [] : [
+      set('Amount of clouds', ...pick([[0.5, 'Few'], [1, 'Some'], [1.6, 'Many']].map(([k, t]) => [+(cover(s.clouds) * k).toFixed(3), t]), +s.cover.toFixed(3), v => change({ cover: Math.min(0.92, v) }))),
+      set('Thickness', ...pick([[0, 'Flat'], [1, 'Thick'], [2, 'Towering']], s.deep, v => change({ deep: v }))),
+      set('Colour of clouds', ...pick(Planet.TINTS, s.tint, k => change({ tint: k }))),
+      set('Second layer above', ...pick(Object.entries(Planet.CLOUDS).filter(([k]) => k !== s.clouds), s.over, k => change({ over: k })))]),
+    set('Clouds change', ...pick([[0.5, 'Slowly'], [1, 'Calmly'], [3, 'Fast']], look.pace, v => restyle({ pace: v }))),
+    set('Edges between colours', ...pick([[0, 'Clean'], [0.25, 'A little grain'], [0.8, 'Much grain']], look.soft, v => restyle({ soft: v }))),
+    set('Shade', ...pick(Planet.SHADES, look.shade, k => restyle({ shade: k }))),
+    set('Shape', ...pick([[0, 'Ball'], [0.6, 'Flatter'], [1, 'Disc']], look.flat, v => restyle({ flat: v }))),
+    set('Atmosphere', ...pick([[0, 'None'], [0.03, 'Thin'], [0.06, 'Medium'], [0.12, 'Dense']], s.air, v => change({ air: v }))),
+    set('Parts', ...(Planet.GIANTS.includes(s.ground) ? [] : [button('Ice', !!s.ice, () => change({ ice: s.ice ? 0 : 0.12 }))]), ...([...Planet.GIANTS, 'craters', 'stone', 'basin'].includes(s.ground) ? [] : [button('A few craters', s.craters, () => change({ craters: !s.craters }))]), button('Ring', !!s.ring, () => change({ ring: s.ring ? null : { from: 1.4, to: 1.95 } })), button('Moons', !!s.moons, () => change({ moons: s.moons ? 0 : 2 }))),
+    set('', button('Other colours', null, () => change({ colours: Planet.random(chance()).colours })), button('Another planet', null, () => { state.spec = Planet.random(chance()); all(); }), button('Moving', state.moving, () => { state.moving = !state.moving; panel(); })));
+}
+function cells(id, list, size) {
+  const g = $(id); while (g.children.length < list.length) g.append(el('button', '', el('span'))); [...g.children].forEach((b, i) => { const x = list[i], key = JSON.stringify(x.spec); b.lastChild.textContent = x.text; b.onclick = x.click; b.setAttribute('aria-pressed', x.pressed); if (b.key === key && b.job && (b.job.done || queue.includes(b.job))) return; b.key = key; show(b, size, x.spec); });
+}
+function all() {
+  const spec = { ...state.spec, ...look }, bare = { ...spec, ring: null, moons: 0 }, up = f => () => { f(); scrollTo(0, 0); }, row = (list, f) => Object.entries(list).map(([k, text]) => f(k, text)); history.replaceState(null, '', '#' + spec.seed + '-' + state.page); panel(); const key = JSON.stringify(spec); if ($('big').key !== key) { $('big').key = key; show($('big'), 620, spec); queue.unshift(queue.pop()); }
+  cells('grounds', row(Planet.GROUNDS, (k, text) => ({ text, spec: { ...bare, ground: k, clouds: 'none', over: 'none' }, pressed: k === spec.ground, click: up(() => change(Planet.GIANTS.includes(k) ? { ground: k, clouds: 'none', over: 'none' } : { ground: k })) })), 225);
+  cells('clouds', row(Planet.CLOUDS, (k, text) => ({ text, spec: { ...bare, clouds: k, over: 'none', cover: k === spec.clouds ? spec.cover : cover(k) }, pressed: k === spec.clouds, click: up(() => change({ clouds: k, cover: cover(k), over: 'none' })) })), 225);
+  cells('airs', [[0, 'None'], [0.03, 'Thin'], [0.06, 'Medium'], [0.12, 'Dense']].map(([v, text]) => ({ text, spec: { ...bare, air: v, clouds: 'none', over: 'none' }, pressed: v === spec.air, click: up(() => change({ air: v })) })), 285);
+  cells('shades', row(Planet.SHADES, (k, text) => ({ text, spec: { ...bare, shade: k }, pressed: k === spec.shade, click: up(() => restyle({ shade: k })) })), 285);
+  cells('random', Array.from({ length: 16 }, (_, i) => { const p = Planet.random(state.page + i); return { text: Planet.GROUNDS[p.ground], spec: { ...p, ...look }, pressed: p.seed === spec.seed, click: up(() => { state.spec = p; all(); }) }; }), 285);
+}
+$('others').onclick = () => { state.page = chance(); all(); };
+all();
+</script>
+</body>
+</html>

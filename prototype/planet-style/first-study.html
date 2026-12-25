@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: Planet test, first study</title>
+<!-- Planets made only by algorithms (first-study.js). Compares dithers, textures and amounts of colour. Works with a double-click, without a server. -->
+<style>
+  body { max-width:1240px; margin:0 auto; padding:16px 20px 60px; font:13px/1.45 system-ui, sans-serif; background:#000; color:#ddd; }
+  canvas { display:block; image-rendering:pixelated; }
+  h1 { font-size:16px; margin:0 0 12px; color:#fff; } h2 { font-size:14px; margin:36px 0 10px; color:#fff; } .h { color:#a3a3a3; font-weight:400; font-size:13px; }
+  button { font:inherit; color:#ddd; background:#000; border:1px solid #555; border-radius:4px; padding:4px 10px; cursor:pointer; } button:hover { border-color:#fff; } button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  button[aria-pressed=true] { background:#fff; color:#000; border-color:#fff; }
+  .top { display:grid; grid-template-columns:minmax(0, 620px) minmax(260px, 1fr); gap:28px; align-items:center; } .top canvas { max-width:100%; }
+  .set { margin:0 0 14px; } .set > span { display:block; margin-bottom:5px; color:#a3a3a3; } .set div { display:flex; flex-wrap:wrap; gap:5px; }
+  .grid { display:flex; flex-wrap:wrap; gap:14px; } .grid button { padding:0 0 6px; border-color:transparent; border-radius:0; text-align:center; } .grid button:hover { border-color:#777; } .grid button[aria-pressed=true] { background:#000; color:#fff; border-color:#fff; } .grid canvas { margin-bottom:6px; } .hole { background:#0b0b0b; margin-bottom:6px; }
+  @media (max-width:900px) { .top { grid-template-columns:minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<h1>Planet test, first study</h1>
+<div class="top">
+  <div id="big"></div>
+  <div id="panel"></div>
+</div>
+<h2>The same planet in every dither <span class="h">Click one to use it everywhere</span></h2>
+<div class="grid" id="dithers"></div>
+<h2>The same planet with every texture <span class="h">Click one to put it on the planet above</span></h2>
+<div class="grid" id="textures"></div>
+<h2>Random planets <button id="others">Twelve others</button> <span class="h">Click one to see it large</span></h2>
+<div class="grid" id="random"></div>
+<script src="first-study.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, zoom = Math.max(1, Math.round(devicePixelRatio)) / devicePixelRatio;      // whole screen pixels, or the dots come out uneven
+const start = /^#(\d+)-(\d+)$/.exec(location.hash) || [0, 37, 200], state = { spec: Planet.random(+start[1]), page: +start[2], dither: 'blue', inks: 'five', turning: !calm };
+
+// what is on the page: slots that fill one after the other, and turn while they can be seen
+const queue = [], live = new Map(), seen = new IntersectionObserver(list => { for (const e of list) { const s = live.get(e.target); if (s) s.on = e.isIntersecting; } }); let busy = false;
+function work() { const job = queue.shift(); if (!job) { busy = false; return; } busy = true; if (job.box.isConnected && job.box.job === job) job.run(); setTimeout(work); }
+function show(box, size, spec, options) {
+  if (!box.firstChild) { const hole = el('div', 'hole'); hole.style.width = hole.style.height = size * zoom + 'px'; box.prepend(hole); }
+  const job = box.job = { box, run() { const v = Planet.view(spec, size, options); v.canvas.style.width = size * zoom + 'px'; const old = live.get(box); v.draw(angle); box.firstChild.replaceWith(v.canvas); live.set(box, { v, on: old ? old.on : true }); seen.unobserve(box); seen.observe(box); } }; queue.push(job); if (!busy) { busy = true; setTimeout(work); }
+}
+let angle = 0.6, last = 0;
+requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); if (now - last < 80) return; const dt = Math.min(0.2, (now - last) / 1000); last = now; if (!state.turning) return; angle += dt * 0.12; for (const [box, s] of live) { if (!box.isConnected) live.delete(box); else if (s.on) s.v.draw(angle); } });
+
+const button = (text, pressed, f) => { const b = el('button', '', text); if (pressed !== null) b.setAttribute('aria-pressed', pressed); b.onclick = f; return b; };
+const set = (name, ...buttons) => el('div', 'set', el('span', '', name), el('div', '', ...buttons));
+const change = o => { state.spec = { ...state.spec, ...o }; all(false); };
+function panel() {
+  const s = state.spec, c = s.colours, pick = (list, now, f) => Object.entries(list).map(([k, t]) => button(t, k === now, () => f(k)));
+  $('panel').replaceChildren(
+    set('Dither', ...pick(Planet.DITHERS, state.dither, k => { state.dither = k; all(true); })),
+    set('Colour', ...pick(Planet.INKS, state.inks, k => { state.inks = k; all(true); }), button('Other colours', null, () => change({ colours: Planet.random(Math.random() * 1e6 | 0).colours }))),
+    set('Texture', ...pick(Planet.TEXTURES, s.a, k => change({ a: k }))),
+    set('Second texture', button('None', !s.b, () => change({ b: null })), ...Object.entries(Planet.TEXTURES).filter(([k]) => k !== s.a).map(([k, t]) => button(t, k === s.b, () => change({ b: k, mix: s.mix < 1 ? s.mix : 0.55 })))),
+    set('Pattern size', ...[['Fine', 0.75], ['Medium', 1], ['Large', 1.35], ['Huge', 1.8]].map(([t, v]) => button(t, s.size === v, () => change({ size: v })))),
+    set('Parts', button('Air', !!s.air, () => change({ air: s.air ? 0 : 0.14 })), button('Ring', !!s.ring, () => change({ ring: s.ring ? null : { from: 1.35, to: 2 } })), button('Moons', !!s.moons, () => change({ moons: s.moons ? 0 : 2 })), button('Clouds', !!s.clouds, () => change({ clouds: s.clouds ? 0 : 0.3 })), button('Poles', !!s.caps, () => change({ caps: s.caps ? 0 : 0.14 })), button('Swap colours', s.flip, () => change({ flip: !s.flip }))),
+    set('', button('Turning', state.turning, () => { state.turning = !state.turning; panel(); }), button('Another planet', null, () => { state.spec = Planet.random(Math.random() * 1e6 | 0); all(false); })));
+}
+function cells(id, list, size) {      // list: { text, spec, options, pressed, click }
+  const g = $(id); while (g.children.length < list.length) g.append(el('button', '', el('span'))); [...g.children].forEach((b, i) => { const x = list[i]; b.lastChild.textContent = x.text; b.onclick = x.click; b.setAttribute('aria-pressed', x.pressed); const key = JSON.stringify([x.spec, x.options]); if (b.key === key) return; b.key = key; if (!b.querySelector('canvas, .hole')) { const hole = el('div', 'hole'); hole.style.width = hole.style.height = size * zoom + 'px'; b.prepend(hole); } show(b, size, x.spec, x.options); });
+}
+function all(style) {
+  queue.length = 0; for (const b of document.querySelectorAll('.grid button')) if (b.job && !b.querySelector('canvas')) b.key = null;
+  const { spec, dither, inks } = state, options = { dither, inks }; history.replaceState(null, '', '#' + spec.seed + '-' + state.page); panel();
+  const top = () => { show($('big'), 620, spec, options); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }; show($('big'), 620, spec, options);
+  cells('dithers', Object.entries(Planet.DITHERS).map(([k, text]) => ({ text, spec, options: { dither: k, inks }, pressed: k === dither, click() { state.dither = k; all(true); } })), 280);
+  cells('textures', Object.entries(Planet.TEXTURES).map(([k, text]) => ({ text, spec: { ...spec, a: k, b: null, mix: 1, ring: null, moons: 0, clouds: 0, caps: 0 }, options, pressed: k === spec.a, click() { change({ a: k }); scrollTo(0, 0); } })), 185);
+  cells('random', Array.from({ length: 12 }, (_, i) => { const p = Planet.random(state.page + i); return { text: Planet.TEXTURES[p.a] + (p.b ? ' and ' + Planet.TEXTURES[p.b].toLowerCase() : ''), spec: p, options, pressed: p.seed === spec.seed, click() { state.spec = p; all(false); scrollTo(0, 0); } }; }), 285);
+}
+$('others').onclick = () => { state.page = Math.random() * 1e6 | 0; all(false); };
+all(true);
+</script>
+</body>
+</html>
