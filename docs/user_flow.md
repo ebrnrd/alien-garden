@@ -15,10 +15,10 @@ Every screen should serve one of these visits. The most frequent one should take
 # The places
 Four main places. On a phone they are a bar at the bottom, and the game opens on the cases. The first three follow the way of a plant; the diary is about all of them.
 
-| Solar system | Cases | Garden | Diary |
+| Solar system | Laboratory | Garden | Diary |
 |---|---|---|---|
-| The planets, days left | All three cases at a glance | All finished plants, to look at | Every plant you ever grew: growing, finished, dead |
-| → Planet: labels, numbers, how much is discovered, its plants | → One case: the plant, knobs, water | → One plant, large | → One plant: its history day by day, the settings and how they changed |
+| The planets, days left | One large case, three small ones to switch | All finished plants, to look at | Every plant you ever grew: growing, finished, dead |
+| → Planet: labels, numbers, how much is discovered, its plants | The plant, knobs, water | → One plant, large | → One plant: its history day by day, the settings and how they changed |
 | → Species: name and votes, discoverers, everyone's plants | Over it: guide, replay | | → Several tries of one species side by side |
 
 - **The garden is for looking, the diary is for learning** (from the user, 2026-12-26: the diary holds too much useful information to be hidden in the garden). A case and a garden plant each open their own page in the diary.
@@ -29,13 +29,12 @@ Four main places. On a phone they are a bar at the bottom, and the game opens on
 ## The daily look
 ```mermaid
 flowchart TD
-  A[Open: three cases] --> B[Tap a case]
-  B --> C[Look at the plant]
+  A[Open: one large case] --> C[Look at the plant]
   C --> D{Something odd?}
   D -- yes --> E[Guide: what could it be?]
   E --> F[Turn a knob or water]
   D -- no --> G[Water if you like]
-  F --> H[Swipe to the next case, or leave]
+  F --> H[Switch to the next case, or leave]
   G --> H
 ```
 
@@ -83,15 +82,10 @@ flowchart TD
 # What the first two screens show
 **Suggested.** Most important first. Everything lower on a list may be smaller, folded away or behind a button.
 
-## All three cases
-The question it answers: *how are my plants?*
-1. The three plants, large enough to notice that something is odd.
-2. A plant that is fully grown, or dead. This is the only thing the game points out itself.
-3. An empty case, as an invitation to plant, with the packets you hold.
-4. The name of each plant and its day.
-5. The bar with the four places.
-
-**Leave out:** "thirsty" marks, health bars, warnings, knob values. The plant answers, not the game (pillar 1).
+## The three small cases (phone)
+There is no separate overview on the phone (user, 2026-12-26). The game opens on one large case; three small ones above it switch between them.
+- They show which case is empty, fully grown or dead, and which one is open. Never how a plant is doing: the plant answers, not the game (pillar 1).
+- On a computer all three cases stand side by side at full size.
 
 ## One case
 The question it answers: *what does this plant need?*
@@ -104,20 +98,70 @@ The question it answers: *what does this plant need?*
 7. A way to the next case.
 
 ## States to draw
-| | All three cases | One case |
+| | Its small case | The large case |
 |---|---|---|
-| First visit | Three empty cases | Empty: choose a packet |
+| First visit | All three empty | Empty: choose a packet |
 | Just planted | A bare case | Bare soil at 0 %, waiting for the first water |
-| Growing | Three plants of different ages | Healthy, and with something odd |
+| Growing | The plant, tiny | Healthy, and with something odd |
 | Fully grown | One stands out | The finish button |
 | Dead | One stands out | Clearing the case |
 
 ## The hard part on a phone
-A case is 160 wide and 216 high. Over the full width of a common phone (390 × 844) it is about 527 high. Without the bars of the phone and the game, roughly 170 are left for four settings, water and everything else. So something has to give: a smaller plant, folded controls, or one control at a time.
+A case is 160 wide and 216 high. At 330 wide on a common phone (390 × 844) it is about 445 high. Without the bars of the phone and the game and the small cases, roughly 200 are left for the name, four settings, water and everything else. So something has to give: a smaller plant, folded controls, or one control at a time.
+
+## Three cases at once are too small on a phone
+Found by the user in the first draft (Figma, 2026-12-26: two above one, full width with scrolling, a row to swipe). Checked by drawing three plants, healthy and in trouble, at phone sizes:
+
+| Width of a case | What can be read |
+|---|---|
+| 118 (three side by side) | Only the kind of plant |
+| 178 (two side by side) | A change of shape, like hanging leaves. Not dark leaf tips or patches on the roots |
+| 262 | Shape and marks; small marks still take a close look |
+
+**Decided** (user, 2026-12-26): no separate overview on the phone. The game opens on one large case (about 330 wide), with three small ones above it to switch. They show which case is empty, fully grown or dead, never how the plant is doing. On a computer all three stand side by side at full size.
+
+A drag on the plant brushes it, or moves the view while zoomed. Cases are switched with the small ones, or by swiping anywhere but on the plant (user, 2026-12-26).
+
+## The controls on a phone
+**From the user** (2026-12-26)
+- Every setting shows what it is and its value at a glance. Tapping it opens the real control.
+- Water is a button, set a little apart, to the right of the four settings.
+
+**First sketch** (2026-12-26, in the chat): five tiles below the case. A tapped setting opens its slider in the row with the plant's name, so nothing covers the plant. Diary page, replay and removing are behind a "more" button beside the name.
+
+**Tried and dropped** (user, 2026-12-27): name, day and "more" button above the case, with a separate strip for the slider below it. They stay in the row below the case.
+
+**Brushing and zooming, decided** (user, 2026-12-27)
+| | Normal | Zoomed in |
+|---|---|---|
+| Drag | Brushes the plant | Moves the view |
+| Double tap | Zooms in at that spot | Zooms out |
+| Pinch | Fingers apart: the same as a double tap | Fingers together: zooms out |
+| Button in the bottom right corner | Not there | Zooms out |
+
+- **A zoomed plant can't be touched:** the player is observing it, not playing with it, and it would be heavy to draw.
+- No switch between two modes.
+- **There are only two sizes,** normal and double, because the plant is drawn again in finer detail for each. A pinch only triggers the jump, it never sets a size in between.
+- Suggested: a pinch zooms in between the two fingers, as soon as they have clearly moved. On a computer: moving the mouse brushes, a double click zooms, dragging moves the view.
+
+**The bars** (user, 2026-12-26)
+- Bottom, in this order: **solar system, laboratory, diary, garden.** The garden is the museum and probably used less than the diary, so it comes last. The catalogue is the inside of the solar system, with past systems one step behind.
+- **The guide is at the top right,** because it belongs to the whole game and not to one plant.
+
+**Player and seed packets** (user, 2026-12-27)
+- **Two buttons at the top left:** the player, and next to it the seed packets with their number. Sharing one button was tried and dropped: seeds behind a person icon felt weird.
+- **A tray keeps the same height,** whatever is selected in it. Buttons and rows never move.
+- **The player's tray:** username, email, the reminder, privacy, deleting the account, and logging out.
+- **A tray, not a screen:** there are three packets at most. "Choose a packet" in an empty case opens the same one.
+- Each slot shows the plant or "Unknown", its planet and the seeds left. The chosen packet also shows the planet's labels and numbers. An empty slot says "Get more seeds" and leads to the solar system.
+- **"Plant 1 seed"** goes to the first empty case, where a button plants it. Greyed out when all cases are full.
+- **Throwing a packet away** is called that, not "put back". Suggested: it asks once more, as the seeds are lost.
+- **A known plant** has a shortcut to its page in the catalogue.
+- After choosing, the planet's labels and numbers stand in the row below the case while the first values are set. Three long labels take two lines there, in small type. Once the seed is planted, name and day take their place.
 
 # From here to the wireframe
 1. ~~Agree on the visits, the places and the holes.~~
-2. Draw the two screens above in grey boxes, on a phone. Two or three quick versions of each.
+2. Draw the case screen in grey boxes, on a phone, in all its states. Two or three quick versions of the settings.
 3. Walk through the daily look on them, then planting and finishing.
 4. Then the other places, and the large screen.
 5. Only then the style.
