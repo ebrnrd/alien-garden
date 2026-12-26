@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: From properties to planets</title>
+<!-- Set what a planet is, see three ways it could look (rules.js decides, planet.js draws). Works with a double-click, without a server. -->
+<style>
+  body { max-width:1240px; margin:0 auto; padding:0 20px 60px; font:13px/1.45 system-ui, sans-serif; background:#15121a; color:#ddd; }
+  canvas { display:block; image-rendering:pixelated; margin:0 auto; } a { color:inherit; } h1 { font-size:16px; margin:0; color:#fff; } h2 { font-size:14px; margin:28px 0 10px; color:#fff; } .h { color:#aaa5b0; font-weight:400; font-size:13px; }
+  button { font:inherit; color:#ddd; background:none; border:1px solid #5d5866; border-radius:4px; padding:4px 10px; cursor:pointer; } button:hover:enabled { border-color:#fff; } button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  button[aria-pressed=true] { background:#fff; color:#000; border-color:#fff; } button:disabled { color:#8a8591; border-style:dashed; border-color:#4a4652; cursor:default; }
+  #stage { background:#15121a; padding:14px 0 10px; border-bottom:1px solid #3a3642; } @media (min-width:900px) and (min-height:820px) { #stage { position:sticky; top:0; z-index:1; } }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; } .bar h1 { margin-right:auto; }
+  .three { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; } .three canvas { max-width:100%; } .hole { aspect-ratio:1; margin:0 auto; max-width:100%; }
+  dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:2px 12px; align-content:start; } dt { color:#fff; } dd { margin:0; color:#aaa5b0; }
+  .set { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; margin:0 0 9px; } .set > span { color:#aaa5b0; padding-top:5px; } .set > div { display:flex; flex-wrap:wrap; gap:5px; }
+  @media (max-width:700px) { .three { grid-template-columns:minmax(0, 1fr); } .set { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div id="stage"><div class="bar"><h1>From properties to planets</h1><button id="others">Three others</button><button id="chance">Random planet</button><button id="clear">Clear labels</button><button id="moving"></button></div><div class="three" id="three"></div></div>
+<h2>What can be seen, and why</h2><div class="three" id="signs"></div>
+<h2>Labels <span class="h">Up to three. A dashed one can't go together with those chosen</span></h2><div id="labels"></div>
+<h2>Climate <span class="h">Labels can rule out some values</span></h2><div id="climate"></div>
+<h2>Colour</h2><div id="colour"></div>
+<h2>Set by hand <span class="h">Beats climate and labels</span></h2><div id="hand"></div>
+<script src="planet.js"></script>
+<script src="rules.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }, { LABELS, CLIMATE, GROUPS, PLANTS } = PlanetRules;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, zoom = Math.max(1, Math.round(devicePixelRatio)) / devicePixelRatio, SIZE = Math.round(380 / zoom);
+let s = { climate: { temp: 'mild', water: 'moist', hum: 'moderate', light: 'bright' }, labels: ['wildfire'], colour: 'hint', fixed: {}, seed: 5 }, moving = !calm;
+function read() {      // the link holds the whole planet; whatever isn't known is left out
+  try { const o = JSON.parse(decodeURIComponent(location.hash.slice(1))); for (const k in CLIMATE) if (CLIMATE[k].values.includes(o.climate[k])) s.climate[k] = o.climate[k]; s.labels = []; for (const l of o.labels) if (LABELS[l] && s.labels.length < 3 && !s.labels.includes(l) && !PlanetRules.clash(s.labels, l)) s.labels.push(l); if (['chance', 'hint', 'clear'].includes(o.colour)) s.colour = o.colour; for (const [k, , list] of HAND) if (list.some(([v]) => v === o.fixed[k])) s.fixed[k] = o.fixed[k]; s.seed = o.seed >>> 0; } catch { }
+}
+const HAND = [
+  ['ground', 'Ground', Object.entries(Planet.GROUNDS).filter(([k]) => !Planet.GIANTS.includes(k))], ['clouds', 'Clouds', Object.entries(Planet.CLOUDS)], ['cover', 'Amount of clouds', [[0.5, 'Few'], [1, 'Some'], [1.6, 'Many']]], ['deep', 'Height of clouds', [[0, 'Flat'], [1, 'Thick'], [2, 'Towering']]], ['tint', 'Colour of clouds', Object.entries(Planet.TINTS)],
+  ['air', 'Atmosphere', [[0, 'None'], [0.03, 'Thin'], [0.06, 'Medium'], [0.12, 'Dense']]], ['plants', 'Vegetation', [[0, 'None'], [0.08, 'A little'], [0.3, 'Some'], [0.6, 'Much']]], ['leaf', 'Colour of plants', Object.entries(PLANTS).map(([k, [name]]) => [k, name])], ['burn', 'Burn scars', [[0, 'No'], [0.4, 'Few'], [1, 'Many']]], ['bolts', 'Lightning', [[0, 'No'], [1, 'Yes']]],
+  ['ice', 'Ice', [[0, 'None'], [0.1, 'Small caps'], [0.25, 'Large caps'], [0.45, 'Half the planet']]], ['spin', 'Turns', [[0, 'Not at all'], [0.3, 'Slowly'], [1, 'Normally'], [2, 'Fast (the limit)']]], ['shade', 'Shade', Object.entries(Planet.SHADES)], ['ring', 'Ring', [[0, 'No'], [1, 'Yes']]], ['moons', 'Moons', [[0, 'None'], [1, 'One'], [2, 'Two']]],
+];
+let time = 20, last = 0, views = [], round = 0;
+requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); if (now - last < 33) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!moving) return; time += dt; for (const v of views) if (v) v.draw(time); });
+const button = (text, pressed, f, off, title) => { const b = el('button', '', text); if (pressed !== null) b.setAttribute('aria-pressed', pressed); b.onclick = f; b.disabled = !!off; if (title) b.title = title; return b; }, set = (name, buttons) => el('div', 'set', el('span', '', name), el('div', '', ...buttons));
+const change = o => { Object.assign(s, o); all(); };
+function all() {
+  const at = document.activeElement, box = at && at.closest('div[id]'), where = at && at.tagName === 'BUTTON' && box ? [box.id, [...box.querySelectorAll('button')].indexOf(at)] : null;
+  history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(s))); const now = PlanetRules.climateOf(s), list = PlanetRules.propose(s, s.seed, 3), mine = ++round;
+  $('moving').textContent = moving ? 'Pause' : 'Play'; $('clear').disabled = !s.labels.length;
+  $('signs').replaceChildren(...list.map(p => el('dl', '', ...p.signs.flatMap(({ from, text }) => [el('dt', '', text), el('dd', '', from)]))));
+  $('labels').replaceChildren(...Object.entries(GROUPS).map(([name, g]) => set(name, Object.entries(LABELS).filter(([, l]) => l.in === g).map(([k, l]) => { const on = s.labels.includes(k), bad = !on && PlanetRules.clash(s.labels, k), full = !on && s.labels.length >= 3; return button(l.name + (l.blank ? ' (doesn’t show)' : ''), on, () => change({ labels: on ? s.labels.filter(x => x !== k) : [...s.labels, k] }), bad || full, bad ? 'Can’t go together with ' + LABELS[bad].name : full ? 'Three labels at most' : ''); }))));
+  $('climate').replaceChildren(...Object.entries(CLIMATE).map(([k, c]) => { const may = PlanetRules.limits(s.labels, k); return set(c.name, c.values.map(v => button(v, v === now[k], () => change({ climate: { ...s.climate, [k]: v } }), !may.includes(v), may.includes(v) ? '' : 'Ruled out by a label'))); }));
+  $('colour').replaceChildren(set('Colours mean something', [['chance', 'Never: all by chance'], ['hint', 'A hint: two planets in three, loosely'], ['clear', 'Always, and clearly']].map(([k, t]) => button(t, s.colour === k, () => change({ colour: k })))));
+  $('hand').replaceChildren(...HAND.map(([k, name, opts]) => set(name, [button('From the properties', !(k in s.fixed), () => { const { [k]: _, ...fixed } = s.fixed; change({ fixed }); }), ...opts.map(([v, t]) => button(t, s.fixed[k] === v, () => change({ fixed: { ...s.fixed, [k]: v } })))])));
+  if (where) { const b = $(where[0]) && $(where[0]).querySelectorAll('button')[where[1]]; if (b) b.focus({ preventScroll: true }); }
+  const three = $('three'); while (three.children.length < 3) { const h = el('div', 'hole'); h.style.width = SIZE * zoom + 'px'; three.append(el('div', '', h)); }
+  list.forEach(({ spec }, i) => { const key = JSON.stringify(spec), box = three.children[i]; if (box.key === key) { box.style.opacity = 1; return; } box.style.opacity = 0.4; setTimeout(() => { if (mine !== round) return; const v = Planet.view(spec, SIZE); v.canvas.style.width = SIZE * zoom + 'px'; v.canvas.setAttribute('role', 'img'); v.canvas.setAttribute('aria-label', 'Proposal ' + (i + 1) + ': ' + list[i].signs.map(x => x.text).join(', ')); v.draw(time); box.replaceChildren(v.canvas); box.style.opacity = 1; box.key = key; views[i] = v; }, 20 + i); });
+}
+const dice = a => a[Math.random() * a.length | 0], roll = () => Math.random() * 1e6 | 0;
+$('others').onclick = () => change({ seed: roll() }); $('clear').onclick = () => change({ labels: [] }); $('moving').onclick = () => { moving = !moving; $('moving').textContent = moving ? 'Pause' : 'Play'; };
+$('chance').onclick = () => { const labels = [], n = 1 + Math.random() * 3 | 0; for (let t = 0; t < 40 && labels.length < n; t++) { const k = dice(Object.keys(LABELS)); if (!LABELS[k].blank && !labels.includes(k) && !PlanetRules.clash(labels, k)) labels.push(k); } change({ labels, climate: Object.fromEntries(Object.entries(CLIMATE).map(([k, c]) => [k, dice(c.values)])), fixed: {}, seed: roll() }); };
+read(); all();
+</script>
+</body>
+</html>

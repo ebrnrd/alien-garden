@@ -275,7 +275,26 @@ Started from scratch 2026-12-26; the planets in the mock-ups say nothing about t
   - Solid: glowing veins, dust and canyons, grey stone, pale basin, cracked ice, volcanoes.
 - More clouds, asked for by the user, who likes their "thick feel"; not judged yet: ten kinds, each with amount, thickness (flat, thick, towering with a darker underside), colour (white, tinted, dark) and a second layer above.
 - The atmosphere first looked "too still and almost pasted behind the planet" (user). Redone, not judged yet: it veils the ground and, less, the clouds near the edge, fades out into space, is denser on the bright side, and swells and wanders slowly.
-- Open: how labels choose the ground, clouds and parts; harsh colour combinations.
+- Clouds evolve (user, 2026-12-26: the texture "seems to be staying the same throughout", most of all the whirlwinds). They used to blend between two fixed noises; now the noises themselves move, so after about 30 seconds the sky is a new one. Whirlwinds wind up, and gain and lose strength. User: "perfect good job".
+- Moons have surfaces of their own, at the user's request (2026-12-26): lifeless, mostly craters, some with dark plains or cracked ice, in muted colours. Shapes are few and large, because a moon is only 8 to 40 pixels wide. They always turn the same side to the planet. Not judged yet.
+- Rings: the user hated the first ones, hard flat bands. Redone 2026-12-26: loose dithered pieces that let the planet show through and drift slowly around it, the inner ones faster. The user asked twice for more haze and found the stripes too visible, so the edges fade out wide, the gaps are shallow, and a mist in one colour lies over the whole ring. User: "perfect".
+- Open: harsh colour combinations.
+
+**From properties to planets** (`prototype/planet-style/rules.html`, opens with a double-click). Built 2026-12-26, not judged yet. Set climate and labels, get three planets; under each is a list of what can be seen and which property caused it.
+
+From the user:
+- No giants for now.
+- Added: lightning, vegetation, dunes, burn scars, and spin speed with a limit. Planets must not spin very fast (now: one turn a minute at most).
+- Colour could transmit something too: blue for cold, red for hot, green for toxic. It can get complicated if every colour needs a meaning.
+
+Suggested, and how the page works:
+- Climate sets the amounts (sea, ice, clouds, vegetation), labels set the features, chance does the rest. Anything can also be set by hand.
+- If two labels want different clouds, the second goes in a layer above. If they want different grounds, the first one chosen wins and the page says so.
+- Labels that contradict each other can't be combined: their climates don't overlap, or both decide the same thing, like the spin.
+- Seven labels don't show in the planet, or only by what is missing: solar flares, the five about life, and life only in caves (no vegetation).
+- **Colour:** only a few things claim one: cold (blue), hot (burnt orange), toxic soil and acid rain (yellow-green), sand and dust. Each claims the ground or the clouds, never the whole planet. All other colours mean nothing. Three settings to compare: never, a hint (two planets in three, loosely), always. Apart from toxic soil, every claim comes with a sign that isn't a colour.
+- Vegetation keeps away from the ground's colour, so it stays readable; its colour can be set to that of the planet's plants.
+- Extra signs, not asked for: the coast floods and dries (Extreme tides), frost on the night side (Boiling days and freezing nights), ice on the dark side (Tidally locked).
 
 # New features for the generator
 **Decided** 2026-12-24: the generator isn't changed for now. First the list of features has to be better defined (user).
