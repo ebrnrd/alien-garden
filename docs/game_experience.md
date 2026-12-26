@@ -11,7 +11,7 @@ How the whole game should feel, and the first version to live with. The design a
 - The case shows its climate by itself: frost, heat shimmer, droplets, dimming with dither, soil texture.
 
 # To be tested or discussed
-- **Watering by hand or by knob.** The fear is that it becomes a chore. The first version had both; since 2026-12-23 all three cases are watered by hand (user).
+- **Watering by hand or by knob.** The fear is that it becomes a chore. The first version had both; since 2026-12-23 all three cases are watered by hand (user). **Decided** 2026-12-26: by hand, without a "Dry the soil" button. Instead the soil is bone dry (0 %) whenever a plant is planted or removed. How fast it dries needs more testing, so that a mistake doesn't take too long to fix. The slow test keeps its button until it ends.
 - **Tending** (pruning and so on): kept as an idea, as long as it stays simple.
 - **Rotating solar systems** with several planets, as the source of seeds: see [[game_design]].
 - **Online:** a shared catalogue of discovered plants: see [[game_design]]. It needs the same seed to always grow the same plant, so the generator has to be frozen or versioned before that.
