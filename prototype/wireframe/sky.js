@@ -35,9 +35,11 @@ const Sky = (() => {
     many($('rows'), '.rw').forEach((b, i) => b.onclick = () => { f = i; place(); });
     place();
   }
+  // One planet up close, its neighbours at the edges. c may lie between two planets while a finger moves them.
+  function up(g, i, c) { const k = i - c, n = Math.abs(k), r = sysOf(shown).planets[i].ring ? 108 : 140; plain(g, 195 + Math.sign(k) * (Math.min(n, 1) * 211 + Math.max(0, n - 1) * 110), 262, mix(r, 50, Math.min(1, n))); }
   function place() {
     const on = f >= 0, y = sysOf(shown);
-    gs.forEach((g, i) => { if (!on) plain(g, X, ...y.spots[i]); else if (i === f) plain(g, 195, 262, y.planets[i].ring ? 108 : 140); else plain(g, i < f ? -16 - (f - i - 1) * 110 : 406 + (i - f - 1) * 110, 262, 50); });
+    gs.forEach((g, i) => { if (!on) plain(g, X, ...y.spots[i]); else up(g, i, f); });
     A.classList.add('mv'); big(A, on ? 72 : 142); B.style.opacity = 0;
     $('nm').classList.toggle('sm', on); $('nm').style.top = on ? '8px' : '46px'; $('nm').style.fontSize = on ? '18px' : '30px'; groups(on ? 'foc' : 'map');
     if (on) { panel(); $('pv').hidden = !f; $('nx').hidden = f === 2; if (f) $('pv').setAttribute('aria-label', y.planets[f - 1].name); if (f < 2) $('nx').setAttribute('aria-label', y.planets[f + 1].name); }
@@ -50,9 +52,20 @@ const Sky = (() => {
   }
   $('fb').onclick = () => { f = -1; place(); }; $('pv').onclick = () => { if (f > 0) { f--; place(); } }; $('nx').onclick = () => { if (f < 2) { f++; place(); } };
   let down = null, moved = false;
-  root.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; moved = false; });
-  root.addEventListener('pointerup', e => { if (!down) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = null; if (f < 0 || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return; moved = true; const n = f + (dx < 0 ? 1 : -1); if (n >= 0 && n < 3) { f = n; place(); } setTimeout(() => { moved = false; }, 50); });
-  root.addEventListener('pointercancel', () => { down = null; });
+  const loose = on => { gs.forEach(g => { g.style.transition = on ? 'none' : ''; }); $('pn').style.transition = on ? 'none' : 'opacity .25s'; };
+  root.addEventListener('pointerdown', e => { moved = false; down = f < 0 || !e.isPrimary || e.target.closest('#cat') ? null : { id: e.pointerId, x: e.clientX, l: e.clientX, t: performance.now(), v: 0, on: false }; });
+  root.addEventListener('pointermove', e => {
+    if (!down || e.pointerId !== down.id || f < 0) return; let dx = (e.clientX - down.x) / scale; const t = performance.now();
+    if (!down.on) { if (Math.abs(dx) < 8) return; down.on = moved = true; down.x += Math.sign(dx) * 8 * scale; dx -= Math.sign(dx) * 8; root.setPointerCapture(e.pointerId); loose(true); }
+    down.v = .6 * down.v + .4 * (e.clientX - down.l) / scale / Math.max(4, t - down.t); down.l = e.clientX; down.t = t;
+    if (dx > 0 ? !f : f === 2) dx *= .25; const c = f - Math.max(-1, Math.min(1, dx / 211)); gs.forEach((g, i) => up(g, i, c)); $('pn').style.opacity = 1 - Math.min(1, Math.abs(dx) / 130);
+  });
+  const drop = e => {
+    if (!down || e.pointerId !== down.id) return; const q = down, dx = (e.clientX - q.x) / scale, v = performance.now() - q.t < 80 ? q.v : 0; down = null; if (!q.on) return;
+    loose(false); $('pn').style.opacity = ''; if (f < 0) return; const n = f + (dx < 0 ? 1 : -1);
+    if (e.type === 'pointerup' && n >= 0 && n < 3 && (Math.abs(dx) > 70 || Math.abs(v) > .35 && v * dx > 0)) f = n; place(); setTimeout(() => { moved = false; }, 50);
+  };
+  root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop);
   root.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
   many(root, '.cat').forEach(b => b.onclick = () => Cat.open());
   $('go').onclick = () => { S.seen = S.sys + 'm'; save(); Shell.tabs(); to('settle'); };

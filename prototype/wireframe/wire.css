@@ -5,10 +5,11 @@ main{display:flex;justify-content:center;gap:32px;padding:20px}
 .phone,.phone body{background:#fff;overflow:hidden;height:100%;overscroll-behavior:none}.phone main{padding:0}.phone #test{display:none}.phone #ph{border-radius:0;position:absolute;top:0;transform-origin:0 0}
 #ph #tt button{border:1px solid #777;text-align:center;font-size:14px}
 #test{width:240px}#test h1{font-size:18px;margin:8px 0}#ts0 button,#tt button{display:block;width:100%;height:44px;margin:0 0 8px;font:inherit;font-size:14px;background:none;border:1px solid #777;border-radius:4px;color:inherit;cursor:pointer}#test a,#tt a{color:inherit}
-.phone:has(#ph.space),.phone:has(#ph.space) body{background:#111}
+.phone.black,.phone.black body{background:#111}
 /* Two sets of greys: plants always stand on white, space is black. */
 #ph,#cat{--bg:#fff;--fg:#111;--soft:#5a5a5a;--edge:#888;--line:#d4d4d4;--track:#e4e4e4;--panel:#ececec}
 #sky{--bg:#111;--fg:#fff;--soft:#bbb;--edge:#999;--line:#444;--track:#2b2b2b;--panel:#242424}
+#sky{touch-action:pan-y}
 #sky,#cat{background:var(--bg);color:var(--fg)}
 [hidden]{display:none!important}
 #ph{width:390px;height:748px;flex:none;background:var(--bg);color:var(--fg);border-radius:16px;overflow:hidden;position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

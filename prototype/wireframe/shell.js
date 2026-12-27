@@ -11,7 +11,7 @@ const Shell = (() => {
     T[k][2].show(); tabs(); light();
   }
   function tabs() { const mark = cur !== 'sky' && S.seen !== S.sys + (travelling() ? 't' : 'm'); many($('tabs'), 'button').forEach(b => { b.classList.toggle('on', b.dataset.t === cur); if (b.dataset.t === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); b.classList.toggle('new', b.dataset.t === 'sky' && mark); }); }
-  function light() { const covered = cur === 'dia' && Diary.isOpen() || cur === 'gar' && Garden.searching(); $('ph').classList.toggle('space', cur === 'sky' && !Cat.isOpen() && !Sky.lit()); $('b-user').hidden = $('b-packs').hidden = covered; $('b-guide').hidden = cur === 'gar' && covered; }
+  function light() { const covered = cur === 'dia' && Diary.isOpen() || cur === 'gar' && Garden.searching(); document.documentElement.classList.toggle('black', cur === 'sky' && !Cat.isOpen()); $('ph').classList.toggle('space', cur === 'sky' && !Cat.isOpen() && !Sky.lit()); $('b-user').hidden = $('b-packs').hidden = covered; $('b-guide').hidden = cur === 'gar' && covered; }
   function top() { const n = S.packs.length; $('b-packs').innerHTML = `${icon('seeding')}<b class="num">${n}</b>`; $('b-packs').setAttribute('aria-label', `Seed packets, ${n} of 3`); }
   const arrow = icon('chevron-right', 18);
   function tray(h, body) { $('veil').hidden = false; $('tray').setAttribute('aria-label', h); $('tray').innerHTML = `<div style="display:flex;align-items:center;flex:none"><span style="font-size:16px;font-weight:500;flex:1">${esc(h)}</span><button class="ic in" id="tx" aria-label="Close">${icon('x')}</button></div>${body}`; $('tx').onclick = shut; }

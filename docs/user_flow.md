@@ -317,6 +317,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 **Found while testing on a phone** (user, from 2026-12-27)
 - Changing the case needed an animation: it was hard to tell whether a swipe was registered. The cases now follow the finger and the next one slides in. The small cases on top use the same movement.
 - **Swiping on the ground changes the case too,** because roots don't react to touch. Only the plant above the ground is brushed. A double tap on the roots still zooms in, and while zoomed a drag moves the view everywhere.
+- Swiping between planets did nothing on a phone, because the browser took the movement for scrolling. Fixed; the planets now follow the finger as well.
 
 **Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.
 
