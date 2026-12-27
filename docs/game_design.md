@@ -176,6 +176,9 @@ Three cases for now (user, 2026-12-26); the user isn't sure about the number yet
 - With equal votes the name that was proposed earliest wins.
 - **A name is final when the system leaves,** but never earlier than four days after the plant was discovered (user, 2026-12-26).
 - A name is used only once. It is reserved while it is proposed, and free again if it loses. While choosing, words that would make a used name turn grey (user: "build it"); choosing one says which plant has that name.
+- **Two players propose the same name at the same moment** (user, 2026-12-27): the first to arrive gets it. The other is told it was just taken, and by which plant, and chooses again with their words still selected.
+- **Losing names are free again only when the plant's name is final** (user, 2026-12-27). Votes can change until then, so any proposal could still win.
+- **One open proposal per player per plant** (user, 2026-12-27). Proposing another name frees the old one, if nobody else voted for it.
 - The code (3-07) stays visible, so a plant can be found after its name changed.
 - With many players only the leading proposals are shown.
 
