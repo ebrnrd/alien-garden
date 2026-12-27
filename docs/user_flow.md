@@ -153,6 +153,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 - **A tray keeps the same height,** whatever is selected in it. Buttons and rows never move.
 - **The player's tray:** username, email, the reminder, privacy, deleting the account, and logging out.
 - **A tray, not a screen:** there are three packets at most. "Choose a packet" in an empty case opens the same one.
+- **Every packet says which solar system it is from** (user, 2026-12-27), in a strip along its top: "Current solar system" in white on black, a past one by its name on white. During the journey no system is the current one, so all show names.
 - Each slot shows the plant or "Unknown", its planet and the seeds left. The chosen packet also shows the planet's labels and numbers. An empty slot says "Get more seeds" and leads to the solar system.
 - **"Plant 1 seed"** goes to the first empty case, where a button plants it. Greyed out when all cases are full.
 - **Throwing a packet away** is called that, not "put back". Suggested: it asks once more, as the seeds are lost.
