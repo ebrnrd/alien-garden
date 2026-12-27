@@ -54,9 +54,21 @@ const World = (() => {
   }
 
   // ---------- the made-up players ----------
+  // Usernames: invented words, everyday words, or both, at most 14 characters. Each is used once.
+  const ONE = 'b,br,d,dr,f,fl,g,h,j,k,kr,l,m,n,p,pl,r,s,sk,t,tr,v,w,z'.split(','), TWO = 'a,e,i,o,u,a,e,i,o'.split(','), END = ',,,n,l,k,s,x,r,m'.split(',');
+  const A = 'tiny,lazy,mossy,dizzy,rusty,sunny,lost,odd,wild,salty,fuzzy,blue,cold,late,loud,plain,round,sour'.split(','), B = 'fern,otter,kettle,pebble,comet,turnip,noodle,button,radish,pigeon,cactus,biscuit,walnut,puddle,sock,mango,lamp,moss,toast,cloud'.split(',');
+  const RUDE = /ana|coc|cok|cum|dic|dik|fag|fuk|fuc|jap|kik|kak|nig|naz|nip|pak|pis|pus|rap|sex|slu|tit|tra[nsp]|vag|wan|hom|hor|jiz|gip|spi|kra[ut]|neg|bi[ct]|pen[ia]|pip|pori|poro|fud|fan|hoe|pro[sn]|sku|kun/; // syllables can meet by accident
+  let users, used;
+  function username(id) {
+    const r = rnd(o.seed * 31 + id * 7907 + 3), of = l => l[Math.floor(r() * l.length)], word = n => Array.from({ length: n }, () => of(ONE) + of(TWO)).join('') + of(END), num = () => String(Math.floor(r() * (r() < .5 ? 10 : 100)));
+    for (;;) {
+      const x = r(), n = x < .2 ? word(2) : x < .26 ? word(3) : x < .38 ? word(2) + num() : x < .62 ? of(A) + of(['_', '', '.']) + of(B) : x < .8 ? of(B) + num() : x < .9 ? of(B) + '_' + word(1) : word(2) + '_' + of(B);
+      if (n.length > 3 && n.length < 15 && !used.has(n) && !RUDE.test(n)) { used.add(n); return n; }
+    }
+  }
   let born = 0;
   function join(you) {
-    const id = born++, r = rnd(o.seed * 7919 + id * 104729 + 17), P = { id, r, cases: [null, null, null], packs: [], acted: 0 }; players.push(P); if (you) return;
+    const id = born++, r = rnd(o.seed * 7919 + id * 104729 + 17), P = { id, r, cases: [null, null, null], packs: [], acted: 0 }; players.push(P); users[id] = you ? 'You' : username(id); if (you) return;
     Object.assign(P, { keen: o.daily ? 1 : .55 + r() * .45, bold: r() < .12 ? .15 : .55 + r() * .45, clumsy: .5 + r(), care: r(), taste: [.4 + r(), .4 + r(), .4 + r()], both: r() < .3 }); // both: plants several seeds of one plant at once
     let day = Math.max(clock, o.t0) + r() * DAY; const next = () => { day += DAY; push(day + (r() - .5) * 4 * HOUR, visit); };
     const visit = () => { if (P.left) return; if (r() < P.keen) play(P); next(); }; push(day, visit);
@@ -99,12 +111,12 @@ const World = (() => {
   };
   function act(t, what, ...a) { to(t); const ok = DO[what](...a); if (ok !== false || what === 'grew') log.push([clock, what, ...a]); return ok; }
   function open(settings, done) {
-    o = settings; log = []; clock = -1 / 0; heap = []; seq = born = dry = 0; players = []; stars = []; recs = new Map(); names = new Map();
+    o = settings; log = []; clock = -1 / 0; heap = []; seq = born = dry = 0; players = []; stars = []; recs = new Map(); names = new Map(); users = []; used = new Set();
     join(true); while (players.length < o.size) join(); push(o.t0, () => arrive(1));
     // arriving comes before the first visits, which are later than t0
     for (const [t, what, ...a] of done || []) act(t, what, ...a); return log;
   }
-  const who = id => id === YOU ? 'You' : 'Username ' + id, rec = k => recs.get(k);
+  const who = id => users[id], rec = k => recs.get(k);
   return {
     open, to, act, days, arriveAt, leaveAt, starAt,
     aboard: () => players.length, count: (n, p) => stars[n] ? stars[n].planets[p].all.length : 0,

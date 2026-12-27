@@ -343,7 +343,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - To look at after the slow test: eight signs have only one cause (creased, round spots, dead root tips, leaning, dull, oldest parts pale, pale patches, mould), which gives the answer away.
 
 **Other players** (2026-12-27, awaits verdict; `prototype/wireframe/world.js`)
-- The wireframe has a shared world. Made-up players take packets, plant, lose plants, discover, propose names and vote, also while the page is closed. Their usernames are numbers.
+- The wireframe has a shared world. Made-up players take packets, plant, lose plants, discover, propose names and vote, also while the page is closed. Their usernames are put together at random from invented and everyday words (user, 2026-12-27).
 - **5, 50 or 1,000 players,** you included, chosen beside the phone (on a real phone: player button, last row). Choosing starts again.
 - Now real instead of invented: how much is discovered, who discovered and grew a plant, the picture by whoever grew it best, names and votes, the number of plants per star.
 - An unknown packet holds the plant the fewest people have. A plant discovered after the departure gives seeds for four more days.
