@@ -43,6 +43,6 @@ const Garden = (() => {
   function shut() { $('sp').hidden = true; $('qf').blur(); Shell.light(); }
   $('ti').onclick = () => { $('qf').value = ''; results(); $('sp').hidden = false; $('rs').scrollTop = 0; Shell.light(); }; $('gc').onclick = shut;
   $('qf').oninput = results; $('qf').onkeydown = e => { if (e.key === 'Enter' && $('qf').value.trim()) one($('rs'), '[data-i]')?.click(); if (e.key === 'Escape') shut(); };
-  $('od').onclick = () => { if (G[now]) Diary.open('grown', S.grown.indexOf(G[now].y), 'gar'); };
+  $('od').onclick = () => { if (G[now]) Diary.open('grown', S.grown.indexOf(G[now].y)); };
   return { root, show() { if (old) build(); }, hide() { shut(); }, tick() { }, stale() { old = true; }, find(y) { goal = y; old = true; }, searching: () => !$('sp').hidden };
 })();

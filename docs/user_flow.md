@@ -311,13 +311,15 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - The "more" button beside a plant's name: open in the diary, see it in the catalogue (once known), remove it (asks once more).
 - A dead plant has "Clear the case" where a grown one has "Finish".
 - A discovery without a name yet is called "Unnamed". "Name still being voted on" in the catalogue opens the choice of words again.
-- A page in the diary goes back to where you came from: diary, garden, laboratory or catalogue.
+- A page in the diary always goes back to the diary list (changed 2026-12-27, see below).
 - A small dot on "Solar system" when the ship has left or arrived and you haven't looked yet.
 
 **Found while testing on a phone** (user, from 2026-12-27)
 - Changing the case needed an animation: it was hard to tell whether a swipe was registered. The cases now follow the finger and the next one slides in. The small cases on top use the same movement.
 - **Swiping on the ground changes the case too,** because roots don't react to touch. Only the plant above the ground is brushed. A double tap on the roots still zooms in, and while zoomed a drag moves the view everywhere.
 - Swiping between planets did nothing on a phone, because the browser took the movement for scrolling. Fixed; the planets now follow the finger as well.
+- **The back arrow on a plant's page always leads to the diary list,** with that plant in view and marked for a moment, also when the page was opened from the laboratory, the garden or the catalogue.
+- **The diary has a search bar** in place of its title. It filters the list by the start of any word in a name, or by star ("star 2"). The search stays when you open a result and come back.
 
 **Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.
 

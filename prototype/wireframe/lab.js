@@ -69,7 +69,7 @@ const Lab = (() => {
   function more(sure) {
     const c = C(), at = S.at;
     Shell.tray(title(c), `<button class="f t" id="m1"><span>Open in the diary</span>${icon('chevron-right', 18)}</button>${c.un ? '' : `<button class="f t" id="m2"><span>See it in the catalogue</span>${icon('chevron-right', 18)}</button>`}<div style="margin-top:auto;display:flex;gap:8px">${sure === true ? '<button class="bt big" id="no">Keep growing</button><button class="bt big go" id="yes">Remove it for good</button>' : c.s === 'grow' ? '<button class="bt big no" id="rm">Remove this plant</button>' : ''}</div>`);
-    $('m1').onclick = () => { Shell.shut(); Diary.open('case', at, 'lab'); }; if ($('m2')) $('m2').onclick = () => { Shell.shut(); Cat.open(c.key); };
+    $('m1').onclick = () => { Shell.shut(); Diary.open('case', at); }; if ($('m2')) $('m2').onclick = () => { Shell.shut(); Cat.open(c.key); };
     if ($('rm')) $('rm').onclick = () => more(true); if ($('no')) $('no').onclick = () => more();
     if ($('yes')) $('yes').onclick = () => { harvest('gone'); Shell.shut(); draw(); };
   }
