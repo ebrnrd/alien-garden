@@ -146,7 +146,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 
 **The bars** (user, 2026-12-26)
 - Bottom, in this order: **solar system, laboratory, diary, garden.** The garden is the museum and probably used less than the diary, so it comes last. **Changed on 2026-12-27:** the catalogue has its own place, second: solar system, catalogue, laboratory, diary, garden. It was the inside of the solar system, but the garden, the diary, the laboratory and the packets all lead to it. The laboratory is now in the middle; what is shared with others is on its left, what is only yours on its right.
-- **The guide is at the top right,** because it belongs to the whole game and not to one plant.
+- **The guide is at the top right of the laboratory,** and only there (changed by the user, 2026-12-27; it was on every page). It is an important part of the experience, not a tutorial, so it is a button with an open book and the word "Guide", no longer a question mark.
 
 **Player and seed packets** (user, 2026-12-27)
 - **Two buttons at the top left:** the player, and next to it the seed packets with their number. Sharing one button was tried and dropped: seeds behind a person icon felt weird.
