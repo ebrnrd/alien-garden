@@ -145,7 +145,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 - Suggested: a pinch zooms in between the two fingers, as soon as they have clearly moved. On a computer: moving the mouse brushes, a double click zooms, dragging moves the view.
 
 **The bars** (user, 2026-12-26)
-- Bottom, in this order: **solar system, laboratory, diary, garden.** The garden is the museum and probably used less than the diary, so it comes last. The catalogue is the inside of the solar system, with past systems one step behind.
+- Bottom, in this order: **solar system, laboratory, diary, garden.** The garden is the museum and probably used less than the diary, so it comes last. **Changed on 2026-12-27:** the catalogue has its own place, second: solar system, catalogue, laboratory, diary, garden. It was the inside of the solar system, but the garden, the diary, the laboratory and the packets all lead to it. The laboratory is now in the middle; what is shared with others is on its left, what is only yours on its right.
 - **The guide is at the top right,** because it belongs to the whole game and not to one plant.
 
 **Player and seed packets** (user, 2026-12-27)
@@ -203,7 +203,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 - A plant's page: the best one large, name and voting, discoverers, then everyone's versions in three columns. "Take its seeds" is always in view, and missing for past systems.
 - Sketched in the chat, awaits verdict.
 - Undiscovered plants: empty places when one planet is chosen, only a number when all plants are shown.
-- Decided (user, 2026-12-27): the star map has one wide button, "Open the catalogue". Past systems are reached from inside the catalogue.
+- Decided (user, 2026-12-27): ~~the star map has one wide button, "Open the catalogue".~~ Removed the same day, because the catalogue got its own icon in the bottom bar. Past systems are reached from inside the catalogue.
 - Decided (user, 2026-12-27): plants you have grown yourself carry a small quiet mark, a sprout in a circle, on their picture. Rows say "You and 9 others". On the plant's page your own version comes first.
 
 # Finishing a plant on a phone
@@ -322,6 +322,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - **The diary has a search bar** in place of its title. It filters the list by the start of any word in a name, or by star ("star 2"). The search stays when you open a result and come back.
 - **The garden button leads to the catalogue,** not the diary. The back arrow there leads to the catalogue's list with that plant in view, as in the diary.
 - **A plant's page in the diary has the same "Open in the catalogue" button** as the garden, in the same place. It is missing while a plant is not discovered yet. Tapping "Diary" afterwards returns to the page you left.
+- **The catalogue has its own icon in the bottom bar** (see above). It stays where it was left; at a new star it starts there. A second tap on the icon goes from a plant to the list, then to the top of the list.
 - **"Discovered by" names one person and counts the rest:** "Username and 12 others", the name picked at random. If you are one of them: "You and 12 others". On the plant's page, a tap opens the list with everyone, you first.
 
 **Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.

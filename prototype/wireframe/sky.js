@@ -3,9 +3,9 @@ const Sky = (() => {
   const root = $('sky');
   root.innerHTML = `<canvas id="cv" width="780" height="1372" aria-hidden="true"></canvas><div id="orb" class="mv"></div><div id="A" class="sr"></div><div id="B" class="sr"></div><div id="pls"></div>
   <div id="nm" class="ab mv"><div id="mn" style="font-weight:500"></div><div id="mc" class="cd"></div><div id="ut">until departure</div></div>
-  <div id="map" class="gp"><div id="rows"></div><button class="ab bt cat" style="left:16px;top:628px;width:358px">Open the catalogue</button></div>
+  <div id="map" class="gp"><div id="rows"></div></div>
   <div id="foc" class="gp gone"><button id="fb" class="ab">${icon('arrow-left', 18)}System</button><button id="pv" class="ab" style="left:0;top:216px;width:44px;height:92px"></button><button id="nx" class="ab" style="left:346px;top:216px;width:44px;height:92px"></button><div id="pn" class="ab"></div></div>
-  <div id="gt" class="gp gone"><div class="ab" style="left:0;width:390px;top:196px;text-align:center"><div style="font-size:15px;color:#bbb">Travelling to</div><div id="tn" style="font-size:30px;font-weight:500;line-height:40px"></div><div id="tc" class="cd" style="font-size:20px;line-height:26px;margin-top:10px"></div><div style="font-size:12px;color:#bbb">until arrival</div></div><div class="ab" id="old"></div><button class="ab bt cat" style="left:16px;top:628px;width:358px">Open the catalogue</button></div>
+  <div id="gt" class="gp gone"><div class="ab" style="left:0;width:390px;top:196px;text-align:center"><div style="font-size:15px;color:#bbb">Travelling to</div><div id="tn" style="font-size:30px;font-weight:500;line-height:40px"></div><div id="tc" class="cd" style="font-size:20px;line-height:26px;margin-top:10px"></div><div style="font-size:12px;color:#bbb">until arrival</div></div><div class="ab" id="old"></div></div>
   <div id="gw" class="gp gone"><div class="ab" style="left:0;width:390px;top:104px;text-align:center;color:#000"><div style="font-size:16px">Welcome to</div><div id="wn" style="font-size:34px;font-weight:500;line-height:44px"></div></div><div class="ab" style="left:16px;top:290px;width:358px" id="fs"></div><button id="go" class="ab bt go" style="left:16px;top:628px;width:358px">See the system</button></div>`;
   const A = $('A'), B = $('B'), X = 84;
   const ART = ['<circle r="50" fill="#bbb"/><g fill="#777"><path d="M-36-16q20-16 34-2t28-4q8 14-10 20t-30 4-22-18zM-10 24q16-10 34-2-10 16-24 16-10-4-10-14z"/></g><circle cx="62" cy="-38" r="8" fill="#ddd"/>', '<circle r="50" fill="#ccc"/><g fill="#888"><path d="M-48-14q48 14 96 0v12q-48 14-96 0zM-43 18q43 12 86 0l-7 14q-36 8-72 0z"/></g>', '<path d="M-67.900 16.900A70 15 -14 0 1 67.900-16.900" fill="none" stroke="#ddd" stroke-width="5"/><circle r="50" fill="#999"/><g fill="#5a5a5a"><circle cx="-16" cy="-18" r="12"/><circle cx="16" cy="24" r="14"/><circle cx="-20" cy="26" r="7"/></g><path d="M-67.900 16.900A70 15 -14 0 0 67.900-16.900" fill="none" stroke="#ddd" stroke-width="5"/>', '<circle r="50" fill="#777"/><path d="M-38-32q38 16 76 0a50 50 0 0 0-76 0zM-30 40q30-14 60 0a50 50 0 0 1-60 0z" fill="#ddd"/><path d="M-49-6q30 12 52 2t46 2v8q-28-6-46 2t-52-4z" fill="#aaa"/>'];
@@ -30,7 +30,7 @@ const Sky = (() => {
     $('orb').innerHTML = y.spots.map(() => '<div class="ab rd" style="border:1px solid #2c2c2c"></div>').join('');
     [...$('orb').children].forEach((e, i) => plain(e, 195, -758, Math.round(Math.hypot(195 - X, y.spots[i][0] + 758))));
     $('pls').innerHTML = y.planets.map(q => `<div class="ab pl mv"><svg viewBox="-50 -50 100 100" aria-hidden="true">${ART[q.art]}</svg></div>`).join(''); gs = [...$('pls').children];
-    const tops = y.spots.map(([c, r], i) => i ? (y.spots[i - 1][0] + y.spots[i - 1][1] + c - r) / 2 : 142).concat(622);
+    const tops = y.spots.map(([c, r], i) => i ? (y.spots[i - 1][0] + y.spots[i - 1][1] + c - r) / 2 : 142).concat(686);
     $('rows').innerHTML = y.planets.map((q, i) => { const g = knownOf(shown, i).length; return `<div class="ab a" style="top:${y.spots[i][0] - 65}px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${q.name}</b><span>${g} of ${q.all}</span></div><div class="pb"><div style="width:${g / q.all * 100}%"></div></div><div>${degrees(q)}, ${q.d}<br>${q.l.join('<br>')}</div></div><button class="ab rw" style="left:0;width:390px;top:${tops[i]}px;height:${tops[i + 1] - tops[i]}px" aria-label="${q.name}, ${g} of ${q.all} discovered"></button>`; }).join('');
     many($('rows'), '.rw').forEach((b, i) => b.onclick = () => { f = i; place(); });
     place();
@@ -53,7 +53,7 @@ const Sky = (() => {
   $('fb').onclick = () => { f = -1; place(); }; $('pv').onclick = () => { if (f > 0) { f--; place(); } }; $('nx').onclick = () => { if (f < 2) { f++; place(); } };
   let down = null, moved = false;
   const loose = on => { gs.forEach(g => { g.style.transition = on ? 'none' : ''; }); $('pn').style.transition = on ? 'none' : 'opacity .25s'; };
-  root.addEventListener('pointerdown', e => { moved = false; down = f < 0 || !e.isPrimary || e.target.closest('#cat') ? null : { id: e.pointerId, x: e.clientX, l: e.clientX, t: performance.now(), v: 0, on: false }; });
+  root.addEventListener('pointerdown', e => { moved = false; down = f < 0 || !e.isPrimary ? null : { id: e.pointerId, x: e.clientX, l: e.clientX, t: performance.now(), v: 0, on: false }; });
   root.addEventListener('pointermove', e => {
     if (!down || e.pointerId !== down.id || f < 0) return; let dx = (e.clientX - down.x) / scale; const t = performance.now();
     if (!down.on) { if (Math.abs(dx) < 8) return; down.on = moved = true; down.x += Math.sign(dx) * 8 * scale; dx -= Math.sign(dx) * 8; root.setPointerCapture(e.pointerId); loose(true); }
@@ -67,7 +67,6 @@ const Sky = (() => {
   };
   root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop);
   root.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-  many(root, '.cat').forEach(b => b.onclick = () => Cat.open());
   $('go').onclick = () => { S.seen = S.sys + 'm'; save(); Shell.tabs(); to('settle'); };
 
   // ---------- the journey ----------

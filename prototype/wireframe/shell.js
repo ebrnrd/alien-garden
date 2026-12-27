@@ -1,9 +1,9 @@
 // What is around the screens: the bars, the trays, and the controls for testing.
 const Shell = (() => {
-  const T = { sky: ['Solar system', 'planet', Sky], lab: ['Laboratory', 'flask', Lab], dia: ['Diary', 'notebook', Diary], gar: ['Garden', 'plant', Garden] };
+  const T = { sky: ['Solar system', 'planet', Sky], cat: ['Catalogue', 'grid', Cat], lab: ['Laboratory', 'flask', Lab], dia: ['Diary', 'notebook', Diary], gar: ['Garden', 'plant', Garden] };
   let cur = '', sel = 0, sure = false, goal = null, tm = 0; // goal: the empty case waiting for a packet
   $('tabs').innerHTML = Object.entries(T).map(([k, [n, i]]) => `<button data-t="${k}">${icon(i)}${n}</button>`).join('');
-  many($('tabs'), 'button').forEach(b => b.onclick = () => { const k = b.dataset.t; goal = null; if (k === 'sky' && cur === 'sky') { if (Cat.isOpen()) Cat.close(); else Sky.home(); } else if (k === 'dia' && Diary.isOpen() && !Diary.held()) Diary.close(); go(k); });
+  many($('tabs'), 'button').forEach(b => b.onclick = () => { const k = b.dataset.t; if (k !== 'sky' && k !== 'cat') goal = null; if (k === cur && (k === 'sky' || k === 'cat')) T[k][2].home(); else if (k === 'dia' && Diary.isOpen() && !Diary.held()) Diary.close(); go(k); });
   function go(k, keep) {
     if (k === cur) { light(); return; }
     if (cur) T[cur][2].hide?.(); if (k === 'dia' && !keep && Diary.isOpen() && !Diary.held()) Diary.close();
@@ -11,7 +11,7 @@ const Shell = (() => {
     T[k][2].show(); tabs(); light();
   }
   function tabs() { const mark = cur !== 'sky' && S.seen !== S.sys + (travelling() ? 't' : 'm'); many($('tabs'), 'button').forEach(b => { b.classList.toggle('on', b.dataset.t === cur); if (b.dataset.t === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); b.classList.toggle('new', b.dataset.t === 'sky' && mark); }); }
-  function light() { const covered = cur === 'dia' && Diary.isOpen() || cur === 'gar' && Garden.searching(); document.documentElement.classList.toggle('black', cur === 'sky' && !Cat.isOpen()); $('ph').classList.toggle('space', cur === 'sky' && !Cat.isOpen() && !Sky.lit()); $('b-user').hidden = $('b-packs').hidden = covered; $('b-guide').hidden = cur === 'gar' && covered; }
+  function light() { const covered = cur === 'dia' && Diary.isOpen() || cur === 'gar' && Garden.searching(); document.documentElement.classList.toggle('black', cur === 'sky'); $('ph').classList.toggle('space', cur === 'sky' && !Sky.lit()); $('b-user').hidden = $('b-packs').hidden = covered; $('b-guide').hidden = cur === 'gar' && covered; }
   function top() { const n = S.packs.length; $('b-packs').innerHTML = `${icon('seeding')}<b class="num">${n}</b>`; $('b-packs').setAttribute('aria-label', `Seed packets, ${n} of 3`); }
   const arrow = icon('chevron-right', 18);
   function tray(h, body) { $('veil').hidden = false; $('tray').setAttribute('aria-label', h); $('tray').innerHTML = `<div style="display:flex;align-items:center;flex:none"><span style="font-size:16px;font-weight:500;flex:1">${esc(h)}</span><button class="ic in" id="tx" aria-label="Close">${icon('x')}</button></div>${body}`; $('tx').onclick = shut; }
@@ -31,7 +31,7 @@ const Shell = (() => {
     tray('Seed packets', '<div id="slots"></div>' + (p ? `<div style="margin-top:14px;font-weight:500">${k.planet.name}, ${L.name}</div><ul>${k.planet.l.map(l => `<li>${l}</li>`).join('')}</ul><div class="f"><span>Temperature</span><span>${degrees(k.planet)}</span></div><div class="f"><span>Star</span><span>${L.lum}, ${k.planet.d}</span></div>${p.un ? '<div class="f t" style="color:var(--soft)">Not discovered yet</div>' : `<button class="f t" id="pc"><span>See ${esc(nameOf(p.key))} in the catalogue</span>${arrow}</button>`}<div style="display:flex;gap:8px;margin-top:auto">${sure ? `<button class="bt big" id="no">Keep</button><button class="bt big go" id="yes">Throw away ${s(p)}</button>` : `<button class="bt big no" id="ta" style="flex:none;width:112px">Throw away</button><button class="bt big go${f ? '' : ' off'}" id="p1s" aria-disabled="${!f}">${f ? 'Plant 1 seed' : 'All cases are full'}</button>`}</div>` : ''));
     $('slots').innerHTML = [0, 1, 2].map(i => { const q = S.packs[i]; return q ? `<button data-i="${i}" aria-pressed="${i === sel}">${q.un ? icon('question-mark', 32) : `<span class="tp">${bare(q.key)}</span>`}<span style="font-weight:500">${q.un ? 'Unknown' : esc(nameOf(q.key))}</span><span>${spec(q.key).planet.name}</span><span>${s(q)}</span></button>` : `<button class="none">${icon('planet', 22)}Get more seeds</button>`; }).join('');
     many($('slots'), '[data-i]').forEach(b => b.onclick = () => { sel = +b.dataset.i; sure = false; packs(); });
-    many($('slots'), '.none').forEach(b => b.onclick = () => { const e = cur === 'lab' && S.cases[S.at].s === 'empty' ? S.at : null; shut(); if (Cat.isOpen()) Cat.close(); go('sky'); goal = e; });
+    many($('slots'), '.none').forEach(b => b.onclick = () => { const e = cur === 'lab' && S.cases[S.at].s === 'empty' ? S.at : null; shut(); go('sky'); goal = e; });
     if (!p) return; if ($('pc')) $('pc').onclick = () => { shut(); Cat.open(p.key); };
     if (sure) { $('no').onclick = () => { sure = false; packs(); }; $('yes').onclick = () => { Lab.drop(p); S.packs = S.packs.filter(x => x !== p); sure = false; save(); top(); packs(); }; return; }
     $('ta').onclick = () => { sure = true; packs(); }; $('p1s').onclick = () => { if (!f) return; const here = cur === 'lab' && ['empty', 'ready'].includes(S.cases[S.at].s) ? S.at : undefined; shut(); Lab.choose(p, here); Lab.show(); };
@@ -46,7 +46,7 @@ const Shell = (() => {
       const j = b.dataset.j, t = now(), was = $('veil').hidden;
       if (j === 'r') { fresh(); save(); location.reload(); return; }
       if (j === 'l') S.off += travelling() ? 0 : Math.max(0, S.leave - 5000 - t); else if (j === 'a') S.off += Math.max(0, S.leave + HOUR - 5000 - t); else S.off += +j * HOUR;
-      sync(); save(); if (!was) shut(); if (j === 'l' || j === 'a') { if (Cat.isOpen()) Cat.close(); go('sky'); } beat();
+      sync(); save(); if (!was) shut(); if (j === 'l' || j === 'a') go('sky'); beat();
     });
   }
   function beat() { sync(); T[cur][2].tick(); tabs(); }

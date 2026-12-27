@@ -32,7 +32,7 @@ function sysOf(n) {
   return SYS[n] ||= {
     n, name: 'Star ' + n, kind: ['Orange dwarf', 'Yellow star', 'Red dwarf', 'White star'][n % 4], lum: ['0.60', '1.10', '0.30', '2.40'][n % 4] + ' L☉',
     dist: (3 + (n * 1.7) % 6).toFixed(1) + ' light years',
-    spots: n % 2 ? [[200, 50], [350, 88], [524, 66]] : [[212, 66], [366, 46], [524, 82]],
+    spots: n % 2 ? [[212, 50], [384, 88], [578, 66]] : [[226, 66], [398, 46], [574, 82]],
     planets: [0, 1, 2].map(p => ({ p, name: 'Planet ' + 'ABC'[p], art: (p + n - FIRST + 8) % 4, ...TYPES[(p + n - FIRST + 8) % 4], all: n === FIRST ? [20, 20, 10][p] : [15, 12, 20, 10][(n + p) % 4] }))
   };
 }

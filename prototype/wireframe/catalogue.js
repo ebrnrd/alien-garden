@@ -1,8 +1,8 @@
-// The catalogue: the inside of the solar system. All plants of one star, filtered by planet, and one plant's page.
+// The catalogue: all plants of one star, filtered by planet, and one plant's page.
 const Cat = (() => {
-  const root = document.createElement('div'); root.id = 'cat'; root.hidden = true; Sky.root.append(root);
+  const root = $('cat');
   root.innerHTML = `<button id="sy" class="ab"></button><div id="fl" class="ab"></div><div id="cb" class="sc" tabindex="0"></div><div id="dm" class="ab" hidden><div id="cp" class="ab" role="group" aria-label="Planets"></div></div><div id="cg" class="ab" hidden></div><div id="vl" class="ab" hidden><div id="tr" class="ab" role="dialog" aria-label="Choose a star system"></div></div>`;
-  let s = 0, pl = -1, top = 0, outside = false; // outside: the page was opened from another place
+  let s = 0, pl = -1, top = 0, key = '', was = '', sys = 0, outside = false; // outside: the page was opened from another place
   const TN = ['#bbb', '#ccc', '#999', '#777'], AR = ['<path d="M14 34q20-16 34-2t28-4q8 14-10 20t-30 4-22-18zM40 74q16-10 34-2-10 16-24 16-10-4-10-14z"/>', '<path d="M0 36q50 14 100 0v12q-50 14-100 0zM0 66q50 12 100 0v14q-50 10-100 0z"/>', '<circle cx="34" cy="32" r="12"/><circle cx="66" cy="66" r="15"/><circle cx="30" cy="74" r="7"/>', '<path d="M0 0H100V20q-50 18-100 0zM0 100H100V84q-50-16-100 0z"/>'];
   const badge = k => mine(k) ? `<span class="me" role="img" aria-label="You grew this">${icon('seeding')}</span>` : '';
   const img = (k, v = 0) => `<div class="im">${picture(k, { v })}${v ? '' : badge(k)}</div>`;
@@ -19,9 +19,9 @@ const Cat = (() => {
   function head() {
     const y = sysOf(s), all = pl < 0, [g, a] = all ? total(s) : [knownOf(s, pl).length, y.planets[pl].all];
     $('sy').innerHTML = `${y.name} ${icon('chevron-down', 16)}`;
-    $('fl').innerHTML = `<button id="cx" aria-label="Back to the star map">${icon('arrow-left')}</button><button id="sel" aria-expanded="false"><span><span style="font-size:18px;font-weight:500">${all ? 'All planets' : y.planets[pl].name}</span><small>${g} of ${a} plants discovered</small></span>${icon('chevron-down', 20)}</button>`;
+    $('fl').innerHTML = `<button id="sel" aria-expanded="false"><span><span style="font-size:18px;font-weight:500">${all ? 'All planets' : y.planets[pl].name}</span><small>${g} of ${a} plants discovered</small></span>${icon('chevron-down', 20)}</button>`;
     $('cp').innerHTML = [-1, 0, 1, 2].map(i => { const [m, n] = i < 0 ? total(s) : [knownOf(s, i).length, y.planets[i].all]; return `<button data-p="${i}" aria-pressed="${pl === i}"><span style="background:${i < 0 ? '#ddd' : TN[y.planets[i].art]}">${i < 0 ? 3 : `<svg viewBox="0 0 100 100" fill="#666" aria-hidden="true">${AR[y.planets[i].art]}</svg>`}</span>${i < 0 ? 'All' : y.planets[i].name}<small>${m} of ${n}</small></button>`; }).join('');
-    $('cx').onclick = close; $('sel').onclick = () => fold($('dm').hidden); many($('cp'), 'button').forEach(b => b.onclick = () => { pl = +b.dataset.p; fold(false); list(); $('cb').scrollTop = 0; });
+    $('sel').onclick = () => fold($('dm').hidden); many($('cp'), 'button').forEach(b => b.onclick = () => { pl = +b.dataset.p; fold(false); list(); $('cb').scrollTop = 0; });
   }
   function fold(o) { $('dm').hidden = !o; $('cb').inert = o; $('sel').setAttribute('aria-expanded', o); $('sel').lastChild.className = 'ti ti-chevron-' + (o ? 'up' : 'down'); }
   $('dm').onclick = e => { if (e.target === $('dm')) fold(false); };
@@ -32,17 +32,19 @@ const Cat = (() => {
     $('cb').innerHTML = h; many($('cb'), '[data-k]').forEach(b => b.onclick = () => { top = $('cb').scrollTop; page(b.dataset.k); });
   }
   function page(k) {
+    key = k;
     const live = here(s), n = grew(k), full = S.packs.length > 2, my = S.grown.filter(y => y.key === k && !y.end), me = my.length > 0;
     $('cg').hidden = false; $('cb').inert = $('fl').inert = true;
     const vote = S.found.includes(k) && s === S.sys;
     $('cg').innerHTML = `<div class="sc" style="top:0;height:${live ? 554 : 624}px"><div class="im" style="height:330px">${picture(k)}</div><div style="padding:12px 16px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">${esc(nameOf(k))}</b><span style="color:var(--soft)">${spec(k).planet.name}, ${spec(k).code}</span></div>${vote ? `<button id="vo" style="height:44px;display:flex;align-items:center;gap:6px">Name still being voted on ${icon('chevron-right')}</button>` : '<div style="height:12px"></div>'}<div style="display:flex;gap:16px">${finders(k).length > 1 ? `<button id="dsc" aria-haspopup="dialog" style="flex:1"><small>Discovered by</small>${found(k).replace(/\S+$/, w => `<span style="white-space:nowrap">${w} ${icon('chevron-right', 16)}</span>`)}</button>` : `<div style="flex:1"><small>Discovered by</small>${found(k)}</div>`}<div style="flex:1"><small>This one grown by</small>Username</div></div></div><div class="ln" style="border-top:1px solid var(--line)">Grown by ${me ? grown(k).replace('You', 'you') : grown(k)}</div><div class="vs">${my.map((y, i) => `<button data-m="${i}"><div class="im">${pic(y)}${badge(k)}</div><small style="padding-top:4px">You</small></button>`).join('')}${Array.from({ length: n - 1 }, (_, v) => `<div><div class="im">${picture(k, { v: v + 1 })}</div><small style="padding-top:4px">Username</small></div>`).join('')}</div><div style="height:20px"></div></div><button id="bk" class="ab" aria-label="Back to the plants">${icon('arrow-left')}</button>${live ? `<button id="ts" class="ab bt go${full ? ' off' : ''}" aria-disabled="${full}" style="left:16px;top:566px;width:358px">${full ? 'You hold 3 packets' : 'Take its seeds'}</button>` : ''}`;
-    $('bk').onclick = () => { shutPage(); list(); $('cb').scrollTop = top; if (outside) reveal(k); }; if ($('dsc')) $('dsc').onclick = () => crowd(k); if ($('vo')) $('vo').onclick = () => Finish.name(k, () => page(k));
+    $('bk').onclick = back; if ($('dsc')) $('dsc').onclick = () => crowd(k); if ($('vo')) $('vo').onclick = () => Finish.name(k, () => page(k));
     many($('cg'), '[data-m]').forEach(b => b.onclick = () => Diary.open('grown', S.grown.indexOf(my[+b.dataset.m])));
     if ($('ts')) $('ts').onclick = () => { if (full) return; const p = takeSeeds(s, 0, k), t = $('cg').firstChild.scrollTop; if (p && !Shell.back(p)) { Shell.top(); page(k); $('cg').firstChild.scrollTop = t; } };
   }
   // Back in the list, a plant that was opened from another place is in view and marked for a moment.
   function reveal(k) { outside = false; const b = one($('cb'), `[data-k="${k}"]`), box = $('cb'); if (!b) return; box.scrollTop += b.getBoundingClientRect().top / scale - box.getBoundingClientRect().top / scale - (box.clientHeight - b.offsetHeight) / 2; b.classList.add('seen'); }
-  const shutPage = () => { $('cg').hidden = true; $('cb').inert = $('fl').inert = false; };
+  function back() { const k = key; shutPage(); list(); $('cb').scrollTop = top; if (outside) reveal(k); }
+  const shutPage = () => { key = ''; $('cg').hidden = true; $('cb').inert = $('fl').inert = false; };
   const away = () => { $('vl').hidden = true; };
   $('sy').onclick = () => {
     fold(false); $('vl').hidden = false;
@@ -50,9 +52,17 @@ const Cat = (() => {
     $('vx').onclick = away; many($('tr'), '.sl').forEach(b => b.onclick = () => { s = +b.dataset.s; pl = -1; outside = false; shutPage(); list(); $('cb').scrollTop = 0; away(); });
   };
   $('vl').onclick = e => { if (e.target === $('vl')) away(); };
-  function close() { root.hidden = true; shutPage(); away(); fold(false); Shell.light(); if (Shell.tab() === 'sky') Sky.show(); }
+  // It stays where it was left. Only who was at the current star moves on with the ship.
+  const state = () => S.sys + (travelling() ? 't' : '') + S.packs.length;
+  function show() {
+    if (!s || s === sys && S.sys !== sys) { s = S.sys; pl = -1; top = 0; outside = false; shutPage(); list(); $('cb').scrollTop = 0; }
+    else if (key) { const t = $('cg').firstChild.scrollTop; page(key); $('cg').firstChild.scrollTop = t; }
+    else { const t = $('cb').scrollTop; list(); $('cb').scrollTop = t; }
+    sys = S.sys; was = state();
+  }
   return {
-    open(k, n, p) { s = k ? spec(k).n : n ?? S.sys; pl = k ? -1 : p ?? -1; top = 0; outside = !!k; root.hidden = false; shutPage(); away(); list(); $('cb').scrollTop = 0; Shell.go('sky', true); Shell.light(); if (k) page(k); },
-    isOpen: () => !root.hidden, close, found, refresh() { if (!root.hidden && $('cg').hidden) { const t = $('cb').scrollTop; list(); $('cb').scrollTop = t; } }
+    open(k, n, p) { s = k ? spec(k).n : n ?? S.sys; pl = k ? -1 : p ?? -1; top = 0; outside = !!k; sys = S.sys; shutPage(); away(); list(); $('cb').scrollTop = 0; if (k) page(k); Shell.go('cat'); },
+    root, show, found, hide() { away(); fold(false); }, tick() { if (state() !== was) show(); },
+    home() { if (key) back(); else { fold(false); $('cb').scrollTop = 0; } }
   };
 })();
