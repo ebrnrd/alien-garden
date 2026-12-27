@@ -7,7 +7,7 @@ const Garden = (() => {
   function build() {
     old = false; const keep = G[now]?.y;
     // by star, then newest first: a late plant joins its own star
-    G = S.grown.filter(y => !y.end).sort((a, b) => spec(b.key).n - spec(a.key).n).map(y => ({ y, b: 0, v: 0 })); x = 195; G.forEach((g, i) => { if (i) x += star(g) !== star(G[i - 1]) ? 260 : 160; g.x = x; });
+    G = S.grown.filter(y => !y.end && !y.out).sort((a, b) => spec(b.key).n - spec(a.key).n).map(y => ({ y, b: 0, v: 0 })); x = 195; G.forEach((g, i) => { if (i) x += star(g) !== star(G[i - 1]) ? 260 : 160; g.x = x; });
     inn.style.width = x + 195 + 'px';
     inn.innerHTML = G.map(g => `<div class="sn" style="left:${g.x - 100}px"></div>`).join('') + G.map(g => { const z = size(g); return `<div class="gp1" style="left:${F(g.x - z / 2)}px;top:${F(GY - .92 * z)}px;width:${F(z)}px;height:${F(z)}px"></div>`; }).join('') + G.map((g, i) => i && star(g) !== star(G[i - 1]) ? `<div class="dl" style="left:${(g.x + G[i - 1].x) / 2 - 1}px"></div>` : '').join('');
     E = many(inn, '.gp1'); G.forEach((_, i) => paint(i)); now = -1;

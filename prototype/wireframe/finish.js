@@ -1,4 +1,4 @@
-// Finishing a plant: its life plays again, then the name (only for a discovery), then it moves into the garden.
+// Finishing a plant: its life plays again, you choose if it goes into the garden, then the name (only for a discovery).
 const Finish = (() => {
   const root = $('fin');
   root.innerHTML = `<div id="gl" class="ab"></div><div id="pt" class="ab"></div><div class="ab hd"><span id="wh"></span><span id="dy"></span></div><div id="ui" class="ab"></div>`;
@@ -12,9 +12,9 @@ const Finish = (() => {
   function done() { stop(); over = true; d = N; show(N); info(N); $('sl2').value = N; $('ct').hidden = false; sign(); $('nx2').focus({ preventScroll: true }); }
   function life() {
     step = 'life'; base(); over = false;
-    $('ui').innerHTML = `<div id="rg" class="ab" style="left:-2px;top:4px;width:192px;height:192px"></div><div id="nf" class="ab" style="left:202px;top:0;width:156px"></div><div id="ct" hidden><input id="sl2" class="ab" style="left:0;top:214px;width:304px" type="range" min="0.05" max="${N}" step="0.01" value="${N}" aria-label="Day"><button id="pb" class="ab" style="left:314px;top:214px;width:44px;height:44px;font-size:22px;text-align:center"></button><button id="nx2" class="ab bt go" style="left:0;top:276px;width:358px">Continue</button></div>`;
+    $('ui').innerHTML = `<div id="rg" class="ab" style="left:-2px;top:4px;width:192px;height:192px"></div><div id="nf" class="ab" style="left:202px;top:0;width:156px"></div><div id="ct" hidden><input id="sl2" class="ab" style="left:0;top:214px;width:304px" type="range" min="0.05" max="${N}" step="0.01" value="${N}" aria-label="Day"><button id="pb" class="ab" style="left:314px;top:214px;width:44px;height:44px;font-size:22px;text-align:center"></button><button id="nx2" class="ab bt go" style="left:0;top:270px;width:174px;padding:0 6px">Add to the garden</button><button id="nx3" class="ab bt go" style="left:184px;top:270px;width:174px;padding:0 6px">Only keep it in the diary</button></div>`;
     $('sl2').oninput = e => { stop(); d = +e.target.value; show(d); info(d); }; $('pb').onclick = () => run ? stop() : play(d >= N - .01 ? 0 : d);
-    $('nx2').onclick = () => { stop(); y.first ? name(garden, true) : garden(); };
+    const go = out => () => { stop(); if (out) y.out = 1; save(); Garden.stale(); const then = out ? close : garden; y.first ? name(then, true) : then(); }; $('nx2').onclick = go(0); $('nx3').onclick = go(1);
     show(.05); info(.05); calm ? done() : play(0, done);
   }
   // The names proposed so far come first; building another one is the last row of the list.
@@ -54,6 +54,8 @@ const Finish = (() => {
     }
     vote();
   }
+  // It stays in the diary only: back to the laboratory
+  function close() { root.hidden = true; root.classList.remove('vote'); Shell.go('lab'); Lab.show(); Shell.toast('Kept in the diary'); }
   // The plant moves to its place in the real garden, which then appears around it.
   function garden() {
     step = 'garden'; const z = spec(y.key).size, G = 548; $('ui').innerHTML = ''; root.classList.remove('vote'); $('wh').textContent = $('dy').textContent = '';

@@ -37,10 +37,10 @@ const World = (() => {
   function unknown(n, p, held, r) { let best = [], m = 1 / 0; for (const x of undiscovered(n, p)) if (!held.includes(x.key)) { if (x.out < m) { m = x.out; best = []; } if (x.out === m) best.push(x); } return best[Math.floor(r() * best.length)]; }
 
   // ---------- a grown plant, and its name ----------
-  const lastVote = r => Math.max(leaveAt(r.n), r.since + 4 * DAY);
+  const lastVote = r => r.voting ? Math.max(leaveAt(r.n), r.voting + 4 * DAY) : 1 / 0; // voting: the first proposal. Without one there is no end
   function grew(id, r, sown, q) {
     const first = (!r.since || sown <= r.since) && !r.finders.includes(id);
-    if (!r.since) { r.since = clock; stars[r.n].planets[r.p].known.push(r); push(lastVote(r), () => settle(r)); }
+    if (!r.since) { r.since = clock; stars[r.n].planets[r.p].known.push(r); }
     if (first) r.finders.push(id);
     const g = r.growers.get(id); if (!g || q > g.q) r.growers.set(id, { id, q, t: clock }); return first;
   }
@@ -50,6 +50,7 @@ const World = (() => {
   function vote(id, r, name) { const x = r.props.find(x => x.name === name); if (!x || clock >= lastVote(r)) return false; r.props.forEach(x => x.votes.delete(id)); x.votes.add(id); return true; }
   function propose(id, r, name) {
     if (names.has(name) || clock >= lastVote(r)) return false; const old = r.props.find(x => x.by === id);
+    if (!r.voting) { r.voting = clock; push(lastVote(r), () => settle(r)); }
     r.props.push({ name, by: id, votes: new Set() }); names.set(name, r.key); vote(id, r, name); if (old && !old.votes.size) release(r, old); return true;
   }
 
@@ -81,7 +82,7 @@ const World = (() => {
   }
   function play(P) {
     const t = clock, r = P.r, n = starAt(t);
-    P.cases = P.cases.map(c => { if (!c || t < c.end) return c; if (!c.dies) { const x = recs.get(c.key); if (grew(P.id, x, c.sown, c.q)) named(P, x); } return null; });
+    P.cases = P.cases.map(c => { if (!c || t < c.end) return c; if (c.first) named(P, recs.get(c.key)); return null; });
     const growing = k => P.cases.some(c => c && c.key === k), isNew = k => !recs.get(k).since;
     // Whoever looks for new plants throws away what has been found in the meantime
     P.packs = P.packs.filter(k => { if (!k.un || isNew(k.key) || r() > P.bold) return true; if (k.n === 3) recs.get(k.key).out--; return false; });
@@ -97,6 +98,8 @@ const World = (() => {
       k ||= P.packs[0]; if (!k) continue;
       const x = recs.get(k.key), d = days(k.key), dies = r() < Math.min(.6, (.03 + .04 * o.hard(x.n, x.p)) * P.clumsy / (1 + k.tries)); k.tries++;
       P.cases[i] = { key: k.key, sown: t, dies, end: t + (dies ? 2 + Math.floor(r() * 3) : d) * DAY, q: Math.min(1, .55 + r() * .4 + P.care * .15) }; P.acted = n;
+      // It is in the catalogue the moment it is fully grown. The name waits for the next visit
+      if (!dies) { const c = P.cases[i]; push(c.end, () => { c.first = grew(P.id, x, c.sown, c.q); }); }
       if (!--k.n) P.packs.splice(P.packs.indexOf(k), 1);
     }
   }

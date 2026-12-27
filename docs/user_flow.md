@@ -223,7 +223,8 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
    - From the user (2026-12-27): a play button at the right of the slider replays the growth. At the end it starts again from the seed, so a button to go back to the beginning isn't needed (suggested).
    - From the user (2026-12-27): a setting that was changed on that day can be tapped. It opens in place and lists every edit with its time ("13:05, 24° → 33°"); for water, every watering. The closed row shows the value at the start and at the end of the day. Decided (user, 2026-12-27): a long list scrolls in its place, with the last visible row cut in half to show that there is more. Changes to one setting within a few minutes are stored as one edit, because the plant has no time to react to brief adjustments.
 4. **The discovery,** only for those who planted it while undiscovered: "Discovered by you and 3 others", choose the two words of the name, or decide later.
-5. **The garden:** the plant moves straight to its place in the real garden. A screen in between ("Plant something new" or "Stay in the garden") was dropped: it had no purpose (user, 2026-12-27).
+5. **The garden is a choice** (user, 2026-12-27: some want theirs to be perfect). When the life has played, two buttons replace "Continue": "Add to the garden" and "Only keep it in the diary". For a discovery, the name comes after that. Nothing is lost: the plant's page in the diary has "Add to the garden" or "Take out of the garden", at any time. The garden never shows letters. Whoever leaves before choosing finds the plant in the garden (Claude's choice).
+   Added to the garden, the plant moves straight to its place in the real garden. A screen in between ("Plant something new" or "Stay in the garden") was dropped: it had no purpose (user, 2026-12-27).
 
 # The diary on a phone
 Done for the wireframe (user, 2026-12-27).
@@ -312,7 +313,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - "Get more seeds" from an empty case: after taking a packet you are back at that case, with the packet chosen.
 - The "more" button beside a plant's name: open in the diary, see it in the catalogue (once known), remove it (asks once more).
 - **A plant that is fully grown or dead** (user, 2026-12-27): it says so beside its name, "Unknown, Day 3, Fully grown", and one large button takes the place of the four settings and the water. The button beside the name is gone, so the planet's numbers can stay there too.
-  - The button says "Complete discovery" (user). Suggested: only if it counts as a discovery, otherwise "Move to the garden". A dead plant has "Clear the case".
+  - The button says "Complete" for every fully grown plant (user, 2026-12-27; tried before: "Finish", "Complete discovery"). A dead plant has "Clear the case".
 - A discovery without a name yet is called "Unnamed". "Name still being voted on" in the catalogue opens the proposals (see below).
 - A page in the diary always goes back to the diary list (changed 2026-12-27, see below).
 - A small dot on "Solar system" when the ship has left or arrived and you haven't looked yet.

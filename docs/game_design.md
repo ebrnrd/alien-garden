@@ -116,7 +116,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 1. **Every plant can be found from the first day,** about one plant per active player of the system before.
 2. **An unknown packet holds the undiscovered plant of that planet that the fewest people have started.**
 3. **When the system leaves, there are no more seeds.** A plant discovered after that still counts, and its seeds can be taken for four days.
-4. **A name is final when the system leaves,** but never earlier than four days after the discovery.
+4. **A name is final when the system leaves,** but never earlier than four days after the first proposal (user, 2026-12-27; before: after the discovery). While nobody has proposed one, voting stays open.
 
 | Simulated | Plants | Complete in time | Last plant found (typical) |
 |---|---|---|---|
@@ -136,14 +136,16 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 
 | Players | Plants | Every plant found in time | Plants found in time | Discoverers per plant | Found by one person only |
 |---|---|---|---|---|---|
-| 5 | 4 | 63 % of systems | 88 % | 2.0 | 35 % |
-| 50 | 34 (0.7 per player) | 80 % | 99 % | 3.0 | 18 % |
-| 50 | 49 (1 per player) | 60 % | 98 % | 2.5 | 31 % |
-| 1,000 | 500 (0.5 per player) | 100 % | 100 % | 4.6 | 3 % |
-| 1,000 | 749 (the limit) | 42 % | nearly 100 % | 3.5 | 13 % |
+| 5 | 4 | 75 % of systems | 92 % | 1.9 | 41 % |
+| 50 | 34 (0.7 per player) | 91 % | nearly 100 % | 2.8 | 26 % |
+| 50 | 49 (1 per player) | 76 % | 99 % | 2.3 | 40 % |
+| 1,000 | 500 (0.5 per player) | 92 % | nearly 100 % | 4.3 | 10 % |
+| 1,000 | 749 (the limit) | 83 % | nearly 100 % | 3.3 | 22 % |
 
-- **One plant per active player is too many to complete a system "at all costs".** Usually only a plant or two is missing. With visits every day it is 71 % instead of 60 % (50 players), so it isn't only a matter of diligence. Suggested: 0.7 per player in small worlds, 0.5 in large ones.
-- **Votes are small.** A plant has 2 to 5 discoverers, however many players there are, because the plants grow in number with the players. In a world of 50, a third of the plants have nobody to vote with. Fewer plants per player help here too.
+The table is with automatic discoveries (see "Discovering a plant"). Before, when a plant only counted once its player came by, 60 % of systems with 50 players and 42 % of those with 1,000 were completed. For 1,000 players only two worlds with six stars each were tried, so those percentages are rough.
+
+- **One plant per active player is too many to complete a system "at all costs".** Usually only a plant or two is missing. With visits every day it is 83 % instead of 76 % (50 players), so it isn't only a matter of diligence. Suggested: 0.7 per player in small worlds, 0.5 in large ones.
+- **Votes are small.** A plant has 2 to 5 discoverers, however many players there are, because the plants grow in number with the players. In a world of 50, four in ten plants have a single discoverer, with nobody to vote with. Fewer plants per player help here too.
 - **The words run out.** 73 x 69 words give 5,037 names. With 750 plants per star they are used up after six or seven stars, about three months. With 50 players they last for years.
 - **Hiding what others see is hardly needed.** Half of all plants are grown by 5 people or fewer, even with 1,000 players. Only the most popular one reaches 170 or more.
 - About one player in ten discovers nothing at a star; on average a player finds two or three plants.
@@ -158,6 +160,7 @@ Three cases for now (user, 2026-12-26); the user isn't sure about the number yet
 **Decided**
 - **A seed counts if it was planted while the plant was still undiscovered** and then grows to full. Everyone who managed that is credited, not only the first.
 - Each seed counts for itself. A second seed planted after the discovery doesn't count, even from the same packet. Losing the race is fine.
+- **A plant enters the catalogue by itself, the moment it is fully grown** (user, 2026-12-27), also while its player is away. Nobody loses a discovery because they slept or skipped a day, and systems are completed more often. The price: slightly more plants have a single discoverer, and others may see your plant in the catalogue before you do. Until a discoverer comes back it is called "Unnamed".
 - This leaves a real choice: plant all seeds at once for the best chance, or one at a time to learn from each.
 
 **Suggested**

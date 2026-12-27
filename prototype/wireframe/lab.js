@@ -4,7 +4,7 @@ const Lab = (() => {
   root.innerHTML = `<div id="mini"></div><div id="stage"><div id="track"><button class="peek" id="pl" aria-label="Case before"></button><div id="case"><div id="cpic"></div><div id="cbtn"></div><button id="zb" class="ic" hidden aria-label="Zoom out">${icon('zoom-out')}</button></div><button class="peek" id="pr" aria-label="Next case"></button></div></div><div id="row"></div><div id="tiles"></div>`;
   let open = null, sig = '', view = [80, 108, 1], goal = view, cam = 0, ang = 0, vel = 0, run = 0;
   const C = () => S.cases[S.at], hollow = c => c.s === 'empty' || c.s === 'ready', packOf = c => S.packs.find(p => p.id === c.pk);
-  const title = c => secret(c) ? 'Unknown' : nameOf(c.key);
+  const title = c => secret(c) || c.un && !World.name(c.key) ? 'Unknown' : nameOf(c.key);
 
   function drawing(c, small) {
     const wet = `<rect class="wet" y="144" width="160" height="72" fill="#000" opacity="${F(.05 + c.wet / 330)}"/><path d="M0 144H160" stroke="#444" stroke-width="${small ? 2 : .7}"/>`;
@@ -62,13 +62,11 @@ const Lab = (() => {
     r.innerHTML = `<div style="flex:1;min-width:0;white-space:nowrap"><div style="display:flex;align-items:baseline;gap:8px;font-size:12px"><span style="font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis">${esc(title(c))}</span><span style="color:var(--soft)">Day ${dayAt(len(tryOf(c))) + 1}</span>${state ? `<b style="font-weight:600">${state}</b>` : ''}</div><div style="font-size:12px">${facts(c.key)}</div></div><button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
     $('more').onclick = more;
   }
-  // Does finishing it count as a discovery? Yes, if it was planted before anybody had discovered it.
-  const discovery = c => !S.found.includes(c.key) && (!isKnown(c.key) || c.born <= World.since(c.key));
   // The plant leaves its case: it moves into the diary, and into the garden if it lived.
   function harvest(end) {
     const c = C(), y = { key: c.key, un: c.un, days: c.days, seed: c.seed, r: '' };
     if (c.s === 'done') y.r = grade(c.days); else y.end = c.s === 'dead' ? 'dead' : end;
-    if (c.s === 'done' && tell('grew', c.key, c.born, c.days.reduce((a, d) => a + d.c, 0) / c.days.length)) { S.found.push(c.key); y.first = 1; } // planted while it was undiscovered
+    if (c.first) y.first = 1;
     S.grown.unshift(y); S.cases[S.at] = empty(); open = null; save(); Garden.stale(); return y;
   }
   function more(sure) {
@@ -83,7 +81,7 @@ const Lab = (() => {
     const c = C(), box = $('tiles');
     // Nothing is left to set: one button takes the place of the controls
     if (c.s === 'done' || c.s === 'dead') {
-      box.innerHTML = `<button id="end"${c.s === 'done' ? ' class="go"' : ''}>${c.s === 'dead' ? 'Clear the case' : discovery(c) ? 'Complete discovery' : 'Move to the garden'}</button>`;
+      box.innerHTML = `<button id="end"${c.s === 'done' ? ' class="go"' : ''}>${c.s === 'dead' ? 'Clear the case' : 'Complete'}</button>`;
       $('end').onclick = c.s === 'done' ? () => Finish.start(harvest()) : () => { harvest(); draw(); }; return;
     }
     if (!one(box, '#wat')) {
