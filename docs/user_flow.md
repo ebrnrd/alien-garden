@@ -302,8 +302,9 @@ Done for the wireframe (user, 2026-12-27).
 # The joined wireframe
 All phone screens in one, asked for by the user on 2026-12-27: `prototype/wireframe`. One shared state, so a seed that is taken, planted and finished is the same plant in the laboratory, catalogue, diary and garden. It is remembered between visits. Buttons beside the phone skip time and start again (on a real phone: player button, last row). Every sketch from the chat is kept in `prototype/wireframe/sketches`.
 
+**Colours, from the user** (2026-12-27): everything is white except the solar system, which stays black like real space. Plants in particular stand on white until tests show how they could work on a dark background. So the map, a planet up close and the journey are black; the catalogue is white, because it is full of plants (Claude's reading of this).
+
 **Filled in by Claude while joining,** to be judged by the user
-- The laboratory is dark like the other screens, so that finishing a plant is one smooth step.
 - "Get more seeds" from an empty case: after taking a packet you are back at that case, with the packet chosen.
 - The "more" button beside a plant's name: open in the diary, see it in the catalogue (once known), remove it (asks once more).
 - A dead plant has "Clear the case" where a grown one has "Finish".

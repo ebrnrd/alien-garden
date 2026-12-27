@@ -50,19 +50,19 @@ function plant(key, { g = 1, dr = 0, b = 0, v = 0 } = {}) {
   q.s.forEach(([dx, H, n], s) => {
     const a = s ? cl((g - .25) / .75) : cl(g); if (a <= 0) return;
     const e = 1 - (1 - a) * (1 - a), hh = H * (1 + m() * .3), x1 = 50 + (dx + m() * 12) * e + dr * 9 * e + b * 9 * H / 60, y1 = 92 - hh * e + dr * 9 * e + Math.abs(b) * 2, cx = 50 + dx * .15, cy = 92 - hh * .55 * e;
-    o += `<path d="M50 92Q${F(cx)} ${F(cy)} ${F(x1)} ${F(y1)}" fill="none" stroke="#eee" stroke-width="1.3"/>`;
+    o += `<path d="M50 92Q${F(cx)} ${F(cy)} ${F(x1)} ${F(y1)}" fill="none" stroke="#222" stroke-width="1.3"/>`;
     for (let j = 0; j < n; j++) {
       const u = .2 + .76 * j / n, z = cl((a - u * .7) / .3); if (z <= 0) continue;
       const w1 = 1 - u, x = w1 * w1 * 50 + 2 * u * w1 * cx + u * u * x1, y = w1 * w1 * 92 + 2 * u * w1 * cy + u * u * y1, d = (j + s) % 2 ? 1 : -1, an = q.a - dr * 1.25 - b * d * .35 + m() * .4, L = (17 - u * 6) * z;
       const ex = x + d * L * Math.cos(an), ey = y - L * Math.sin(an), w = L * q.w, nx = Math.sin(an) * w, ny = d * Math.cos(an) * w, mx = (x + ex) / 2, my = (y + ey) / 2;
-      o += `<path d="M${F(x)} ${F(y)}Q${F(mx + nx)} ${F(my + ny)} ${F(ex)} ${F(ey)}Q${F(mx - nx)} ${F(my - ny)} ${F(x)} ${F(y)}" fill="${dr > .6 ? '#777' : '#aaa'}" stroke="#111" stroke-width=".4"/>`;
+      o += `<path d="M${F(x)} ${F(y)}Q${F(mx + nx)} ${F(my + ny)} ${F(ex)} ${F(ey)}Q${F(mx - nx)} ${F(my - ny)} ${F(x)} ${F(y)}" fill="${dr > .6 ? '#ccc' : '#aaa'}" stroke="#222" stroke-width=".5"/>`;
     }
     const f = q.f * cl((a - .8) / .2);
-    if (f > 0) o += `<circle cx="${F(x1)}" cy="${F(y1)}" r="${F(5.5 * f)}" fill="#fff"/><circle cx="${F(x1)}" cy="${F(y1)}" r="${F(1.9 * f)}" fill="#444"/>`;
+    if (f > 0) o += `<circle cx="${F(x1)}" cy="${F(y1)}" r="${F(5.5 * f)}" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="${F(x1)}" cy="${F(y1)}" r="${F(1.9 * f)}" fill="#222"/>`;
   });
   return o;
 }
-const picture = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M0 92H100" stroke="#555" stroke-width=".7"/>${plant(key, o)}</svg>`;
+const picture = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M0 92H100" stroke="#999" stroke-width=".7"/>${plant(key, o)}</svg>`;
 const bare = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true">${plant(key, o)}</svg>`;
 
 // ---------- everything the player has ----------

@@ -17,15 +17,15 @@ function arc(r, p, col, w, s) {
 // small: in a list. playing: while the life plays for the first time, the rings fill one after the other
 function rings(y, x, small, playing) {
   const m = dayAt(x) + 1, n = y.days.length, s = 1 + y.seed * 1.9; let o = '';
-  const mid = (a, b) => `<text x="96" y="${small ? 84 : 86}" text-anchor="middle" font-size="${small ? 22 : 14}" fill="#ccc">${a}</text><text x="96" y="${small ? 118 : 112}" text-anchor="middle" font-size="${small ? 34 : 26}" font-weight="500" fill="#fff">${b}</text>`;
+  const mid = (a, b) => `<text x="96" y="${small ? 84 : 86}" text-anchor="middle" font-size="${small ? 22 : 14}" fill="#5a5a5a">${a}</text><text x="96" y="${small ? 118 : 112}" text-anchor="middle" font-size="${small ? 34 : 26}" font-weight="500" fill="#111">${b}</text>`;
   if (y.live) {
     const fr = x - (m - 1), e = m === 1 ? 1 : cl(fr / .12), mc = m - 1 + e * (2 - e), sp = Math.min(13, 50 / Math.max(1, m - 1));
-    for (let i = 0; i < m; i++) { const r = Math.min(89, 89 - sp * (mc - 1 - i)), last = i === m - 1; if (last) o += arc(r, 1, '#2b2b2b', 9, s); o += arc(r, last ? Math.max(.01, fr) : 1, last ? '#fff' : '#777', 9, s); }
+    for (let i = 0; i < m; i++) { const r = Math.min(89, 89 - sp * (mc - 1 - i)), last = i === m - 1; if (last) o += arc(r, 1, '#e4e4e4', 9, s); o += arc(r, last ? Math.max(.01, fr) : 1, last ? '#111' : '#aaa', 9, s); }
     o += mid('Day', m);
   } else {
     const W = 62 / n;
-    y.days.forEach((q, i) => { const r = 33 + W * (i + .5), p = playing ? cl(x - i) : 1; o += arc(r, 1, '#2b2b2b', W - 1.5, s); if (p > 0) o += arc(r, p, playing || small || i === m - 1 ? '#fff' : '#777', Math.max(small ? 2.5 : 1.2, q.c * (W - 1.5)), s); });
-    if (!playing) o += x >= n - .01 && y.r ? `<text x="96" y="${small ? 111 : 108}" text-anchor="middle" font-size="${small ? 44 : 34}" font-weight="500" fill="#fff">${y.r}</text>` : mid('Day', m);
+    y.days.forEach((q, i) => { const r = 33 + W * (i + .5), p = playing ? cl(x - i) : 1; o += arc(r, 1, '#e4e4e4', W - 1.5, s); if (p > 0) o += arc(r, p, playing || small || i === m - 1 ? '#111' : '#aaa', Math.max(small ? 2.5 : 1.2, q.c * (W - 1.5)), s); });
+    if (!playing) o += x >= n - .01 && y.r ? `<text x="96" y="${small ? 111 : 108}" text-anchor="middle" font-size="${small ? 44 : 34}" font-weight="500" fill="#111">${y.r}</text>` : mid('Day', m);
   }
   return `<svg viewBox="0 0 192 192" role="img" aria-label="${y.live ? 'Growing, day ' + m : y.r ? `Result ${y.r}, ${n} days` : `Stopped on day ${n}`}">${o}</svg>`;
 }

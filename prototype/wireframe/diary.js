@@ -14,7 +14,7 @@ const Diary = (() => {
   }
   function list() {
     build(); const t = $('bd').scrollTop;
-    const line = (p, i, y, j, x) => `<button class="rw ${x || ''}" data-k="${i},${j}"><div class="im">${pic(y)}</div><div class="tx"><div>${x ? `<div class="nm">Try ${j + 1}</div>` : `<div class="nm">${esc(p.n)}</div><small>${spec(p.key).code}</small>`}<div style="margin-top:${x ? 2 : 6}px;color:#ccc">${word(y)}</div></div><div class="rg1">${rings(y, len(y), 1)}</div></div></button>`;
+    const line = (p, i, y, j, x) => `<button class="rw ${x || ''}" data-k="${i},${j}"><div class="im">${pic(y)}</div><div class="tx"><div>${x ? `<div class="nm">Try ${j + 1}</div>` : `<div class="nm">${esc(p.n)}</div><small>${spec(p.key).code}</small>`}<div style="margin-top:${x ? 2 : 6}px;color:var(--soft)">${word(y)}</div></div><div class="rg1">${rings(y, len(y), 1)}</div></div></button>`;
     $('bd').innerHTML = groups.map(g => `<div class="gh">${g}</div>` + P.map((p, i) => {
       if (p.g !== g) return ''; const n = p.y.length; if (n < 2) return line(p, i, p.y[0], 0);
       const o = opened.has(p.id), b = best(p), hd = `<button class="rw" data-x="${i}" aria-expanded="${o}"><div class="im">${pic(b)}</div><div class="tx"><div><div class="nm">${esc(p.n)}</div><small>${spec(p.key).code}</small><div style="margin-top:6px;display:flex;align-items:center;gap:4px">${n} tries${icon('chevron-' + (o ? 'up' : 'down'), 18)}</div></div><div class="rg1">${rings(b, len(b), 1)}</div></div></button>`;

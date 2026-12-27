@@ -36,7 +36,7 @@ const Garden = (() => {
     if (!q) h = [...new Set(G.map(star))].map(s => { const n = G.filter(g => star(g) === s).length; return `<button class="rr" data-i="${G.findIndex(g => star(g) === s)}"><span><b>${s}</b><small>${n} plant${n > 1 ? 's' : ''}</small></span></button>`; }).join('');
     else {
       const re = new RegExp('(^| )' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), m = [...new Set(G.map(g => g.y.key))].map(k => [k, nameOf(k).toLowerCase().search(re)]).filter(a => a[1] >= 0).sort((a, b) => a[1] - b[1]);
-      h = m.map(([k, p]) => { const n = nameOf(k), s = p && n[p] === ' ' ? p + 1 : p, c = G.filter(g => g.y.key === k); return `<button class="rr" data-i="${G.indexOf(c[0])}"><span class="th">${bare(k).replace('0 0 100 100', '17 22 66 72')}</span><span><b>${esc(n.slice(0, s))}<u>${esc(n.slice(s, s + q.length))}</u>${esc(n.slice(s + q.length))}</b><small>${star(c[0])}${c.length > 1 ? `, ${c.length} plants` : ''}</small></span></button>`; }).join('') || '<div style="padding:24px 16px;color:#bbb">No plant with this name</div>';
+      h = m.map(([k, p]) => { const n = nameOf(k), s = p && n[p] === ' ' ? p + 1 : p, c = G.filter(g => g.y.key === k); return `<button class="rr" data-i="${G.indexOf(c[0])}"><span class="th">${bare(k).replace('0 0 100 100', '17 22 66 72')}</span><span><b>${esc(n.slice(0, s))}<u>${esc(n.slice(s, s + q.length))}</u>${esc(n.slice(s + q.length))}</b><small>${star(c[0])}${c.length > 1 ? `, ${c.length} plants` : ''}</small></span></button>`; }).join('') || '<div style="padding:24px 16px;color:var(--soft)">No plant with this name</div>';
     }
     $('rs').innerHTML = h; many($('rs'), '[data-i]').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { shut(); walk(+b.dataset.i); }; });
   }

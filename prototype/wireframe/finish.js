@@ -21,7 +21,7 @@ const Finish = (() => {
   }
   function name(then) {
     step = 'name'; show(N);
-    $('ui').innerHTML = `<div style="text-align:center;padding-top:6px"><div style="font-size:22px;font-weight:500">A new discovery</div><div style="color:#ccc;margin-top:4px">Discovered by you${others()}</div></div>${names()}<button id="nx2" class="ab bt go" style="left:0;top:218px;width:358px">Propose this name</button><button id="lt" class="ab bt no" style="left:0;top:276px;width:358px">Decide later</button>`;
+    $('ui').innerHTML = `<div style="text-align:center;padding-top:6px"><div style="font-size:22px;font-weight:500">A new discovery</div><div style="color:var(--soft);margin-top:4px">Discovered by you${others()}</div></div>${names()}<button id="nx2" class="ab bt go" style="left:0;top:218px;width:358px">Propose this name</button><button id="lt" class="ab bt no" style="left:0;top:276px;width:358px">Decide later</button>`;
     $('nx2').onclick = () => { S.names[y.key] = $('n1').value + ' ' + $('n2').value.toLowerCase(); save(); Garden.stale(); then(); }; $('lt').onclick = then;
   }
   // The plant moves to its place in the real garden, which then appears around it.

@@ -7,10 +7,10 @@ const Lab = (() => {
   const title = c => c.un ? 'Unknown' : nameOf(c.key);
 
   function drawing(c, small) {
-    const wet = `<rect class="wet" y="144" width="160" height="72" fill="#fff" opacity="${F(.05 + c.wet / 330)}"/><path d="M0 144H160" stroke="#bbb" stroke-width="${small ? 2 : .7}"/>`;
+    const wet = `<rect class="wet" y="144" width="160" height="72" fill="#000" opacity="${F(.05 + c.wet / 330)}"/><path d="M0 144H160" stroke="#444" stroke-width="${small ? 2 : .7}"/>`;
     if (hollow(c)) return wet;
     const y = tryOf(c), o = look(y, len(y)), r = rnd(spec(c.key).i * 91 + 3), n = 3 + Math.floor(r() * 3), g = Math.sqrt(o.g); let roots = '';
-    if (o.g > .06) for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .5 + (r() - .5) * .3, L = (34 + r() * 26) * g, x = 80 + Math.sin(a) * L, y2 = 144 + Math.cos(a) * L; roots += `<path d="M80 144Q${F(80 + Math.sin(a) * L * .2)} ${F(144 + L * .6)} ${F(x)} ${F(y2)}" stroke="#ccc" fill="none" stroke-width="${small ? 2.5 : 1}"/>`; }
+    if (o.g > .06) for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .5 + (r() - .5) * .3, L = (34 + r() * 26) * g, x = 80 + Math.sin(a) * L, y2 = 144 + Math.cos(a) * L; roots += `<path d="M80 144Q${F(80 + Math.sin(a) * L * .2)} ${F(144 + L * .6)} ${F(x)} ${F(y2)}" stroke="#555" fill="none" stroke-width="${small ? 2.5 : 1}"/>`; }
     return `${wet}${roots}<g class="stem"><g transform="translate(15 24.4) scale(1.3)">${o.g < .06 ? '' : plant(c.key, o)}</g></g>`;
   }
   const svg = (c, small) => `<svg width="100%" height="100%" viewBox="0 0 160 216" preserveAspectRatio="none" aria-hidden="true">${drawing(c, small)}</svg>`;
@@ -42,9 +42,9 @@ const Lab = (() => {
       $('sl').onchange = () => { const v = k[5](c[k[0]]); if (v !== from) note(c, { so: 's' }[k[0]] || k[0], v, from); from = v; sync(); save(); };
       one(r, '.ic').onclick = () => { open = null; row(); tiles(); }; return;
     }
-    if (c.s === 'empty') { r.innerHTML = '<div style="color:#aaa">Empty case</div>'; return; }
-    if (c.s === 'ready') { const q = spec(packOf(c).key).planet, y = sysOf(spec(packOf(c).key).n); r.innerHTML = `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${q.name}, ${degrees(q)}, ${y.lum}, ${q.d}</div><div style="color:#bbb">${q.l.join(' · ')}</div></div>`; return; }
-    r.innerHTML = `<div style="flex:1"><div style="font-size:16px;font-weight:500">${title(c)}</div><div style="color:#aaa">Day ${dayAt(len(tryOf(c))) + 1}</div></div>${c.s === 'done' ? '<button class="bt go" id="end">Finish</button>' : c.s === 'dead' ? '<button class="bt" id="end">Clear the case</button>' : ''}<button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
+    if (c.s === 'empty') { r.innerHTML = '<div style="color:var(--soft)">Empty case</div>'; return; }
+    if (c.s === 'ready') { const q = spec(packOf(c).key).planet, y = sysOf(spec(packOf(c).key).n); r.innerHTML = `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${q.name}, ${degrees(q)}, ${y.lum}, ${q.d}</div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>`; return; }
+    r.innerHTML = `<div style="flex:1"><div style="font-size:16px;font-weight:500">${title(c)}</div><div style="color:var(--soft)">Day ${dayAt(len(tryOf(c))) + 1}</div></div>${c.s === 'done' ? '<button class="bt go" id="end">Finish</button>' : c.s === 'dead' ? '<button class="bt" id="end">Clear the case</button>' : ''}<button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
     $('more').onclick = more; if ($('end')) $('end').onclick = c.s === 'done' ? () => Finish.start(harvest()) : () => { harvest(); draw(); };
   }
   // The plant leaves its case: it moves into the diary, and into the garden if it lived.
