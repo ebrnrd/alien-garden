@@ -70,7 +70,7 @@ flowchart TD
 - **Late discoveries count.** When a system leaves, only its seeds are gone; the catalogue goes on as before (see [[game_design]]).
 - **Signing in comes first,** on a normal page at the start. Without an account you can look around in the catalogue; growing needs one.
 - **Dead plants are kept in the diary,** which is a place of its own.
-- **The picture stays open.** A name is final when the system leaves, but never earlier than four days after the discovery.
+- **The picture stays open.** A name is final four days after its first proposal.
 
 **Suggested**
 | Question | Suggestion |
@@ -336,7 +336,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - "Propose another name" is the last row of the list. It opens two lists of words. Words that would make a used name are struck through, and choosing one says which plant has it. Building a name that is already proposed becomes a vote for it.
 - If nobody has proposed a name yet, the word lists open at once.
 - **A small pencil** stands beside every name you can still vote on (user, 2026-12-27): in the catalogue, the garden and the diary, always to the right of the name.
-- "Decide later" is always possible. The screen says when the name is final: when the system leaves, but never earlier than four days after the discovery.
+- "Decide later" is always possible. The screen says when the name is final: always four days after the first proposal (user, 2026-12-27). Whoever completes a plant after that still sees "New Discovery!", with its name and "Its name is final", but no vote.
 
 **The guide** (user, 2026-12-27; `prototype/wireframe/guide.js`)
 - **The player's own plant is never shown in it.** A first sketch kept it on top, beside the pictures; the user removed it: the player has to remember what they saw. So the guide covers the whole screen, bottom bar too.

@@ -74,7 +74,7 @@ const picture = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path
 const bare = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true">${plant(key, o)}</svg>`;
 
 // ---------- everything the player has ----------
-const SAVE = 'cosmic-garden-wireframe-3';
+const SAVE = 'cosmic-garden-wireframe-4';
 let S;
 const now = () => Date.now() + S.off;
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { } };

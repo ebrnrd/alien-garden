@@ -37,7 +37,7 @@ const World = (() => {
   function unknown(n, p, held, r) { let best = [], m = 1 / 0; for (const x of undiscovered(n, p)) if (!held.includes(x.key)) { if (x.out < m) { m = x.out; best = []; } if (x.out === m) best.push(x); } return best[Math.floor(r() * best.length)]; }
 
   // ---------- a grown plant, and its name ----------
-  const lastVote = r => r.voting ? Math.max(leaveAt(r.n), r.voting + 4 * DAY) : 1 / 0; // voting: the first proposal. Without one there is no end
+  const lastVote = r => r.voting ? r.voting + 4 * DAY : 1 / 0; // four days after the first proposal, always. Without one there is no end
   function grew(id, r, sown, q) {
     const first = (!r.since || sown <= r.since) && !r.finders.includes(id);
     if (!r.since) { r.since = clock; stars[r.n].planets[r.p].known.push(r); }
@@ -69,16 +69,17 @@ const World = (() => {
   }
   let born = 0;
   function join(you) {
-    const id = born++, r = rnd(o.seed * 7919 + id * 104729 + 17), P = { id, r, cases: [null, null, null], packs: [], acted: 0 }; players.push(P); users[id] = you ? 'You' : username(id); if (you) return;
+    const id = born++, r = rnd(o.seed * 7919 + id * 104729 + 17), P = { id, r, say: rnd(o.seed * 101 + id * 7307 + 29), cases: [null, null, null], packs: [], acted: 0 }; players.push(P); users[id] = you ? 'You' : username(id); if (you) return;
     Object.assign(P, { keen: o.daily ? 1 : .55 + r() * .45, bold: r() < .12 ? .15 : .55 + r() * .45, clumsy: .5 + r(), care: r(), taste: [.4 + r(), .4 + r(), .4 + r()], both: r() < .3 }); // both: plants several seeds of one plant at once
     let day = Math.max(clock, o.t0) + r() * DAY; const next = () => { day += DAY; push(day + (r() - .5) * 4 * HOUR, visit); };
     const visit = () => { if (P.left) return; if (r() < P.keen) play(P); next(); }; push(day, visit);
   }
+  // Names have a chance of their own (say), so changing their rules doesn't change who discovers what
   function named(P, r) {
-    if (clock >= lastVote(r)) return; const x = P.r();
+    if (clock >= lastVote(r)) return; const x = P.say();
     if (r.props.length && x < .15) return;
-    if (r.props.length && x < .8) { let k = P.r() * r.props.reduce((a, b) => a + b.votes.size, 0); return vote(P.id, r, (r.props.find(b => (k -= b.votes.size) < 0) || r.props[0]).name); }
-    const { first, second } = o.words; for (let i = 0; i < 40; i++) if (propose(P.id, r, first[Math.floor(P.r() * first.length)] + ' ' + second[Math.floor(P.r() * second.length)])) return; dry++;
+    if (r.props.length && x < .8) { let k = P.say() * r.props.reduce((a, b) => a + b.votes.size, 0); return vote(P.id, r, (r.props.find(b => (k -= b.votes.size) < 0) || r.props[0]).name); }
+    const { first, second } = o.words; for (let i = 0; i < 40; i++) if (propose(P.id, r, first[Math.floor(P.say() * first.length)] + ' ' + second[Math.floor(P.say() * second.length)])) return; dry++;
   }
   function play(P) {
     const t = clock, r = P.r, n = starAt(t);

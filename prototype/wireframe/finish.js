@@ -52,7 +52,9 @@ const Finish = (() => {
       if ($('vk')) $('vk').onclick = () => vote(); if ($('lt')) $('lt').onclick = then;
       $('nx2').onclick = () => { if (!ok) return; const n = full(...pick); if (!(l.some(x => x.name === n) ? Names.back(k, n) : Names.propose(k, n))) { T = Names.taken(k); mark(); return; } vote(n); };
     }
-    vote();
+    // Whoever comes after the vote still gets the moment, but not the vote
+    if (Names.open(k)) return vote();
+    $('ui').innerHTML = head(esc(nameOf(k)), 'Discovered by ' + others) + '<div id="vh" style="justify-content:center">Its name is final</div><button id="nx2" class="ab bt go" style="left:0;top:470px;width:358px">Continue</button>'; $('nx2').onclick = then;
   }
   // It stays in the diary only: back to the laboratory
   function close() { root.hidden = true; root.classList.remove('vote'); Shell.go('lab'); Lab.show(); Shell.toast('Kept in the diary'); }

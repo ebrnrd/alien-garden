@@ -116,7 +116,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 1. **Every plant can be found from the first day,** about one plant per active player of the system before.
 2. **An unknown packet holds the undiscovered plant of that planet that the fewest people have started.**
 3. **When the system leaves, there are no more seeds.** A plant discovered after that still counts, and its seeds can be taken for four days.
-4. **A name is final when the system leaves,** but never earlier than four days after the first proposal (user, 2026-12-27; before: after the discovery). While nobody has proposed one, voting stays open.
+4. **A name is final four days after its first proposal, always** (user, 2026-12-27; before: when the system leaves, but never earlier than four days after the discovery). While nobody has proposed one, voting stays open.
 
 | Simulated | Plants | Complete in time | Last plant found (typical) |
 |---|---|---|---|
@@ -129,7 +129,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 - The simulated players are a guess: three cases, a visit a day, 70 % take unknown packets, 15 % of attempts fail. The planets were treated as one.
 - With 1.5 plants per player, about half of the systems with 50 players are completed, and only 10 % with 200.
 - The last days can't have unknown plants in a system that is completed in time: every plant takes at least three days.
-- About three quarters or more of the discoverers finish in time to vote. The others are still credited.
+- Most discoverers finish in time to vote (numbers under "Naming a plant"). The others are still credited.
 - **Open:** hundreds of plants need more variety than the generator has, and are a lot to browse. A highest number is needed, or more planets. And the first system needs a guessed number of players.
 
 **Measured again on 2026-12-27, with the made-up players of the wireframe** (`node prototype/wireframe/world-test.js`). They are less perfect than the first ones: they visit on about 4 of 5 days, choose between three planets, fail more often on hard planets, and 8 % are replaced at every star. Still a guess. One player of each world does nothing, because that place is yours.
@@ -193,7 +193,7 @@ Three cases for now (user, 2026-12-26); the user isn't sure about the number yet
 - Everyone after that sees the proposals with their votes, and backs one or builds another.
 - The name with the most votes is the plant's name at any moment. A vote can be changed.
 - With equal votes the name that was proposed earliest wins.
-- **A name is final when the system leaves,** but never earlier than four days after the plant was discovered (user, 2026-12-26).
+- **A name is final four days after its first proposal,** whatever the system does (user, 2026-12-27). In the simulation 72 % of the discoverers come in time to vote with 50 players, 60 % with 1,000. The others are credited all the same.
 - A name is used only once. It is reserved while it is proposed, and free again if it loses. While choosing, words that would make a used name turn grey (user: "build it"); choosing one says which plant has that name.
 - **Two players propose the same name at the same moment** (user, 2026-12-27): the first to arrive gets it. The other is told it was just taken, and by which plant, and chooses again with their words still selected.
 - **Losing names are free again only when the plant's name is final** (user, 2026-12-27). Votes can change until then, so any proposal could still win.
