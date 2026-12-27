@@ -314,6 +314,9 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - A page in the diary goes back to where you came from: diary, garden, laboratory or catalogue.
 - A small dot on "Solar system" when the ship has left or arrived and you haven't looked yet.
 
+**Found while testing on a phone** (user, from 2026-12-27)
+- Changing the case needed an animation: it was hard to tell whether a swipe was registered. The cases now follow the finger and the next one slides in. The small cases on top use the same movement.
+
 **Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.
 
 **Still missing:** signing in, the guide, what changed while you were away, voting on others' names, the computer layout.

@@ -1,7 +1,7 @@
 // The laboratory: one large case, three small ones to switch, the settings and the water.
 const Lab = (() => {
   const root = $('lab'), K = [['t', 'Temperature', 'temperature', 0, 40, v => v + '°'], ['l', 'Light', 'sun', 0, 100, v => v + ' %'], ['h', 'Humidity', 'cloud', 0, 100, v => v + ' %'], ['so', 'Soil', 'shovel', 0, 4, v => SOIL[v]]];
-  root.innerHTML = `<div id="mini"></div><div id="stage"><button class="peek" id="pl" aria-label="Case before"></button><div id="case"><div id="cpic"></div><div id="cbtn"></div><button id="zb" class="ic" hidden aria-label="Zoom out">${icon('zoom-out')}</button></div><button class="peek" id="pr" aria-label="Next case"></button></div><div id="row"></div><div id="tiles"></div>`;
+  root.innerHTML = `<div id="mini"></div><div id="stage"><div id="track"><button class="peek" id="pl" aria-label="Case before"></button><div id="case"><div id="cpic"></div><div id="cbtn"></div><button id="zb" class="ic" hidden aria-label="Zoom out">${icon('zoom-out')}</button></div><button class="peek" id="pr" aria-label="Next case"></button></div></div><div id="row"></div><div id="tiles"></div>`;
   let open = null, sig = '', view = [80, 108, 1], goal = view, cam = 0, ang = 0, vel = 0, run = 0;
   const C = () => S.cases[S.at], hollow = c => c.s === 'empty' || c.s === 'ready', packOf = c => S.packs.find(p => p.id === c.pk);
   const title = c => c.un ? 'Unknown' : nameOf(c.key);
@@ -19,12 +19,24 @@ const Lab = (() => {
     $('mini').innerHTML = S.cases.map((c, i) => `<button aria-pressed="${i === S.at}" aria-label="Case ${i + 1}${hollow(c) ? ', empty' : c.s === 'done' ? ', fully grown' : c.s === 'dead' ? ', dead' : ''}">${hollow(c) ? icon('plus', 18) : svg(c, 1)}${c.s === 'done' ? `<span class="flag">${icon('check')}</span>` : c.s === 'dead' ? `<span class="flag">${icon('x')}</span>` : ''}</button>`).join('');
     many($('mini'), 'button').forEach((b, i) => b.onclick = () => to(i));
   }
-  function to(i) { if (i < 0 || i > 2) return; S.at = i; open = null; zoom(80, 108, 1, true); draw(); save(); }
+  // Changing the case: the track with the cases slides sideways, the row below fades.
+  const STEP = 338; let busy = 0, land = null;
+  const shift = (x, ms) => { $('track').style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.2,1)` : 'none'; $('track').style.transform = x ? `translateX(${x}px)` : ''; $('row').style.transition = ms ? `opacity ${ms}ms` : 'none'; $('row').style.opacity = 1 - Math.min(1, Math.abs(x) / 200); };
+  const button = c => c.s === 'empty' ? '<button class="bt">Choose a packet</button>' : c.s === 'ready' ? '<button class="bt go">Plant the seed</button>' : '';
+  const beside = (e, c) => { e.innerHTML = c ? `<span class="full">${svg(c)}</span><span class="cb">${button(c).replace(/button/g, 'span')}</span>` : ''; };
+  function finish() { if (busy) { clearTimeout(busy); busy = 0; land(); } }
+  function to(i) {
+    finish(); if (i < 0 || i > 2 || i === S.at) return shift(0, 200);
+    const next = i > S.at; zoom(80, 108, 1, true); beside($(next ? 'pr' : 'pl'), S.cases[i]);
+    many($('mini'), 'button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    land = () => { S.at = i; open = null; shift(0); $('row').style.opacity = 0; draw(); save(); void $('row').offsetWidth; $('row').style.transition = 'opacity 150ms'; $('row').style.opacity = 1; };
+    shift(next ? -STEP : STEP, calm ? 1 : 280); busy = setTimeout(finish, calm ? 1 : 290);
+  }
   function stage() {
     const c = C(); $('cpic').innerHTML = svg(c); show();
-    $('cbtn').innerHTML = c.s === 'empty' ? '<button class="bt">Choose a packet</button>' : c.s === 'ready' ? '<button class="bt go">Plant the seed</button>' : '';
+    $('cbtn').innerHTML = button(c);
     const b = one($('cbtn'), 'button'); if (b) b.onclick = c.s === 'empty' ? () => Shell.packs() : sow;
-    $('pl').style.visibility = S.at > 0 ? '' : 'hidden'; $('pr').style.visibility = S.at < 2 ? '' : 'hidden';
+    $('pl').style.visibility = S.at > 0 ? '' : 'hidden'; $('pr').style.visibility = S.at < 2 ? '' : 'hidden'; beside($('pl'), S.cases[S.at - 1]); beside($('pr'), S.cases[S.at + 1]);
   }
   function sow() {
     const c = C(), p = packOf(c); if (!p) return;
@@ -77,7 +89,7 @@ const Lab = (() => {
   }
   function draw() { sig = mark(); mini(); stage(); row(); tiles(); }
   const mark = () => S.cases.map(c => hollow(c) ? c.s + c.pk : `${c.s}${c.key}${c.days.length}${Math.round(age(c) * 40)}${Math.round(c.days.at(-1).c * 25)}`).join() + S.at;
-  function tick() { if (mark() === sig || pour || d) return; if (open) { sig = mark(); mini(); stage(); } else draw(); }
+  function tick() { if (mark() === sig || pour || d || busy || sw) return; if (open) { sig = mark(); mini(); stage(); } else draw(); }
 
   // ---------- touching: a drag brushes, a double tap or a pinch zooms; zoomed in, a drag moves the view ----------
   const box = $('case'), lim = (q, h, z) => Math.max(h / 2 / z, Math.min(h - h / 2 / z, q)), big = () => goal[2] > 1, fingers = new Map();
@@ -90,7 +102,7 @@ const Lab = (() => {
   const spot = e => { const r = box.getBoundingClientRect(), k = 160 / 330 / view[2] / scale; return [view[0] - 80 / view[2] + (e.clientX - r.left) * k, view[1] - 108 / view[2] + (e.clientY - r.top) * k]; };
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
   const brush = dx => { if (calm) return; vel = Math.max(-2, Math.min(2, vel + dx * .05)); if (!run) run = requestAnimationFrame(sway); };
-  box.onpointerdown = e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); if (fingers.size === 2) { gap = apart(); d = last = null; return; } d = { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, at: spot(e), far: 0 }; };
+  box.onpointerdown = e => { if (e.target.closest('button') || hollow(C())) return; box.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); if (fingers.size === 2) { gap = apart(); d = last = null; return; } d = { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, at: spot(e), far: 0 }; };
   box.onpointermove = e => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
     if (fingers.size === 2 && gap) { const a = apart(); if (a - gap > 40 && !big()) { const [p, q] = [...fingers.values()].map(spot); zoom((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2); gap = 0; } else if (gap - a > 40 && big()) { zoom(80, 108, 1); gap = 0; } return; }
@@ -101,13 +113,22 @@ const Lab = (() => {
   box.onpointerup = e => { lift(e); if (d && d.far < 8) { const t = performance.now(); if (last && t - last.t < 320 && Math.hypot(d.px - last.x, d.py - last.y) < 30) { last = null; big() ? zoom(80, 108, 1) : zoom(d.at[0], d.at[1], 2); } else last = { t, x: d.px, y: d.py }; } else last = null; d = null; };
   box.onpointercancel = e => { lift(e); d = last = null; };
   $('zb').onclick = () => zoom(80, 108, 1);
-  // Swiping anywhere but on the plant goes to the next case.
-  let sw = null; $('row').addEventListener('pointerdown', e => { sw = open || e.target.closest('button') ? null : e.clientX; });
-  addEventListener('pointerup', e => { if (sw === null) return; const dx = e.clientX - sw; sw = null; if (Math.abs(dx) > 40) to(S.at + (dx < 0 ? 1 : -1)); });
+  // Swiping anywhere but on the plant, the slider and the water moves the cases with the finger.
+  let sw = null, slid = false;
+  root.addEventListener('pointerdown', e => { slid = false; if (!e.isPrimary || e.target.closest('input, #wat') || e.target.closest('#case') && !hollow(C())) return; finish(); sw = { id: e.pointerId, x: e.clientX, l: e.clientX, t: performance.now(), v: 0, on: false }; });
+  root.addEventListener('pointermove', e => {
+    if (!sw || e.pointerId !== sw.id) return; let dx = (e.clientX - sw.x) / scale; const t = performance.now();
+    if (!sw.on) { if (Math.abs(dx) < 8) return; sw.on = slid = true; sw.x += Math.sign(dx) * 8 * scale; dx -= Math.sign(dx) * 8; root.setPointerCapture(e.pointerId); zoom(80, 108, 1, true); }
+    sw.v = .6 * sw.v + .4 * (e.clientX - sw.l) / scale / Math.max(4, t - sw.t); sw.l = e.clientX; sw.t = t;
+    const end = dx > 0 ? S.at === 0 : S.at === 2; shift(end ? dx * .25 : Math.max(-STEP, Math.min(STEP, dx)));
+  });
+  const release = e => { if (!sw || e.pointerId !== sw.id) return; const q = sw, dx = (e.clientX - q.x) / scale, v = performance.now() - q.t < 80 ? q.v : 0; sw = null; if (!q.on) return; const go = e.type === 'pointerup' && (Math.abs(dx) > 110 || Math.abs(v) > .35 && v * dx > 0); to(go ? S.at + (dx < 0 ? 1 : -1) : S.at); };
+  root.addEventListener('pointerup', release); root.addEventListener('pointercancel', release);
+  root.addEventListener('click', e => { if (slid) { slid = false; e.stopPropagation(); e.preventDefault(); } }, true);
   $('pl').onclick = () => to(S.at - 1); $('pr').onclick = () => to(S.at + 1);
 
   return {
-    root, tick, show() { draw(); },
+    root, tick, show() { finish(); draw(); }, hide() { finish(); sw = null; shift(0); },
     choose(p, i) { const f = i ?? S.cases.findIndex(c => c.s === 'ready') , k = f >= 0 && hollow(S.cases[f]) ? f : S.cases.findIndex(c => c.s === 'empty'); if (k < 0) return false; S.cases[k].s = 'ready'; S.cases[k].pk = p.id; S.at = k; open = null; save(); Shell.go('lab'); return true; },
     free: () => S.cases.some(hollow), drop(p) { S.cases.forEach(c => { if (c.pk === p.id) { c.s = 'empty'; delete c.pk; } }); }
   };
