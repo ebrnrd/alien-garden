@@ -32,7 +32,7 @@ const Lab = (() => {
   }
   function sow() {
     const c = C(), p = seedOf(c); if (!p) return;
-    Object.assign(c, { s: 'grow', key: p.key, un: p.un, wet: 0, born: now(), last: now(), seed: S.next++ }); c.days = [newDay(c)]; delete c.holds;
+    Object.assign(c, { s: 'grow', key: p.key, un: p.un, wet: 0, born: now(), last: now(), hours: 0, seed: S.next++ }); c.days = [newDay(c)]; delete c.holds;
     S.seeds = S.seeds.filter(x => x !== p);
     open = null; save(); draw(); Shell.top();
   }
@@ -57,9 +57,9 @@ const Lab = (() => {
   // The plant leaves its case: it moves into the diary, and into the garden if it lived.
   function harvest(end) {
     const c = C(), y = { key: c.key, un: c.un, days: c.days, seed: c.seed, r: '' };
-    if (c.s === 'done') y.r = grade(c.days); else y.end = c.s === 'dead' ? 'dead' : end;
+    if (c.s === 'done') Object.assign(y, c.end); else y.end = c.s === 'dead' ? 'dead' : end; // c.end: its letter r, and q, how well it was kept
     if (c.first) y.first = 1;
-    S.grown.unshift(y); S.cases[S.at] = empty(); open = null; save(); Garden.stale(); return y;
+    S.grown.unshift(y); Grow.drop(c); S.cases[S.at] = empty(); open = null; save(); Garden.stale(); return y;
   }
   function more(sure) {
     const c = C(), at = S.at, q = spec(c.key).planet, L = sysOf(spec(c.key).n);
@@ -80,7 +80,7 @@ const Lab = (() => {
       box.innerHTML = K.map(k => `<button data-k="${k[0]}">${icon(k[2])}<b></b><div class="bar"><span></span></div></button>`).join('') + `<button id="wat" aria-label="Water, hold to pour">${icon('droplet')}<b>Water</b><span id="wf"></span></button>`;
       many(box, '[data-k]').forEach(b => b.onclick = () => { open = open === b.dataset.k ? null : b.dataset.k; row(); tiles(); });
       const w = $('wat'), stop = () => { if (!pour) return; clearInterval(pour); pour = 0; note(C(), 'w', 'Watered'); sync(); mini(); save(); };
-      const go = () => { const c = C(); if (pour || c.s === 'done' || c.s === 'dead') return; pour = setInterval(() => { c.wet = Math.min(100, c.wet + 1); $("wf").textContent = feel(c.wet); Real.sync(); }, 40); };
+      const go = () => { const c = C(); if (pour || c.s === 'done' || c.s === 'dead') return; let was = performance.now(); pour = setInterval(() => { const t = performance.now(); Grow.pour(c, 9 * (t - was) / 1000); was = t; $("wf").textContent = feel(c.wet); Real.sync(); }, 40); };
       w.onpointerdown = e => { w.setPointerCapture(e.pointerId); go(); }; w.onpointerup = w.onpointercancel = w.onblur = stop; w.oncontextmenu = e => e.preventDefault();
       w.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); go(); } }; w.onkeyup = stop;
     }
@@ -89,7 +89,7 @@ const Lab = (() => {
   }
   function draw() { sig = mark(); Real.sync(); mini(); stage(); row(); tiles(); }
   const mark = () => S.cases.map(c => hollow(c) ? c.s + c.holds : `${c.s}${c.key}${c.days.length}${Math.round(age(c) * 40)}${Math.round(c.days.at(-1).c * 25)}`).join() + S.at;
-  function tick() { if (mark() === sig || pour || d || busy || sw) return; if (C().s !== 'grow' && !hollow(C())) open = null; if (open) { sig = mark(); Real.sync(); mini(); stage(); } else draw(); }
+  function tick() { if (!d && !busy && !sw) Real.sync(); if (mark() === sig || pour || d || busy || sw) return; if (C().s !== 'grow' && !hollow(C())) open = null; if (open) { sig = mark(); Real.sync(); mini(); stage(); } else draw(); }
 
   // ---------- touching: a drag brushes, a double tap or a pinch zooms; zoomed in, a drag moves the view ----------
   const box = $('case'), lim = (q, h, z) => Math.max(h / 2 / z, Math.min(h - h / 2 / z, q)), big = () => goal[2] > 1, fingers = new Map();

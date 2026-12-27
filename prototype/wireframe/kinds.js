@@ -1,0 +1,43 @@
+// The species of the wireframe: which real plant belongs to a key like "3-0-14". Nothing in ../shared or ../planets is changed.
+//   species(key, art): the plant itself;  sibling(key, art, v): the same species in another shape, one per player and try (0: the species itself)
+//   LIGHT: how bright each kind of planet is, on the scale of the light setting;  wants(key, art, p, range): what the species wants, on every setting
+const Kinds = (() => {
+  const { rain, fog, wind } = Recipes.PLANETS, ODD = 6, TRY = 10; // every sixth plant follows no recipe
+  // By kind of planet (art in core.js). The fourth has no recipes of its own yet: the wind plants, in its own climate
+  const PLANETS = [rain, fog, wind, { ...wind, climate: { temp: 'frigid', water: 'dry', hum: 'saturated', light: 'deep shade', niche: 'open' } }], LIGHT = [38, 33, 62, 12];
+  const made = new Map(), keep = (id, f) => { if (!made.has(id)) made.set(id, f()); return made.get(id); }, part = s => (h32('wireframe:' + s) % 100003) / 100003;
+  function species(key, art) {
+    return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art]; return Recipes.grow(P, i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], 'wireframe-' + key); });
+  }
+  // As in the catalogue mock-up (../catalogue/catalogue.js): body, leaf, colours, flower, fruit, kind of roots and size stay; how it branches and where its leaves, flowers and roots sit is its own.
+  // What a recipe asks for can get lost on the way, so a few seeds are tried until it stands like its species.
+  const side = p => { let n = 0, x = 0; for (const l of p.plan.leaves) { x += (l.x + Math.cos(l.a) * l.L / 2) * l.L; n += l.L; } return n ? x / n - p.rootsAt[0].x : 0; }, high = p => GROUND - Math.min(...pose(p, 1, false).ey);
+  function sibling(key, art, v) {
+    const p = species(key, art); if (!v) return p;
+    return keep(key + '.' + v, () => {
+      const s = p.roots.spec, a = side(p); let best = null, least = 1e9;
+      for (let n = 0; n < TRY && least > 0; n++) {
+        const seed = `sibling-${key}.${v}.${n}`, q = PlantView.make({ ...p.gen, seed, P: { ...p.P } }, seed, { like: p }); q.recipe = p.recipe;
+        const real = RootGen.grow; let first = true; RootGen.grow = (spec, env) => { if (first) { for (const x of ['depth', 'width', 'dense']) spec[x] = s[x] * (.85 + .3 * part(seed + x)); first = false; } return real(spec, env); };
+        try { q.roots = RootPlan.roll(q, { form: p.roots.form, hanging: p.roots.hang ? 'yes' : 'none' }); } finally { RootGen.grow = real; }
+        const o = { size: p.plan.size, ...(p.plan.habit ? { habit: p.plan.habit } : {}) }, free = LeafPlan.plan(q, q.gen, q.lg, o); q.plan = LeafPlan.plan(q, q.gen, q.lg, { ...o, full: p.plan.full / free.full * (.8 + .4 * part(seed + 'full')), scale: p.plan.len / free.len * (.9 + .2 * part(seed + 'len')) });
+        const f = q.flower = p.flower; q.fplan = FlowerPlan.roll(q, { hold: f.view === 'side' ? f.hold : 'front', flowers: p.fplan.none ? 'none' : 'yes', ...(p.fplan.none ? {} : { spot: p.fplan.groups[0]?.sp, budget: p.fplan.budget }) }); q.uplan = FruitPlan.roll(q, q.fplan, p.uplan.f || FruitPlan.fruit(p, 0), { fruit: p.uplan.none ? 'none' : 'yes', size: p.uplan.size, ripen: p.uplan.ripen });
+        const b = side(q), tall = high(q) / Math.max(1, high(p)), off = (Math.abs(a) > 8 && (b * a < 0 || Math.abs(b) < 5) ? 2 : 0) + ((p.rootsAt.length > 1) !== (q.rootsAt.length > 1) ? 3 : 0) + (tall < .65 || tall > 1.5 ? 1 : 0) + (q.plan.leaves.length < p.plan.leaves.length * .5 ? 1 : 0);
+        if (off < least) { least = off; best = q; }
+      }
+      best.kin = p; return best;
+    });
+  }
+  // The slow test starts from the plant and invents a planet around it (Case.origin). Here the planet comes first, so the same rule runs the other way, with the same spread:
+  // temperature in the middle 70 % of the planet's range, light up to one level beside the planet's own. Humidity, water and soil as in Case
+  function wants(key, art, p, [lo, hi]) {
+    const w = Case.wants(p.gen, key), r = k => 2 * part(key + ':want:' + k) - 1, in_ = (x, a, b) => Math.round(Math.max(a, Math.min(b, x)));
+    return { ...w, temp: in_((lo + hi) / 2 + .7 * (hi - lo) / 2 * r('temp'), 1, 39), light: in_(LIGHT[art] + Case.KNOBS.light.band * r('light'), 5, 95) };
+  }
+  // One plant drawn on one canvas, with its life so far. q: { t, f, care, life, signs }. Siblings show the same signs for the same problem, as they share what they want
+  function draw(canvas, p, q, px, rows = CH) {
+    const v = PlantView.create(canvas, p, p.plan, { rows, px, t: q.t, care: q.care, life: q.life }); v.fruit = q.f; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan });
+    v.p.seed = (p.kin || p).seed; Signs.attach(v); delete v.p.seed; Signs.follow(v, q.signs, true); return v;
+  }
+  return { species, sibling, wants, draw, LIGHT };
+})();

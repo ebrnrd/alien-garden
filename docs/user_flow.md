@@ -329,7 +329,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - **The catalogue has its own icon in the bottom bar** (see above). It stays where it was left; at a new star it starts there. A second tap on the icon goes from a plant to the list, then to the top of the list.
 - **"Discovered by" names one person and counts the rest:** "Username and 12 others", the name picked at random. If you are one of them: "You and 12 others". On the plant's page, a tap opens the list with everyone, you first.
 
-**Placeholders:** planets, all names, other players, and how plants react to the settings. The plants are real in the laboratory only (below); every other page still draws stand-ins.
+**Placeholders:** planets, all names and other players. The plants are real in the laboratory only (below); every other page still draws stand-ins.
 
 **Real plants, step 1** (2026-12-27, awaits verdict; `prototype/wireframe/real.js`)
 - The large case, the small ones above it and the two beside it show plants of the real generator, from the recipes of the rain, fog and wind planets. The fourth kind of planet borrows the wind plants. `prototype/shared` and the recipes are only used, not changed, so the slow test is not affected.
@@ -338,6 +338,16 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - On a phone with a fine screen one dot of the dither is as large as on a computer. "Finer dots" in the testing controls shows the alternative.
 - **Speed on the user's computer,** 42 plants: inventing one takes 17 ms (one in ten over 100, the slowest 380), preparing it 21 (over 100, 211), a picture while it moves 2 (at most 6). The testing controls show the numbers of the device they run on.
 - A page stands still while it invents a plant. If that is noticeable on a phone, the finished recipe has to be stored or worked out in the background. Storing it is planned anyway ([[before_the_prototype]]).
+
+**Real care, step 2** (2026-12-27, awaits verdict; `prototype/wireframe/grow.js` and `kinds.js`)
+- The rules are the slow test's own code (`prototype/shared/case.js`, `signs.js`, `grade.js`), only used, not changed: the case takes hours to follow a setting, soil dries by itself, water is felt at once, signs come and go at the same pace, a mistake slows growth, and only many bad mistakes kill. The same neglected life in both gives the same plant.
+- **A plant with perfect care takes exactly the days its species takes** for the other players (3 to 7). Mistakes make it later: one that was always far too cold took 9 days instead of 7.
+- **What a species wants follows from its planet.** In the slow test the plant comes first and gets a planet that fits. Here it is the other way round, with the same spread: temperature in the middle 70 % of the planet's range, light up to one level beside what star and distance give, humidity, water and soil from the climate of its recipe.
+- For this the example planets changed: temperature ranges and distances now fit their plants, and the brightest planet is always the nearest to the star.
+- The letter comes from the slow test's rules. The rings show how well each day went.
+- Every try is a sibling of its species, not a clone. Siblings want the same and show the same signs for the same problem.
+- **Fully grown stops the clock:** the letter is fixed at that moment, and the plant waits in the case unchanged.
+- **For the balance, to look at after the slow test:** water matters little for many plants from dry planets. With all other settings perfect and never any water, 22 of 32 species of the fog and wind planets would still get an A or B. On the rain planet, 6 of 14 die. This comes from the slow test's rules, not from the wireframe.
 
 **Voting on a name, redone** (user, 2026-12-27). Voting for a name that is already proposed comes first; building a new one is only for those who like none of them, so the votes spread over fewer names.
 - The same screen after a discovery and from "Name still being voted on": all proposals with their votes, the leading one first. One tap votes, another tap elsewhere changes the vote. The order stays while you look, only the numbers change.

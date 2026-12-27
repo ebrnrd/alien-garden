@@ -1,11 +1,11 @@
-// The real plants, from ../shared and ../planets, in the cases of the laboratory. They are only used here, never changed.
-// So far they only grow: how well a plant is kept doesn't show on it yet, and all other pages still draw the simple stand-ins.
+// The real plants in the cases of the laboratory: which picture, which size, when to draw again. They are made in kinds.js and live in grow.js.
+// All other pages still draw the simple stand-ins.
+//   load(): prepares plants that are missing;  ready(c), plant(c): the plant of a case, { p, v }, v its PlantView
 //   at(i): the picture of case i, an element to put on the page. Before the plant is ready it shows only the soil
 //   sync(): brings all three to this moment;  tiny(i, canvas): a small copy;  brush(i, e), rest(): a finger or cursor passes through the plant
 //   closer(i), away(): the same plant drawn again with twice the pixels, for zooming in;  took: how long the last plant needed, in ms
 const Real = (() => {
-  const WIDE = 328, TIMES = 2, FRUIT = .2; // WIDE: the inside of the large case. FRUIT: the last part of the days goes into fruit, if the plant bears any
-  const PLANETS = ['rain', 'fog', 'wind', 'wind'], ODD = 6; // the planets of the wireframe borrow the plants of the three that have recipes. Every sixth plant follows none
+  const WIDE = 328, TIMES = 2; // WIDE: the inside of the large case
   const took = { make: 0, view: 0, paint: 0 }, kinds = new Map(), slots = [0, 1, 2].map(i => ({ i, box: Object.assign(document.createElement('div'), { className: 'real' }) }));
   let busy = () => false, ready = () => { }, job = 0;
 
@@ -15,42 +15,34 @@ const Real = (() => {
   function size(canvas, px, times = 1) { const k = dots() / devicePixelRatio / scale / times; canvas.style.width = Math.round(CW * px) * k + 'px'; canvas.style.height = Math.round(CH * px) * k + 'px'; }
   const clock = (name, f) => { const t = performance.now(), x = f(); took[name] = performance.now() - t; return x; };
 
-  function kind(key) {
-    if (kinds.has(key)) return kinds.get(key); const q = spec(key), P = Recipes.PLANETS[PLANETS[q.planet.art]], i = q.i;
-    const p = clock('make', () => Recipes.grow(P, i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + q.n) % P.recipes.length], 'wireframe-' + key)); kinds.set(key, p); return p;
-  }
-  function view(canvas, p, dead, px) {
-    const v = PlantView.create(canvas, p, p.plan, { rows: CH, px, t: 0, ...(dead ? { care: Care.make(), life: { ...Life.make(), s: 0, dead: true } } : {}) });
-    FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); v.clear = true; return v;
-  }
-  function moment(v, p, c) { // how far it has grown, and how wet its soil is
-    const x = len(tryOf(c)) / spec(c.key).days, a = p.uplan.none ? 1 : 1 - FRUIT, t = Math.min(1, x / a), f = p.uplan.none ? 0 : cl((x - a) / FRUIT), wet = c.wet / 100;
-    if (v.t === t && v.fruit === f && v.wet === wet && v.set) return false;
-    if (v.t !== t || v.fruit !== f || !v.set) { v.t = t; v.fruit = f; v.ps = pose(v.p, t, false); v.set = true; } v.wet = wet; return true;
+  const kind = c => { const id = c.key + '.' + c.seed; if (!kinds.has(id)) kinds.set(id, clock('make', () => Kinds.sibling(c.key, spec(c.key).planet.art, c.seed))); return kinds.get(id); };
+  function moment(v, c, all) { // how far it has grown, how wet its soil is, what is wrong with it
+    const q = Grow.of(c).plant, wet = Math.round(c.wet / 2.5) / 40, m = v.shown || {}, new_ = all || Math.abs(m.t - q.t) > .002 || Math.abs(m.f - q.f) > .01 || Math.abs(m.s - q.life.s) > .01 || m.wet !== wet || m.care !== q.care.v; Signs.follow(v, q.signs, all); if (!new_) return false;
+    v.shown = { t: q.t, f: q.f, s: q.life.s, wet, care: q.care.v }; v.t = q.t; v.fruit = q.f; v.wet = c.wet / 100; v.ps = pose(v.p, v.t, false); return true;
   }
   function bare(s, c, px) {
     const wet = Math.round(c.wet / 2.5) / 40, sig = px + '/' + wet; if (s.bare === sig) return; s.bare = sig; s.sig = ''; away(s.i); if (s.v) PlantView.awake.delete(s.v); s.v = null;
     const e = document.createElement('canvas'), W = e.width = Math.round(CW * px), H = e.height = Math.round(CH * px), x = e.getContext('2d'), im = x.createImageData(W, H), d = new Uint32Array(im.data.buffer);
     d.fill(0xffffffff); const g = Ground.make(W, H, px, { ground: GROUND, surface: { rise: Float32Array.from({ length: CW + 1 }, (_, i) => Ground.wild(i, 77 + s.i)), seed: 77 + s.i, wide: [] }, wet }); Ground.lay(d, g); Ground.open(d, g); x.putImageData(im, 0, 0); size(e, px); s.box.replaceChildren(e);
   }
-  const sign = (c, px) => [c.key, c.seed, c.s === 'dead', px].join('/');
+  const sign = (c, px) => [c.key, c.seed, px].join('/');
   const hollow = c => c.s === 'empty' || c.s === 'ready';
+  // which case needs a plant that isn't there yet: the open one first
+  const missing = px => [S.at, 0, 1, 2].find(i => !hollow(S.cases[i]) && slots[i].sig !== sign(S.cases[i], px));
+  function load() { if (!job && missing(pixels()) !== undefined) job = setTimeout(prepare, 30); }
   function sync() {
-    const px = pixels(); let wait = false;
-    slots.forEach((s, i) => {
-      const c = S.cases[i]; if (hollow(c)) return bare(s, c, px);
-      if (s.sig !== sign(c, px)) { if (!s.sig) bare(s, c, px); wait = true; return; }
-      if (moment(s.v, s.p, c)) { PlantView.paint(s.v); PlantView.wake(s.v); if (s.fine) { moment(s.fine, s.p, c); PlantView.paint(s.fine); } }
-    });
-    if (wait && !job) job = setTimeout(prepare, 30);
+    const px = pixels(); slots.forEach((s, i) => {
+      const c = S.cases[i]; if (hollow(c)) return bare(s, c, px); if (s.sig !== sign(c, px)) { if (!s.sig || s.of !== c.seed) bare(s, c, px); return; }
+      if (moment(s.v, c)) { PlantView.paint(s.v); PlantView.wake(s.v); if (s.fine) { moment(s.fine, c, true); PlantView.paint(s.fine); } }
+    }); load();
   }
   // One plant at a time, the open case first, and never while a finger is on the page
   function prepare() {
     job = 0; if (busy()) { job = setTimeout(prepare, 100); return; }
-    const px = pixels(), i = [S.at, 0, 1, 2].find(i => !hollow(S.cases[i]) && slots[i].sig !== sign(S.cases[i], px)); if (i === undefined) return;
-    const s = slots[i], c = S.cases[i]; if (!kinds.has(c.key)) { kind(c.key); job = setTimeout(prepare, 10); return; }
-    const p = kind(c.key), e = document.createElement('canvas'); away(i); if (s.v) PlantView.awake.delete(s.v);
-    s.v = clock('view', () => view(e, p, c.s === 'dead', px)); s.p = p; s.sig = sign(c, px); s.bare = ''; moment(s.v, p, c); clock('paint', () => PlantView.paint(s.v)); size(e, px); s.box.replaceChildren(e); ready(); job = setTimeout(prepare, 30);
+    const px = pixels(), i = missing(px); if (i === undefined) return;
+    const s = slots[i], c = S.cases[i]; if (!kinds.has(c.key + '.' + c.seed)) { kind(c); job = setTimeout(prepare, 10); return; }
+    const p = Grow.ready(c, kind(c)), e = document.createElement('canvas'); away(i); if (s.v) PlantView.awake.delete(s.v);
+    s.v = clock('view', () => Kinds.draw(e, p, Grow.of(c).plant, px)); s.v.clear = true; s.p = p; s.sig = sign(c, px); s.of = c.seed; s.bare = ''; moment(s.v, c, true); clock('paint', () => PlantView.paint(s.v)); s.v.live = true; size(e, px); s.box.replaceChildren(e); ready(); job = setTimeout(prepare, 30);
   }
 
   function tiny(i, e) { const from = one(slots[i].box, 'canvas'); if (!from) return; const x = e.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, e.width, e.height); x.drawImage(from, 0, 0, e.width, e.height); }
@@ -62,8 +54,11 @@ const Real = (() => {
   const rest = () => { PlantView.brush.C = null; PlantView.brush.path = []; };
 
   function closer(i) {
-    const s = slots[i]; if (!s.v || s.fine) return; const e = document.createElement('canvas'), px = pixels(); s.fine = view(e, s.p, S.cases[i].s === 'dead', px * TIMES); moment(s.fine, s.p, S.cases[i]); PlantView.paint(s.fine); size(e, px * TIMES, TIMES); e.className = 'fine'; s.box.append(e);
+    const s = slots[i]; if (!s.v || s.fine) return; const e = document.createElement('canvas'), px = pixels(); s.fine = Kinds.draw(e, s.p, Grow.of(S.cases[i]).plant, px * TIMES); s.fine.clear = true; s.fine.signs.S.still = true; moment(s.fine, S.cases[i], true); s.fine.hang = PlantView.hangs(s.fine); PlantView.paint(s.fine); size(e, px * TIMES, TIMES); e.className = 'fine'; s.box.append(e);
   }
   function away(i) { const s = slots[i]; if (s.fine) { s.fine.canvas.remove(); s.fine = null; } }
-  return { at: i => slots[i].box, sync, tiny, brush, rest, closer, away, took, has: i => !!slots[i].v, on(b, r) { busy = b; ready = r; } };
+  // Signs that come or go move by themselves
+  PlantView.onframe = () => { if (Shell.tab() === 'lab') for (const s of slots) if (s.v && Signs.restless(s.v)) PlantView.wake(s.v); };
+  const slot = c => slots[S.cases.indexOf(c)];
+  return { at: i => slots[i].box, load, ready: c => { const s = slot(c); return !!s.v && s.of === c.seed; }, plant: c => { const s = slot(c); return s.of === c.seed ? { p: s.p, v: s.v } : {}; }, sync, tiny, brush, rest, closer, away, took, has: i => !!slots[i].v, on(b, r) { busy = b; ready = r; } };
 })();

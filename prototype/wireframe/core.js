@@ -1,5 +1,5 @@
 // The page's own part: the star systems, the plants, the clock, and everything the player has. What all players share is in world.js.
-// All names are placeholders. The plants are simple stand-ins for the real generator.
+// All names are placeholders. The drawings in here are simple stand-ins for the real plants (kinds.js, real.js).
 const $ = id => document.getElementById(id);
 const one = (r, s) => r.querySelector(s), many = (r, s) => [...r.querySelectorAll(s)];
 const F = x => x.toFixed(1), cl = x => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
@@ -21,19 +21,21 @@ const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const rnd = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // ---------- star systems and planets ----------
+// t: how cold and how warm it gets, l: its labels. How far it is from its star follows from its light (kinds.js)
 const TYPES = [
-  { hard: 2, t: [14, 36], d: '0.80 AU', l: ['Constant rain'] },
-  { hard: 4, t: [-4, 18], d: '1.40 AU', l: ['Boiling days and freezing nights', 'Frequent solar flares', 'Perennial fog'] },
-  { hard: 1, t: [2, 20], d: '2.10 AU', l: ['Low gravity', 'Extreme winds'], ring: 1 },
-  { hard: 5, t: [-20, 4], d: '3.20 AU', l: ['Eternal twilight', 'Extreme winds', 'Perennial fog'] }];
+  { hard: 2, t: [24, 40], l: ['Constant rain'] },
+  { hard: 4, t: [0, 30], l: ['Boiling days and freezing nights', 'Frequent solar flares', 'Perennial fog'] },
+  { hard: 1, t: [4, 26], l: ['Low gravity', 'Extreme winds'], ring: 1 },
+  { hard: 5, t: [-6, 12], l: ['Eternal twilight', 'Extreme winds', 'Perennial fog'] }];
 const FIRST = 3; // the star the wireframe starts at; 1 and 2 are in the past
 const SYS = {};
 function sysOf(n) {
+  const lum = [.6, 1.1, .3, 2.4][n % 4], types = [0, 1, 2].map(p => (p + n - FIRST + 8) % 4).sort((a, b) => Kinds.LIGHT[b] - Kinds.LIGHT[a]); // the brightest planet is the nearest
   return SYS[n] ||= {
-    n, name: 'Star ' + n, kind: ['Orange dwarf', 'Yellow star', 'Red dwarf', 'White star'][n % 4], lum: ['0.60', '1.10', '0.30', '2.40'][n % 4] + ' L☉',
+    n, name: 'Star ' + n, kind: ['Orange dwarf', 'Yellow star', 'Red dwarf', 'White star'][n % 4], lum: lum.toFixed(2) + ' L☉',
     dist: (3 + (n * 1.7) % 6).toFixed(1) + ' light years',
     spots: n % 2 ? [[212, 50], [384, 88], [578, 66]] : [[226, 66], [398, 46], [574, 82]],
-    planets: [0, 1, 2].map(p => ({ p, name: 'Planet ' + 'ABC'[p], art: (p + n - FIRST + 8) % 4, ...TYPES[(p + n - FIRST + 8) % 4], get all() { return World.count(n, p); } }))
+    planets: types.map((art, p) => ({ p, name: 'Planet ' + 'ABC'[p], art, d: Math.sqrt(50 * lum / Kinds.LIGHT[art]).toFixed(2) + ' AU', ...TYPES[art], get all() { return World.count(n, p); } })) // the Sun at 1 AU is 50 on the light setting
   };
 }
 const degrees = q => `${q.t[0]} to ${q.t[1]} °C`;
@@ -49,7 +51,6 @@ function spec(key) {
     s: Array.from({ length: c }, (_, j) => [c < 2 ? 3 : Math.round((j - (c - 1) / 2) * (38 / c) + r() * 5), h * (j % 2 ? .78 : 1), 4 + Math.floor(r() * 4)]),
     w: .18 + r() * .5, a: .35 + r() * .6, f: r() > .4, size: 350 + r() * 190,
     days: World.days(key), // how many days it grows
-    want: { t: Math.max(0, Math.round((q.t[0] + q.t[1]) / 2)), l: 35 + Math.round(r() * 45), h: 30 + Math.round(r() * 45), s: 1 + Math.floor(r() * 3) }
   };
 }
 // The drawing, in a square of 100 with the ground at 92. g grown 0..1, dr hanging 0..1, b bent, v a variation
@@ -74,17 +75,18 @@ const picture = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path
 const bare = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true">${plant(key, o)}</svg>`;
 
 // ---------- everything the player has ----------
-const SAVE = 'cosmic-garden-wireframe-5';
+const SAVE = 'cosmic-garden-wireframe-6';
 let S;
 const now = () => Date.now() + S.off;
-const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { } };
+const save = () => { Grow.keep(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { } };
 const FEEL = ['Bone dry', 'Dry', 'Damp', 'Moist', 'Soaked'], feel = w => FEEL[Math.min(4, Math.floor(w / 20))];
 const SOIL = ['Gritty', 'Lean', 'Loam', 'Rich', 'Peat'];
 const grade = days => { const m = days.reduce((a, d) => a + d.c, 0) / days.length; return m > .94 ? 'S' : m > .82 ? 'A' : m > .66 ? 'B' : m > .48 ? 'C' : 'D'; };
 
-// Example history: how well each day went, and the temperature of each day
+// Example history, invented: how well each day went, and the temperature of each day
+const usual = key => { const r = rnd(h32(key)), [a, b] = spec(key).planet.t; return { t: Math.max(1, Math.round((a + b) / 2)), l: 35 + Math.round(r() * 45), h: 30 + Math.round(r() * 45), s: 1 + Math.floor(r() * 3) }; };
 function past(key, c, t, more = {}) {
-  const w = spec(key).want; let p = { t: t[0], l: w.l, h: w.h, s: w.s };
+  const w = usual(key); let p = { t: t[0], l: w.l, h: w.h, s: w.s };
   const days = c.map((v, i) => {
     const e = {}, b = p, x = { ...p, t: t[i] ?? p.t }; if (i === 2 && v < .8) x.h = Math.max(0, p.h - 15);
     if (x.t !== b.t) e.t = i % 2 ? [['08:20', `${b.t}° → ${b.t + 3}°`], ['13:05', `${b.t + 3}° → ${x.t}°`]] : [['09:05', `${b.t}° → ${x.t}°`]];
@@ -99,23 +101,23 @@ const openWorld = () => { S.log = World.open({ ...S.world, hard, words: Words },
 // What you do reaches the others through here. It is remembered in S.log.
 const tell = (...a) => { const ok = World.act(now(), ...a); save(); return ok; };
 function fresh(size = 50) {
-  const t = Date.now(), leave = t + 6 * DAY + 4 * HOUR + 32 * 6e4 + 18e3;
+  Grow.clear(); const t = Date.now(), leave = t + 6 * DAY + 4 * HOUR + 32 * 6e4 + 18e3;
   S = { off: 0, sys: FIRST, leave, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leave - STAY - (FIRST - 1) * (STAY + HOUR) }, log: [], seen: FIRST + 'm', found: [], seeds: [], cases: [], grown: [], at: 0, next: 1, remind: false };
   openWorld(); World.to(t);
   // The example history picks among what the others have found. In a small world there is less of it.
   const all = n => [0, 1, 2].flatMap(p => knownOf(n, p)), some = (l, n) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n);
-  const T = (key, d) => spec(key).want.t + d, [a, b, c, d, e] = some(all(FIRST), 5), g = some(all(2), 9), h = some(all(1), 6), y = (key, c, t, more) => key ? [past(key, c, t.map(d => T(key, d)), more)] : [];
+  const T = (key, d) => usual(key).t + d, [a, b, c, d, e] = some(all(FIRST), 5), g = some(all(2), 9), h = some(all(1), 6), y = (key, c, t, more) => key ? [past(key, c, t.map(d => T(key, d)), more)] : [];
   S.grown = [
     ...y(a, [1, 1, .9, .85, 1, 1], [0, 0, 0, 4, 1]), ...y(b, [.8, 1, .6, .9, .8], [0, 0, 6]), ...y(a, [1, .9, .6, .35, .7, .9], [-2, -2, -2, 9, 2]), ...y(c, [.9, .8, 1, .7], [0, 0, 0, -5]),
     ...y(a, [.9, .5, .2, .35, .4, .6], [-8, -8, 12, 12, 8]), ...y(c, [.7, .3, .1, .05], [14], { end: 'dead' }), ...y(d, [1, .95, 1, 1, .95], [0]),
     ...g.flatMap((x, i) => y(x, [.9, 1, .6 + i * .04, .8, .5 + i * .05], [0, i - 4])), ...y(g[0], [.6, .4, .5, .3, .5], [11]),
     ...h.flatMap((x, i) => y(x, [.7, .5 + i * .07, .8, .6], [5, 0]))];
-  const grow = (key, un, age, x) => { const w = spec(key).want, y = past(key, x, [T(key, 0), T(key, 0), T(key, 3)]), l = y.days.at(-1); return { s: 'grow', key, un, t: l.t, l: w.l, h: l.h, so: w.s, wet: 46, born: t - age * DAY, last: t, days: y.days, seed: S.next++ }; };
+  // Two plants that were looked after well until now. Their life so far is lived through as soon as the plants are ready (demo: until then the player never forgot the water)
+  const grow = (key, un, days) => { const c = { ...empty(), s: 'grow', key, un, born: t - days * DAY, last: t - days * DAY, hours: 0, demo: t, seed: S.next++ }; c.days = [newDay(c)]; return c; };
   const left = [0, 1, 2].flatMap(p => goneOf(FIRST, p)), use = f => { const i = left.findIndex(f); return i < 0 ? null : left.splice(i, 1)[0]; };
   const ripe = use(x => spec(x).days < 8), slow = use(x => spec(x).days > 5) || use(() => true), other = use(() => true), z = ripe && spec(ripe).days;
-  S.cases = [slow ? grow(slow, 1, 2.6, [1, .95, .9]) : empty(), ripe ? { ...grow(ripe, 1, z, Array.from({ length: z }, (_, i) => [.95, 1, .7, .4, .8, 1, 1][i])), s: 'done' } : empty(), empty()];
+  S.cases = [slow ? grow(slow, 1, 2.6) : empty(), ripe ? grow(ripe, 1, z + .5) : empty(), empty()];
   S.seeds = [[other, 1], [e, 0]].filter(x => x[0]).map(([key, un], i) => ({ id: i + 1, key, un })); S.next = 10; for (const x of [slow, ripe, other, e]) if (x) tell('take', x);
-  if (ripe) finished(S.cases[1], t);
   S.grown.forEach(y => { y.seed = S.next++; });
 }
 const empty = () => ({ s: 'empty', t: 20, l: 50, h: 50, so: 2, wet: 0 });
@@ -144,30 +146,18 @@ const throwAway = p => { S.seeds = S.seeds.filter(x => x !== p); tell('drop', p.
 const anyUnknown = (n, p) => { const h = held(); return goneOf(n, p).some(k => !h.includes(k)); };
 const secret = x => x.un && !isKnown(x.key); // taken as unknown, and nobody has discovered it since
 
-// ---------- growing ----------
-function score(c) {
-  const w = spec(c.key).want, off = (a, b, free) => Math.max(0, Math.abs(a - b) - free);
-  return Math.max(.05, Math.min(1, 1 - .045 * off(c.t, w.t, 3) - .009 * off(c.h, w.h, 12) - .009 * off(c.l, w.l, 15) - .06 * Math.abs(c.so - w.s) - (c.wet < 25 ? (25 - c.wet) * .02 : 0) - (c.wet > 90 ? .15 : 0)));
-}
+// ---------- growing: the rules are in grow.js ----------
 const vals = c => ({ t: c.t, l: c.l, h: c.h, s: c.so });
-const newDay = c => ({ b: vals(c), ...vals(c), w: feel(c.wet), c: score(c), e: {} });
-const age = c => Math.min(spec(c.key).days, Math.max(0, (now() - c.born) / DAY));
+const newDay = c => ({ b: vals(c), ...vals(c), w: feel(c.wet), c: 1, e: {} }); // c: how well this day went, 0..1
+const age = c => (c.hours || 0) / 24;
 const care = days => days.reduce((a, d) => a + d.c, 0) / days.length;
 // A fully grown plant enters the catalogue by itself. It is your discovery if you planted it in time.
-function finished(c, t) { if (World.act(t, 'grew', c.key, c.born, care(c.days))) { S.found.push(c.key); c.first = 1; } }
+function finished(c, t) { Object.assign(c, { end: Grow.end(c) }); if (World.act(t, 'grew', c.key, c.born, c.end.q)) { S.found.push(c.key); c.first = 1; } }
 function sync() {
-  const t = now(); let changed = false; const ripe = [];
-  for (const c of S.cases) {
-    if (c.s !== 'grow') continue;
-    const dry = to => { c.wet = Math.max(0, c.wet - 24 * Math.max(0, to - c.last) / DAY); c.last = Math.max(c.last, to); const d = c.days.at(-1); Object.assign(d, vals(c), { w: feel(c.wet), c: score(c) }); };
-    for (;;) {
-      const end = c.born + c.days.length * DAY; if (t < end) { dry(t); break; }
-      dry(end); changed = true;
-      if (c.days.length >= 3 && c.days.slice(-2).every(d => d.c < .12)) { c.s = 'dead'; break; }
-      if (c.days.length >= spec(c.key).days) { c.s = 'done'; ripe.push([end, c]); break; }
-      c.days.push(newDay(c));
-    }
-  }
+  let changed = false; const ripe = [], growing = S.cases.filter(c => c.s === 'grow');
+  // Right after opening the page the plants are not ready yet. Until then everything waits at the moment you left, so what happens in between happens in the right order
+  Real.load(); const t = Math.min(now(), ...growing.filter(c => !Real.ready(c)).map(c => c.last));
+  for (const c of growing) if (Real.ready(c) && t - c.last > 1500) { const n = c.days.length, end = Grow.pass(c, t); if (end) { c.s = end; if (end === 'done') ripe.push([c.last, c]); } if (end || c.days.length !== n) changed = true; }
   // The others learn of each plant at the moment it was fully grown, also when that was while the page was closed
   ripe.sort((a, b) => a[0] - b[0]).forEach(([end, c]) => finished(c, end)); World.to(t);
   while (t >= S.leave + HOUR) { S.sys++; S.leave += HOUR + STAY; changed = true; }
