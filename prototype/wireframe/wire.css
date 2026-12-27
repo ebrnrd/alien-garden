@@ -19,7 +19,7 @@ main{display:flex;justify-content:center;gap:32px;padding:20px}
 #ph .ab{position:absolute}#ph svg{display:block;width:100%;height:100%;overflow:visible}#ph small{display:block;font-size:11px;line-height:15px;color:var(--soft)}
 #ph .ic{position:absolute;top:8px;width:44px;height:44px;font-size:22px;text-align:center;flex:none}#ph .ic.in{position:static}
 #ph .top{z-index:5}#ph.space .top{color:#fff}#ph.space .top:focus-visible{outline-color:#fff}.num{position:absolute;right:3px;bottom:3px;font-size:12px;font-weight:500;line-height:1.2}
-#ph .bt{height:46px;border:1px solid var(--edge);text-align:center;font-size:14px;padding:0 14px}#ph .go{border:2px solid var(--fg)}#ph .no{border:0;color:var(--soft)}#ph .off{border:1px solid var(--edge);color:var(--edge);cursor:default}
+#ph .bt{height:46px;border:1px solid var(--edge);text-align:center;font-size:14px;padding:0 14px}#ph .go{border:2px solid var(--fg)}#ph .fill{background:var(--fg);color:var(--bg);border-color:var(--fg)}#ph .no{border:0;color:var(--soft)}#ph .off{border:1px solid var(--edge);color:var(--edge);cursor:default}
 .scr{position:absolute;left:0;top:0;width:390px;height:686px;visibility:hidden;overflow:hidden}.scr.on{visibility:visible}
 .sc{position:absolute;left:0;width:390px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
 #ph .tt{left:100px;top:8px;width:190px;line-height:44px;text-align:center;font-size:18px;font-weight:500}.nm{font-size:16px;font-weight:500;line-height:20px}
