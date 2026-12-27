@@ -28,12 +28,12 @@ const Shell = (() => {
   function packs() {
     sel = Math.max(0, Math.min(sel, S.packs.length - 1)); const p = S.packs[sel], k = p && spec(p.key), f = Lab.free(), L = p && sysOf(k.n);
     const s = p => p.n + ' seed' + (p.n > 1 ? 's' : '');
-    tray('Seed packets', '<div id="slots"></div>' + (p ? `<div style="margin-top:14px;font-weight:500">${k.planet.name}, ${L.name}</div><ul>${k.planet.l.map(l => `<li>${l}</li>`).join('')}</ul><div class="f"><span>Temperature</span><span>${degrees(k.planet)}</span></div><div class="f"><span>Star</span><span>${L.lum}, ${k.planet.d}</span></div>${p.un ? '<div class="f t" style="color:var(--soft)">Not discovered yet</div>' : `<button class="f t" id="pc"><span>See ${esc(nameOf(p.key))} in the catalogue</span>${arrow}</button>`}<div style="display:flex;gap:8px;margin-top:auto">${sure ? `<button class="bt big" id="no">Keep</button><button class="bt big go" id="yes">Throw away ${s(p)}</button>` : `<button class="bt big no" id="ta" style="flex:none;width:112px">Throw away</button><button class="bt big go${f ? '' : ' off'}" id="p1s" aria-disabled="${!f}">${f ? 'Plant 1 seed' : 'All cases are full'}</button>`}</div>` : ''));
-    $('slots').innerHTML = [0, 1, 2].map(i => { const q = S.packs[i]; return q ? `<button data-i="${i}" aria-pressed="${i === sel}">${q.un ? icon('question-mark', 32) : `<span class="tp">${bare(q.key)}</span>`}<span style="font-weight:500">${q.un ? 'Unknown' : esc(nameOf(q.key))}</span><span>${spec(q.key).planet.name}</span><span>${s(q)}</span></button>` : `<button class="none">${icon('planet', 22)}Get more seeds</button>`; }).join('');
+    tray('Seed packets', '<div id="slots"></div>' + (p ? `<div style="margin-top:14px;font-weight:500">${k.planet.name}, ${L.name}</div><ul>${k.planet.l.map(l => `<li>${l}</li>`).join('')}</ul><div class="f"><span>Temperature</span><span>${degrees(k.planet)}</span></div><div class="f"><span>Star</span><span>${L.lum}, ${k.planet.d}</span></div>${secret(p) ? '<div class="f t" style="color:var(--soft)">Not discovered yet</div>' : `<button class="f t" id="pc"><span>${p.un ? 'Discovered since you took it' : `See ${esc(nameOf(p.key))} in the catalogue`}</span>${arrow}</button>`}<div style="display:flex;gap:8px;margin-top:auto">${sure ? `<button class="bt big" id="no">Keep</button><button class="bt big go" id="yes">Throw away ${s(p)}</button>` : `<button class="bt big no" id="ta" style="flex:none;width:112px">Throw away</button><button class="bt big go${f ? '' : ' off'}" id="p1s" aria-disabled="${!f}">${f ? 'Plant 1 seed' : 'All cases are full'}</button>`}</div>` : ''));
+    $('slots').innerHTML = [0, 1, 2].map(i => { const q = S.packs[i]; return q ? `<button data-i="${i}" aria-pressed="${i === sel}">${secret(q) ? icon('question-mark', 32) : `<span class="tp">${bare(q.key)}</span>`}<span style="font-weight:500">${secret(q) ? 'Unknown' : esc(nameOf(q.key))}</span><span>${spec(q.key).planet.name}</span><span>${s(q)}</span></button>` : `<button class="none">${icon('planet', 22)}Get more seeds</button>`; }).join('');
     many($('slots'), '[data-i]').forEach(b => b.onclick = () => { sel = +b.dataset.i; sure = false; packs(); });
     many($('slots'), '.none').forEach(b => b.onclick = () => { const e = cur === 'lab' && S.cases[S.at].s === 'empty' ? S.at : null; shut(); go('sky'); goal = e; });
     if (!p) return; if ($('pc')) $('pc').onclick = () => { shut(); Cat.open(p.key); };
-    if (sure) { $('no').onclick = () => { sure = false; packs(); }; $('yes').onclick = () => { Lab.drop(p); S.packs = S.packs.filter(x => x !== p); sure = false; save(); top(); packs(); }; return; }
+    if (sure) { $('no').onclick = () => { sure = false; packs(); }; $('yes').onclick = () => { Lab.drop(p); throwAway(p); sure = false; top(); packs(); }; return; }
     $('ta').onclick = () => { sure = true; packs(); }; $('p1s').onclick = () => { if (!f) return; const here = cur === 'lab' && ['empty', 'ready'].includes(S.cases[S.at].s) ? S.at : undefined; shut(); Lab.choose(p, here); Lab.show(); };
   }
   // A packet was taken on the way from an empty case: go straight back and choose it.
@@ -41,17 +41,18 @@ const Shell = (() => {
   $('b-user').onclick = player; $('b-packs').onclick = () => { sure = false; packs(); }; $('b-guide').onclick = Guide.open;
 
   function test(e) {
-    e.innerHTML = '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button>' + (location.hostname === 'localhost' || location.protocol === 'file:' ? '<p><a href="sketches/index.html">All earlier sketches</a></p>' : '');
+    e.innerHTML = '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button><p>Players in this world, you included. Another number starts again:</p><div class="sz">' + [5, 50, 1000].map(n => `<button data-n="${n}" aria-pressed="${S.world.size === n}">${n.toLocaleString('en')}</button>`).join('') + '</div>' + (location.hostname === 'localhost' || location.protocol === 'file:' ? '<p><a href="sketches/index.html">All earlier sketches</a></p>' : '');
+    const again = n => { fresh(n); save(); location.reload(); }; many(e, '[data-n]').forEach(b => b.onclick = () => again(+b.dataset.n));
     many(e, '[data-j]').forEach(b => b.onclick = () => {
       const j = b.dataset.j, t = now(), was = $('veil').hidden;
-      if (j === 'r') { fresh(); save(); location.reload(); return; }
+      if (j === 'r') return again(S.world.size);
       if (j === 'l') S.off += travelling() ? 0 : Math.max(0, S.leave - 5000 - t); else if (j === 'a') S.off += Math.max(0, S.leave + HOUR - 5000 - t); else S.off += +j * HOUR;
-      sync(); save(); if (!was) shut(); if (j === 'l' || j === 'a') go('sky'); beat();
+      sync(); save(); if (!was) shut(); if (j === 'l' || j === 'a') go('sky'); T[cur][2].show(); beat();
     });
   }
   function beat() { sync(); T[cur][2].tick(); tabs(); }
   function start() {
-    try { S = JSON.parse(localStorage.getItem(SAVE)); } catch { } if (!S || !S.cases) fresh();
+    try { S = JSON.parse(localStorage.getItem(SAVE)); } catch { } if (!S || !S.cases) fresh(); else openWorld();
     sync(); $('test').innerHTML = '<h1>Cosmic Garden, wireframe</h1><div id="ts0"></div>'; test($('ts0')); top(); go('lab'); setInterval(beat, 250); setInterval(save, 10000); addEventListener('pagehide', save);
   }
   return { start, go, tab: () => cur, tabs, light, top, tray, shut, packs, back, toast };

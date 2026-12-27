@@ -37,7 +37,7 @@ const Finish = (() => {
       $('vp').onclick = build; $('nx2').onclick = then; if (to) R[l.findIndex(x => x.name === to)].scrollIntoView({ block: 'nearest' });
     }
     function build() {
-      const l = Names.rows(k), T = Names.taken(k), pick = ['', '']; let ok = false;
+      const l = Names.rows(k), pick = ['', '']; let ok = false, T = Names.taken(k);
       const col = (w, c) => `<div class="vc" data-c="${c}" role="group" aria-label="${c ? 'Second word' : 'First word'}">${w.map(x => `<button>${x}</button>`).join('')}</div>`;
       $('ui').innerHTML = head('', '') + `<div id="vh">${l.length ? `<button id="vk">${icon('arrow-left', 18)}All proposals</button>` : '<span>Nobody has proposed a name yet</span>'}<span>${Names.left(k)}</span></div><div id="vw">${col(Names.FIRST, 0)}${col(Names.SECOND, 1)}</div>${l.length ? '' : '<button id="lt" class="ab bt no" style="left:0;top:470px;width:120px">Decide later</button>'}<button id="nx2" class="ab bt" style="right:0;top:470px;width:${l.length ? 358 : 230}px"></button>`;
       const C = many($('vw'), '.vc'), full = (a, b) => a + ' ' + b;
@@ -50,7 +50,7 @@ const Finish = (() => {
       };
       C.forEach((c, i) => c.onclick = e => { const b = e.target.closest('button'); if (b) { pick[i] = b.textContent; mark(); } }); mark();
       if ($('vk')) $('vk').onclick = () => vote(); if ($('lt')) $('lt').onclick = then;
-      $('nx2').onclick = () => { if (!ok) return; const n = full(...pick); l.some(x => x.name === n) ? Names.back(k, n) : Names.propose(k, n); vote(n); };
+      $('nx2').onclick = () => { if (!ok) return; const n = full(...pick); if (!(l.some(x => x.name === n) ? Names.back(k, n) : Names.propose(k, n))) { T = Names.taken(k); mark(); return; } vote(n); };
     }
     vote();
   }

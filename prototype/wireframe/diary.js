@@ -5,7 +5,7 @@ const Diary = (() => {
   let P = [], groups = [], opened = new Set(), cur = [0, 0], ks = [0], want = 1 / 0, run = 0, outside = false, held = false; // held: left for the catalogue, so the diary returns to this page
   const word = y => y.done ? 'Fully grown' : y.live ? `Growing, day ${dayAt(len(y)) + 1}` : y.end === 'dead' ? 'died on day ' + y.days.length : y.end ? 'removed on day ' + y.days.length : y.days.length + ' days';
   const best = p => p.y.reduce((a, b) => 'SABCD'.indexOf(b.r || 'X') < 0 ? a : !a.r || 'SABCD'.indexOf(b.r) <= 'SABCD'.indexOf(a.r) ? b : a);
-  const label = y => y.un && !isKnown(y.key) ? 'Unknown' : nameOf(y.key);
+  const label = y => secret(y) ? 'Unknown' : nameOf(y.key);
   function build() {
     P = S.cases.filter(c => c.days).map(c => { const y = tryOf(c); y.c = c; return { id: 'c' + c.seed, key: c.key, g: 'Growing now', y: [y] }; });
     for (const y of S.grown) { const n = sysOf(spec(y.key).n).name, p = P.find(p => p.key === y.key && p.g === n); p ? p.y.unshift(y) : P.push({ id: y.key, key: y.key, g: n, y: [y] }); }

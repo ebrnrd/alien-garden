@@ -17,8 +17,8 @@ Build it so that these are easy to switch, then try them with simulated players.
 
 | # | Question | Suggestion |
 |---|---|---|
-| 15 | Does one plant per active player hold up with real people? | A dial with 5, 50 and 1,000 simulated players |
-| 16 | Is it fun for five people, or alone? | The same dial |
+| 15 | Does one plant per active player hold up with real people? | Measured 2026-12-27: too many. Suggested 0.7 per player, 0.5 in large worlds. Table in [[game_design]] |
+| 16 | Is it fun for five people, or alone? | The dial in `prototype/wireframe` (5, 50 or 1,000 players) is built; to be felt by playing |
 | 18 | What happens when everything is discovered? | A mark on the planet. The "one last plant" idea later |
 | 19 | Do all seeds of a packet want exactly the same? | Yes at first. See "Sharing the answer" below |
 | 20 | Can conditions the case can't recreate, like wind, matter for care? | No, only for the looks |
@@ -76,6 +76,6 @@ One catch: what a plant looks like is worked out from where it likes to live, so
 - If it hurts, each seed could want something slightly different. That makes what the first seed teaches less certain.
 
 **Order of work**
-1. In the prototype: one door between the page and the rules, with simulated players behind it. Later the server takes their place.
+1. In the prototype: one door between the page and the rules, with simulated players behind it. Later the server takes their place. Built 2026-12-27 for everything shared (`prototype/wireframe/world.js`); your own plants still grow in the page.
 2. Before friends play: the server, sign-in by email link (no passwords to keep), automatic backups, limits on how often a browser may ask.
 3. Before strangers play: a privacy page, deleting an account, a security review by somebody who does this for a living.

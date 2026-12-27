@@ -1,4 +1,4 @@
-// The shared part: the star systems, the plants, the clock, and everything the player has.
+// The page's own part: the star systems, the plants, the clock, and everything the player has. What all players share is in world.js.
 // All names are placeholders. The plants are simple stand-ins for the real generator.
 const $ = id => document.getElementById(id);
 const one = (r, s) => r.querySelector(s), many = (r, s) => [...r.querySelectorAll(s)];
@@ -33,24 +33,22 @@ function sysOf(n) {
     n, name: 'Star ' + n, kind: ['Orange dwarf', 'Yellow star', 'Red dwarf', 'White star'][n % 4], lum: ['0.60', '1.10', '0.30', '2.40'][n % 4] + ' L☉',
     dist: (3 + (n * 1.7) % 6).toFixed(1) + ' light years',
     spots: n % 2 ? [[212, 50], [384, 88], [578, 66]] : [[226, 66], [398, 46], [574, 82]],
-    planets: [0, 1, 2].map(p => ({ p, name: 'Planet ' + 'ABC'[p], art: (p + n - FIRST + 8) % 4, ...TYPES[(p + n - FIRST + 8) % 4], all: n === FIRST ? [20, 20, 10][p] : [15, 12, 20, 10][(n + p) % 4] }))
+    planets: [0, 1, 2].map(p => ({ p, name: 'Planet ' + 'ABC'[p], art: (p + n - FIRST + 8) % 4, ...TYPES[(p + n - FIRST + 8) % 4], get all() { return World.count(n, p); } }))
   };
 }
 const degrees = q => `${q.t[0]} to ${q.t[1]} °C`;
 
 // ---------- species ----------
-const W1 = ['Amber', 'Hollow', 'Silent', 'Pale', 'Winter', 'Salt', 'Low', 'Glass', 'Long', 'Bent', 'Soft', 'Night', 'Quiet', 'Slow', 'Thin', 'Far'];
-const W2 = ['lantern', 'bell', 'comb', 'coil', 'feather', 'ember', 'thistle', 'whisper', 'crown', 'needle', 'reed', 'spoon', 'ladder', 'veil', 'anchor', 'fork'];
 const SPEC = {};
 function spec(key) {
   if (SPEC[key]) return SPEC[key];
-  const [n, p, i] = key.split('-').map(Number), q = sysOf(n).planets[p], r = rnd(n * 7919 + p * 977 + i * 131 + 5), k = (n * 60 + p * 20 + i) % 256;
+  const [n, p, i] = key.split('-').map(Number), q = sysOf(n).planets[p], r = rnd(n * 7919 + p * 977 + i * 131 + 5);
   const c = 1 + Math.floor(r() * 4), h = 46 + r() * 26;
   return SPEC[key] = {
-    key, n, p, i, planet: q, code: `${p + 1}-${two(i + 1)}`, name: `${W1[k % 16]} ${W2[((k >> 4) + k * 5) % 16]}`,
+    key, n, p, i, planet: q, code: `${p + 1}-${two(i + 1)}`,
     s: Array.from({ length: c }, (_, j) => [c < 2 ? 3 : Math.round((j - (c - 1) / 2) * (38 / c) + r() * 5), h * (j % 2 ? .78 : 1), 4 + Math.floor(r() * 4)]),
     w: .18 + r() * .5, a: .35 + r() * .6, f: r() > .4, size: 350 + r() * 190,
-    days: 3 + Math.floor(r() * 5), // how many days it grows
+    days: World.days(key), // how many days it grows
     want: { t: Math.max(0, Math.round((q.t[0] + q.t[1]) / 2)), l: 35 + Math.round(r() * 45), h: 30 + Math.round(r() * 45), s: 1 + Math.floor(r() * 3) }
   };
 }
@@ -76,7 +74,7 @@ const picture = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path
 const bare = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true">${plant(key, o)}</svg>`;
 
 // ---------- everything the player has ----------
-const SAVE = 'cosmic-garden-wireframe-1';
+const SAVE = 'cosmic-garden-wireframe-2';
 let S;
 const now = () => Date.now() + S.off;
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { } };
@@ -96,22 +94,27 @@ function past(key, c, t, more = {}) {
   });
   return { key, days, r: more.end ? '' : grade(days), ...more };
 }
-function fresh() {
-  const t = Date.now(), k = (n, p, j) => knownOf(n, p)[j];
-  S = { off: 0, sys: FIRST, leave: t + 9 * DAY + 4 * HOUR + 32 * 6e4 + 18e3, seen: FIRST + 'm', found: [], votes: {}, when: {}, packs: [], cases: [], grown: [], at: 0, next: 1, remind: false };
-  const T = (key, d) => spec(key).want.t + d;
-  const a = k(3, 0, 2), b = k(3, 1, 1), c = k(3, 2, 4), d = k(3, 0, 7), e = k(3, 2, 0), g = [0, 1, 2].map(p => [0, 3, 6].map(j => k(2, p, j))), h = [0, 1, 2].map(p => [1, 4].map(j => k(1, p, j)));
+const hard = (n, p) => sysOf(n).planets[p].hard;
+const openWorld = () => { S.log = World.open({ ...S.world, hard, words: Words }, S.log); World.to(now()); };
+// What you do reaches the others through here. It is remembered in S.log.
+const tell = (...a) => { const ok = World.act(now(), ...a); save(); return ok; };
+function fresh(size = 50) {
+  const t = Date.now(), leave = t + 6 * DAY + 4 * HOUR + 32 * 6e4 + 18e3;
+  S = { off: 0, sys: FIRST, leave, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leave - STAY - (FIRST - 1) * (STAY + HOUR) }, log: [], seen: FIRST + 'm', found: [], packs: [], cases: [], grown: [], at: 0, next: 1, remind: false };
+  openWorld();
+  // The example history picks among what the others have found. In a small world there is less of it.
+  const all = n => [0, 1, 2].flatMap(p => knownOf(n, p)), some = (l, n) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n);
+  const T = (key, d) => spec(key).want.t + d, [a, b, c, d, e] = some(all(FIRST), 5), g = some(all(2), 9), h = some(all(1), 6), y = (key, c, t, more) => key ? [past(key, c, t.map(d => T(key, d)), more)] : [];
   S.grown = [
-    past(a, [1, 1, .9, .85, 1, 1], [T(a, 0), T(a, 0), T(a, 0), T(a, 4), T(a, 1)]), past(b, [.8, 1, .6, .9, .8], [T(b, 0), T(b, 0), T(b, 6)]),
-    past(a, [1, .9, .6, .35, .7, .9], [T(a, -2), T(a, -2), T(a, -2), T(a, 9), T(a, 2)]), past(c, [.9, .8, 1, .7], [T(c, 0), T(c, 0), T(c, 0), T(c, -5)]),
-    past(a, [.9, .5, .2, .35, .4, .6], [T(a, -8), T(a, -8), T(a, 12), T(a, 12), T(a, 8)]), past(c, [.7, .3, .1, .05], [T(c, 14)], { end: 'dead' }), past(d, [1, .95, 1, 1, .95], [T(d, 0)]),
-    ...g.flat().map((x, i) => past(x, [.9, 1, .6 + i * .04, .8, .5 + i * .05], [T(x, 0), T(x, i - 4)])), past(g[0][0], [.6, .4, .5, .3, .5], [T(g[0][0], 11)]),
-    ...h.flat().map((x, i) => past(x, [.7, .5 + i * .07, .8, .6], [T(x, 5), T(x, 0)]))];
+    ...y(a, [1, 1, .9, .85, 1, 1], [0, 0, 0, 4, 1]), ...y(b, [.8, 1, .6, .9, .8], [0, 0, 6]), ...y(a, [1, .9, .6, .35, .7, .9], [-2, -2, -2, 9, 2]), ...y(c, [.9, .8, 1, .7], [0, 0, 0, -5]),
+    ...y(a, [.9, .5, .2, .35, .4, .6], [-8, -8, 12, 12, 8]), ...y(c, [.7, .3, .1, .05], [14], { end: 'dead' }), ...y(d, [1, .95, 1, 1, .95], [0]),
+    ...g.flatMap((x, i) => y(x, [.9, 1, .6 + i * .04, .8, .5 + i * .05], [0, i - 4])), ...y(g[0], [.6, .4, .5, .3, .5], [11]),
+    ...h.flatMap((x, i) => y(x, [.7, .5 + i * .07, .8, .6], [5, 0]))];
   const grow = (key, un, age, x) => { const w = spec(key).want, y = past(key, x, [T(key, 0), T(key, 0), T(key, 3)]), l = y.days.at(-1); return { s: 'grow', key, un, t: l.t, l: w.l, h: l.h, so: w.s, wet: 46, born: t - age * DAY, last: t, days: y.days, seed: S.next++ }; };
-  const slow = goneOf(3, 1).find(x => spec(x).days > 5) || goneOf(3, 1)[0];
-  const ripe = goneOf(3, 0)[1], z = spec(ripe).days;
-  S.cases = [grow(slow, 1, 2.6, [1, .95, .9]), { ...grow(ripe, 1, z, Array.from({ length: z }, (_, i) => [.95, 1, .7, .4, .8, 1, 1][i])), s: 'done' }, empty()];
-  S.packs = [{ id: 1, key: goneOf(3, 1).filter(x => x !== slow)[2], un: 1, n: 3 }, { id: 2, key: e, un: 0, n: 2 }]; S.next = 10;
+  const left = [0, 1, 2].flatMap(p => goneOf(FIRST, p)), use = f => { const i = left.findIndex(f); return i < 0 ? null : left.splice(i, 1)[0]; };
+  const ripe = use(x => spec(x).days < 8), slow = use(x => spec(x).days > 5) || use(() => true), other = use(() => true), z = ripe && spec(ripe).days;
+  S.cases = [slow ? grow(slow, 1, 2.6, [1, .95, .9]) : empty(), ripe ? { ...grow(ripe, 1, z, Array.from({ length: z }, (_, i) => [.95, 1, .7, .4, .8, 1, 1][i])), s: 'done' } : empty(), empty()];
+  S.packs = [[other, 1, 3], [e, 0, 2]].filter(x => x[0]).map(([key, un, n], i) => ({ id: i + 1, key, un, n })); S.next = 10; for (const x of [slow, ripe, other, e]) if (x) tell('take', x);
   S.grown.forEach(y => { y.seed = S.next++; });
 }
 const empty = () => ({ s: 'empty', t: 20, l: 50, h: 50, so: 2, wet: 0 });
@@ -119,24 +122,24 @@ const empty = () => ({ s: 'empty', t: 20, l: 50, h: 50, so: 2, wet: 0 });
 // ---------- the ship's clock: which system, travelling or not ----------
 const travelling = () => now() >= S.leave;
 const here = n => n === S.sys && !travelling();
-const baseGot = (n, p) => { const a = sysOf(n).planets[p].all; if (n === FIRST) return [14, 6, 10][p]; if (n < FIRST || n < S.sys) return p ? a : a - 1; return Math.floor(a * Math.min(.9, Math.max(0, (now() - (S.leave - STAY)) / DAY / 12))); };
-const order = (n, p) => { const a = sysOf(n).planets[p].all, f = i => (i * 7 + 3) % a + i / 100; return Array.from({ length: a }, (_, i) => i).sort((x, y) => f(x) - f(y)).map(i => `${n}-${p}-${i}`); };
 const byCode = (a, b) => spec(a).i - spec(b).i;
-const isKnown = key => { const q = spec(key); return S.found.includes(key) || order(q.n, q.p).indexOf(key) < baseGot(q.n, q.p); };
-const knownOf = (n, p) => order(n, p).filter(isKnown).sort(byCode), goneOf = (n, p) => order(n, p).filter(k => !isKnown(k)).sort(byCode);
+const isKnown = key => World.since(key) > 0;
+const knownOf = (n, p) => World.known(n, p).sort(byCode), goneOf = (n, p) => World.undiscovered(n, p);
 const total = n => sysOf(n).planets.reduce((a, q) => [a[0] + knownOf(n, q.p).length, a[1] + q.all], [0, 0]);
-const nameOf = key => S.found.includes(key) ? Names.of(key) : spec(key).name;
+const nameOf = key => World.name(key) || 'Unnamed';
 const tag = key => Names.open(key) ? ' <i class="ti ti-pencil vi" role="img" aria-label="Name not final yet"></i>' : ''; // beside a name that is still being voted on
 const mine = key => S.grown.some(y => y.key === key && !y.end);
 
 // ---------- packets ----------
+const held = () => [...S.packs, ...S.cases].map(x => x.key);
 function takeSeeds(n, p, key) {
-  if (S.packs.length > 2 || !here(n)) return null;
-  const held = [...S.packs, ...S.cases].map(x => x.key), free = goneOf(n, p).filter(k => !held.includes(k)), un = !key;
-  if (un) key = free[Math.floor(Math.random() * free.length)]; if (!key) return null;
-  const k = { id: S.next++, key, un: +un, n: 3 }; S.packs.push(k); save(); return k;
+  if (S.packs.length > 2) return null; const un = !key;
+  if (un ? !(key = here(n) && World.unknown(n, p, held())) : !World.canTake(key)) return null;
+  const k = { id: S.next++, key, un: +un, n: 3 }; S.packs.push(k); tell('take', key); return k;
 }
-const anyUnknown = (n, p) => { const held = [...S.packs, ...S.cases].map(x => x.key); return goneOf(n, p).some(k => !held.includes(k)); };
+const throwAway = p => { S.packs = S.packs.filter(x => x !== p); if (p.n === 3) tell('drop', p.key); save(); };
+const anyUnknown = (n, p) => { const h = held(); return goneOf(n, p).some(k => !h.includes(k)); };
+const secret = x => x.un && !isKnown(x.key); // taken as unknown, and nobody has discovered it since
 
 // ---------- growing ----------
 function score(c) {
@@ -147,7 +150,7 @@ const vals = c => ({ t: c.t, l: c.l, h: c.h, s: c.so });
 const newDay = c => ({ b: vals(c), ...vals(c), w: feel(c.wet), c: score(c), e: {} });
 const age = c => Math.min(spec(c.key).days, Math.max(0, (now() - c.born) / DAY));
 function sync() {
-  const t = now(); let changed = false;
+  const t = now(); let changed = false; World.to(t);
   for (const c of S.cases) {
     if (c.s !== 'grow') continue;
     const dry = to => { c.wet = Math.max(0, c.wet - 24 * Math.max(0, to - c.last) / DAY); c.last = Math.max(c.last, to); const d = c.days.at(-1); Object.assign(d, vals(c), { w: feel(c.wet), c: score(c) }); };

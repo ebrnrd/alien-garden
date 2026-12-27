@@ -5,16 +5,20 @@ const Cat = (() => {
   let s = 0, pl = -1, top = 0, key = '', was = '', sys = 0, outside = false; // outside: the page was opened from another place
   const TN = ['#bbb', '#ccc', '#999', '#777'], AR = ['<path d="M14 34q20-16 34-2t28-4q8 14-10 20t-30 4-22-18zM40 74q16-10 34-2-10 16-24 16-10-4-10-14z"/>', '<path d="M0 36q50 14 100 0v12q-50 14-100 0zM0 66q50 12 100 0v14q-50 10-100 0z"/>', '<circle cx="34" cy="32" r="12"/><circle cx="66" cy="66" r="15"/><circle cx="30" cy="74" r="7"/>', '<path d="M0 0H100V20q-50 18-100 0zM0 100H100V84q-50-16-100 0z"/>'];
   const badge = k => mine(k) ? `<span class="me" role="img" aria-label="You grew this">${icon('seeding')}</span>` : '';
-  const img = (k, v = 0) => `<div class="im">${picture(k, { v })}${v ? '' : badge(k)}</div>`;
-  const { grew, finders } = Names, others = n => n === 1 ? '1 other' : n + ' others';
+  // A large world has hundreds of plants: a picture is drawn when it is about to scroll into view.
+  const img = k => `<div class="im" data-l="${k}">${badge(k)}</div>`;
+  const eye = new IntersectionObserver(l => l.forEach(({ target: e, isIntersecting }) => { if (isIntersecting) { eye.unobserve(e); e.insertAdjacentHTML('afterbegin', picture(e.dataset.l)); } }), { root: $('cb'), rootMargin: '400px' });
+  const { finders } = Names, others = n => n === 1 ? '1 other' : n + ' others';
   // The one name shown is picked at random, once per visit.
   const luck = Math.random();
   const found = k => { const l = finders(k), n = l.length, a = l[0] === 'You' ? 'You' : l[Math.floor(luck * n)]; return n > 1 ? a + ' and ' + others(n - 1) : a; };
   function crowd(k) {
     const l = finders(k); Shell.tray('Discovered by ' + l.length + ' people', `<div class="who" tabindex="0" role="list">${l.map(n => `<div role="listitem">${n}</div>`).join('')}</div>`);
   }
-  const grown = k => mine(k) ? 'You and ' + others(grew(k)) : grew(k) + ' people';
-  const order2 = l => l.sort((a, b) => S.found.indexOf(b) - S.found.indexOf(a) || (spec(a).p * 31 + spec(a).i * 17) % 53 - (spec(b).p * 31 + spec(b).i * 17) % 53);
+  const grew = k => World.growers(k).filter(g => g.who !== 'You').length;
+  const grown = k => { const n = grew(k); return mine(k) ? n ? 'You and ' + others(n) : 'Only you' : n === 1 ? '1 person' : n + ' people'; };
+  const theirs = (k, g, v = g.v) => picture(k, { v, dr: Math.max(0, .75 - g.q) });
+  const order2 = l => l.sort((a, b) => World.since(b) - World.since(a));
 
   function head() {
     const y = sysOf(s), all = pl < 0, [g, a] = all ? total(s) : [knownOf(s, pl).length, y.planets[pl].all];
@@ -29,17 +33,19 @@ const Cat = (() => {
     head(); const y = sysOf(s), [g, a] = total(s); let h;
     if (pl < 0) h = `<div class="ln" style="justify-content:flex-end;padding:10px 16px">Newest first</div><div class="gr">${order2([0, 1, 2].flatMap(p => knownOf(s, p))).map(k => `<button data-k="${k}">${img(k)}<span style="font-size:14px;font-weight:500">${esc(nameOf(k))}${tag(k)}</span><small>${spec(k).planet.name}</small></button>`).join('')}</div><div class="ln" style="justify-content:center;padding:22px">${a > g ? a - g + ' still undiscovered' : 'All plants discovered'}</div>`;
     else { const e = goneOf(s, pl), k = knownOf(s, pl), q = y.planets[pl]; h = `<div style="padding:7px 16px 14px"><div class="pb"><div style="width:${k.length / q.all * 100}%"></div></div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>${k.map(k => `<button class="cr" data-k="${k}">${img(k)}<div class="cx"><div><div style="font-size:17px;font-weight:500">${esc(nameOf(k))}${tag(k)}</div><small>${spec(k).code}</small></div><div><small>Discovered by</small>${found(k)}</div><div><small>Grown by</small>${grown(k)}</div></div></button>`).join('')}${e.length ? `<div class="ln" style="border-top:1px solid var(--line)">${e.length} still undiscovered</div><div class="em">${e.map(k => `<div>${spec(k).code}</div>`).join('')}</div>` : ''}`; }
-    $('cb').innerHTML = h; many($('cb'), '[data-k]').forEach(b => b.onclick = () => { top = $('cb').scrollTop; page(b.dataset.k); });
+    eye.disconnect(); $('cb').innerHTML = h; many($('cb'), '[data-l]').forEach(e => eye.observe(e)); many($('cb'), '[data-k]').forEach(b => b.onclick = () => { top = $('cb').scrollTop; page(b.dataset.k); });
   }
   function page(k) {
     key = k;
-    const live = here(s), n = grew(k), full = S.packs.length > 2, my = S.grown.filter(y => y.key === k && !y.end), me = my.length > 0;
+    const live = World.canTake(k), L = World.growers(k), full = S.packs.length > 2, my = S.grown.filter(y => y.key === k && !y.end), me = my.length > 0;
+    // The best one is the large picture: yours, if nobody has grown it better
+    const best = L[0], rest = L.slice(1).filter(g => g.who !== 'You'), care = y => y.days.reduce((a, d) => a + d.c, 0) / y.days.length, cover = !best ? picture(k) : best.who === 'You' && me ? pic(my.reduce((a, b) => care(b) > care(a) ? b : a)) : theirs(k, best, 0);
     $('cg').hidden = false; $('cb').inert = $('fl').inert = true;
     const vote = Names.open(k);
-    $('cg').innerHTML = `<div class="sc" style="top:0;height:${live ? 554 : 624}px"><div class="im" style="height:330px">${picture(k)}</div><div style="padding:12px 16px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">${esc(nameOf(k))}${tag(k)}</b><span style="color:var(--soft)">${spec(k).planet.name}, ${spec(k).code}</span></div>${vote ? `<button id="vo">Name still being voted on ${icon('chevron-right')}</button>` : '<div style="height:12px"></div>'}<div style="display:flex;gap:16px">${finders(k).length > 1 ? `<button id="dsc" aria-haspopup="dialog" style="flex:1"><small>Discovered by</small>${found(k).replace(/\S+$/, w => `<span style="white-space:nowrap">${w} ${icon('chevron-right', 16)}</span>`)}</button>` : `<div style="flex:1"><small>Discovered by</small>${found(k)}</div>`}<div style="flex:1"><small>This one grown by</small>Username</div></div></div><div class="ln" style="border-top:1px solid var(--line)">Grown by ${me ? grown(k).replace('You', 'you') : grown(k)}</div><div class="vs">${my.map((y, i) => `<button data-m="${i}"><div class="im">${pic(y)}${badge(k)}</div><small style="padding-top:4px">You</small></button>`).join('')}${Array.from({ length: n - 1 }, (_, v) => `<div><div class="im">${picture(k, { v: v + 1 })}</div><small style="padding-top:4px">Username</small></div>`).join('')}</div><div style="height:20px"></div></div><button id="bk" class="ab" aria-label="Back to the plants">${icon('arrow-left')}</button>${live ? `<button id="ts" class="ab bt go${full ? ' off' : ''}" aria-disabled="${full}" style="left:16px;top:566px;width:358px">${full ? 'You hold 3 packets' : 'Take its seeds'}</button>` : ''}`;
+    $('cg').innerHTML = `<div class="sc" style="top:0;height:${live ? 554 : 624}px"><div class="im" style="height:330px">${cover}</div><div style="padding:12px 16px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">${esc(nameOf(k))}${tag(k)}</b><span style="color:var(--soft)">${spec(k).planet.name}, ${spec(k).code}</span></div>${vote ? `<button id="vo">Name still being voted on ${icon('chevron-right')}</button>` : '<div style="height:12px"></div>'}<div style="display:flex;gap:16px">${finders(k).length > 1 ? `<button id="dsc" aria-haspopup="dialog" style="flex:1"><small>Discovered by</small>${found(k).replace(/\S+$/, w => `<span style="white-space:nowrap">${w} ${icon('chevron-right', 16)}</span>`)}</button>` : `<div style="flex:1"><small>Discovered by</small>${found(k)}</div>`}<div style="flex:1"><small>This one grown by</small>${best ? best.who : ''}</div></div></div><div class="ln" style="border-top:1px solid var(--line)">Grown by ${me ? grown(k).replace('You', 'you') : grown(k)}</div><div class="vs">${my.map((y, i) => `<button data-m="${i}"><div class="im">${pic(y)}${badge(k)}</div><small style="padding-top:4px">You</small></button>`).join('')}${rest.map(g => `<div><div class="im">${theirs(k, g)}</div><small style="padding-top:4px">${g.who}</small></div>`).join('')}</div><div style="height:20px"></div></div><button id="bk" class="ab" aria-label="Back to the plants">${icon('arrow-left')}</button>${live ? `<button id="ts" class="ab bt go${full ? ' off' : ''}" aria-disabled="${full}" style="left:16px;top:566px;width:358px">${full ? 'You hold 3 packets' : 'Take its seeds'}</button>` : ''}`;
     $('bk').onclick = back; if ($('dsc')) $('dsc').onclick = () => crowd(k); if ($('vo')) $('vo').onclick = () => Finish.name(k, () => page(k));
     many($('cg'), '[data-m]').forEach(b => b.onclick = () => Diary.open('grown', S.grown.indexOf(my[+b.dataset.m])));
-    if ($('ts')) $('ts').onclick = () => { if (full) return; const p = takeSeeds(s, 0, k), t = $('cg').firstChild.scrollTop; if (p && !Shell.back(p)) { Shell.top(); page(k); $('cg').firstChild.scrollTop = t; } };
+    if ($('ts')) $('ts').onclick = () => { if (full) return; const p = takeSeeds(s, spec(k).p, k), t = $('cg').firstChild.scrollTop; if (p && !Shell.back(p)) { Shell.top(); page(k); $('cg').firstChild.scrollTop = t; } };
   }
   // Back in the list, a plant that was opened from another place is in view and marked for a moment.
   function reveal(k) { outside = false; const b = one($('cb'), `[data-k="${k}"]`), box = $('cb'); if (!b) return; box.scrollTop += b.getBoundingClientRect().top / scale - box.getBoundingClientRect().top / scale - (box.clientHeight - b.offsetHeight) / 2; b.classList.add('seen'); }

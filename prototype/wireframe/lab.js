@@ -4,7 +4,7 @@ const Lab = (() => {
   root.innerHTML = `<div id="mini"></div><div id="stage"><div id="track"><button class="peek" id="pl" aria-label="Case before"></button><div id="case"><div id="cpic"></div><div id="cbtn"></div><button id="zb" class="ic" hidden aria-label="Zoom out">${icon('zoom-out')}</button></div><button class="peek" id="pr" aria-label="Next case"></button></div></div><div id="row"></div><div id="tiles"></div>`;
   let open = null, sig = '', view = [80, 108, 1], goal = view, cam = 0, ang = 0, vel = 0, run = 0;
   const C = () => S.cases[S.at], hollow = c => c.s === 'empty' || c.s === 'ready', packOf = c => S.packs.find(p => p.id === c.pk);
-  const title = c => c.un ? 'Unknown' : nameOf(c.key);
+  const title = c => secret(c) ? 'Unknown' : nameOf(c.key);
 
   function drawing(c, small) {
     const wet = `<rect class="wet" y="144" width="160" height="72" fill="#000" opacity="${F(.05 + c.wet / 330)}"/><path d="M0 144H160" stroke="#444" stroke-width="${small ? 2 : .7}"/>`;
@@ -63,12 +63,12 @@ const Lab = (() => {
   function harvest(end) {
     const c = C(), y = { key: c.key, un: c.un, days: c.days, seed: c.seed, r: '' };
     if (c.s === 'done') y.r = grade(c.days); else y.end = c.s === 'dead' ? 'dead' : end;
-    if (c.s === 'done' && c.un && !S.found.includes(c.key)) { S.found.push(c.key); (S.when ||= {})[c.key] = now(); y.first = 1; }
+    if (c.s === 'done' && tell('grew', c.key, c.born, c.days.reduce((a, d) => a + d.c, 0) / c.days.length)) { S.found.push(c.key); y.first = 1; } // planted while it was undiscovered
     S.grown.unshift(y); S.cases[S.at] = empty(); open = null; save(); Garden.stale(); return y;
   }
   function more(sure) {
     const c = C(), at = S.at;
-    Shell.tray(title(c), `<button class="f t" id="m1"><span>Open in the diary</span>${icon('chevron-right', 18)}</button>${c.un ? '' : `<button class="f t" id="m2"><span>See it in the catalogue</span>${icon('chevron-right', 18)}</button>`}<div style="margin-top:auto;display:flex;gap:8px">${sure === true ? '<button class="bt big" id="no">Keep growing</button><button class="bt big go" id="yes">Remove it for good</button>' : c.s === 'grow' ? '<button class="bt big no" id="rm">Remove this plant</button>' : ''}</div>`);
+    Shell.tray(title(c), `<button class="f t" id="m1"><span>Open in the diary</span>${icon('chevron-right', 18)}</button>${secret(c) ? '' : `<button class="f t" id="m2"><span>See it in the catalogue</span>${icon('chevron-right', 18)}</button>`}<div style="margin-top:auto;display:flex;gap:8px">${sure === true ? '<button class="bt big" id="no">Keep growing</button><button class="bt big go" id="yes">Remove it for good</button>' : c.s === 'grow' ? '<button class="bt big no" id="rm">Remove this plant</button>' : ''}</div>`);
     $('m1').onclick = () => { Shell.shut(); Diary.open('case', at); }; if ($('m2')) $('m2').onclick = () => { Shell.shut(); Cat.open(c.key); };
     if ($('rm')) $('rm').onclick = () => more(true); if ($('no')) $('no').onclick = () => more();
     if ($('yes')) $('yes').onclick = () => { harvest('gone'); Shell.shut(); draw(); };

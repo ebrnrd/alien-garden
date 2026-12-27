@@ -132,6 +132,22 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 - About three quarters or more of the discoverers finish in time to vote. The others are still credited.
 - **Open:** hundreds of plants need more variety than the generator has, and are a lot to browse. A highest number is needed, or more planets. And the first system needs a guessed number of players.
 
+**Measured again on 2026-12-27, with the made-up players of the wireframe** (`node prototype/wireframe/world-test.js`). They are less perfect than the first ones: they visit on about 4 of 5 days, choose between three planets, fail more often on hard planets, and 8 % are replaced at every star. Still a guess. One player of each world does nothing, because that place is yours.
+
+| Players | Plants | Every plant found in time | Plants found in time | Discoverers per plant | Found by one person only |
+|---|---|---|---|---|---|
+| 5 | 4 | 63 % of systems | 88 % | 2.0 | 35 % |
+| 50 | 34 (0.7 per player) | 80 % | 99 % | 3.0 | 18 % |
+| 50 | 49 (1 per player) | 60 % | 98 % | 2.5 | 31 % |
+| 1,000 | 500 (0.5 per player) | 100 % | 100 % | 4.6 | 3 % |
+| 1,000 | 749 (the limit) | 42 % | nearly 100 % | 3.5 | 13 % |
+
+- **One plant per active player is too many to complete a system "at all costs".** Usually only a plant or two is missing. With visits every day it is 71 % instead of 60 % (50 players), so it isn't only a matter of diligence. Suggested: 0.7 per player in small worlds, 0.5 in large ones.
+- **Votes are small.** A plant has 2 to 5 discoverers, however many players there are, because the plants grow in number with the players. In a world of 50, a third of the plants have nobody to vote with. Fewer plants per player help here too.
+- **The words run out.** 73 x 69 words give 5,037 names. With 750 plants per star they are used up after six or seven stars, about three months. With 50 players they last for years.
+- **Hiding what others see is hardly needed.** Half of all plants are grown by 5 people or fewer, even with 1,000 players. Only the most popular one reaches 170 or more.
+- About one player in ten discovers nothing at a star; on average a player finds two or three plants.
+
 Three cases for now (user, 2026-12-26); the user isn't sure about the number yet.
 
 **Suggested**

@@ -103,3 +103,5 @@ main{display:flex;justify-content:center;gap:32px;padding:20px}
 #gu-s{position:absolute;left:16px;top:60px;width:358px}#gu-s .two{display:flex;gap:8px}#gu-s .two>div{flex:1}#gu-s .two .im{height:200px}#gu-s .ill .im{border:2px solid var(--fg)}#gu-s .two span{color:var(--soft)}#gu-s h3{font-size:18px;font-weight:500;line-height:24px;margin:24px 0 10px}#gu-s ul{list-style:none;margin:0;padding:0}#gu-s li{font-size:16px;line-height:40px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.mv,.gp,#pt,#gl{transition:none}#fin{animation:none}}
 @media (max-width:700px){main{flex-wrap:wrap}}
+
+#test .sz,#tt .sz{display:flex;gap:8px}.sz button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:-3px;font-weight:600}

@@ -342,6 +342,16 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - It always opens on the leaves, so every visit starts with the question (Claude's suggestion). The cross leads back to the same case.
 - To look at after the slow test: eight signs have only one cause (creased, round spots, dead root tips, leaning, dull, oldest parts pale, pale patches, mould), which gives the answer away.
 
+**Other players** (2026-12-27, awaits verdict; `prototype/wireframe/world.js`)
+- The wireframe has a shared world. Made-up players take packets, plant, lose plants, discover, propose names and vote, also while the page is closed. Their usernames are numbers.
+- **5, 50 or 1,000 players,** you included, chosen beside the phone (on a real phone: player button, last row). Choosing starts again.
+- Now real instead of invented: how much is discovered, who discovered and grew a plant, the picture by whoever grew it best, names and votes, the number of plants per star.
+- An unknown packet holds the plant the fewest people have. A plant discovered after the departure gives seeds for four more days.
+- If a packet's plant is discovered before you plant it, the packet shows its name and "Discovered since you took it" (words are placeholders).
+- If somebody takes a name in the same moment, you are told which plant has it, and your words stay selected.
+- `world.js` knows nothing about the page: all screens ask it through a few functions, so a server can take its place later. Still outside it: how your own plants grow and what they want.
+- The example history at the start is only for show: the others don't know about it.
+
 **Still missing:** signing in, what changed while you were away, the computer layout.
 
 # From here to the prototype
