@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>finishing a plant play and edits</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Wireframe of finishing a plant on a phone. After the plant's life has played, a slider with a play button moves through the days. Settings that were changed on a day can be tapped to list the edits with their times.</h2>
+<style>
+#ph,#ph *{box-sizing:border-box}
+#ph{width:390px;height:748px;margin:0 auto;background:#111;color:#fff;border-radius:16px;overflow:hidden;position:relative;font-size:14px;line-height:1.4}
+#ph .ab{position:absolute}
+#ph button{background:none;margin:0;padding:0 14px;min-width:0;min-height:0;border:1px solid #999;border-radius:4px;color:#fff;font-size:14px;height:46px;cursor:pointer;transform:none}
+#ph button.go{border:2px solid #fff}#ph button.no{border:0;color:#ccc}
+#ph button:focus-visible,#ph select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#ph svg{display:block;width:100%!important;height:100%!important;max-width:none!important;overflow:visible}
+#pt,#gl{transition:left .9s,top .9s,width .9s,height .9s}
+#ph .hd{left:16px;top:16px;width:358px;display:flex;justify-content:space-between;color:#ccc;font-size:13px}
+#ph .st{display:flex;justify-content:space-between;width:100%;height:33px;align-items:center;border:0;border-top:1px solid #333;border-radius:0;font-size:13px;padding:0}#ph .st span{color:#aaa}
+#ph .st b{font-weight:400;color:#fff;display:flex;align-items:center;gap:2px;white-space:nowrap}#ph button.st b{font-weight:500}#ph .st i{font-size:14px;color:#fff}
+#ls{height:132px;overflow-y:auto;border-top:1px solid #333}
+#ph input[type=range]{width:304px;height:44px;margin:0;accent-color:#fff}
+#ph select{flex:1;min-width:0;height:46px;background:#111;color:#fff;border:1px solid #999;border-radius:4px;font-size:15px;padding:0 10px}
+#ph [hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#pt,#gl{transition:none}}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 0">
+<div id="ph">
+<div id="gd" class="ab" style="left:0;top:0;width:390px;height:748px" hidden></div>
+<div id="gl" class="ab" style="left:0;top:362px;width:390px;height:1px;background:#666"></div>
+<div id="pt" class="ab" style="left:5px;top:12px;width:380px;height:380px"></div>
+<div class="ab hd"><span id="wh">Planet B, 2-05</span><span id="dy"></span></div>
+<div id="ui" class="ab" style="left:16px;top:396px;width:358px;height:336px"></div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const D=[{c:.95,t:18,l:60,h:45,w:'Moist',e:{w:[['09:10','Watered']]}},{c:1,t:18,l:60,h:45,w:'Moist',e:{w:[['08:45','Watered']]}},{c:.7,t:18,l:60,h:45,w:'Damp',e:{}},{c:.15,t:30,l:60,h:45,w:'Dry',e:{t:[['08:20','18° → 24°'],['13:05','24° → 33°'],['21:40','33° → 30°']]}},{c:.4,t:30,l:60,h:60,w:'Moist',e:{h:[['09:15','45 % → 60 %']],w:[['09:12','Watered'],['19:30','Watered']]}},{c:.85,t:24,l:60,h:60,w:'Moist',e:{t:[['08:30','30° → 24°']],w:[['08:31','Watered']]}},{c:1,t:24,l:60,h:60,w:'Moist',e:{}}],N=D.length;
+let run=0,step='grown',d=N,raf=0,over=false;
+const F=x=>x.toFixed(1),cl=x=>Math.max(0,Math.min(1,x));
+function plant(g,dr,k=0){const e=1-(1-g)*(1-g);let o='';
+[[0,64,7],[-21,46,5],[20,40,5]].forEach(([dx,H,n],s)=>{const a=s?cl((g-.25)/.75):e;if(a<=0)return;const q=s?1-(1-a)*(1-a):a,x1=50+(dx+k*6)*q+dr*9*q,y1=92-H*q+dr*9*q,cx=50+dx*.15,cy=92-H*.55*q;o+=`<path d="M50 92Q${F(cx)} ${F(cy)} ${F(x1)} ${F(y1)}" fill="none" stroke="#eee" stroke-width="1.4"/>`;
+for(let j=0;j<n;j++){const u=.2+.72*j/n,z=cl((a-u*.7)/.3);if(z<=0)continue;const v=1-u,x=v*v*50+2*u*v*cx+u*u*x1,y=v*v*92+2*u*v*cy+u*u*y1,sd=(j+s)%2?1:-1,an=.55-dr*1.25,L=(17-u*6)*z,ex=x+sd*L*Math.cos(an),ey=y-L*Math.sin(an),w=L*.32,nx=Math.sin(an)*w,ny=sd*Math.cos(an)*w,mx=(x+ex)/2,my=(y+ey)/2;o+=`<path d="M${F(x)} ${F(y)}Q${F(mx+nx)} ${F(my+ny)} ${F(ex)} ${F(ey)}Q${F(mx-nx)} ${F(my-ny)} ${F(x)} ${F(y)}" fill="#aaa" stroke="#111" stroke-width=".4"/>`;if(dr>.4)o+=`<circle cx="${F(x+(ex-x)*.86)}" cy="${F(y+(ey-y)*.86)}" r="${F(L*.09)}" fill="#333"/>`}
+const b=cl((a-.8)/.2);if(b>0)o+=`<circle cx="${F(x1)}" cy="${F(y1)}" r="${F(6*b)}" fill="#fff"/><circle cx="${F(x1)}" cy="${F(y1)}" r="${F(2*b)}" fill="#444"/>`});
+return `<svg viewBox="0 0 100 100" aria-hidden="true">${o}</svg>`}
+const cond=x=>{const i=Math.max(0,Math.min(N-1,x-.5)),a=Math.floor(i),b=Math.min(N-1,a+1);return D[a].c+(D[b].c-D[a].c)*(i-a)};
+const show=x=>{$('pt').innerHTML=plant(Math.max(.04,x/N),Math.max(0,.75-cond(x)))};
+function rings(x){const R0=27,S=68/N,sel=Math.ceil(x)-1;let o='';D.forEach((q,i)=>{const r=R0+S*(i+.5),p=over?1:cl(x-i),c=2*Math.PI*r;o+=`<circle cx="96" cy="96" r="${F(r)}" fill="none" stroke="#262626" stroke-width="${F(S-1.5)}"/>`;if(p>0)o+=`<circle cx="96" cy="96" r="${F(r)}" fill="none" stroke="${over&&sel!==i?'#777':'#fff'}" stroke-width="${F(Math.max(1.2,q.c*(S-1.5)))}" ${p<1?`stroke-dasharray="${F(c*p)} ${F(c)}"`:''}/>`});
+return `<svg viewBox="0 0 192 192" role="img" aria-label="${N} rings, one per day. A wide ring is a good day, a thin one a hard day.">${o}${over?'<text x="96" y="107" text-anchor="middle" font-size="32" font-weight="500" fill="#fff" style="fill:#fff">B</text>':''}</svg>`}
+const day=x=>Math.max(0,Math.ceil(x)-1),PR=[['Temperature','t',v=>v+'°'],['Light','l',v=>v+' %'],['Humidity','h',v=>v+' %'],['Soil','s',()=>'Loam'],['Water','w',v=>v]];
+function info(x){const i=day(x),q=D[i],p=D[i-1]||q;$('dy').textContent=`Day ${i+1} of ${N}`;$('rg').innerHTML=rings(x);$('nf').innerHTML=`<div style="font-size:17px;font-weight:500;height:30px">Day ${i+1}</div>`+PR.map(([n,k,f])=>{const ed=over&&q.e[k],v=(q[k]!==p[k]&&k!=='w'&&k!=='s'?f(p[k])+' → ':'')+f(q[k]);return `<${ed?'button':'div'} class="st" ${ed?`data-k="${k}"`:''}><span>${n}</span><b>${v}${ed?'<i class="ti ti-chevron-right" aria-hidden="true"></i>':''}</b></${ed?'button':'div'}>`}).join('');$('nf').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>edits(i,b.dataset.k))}
+function edits(i,k){stop();const n=PR.find(p=>p[1]===k)[0];$('nf').innerHTML=`<div style="font-size:17px;font-weight:500;height:30px">Day ${i+1}</div><button class="st" id="cl" aria-label="Back to all settings"><b><i class="ti ti-chevron-left" aria-hidden="true"></i>${n}</b></button><div id="ls">${D[i].e[k].map(([h,v])=>`<div class="st"><span>${h}</span><b>${v}</b></div>`).join('')}</div>`;$('cl').onclick=()=>{info(d);$('nf').querySelector(`[data-k="${k}"]`).focus({preventScroll:true})};$('cl').focus({preventScroll:true})}
+function icon(){const b=$('pb');if(b){b.innerHTML=`<i class="ti ti-player-${run?'pause':'play'}" aria-hidden="true"></i>`;b.setAttribute('aria-label',run?'Pause':'Play')}}
+function stop(){if(run){cancelAnimationFrame(run);run=0;icon()}}
+function again(){if(run)return stop();let x=d>=N-.01?0:d,last=0;const f=t=>{if(last)x+=(t-last)/950;last=t;d=Math.min(N,Math.max(.05,x));show(d);info(d);$('sl').value=d;if(x>=N){run=0;icon()}else run=requestAnimationFrame(f)};run=requestAnimationFrame(f);icon()}
+function life(){$('ui').innerHTML=`<div id="rg" class="ab" style="left:0;top:4px;width:192px;height:192px"></div><div id="nf" class="ab" style="left:202px;top:0;width:156px"></div><div id="ct"><input id="sl" class="ab" style="left:0;top:214px" type="range" min="0.05" max="${N}" step="0.01" value="${N}" aria-label="Day"><button id="pb" class="ab" style="left:314px;top:214px;width:44px;height:44px;padding:0;border:0;font-size:22px"></button><button id="nx" class="ab go" style="left:0;top:276px;width:358px">Continue</button></div>`;icon();
+$('sl').oninput=e=>{stop();d=+e.target.value;show(d);info(d)};$('pb').onclick=again;$('nx').onclick=()=>{stop();go('name')};$('ct').hidden=!over}
+function done(){cancelAnimationFrame(raf);over=true;d=N;life();show(N);info(N);$('nx').focus({preventScroll:true})}
+function play(){over=false;life();const t0=performance.now();const f=t=>{const x=Math.max(.02,(t-t0)/950);if(x>=N)return done();show(x);info(x);raf=requestAnimationFrame(f)};calm?done():raf=requestAnimationFrame(f)}
+const at=(e,l,t,w,h)=>{e.style.left=l+'px';e.style.top=t+'px';e.style.width=w+'px';e.style.height=h+'px'};
+function go(s){step=s;$('gd').hidden=s!=='garden';$('wh').textContent=s==='garden'?'Garden':'Planet B, 2-05';$('dy').textContent='';if(s!=='garden'){at($('pt'),5,12,380,380);$('gl').style.top='362px'}
+if(s==='grown'){over=false;show(N);$('ui').innerHTML=`<div style="text-align:center;color:#ccc;padding-top:20px">Fully grown, day ${N}</div><button id="nx" class="ab go" style="left:0;top:276px;width:358px">Finish</button>`;$('nx').onclick=()=>go('life')}
+if(s==='life')play();
+if(s==='name'){show(N);const x=n=>Array.from({length:6},(_,i)=>`<option>${n} word ${i+1}</option>`).join('');$('ui').innerHTML=`<div style="text-align:center;padding-top:6px"><div style="font-size:22px;font-weight:500">A new discovery</div><div style="color:#ccc;margin-top:4px">Discovered by you and 3 others</div></div><div style="display:flex;gap:8px;margin-top:24px"><select aria-label="First word">${x('First')}</select><select aria-label="Second word">${x('Second')}</select></div><button id="nx" class="ab go" style="left:0;top:218px;width:358px">Propose this name</button><button id="lt" class="ab no" style="left:0;top:276px;width:358px">Decide later</button>`;$('nx').onclick=$('lt').onclick=()=>go('garden');$('nx').focus({preventScroll:true})}
+if(s==='garden'){$('gl').style.top='471px';at($('pt'),115,320,164,164);$('gd').innerHTML=[[-40,150,.92,1],[34,120,.7,-1],[232,132,.8,1],[298,160,1,-1]].map(([l,w,g,k])=>`<div class="ab" style="left:${l}px;top:${F(471-w*.92)}px;width:${w}px;height:${w}px;opacity:.45">${plant(g,0,k)}</div>`).join('');$('ui').innerHTML=`<div style="text-align:center;padding-top:100px"><b style="font-size:17px;font-weight:500">Plant name</b></div><button id="nx" class="ab go" style="left:0;top:218px;width:358px">Plant something new</button><button id="lt" class="ab no" style="left:0;top:276px;width:358px">Stay in the garden</button>`;$('nx').onclick=$('lt').onclick=()=>go('grown');$('nx').focus({preventScroll:true})}}
+$('pt').onclick=()=>{if(step==='life'&&!over)done()};
+go('grown');
+})();
+</script>
+</body>
+</html>

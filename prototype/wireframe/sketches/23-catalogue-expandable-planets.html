@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>catalogue expandable planets</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Wireframe of the catalogue on a phone. A bar below the top names the chosen planet and its progress. Tapping it opens a swipeable row of larger planets. Buttons above the phone switch between three and six planets.</h2>
+<style>
+#ph,#ph *{box-sizing:border-box}
+#ph{width:390px;height:748px;margin:0 auto;background:#111;color:#fff;border-radius:16px;overflow:hidden;position:relative;font-size:13px;line-height:1.4}
+#ph button{background:none;border:0;padding:0;margin:0;min-width:0;min-height:0;border-radius:4px;color:#fff;font-size:13px;cursor:pointer;transform:none;text-align:left}
+#ph button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#ph i{color:inherit}
+#ph .ab{position:absolute}
+#ph .ic{position:absolute;top:8px;width:44px;height:44px;font-size:22px;text-align:center}
+#ph .sc{position:absolute;left:0;width:390px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+#ph svg{display:block;width:100%!important;height:100%!important;max-width:none!important}
+#sy{left:100px;width:190px;top:8px;height:44px;text-align:center!important;font-size:18px!important;font-weight:500}
+#fl{left:0;top:62px;width:390px;height:58px;border-top:1px solid #444;border-bottom:1px solid #444;display:flex;align-items:center;background:#111}
+#ph #sel{flex:1;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 4px}
+#dm{left:0;top:120px;width:390px;height:566px;background:rgba(0,0,0,.6)}
+#pr{left:0;top:0;width:390px;background:#111;border-bottom:1px solid #777;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:14px 10px 14px}
+#ph #pr button{width:88px;flex:none;text-align:center;font-size:13px;padding:4px 0}#ph #pr.many button{width:82px}
+#pr span{width:64px;height:64px;border-radius:50%;display:block;margin:4px auto 8px;overflow:hidden;outline:2px solid transparent;outline-offset:3px;line-height:64px;font-size:20px}
+#ph #pr button[aria-pressed=true]{font-weight:500}#pr button[aria-pressed=true] span{outline-color:#fff}
+#wd{display:flex;justify-content:center;gap:8px;margin-bottom:14px}#wd button[aria-pressed=true]{border:2px solid var(--text-primary)}
+.im{background:#1f1f1f;overflow:hidden}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;padding:0 16px}
+.gr .im{height:186px;margin-bottom:6px}
+.ln{display:flex;justify-content:space-between;padding:12px 16px;color:#bbb}
+.pb{height:5px;background:#444;margin:7px 0 9px}.pb div{height:5px;background:#fff}
+#ph .rw{display:flex;width:100%;height:200px;border-top:1px solid #333;align-items:stretch}
+.rw .im{width:195px;flex:none}.rw .tx{flex:1;padding:14px 14px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+#ph small{display:block;font-size:11px;line-height:15px;color:#aaa}
+.em{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 20px}.em div{height:56px;border:1px dashed #666;color:#aaa;display:grid;place-items:center;font-size:12px}
+#pg{top:62px;height:624px;background:#111}
+.vs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}.vs .im{height:128px}
+#ph .bt{height:46px;border:2px solid #fff;text-align:center;width:358px}#ph .off{border:1px solid #666;color:#999;cursor:default}
+#vl{inset:0;background:rgba(0,0,0,.6)}#tr{left:0;top:0;width:390px;background:#111;border-bottom:1px solid #777;padding:8px 16px 16px}
+#ph #tr .st{display:flex;width:100%;height:58px;align-items:center;justify-content:space-between;border-top:1px solid #444}
+#tabs{position:absolute;left:0;bottom:0;width:390px;height:62px;background:var(--surface-2);border-top:1px solid var(--border-strong);display:flex}
+#tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text-secondary)}#tabs i{font-size:20px}#tabs .on{color:var(--text-primary);font-weight:500}
+#ph [hidden]{display:none!important}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:14px 0 20px">
+<div id="wd"><button aria-pressed="true">3 planets</button><button aria-pressed="false">6 planets</button></div>
+<div id="ph">
+<button class="ic" style="left:8px" aria-label="Player"><i class="ti ti-user" aria-hidden="true"></i></button><button class="ic" id="pk" style="left:52px"></button>
+<button id="sy" class="ab"></button>
+<button class="ic" style="left:338px" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button>
+<div id="fl" class="ab"></div>
+<div id="bd" class="sc" tabindex="0" style="top:120px;height:566px"></div>
+<div id="dm" class="ab" hidden><div id="pr" class="ab" role="group" aria-label="Planets"></div></div>
+<div id="pg" class="ab" style="left:0;width:390px" hidden></div>
+<div id="tabs"><div class="on"><i class="ti ti-planet" aria-hidden="true"></i>Solar system</div><div><i class="ti ti-flask" aria-hidden="true"></i>Laboratory</div><div><i class="ti ti-notebook" aria-hidden="true"></i>Diary</div><div><i class="ti ti-plant" aria-hidden="true"></i>Garden</div></div>
+<div id="vl" class="ab" hidden><div id="tr" class="ab" role="dialog" aria-label="Choose a system"></div></div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const Y=[{n:'Star name',now:1,got:[14,6,10,3,8,5],all:[20,20,10,15,12,10]},{n:'Past star 2',got:[16,20,12],all:[16,20,12]},{n:'Past star 1',got:[10,9,9],all:[10,10,10]}];
+const L=[['Constant rain'],['Boiling days and freezing nights','Frequent solar flares','Perennial fog'],['Low gravity','Extreme winds'],['Eternal twilight'],['Constant rain','Extreme winds'],['Perennial fog']],N=['Planet A','Planet B','Planet C','Planet D','Planet E','Planet F'],TN=['#bbb','#ccc','#999','#777','#ddd','#aaa'],AR=['<path d="M14 34q20-16 34-2t28-4q8 14-10 20t-30 4-22-18zM40 74q16-10 34-2-10 16-24 16-10-4-10-14z"/>','<path d="M0 36q50 14 100 0v12q-50 14-100 0zM0 66q50 12 100 0v14q-50 10-100 0z"/>','<circle cx="34" cy="32" r="12"/><circle cx="66" cy="66" r="15"/><circle cx="30" cy="74" r="7"/>','<path d="M0 0H100V20q-50 18-100 0zM0 100H100V84q-50-16-100 0z"/>','<path d="M0 44q30 14 52 2t48 2v12q-30-8-46 2t-54-4z"/>','<path d="M58 0q-22 40 4 100H100V0z"/>'];
+let cnt=3,s=0,pl=-1,packs=2,top=0;
+const rnd=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},F=x=>x.toFixed(1);
+function plant(id,v){const a=rnd(id*977+13),b=rnd(id*977+v*131+7),st=1+Math.floor(a()*3),lv=3+Math.floor(a()*5),len=13+a()*17,wd=.15+a()*.4,ang=.2+a()*.9,ty=Math.floor(a()*4),hi=24+a()*26,col=['#ddd','#aaa','#888'][Math.floor(a()*3)];let o='<path d="M0 98H100" stroke="#555"/>';
+for(let k=0;k<st;k++){const dx=(k-(st-1)/2)*24+(b()-.5)*12,tx=50+dx,ty0=hi+(b()-.5)*12+Math.abs(dx)*.3,cx=50+dx*.2+(b()-.5)*10;o+=`<path d="M50 98Q${F(cx)} 70 ${F(tx)} ${F(ty0)}" fill="none" stroke="#eee" stroke-width="1.6"/>`;
+for(let j=0;j<lv;j++){const t=.22+.7*(j+b()*.5)/lv,u=1-t,x=u*u*50+2*u*t*cx+t*t*tx,y=u*u*98+2*u*t*70+t*t*ty0,d=(j+k)%2?1:-1,g=ang+(b()-.5)*.4,l=len*(1.15-t*.5),ex=x+d*l*Math.cos(g),ey=y-l*Math.sin(g),w=l*wd,nx=Math.sin(g)*w,ny=d*Math.cos(g)*w,mx=(x+ex)/2,my=(y+ey)/2;o+=`<path d="M${F(x)} ${F(y)}Q${F(mx+nx)} ${F(my+ny)} ${F(ex)} ${F(ey)}Q${F(mx-nx)} ${F(my-ny)} ${F(x)} ${F(y)}" fill="${col}" stroke="#111" stroke-width=".5"/>`}
+o+=ty===1?`<circle cx="${F(tx)}" cy="${F(ty0)}" r="6" fill="#fff"/><circle cx="${F(tx)}" cy="${F(ty0)}" r="2" fill="#333"/>`:ty===2?`<path d="M${F(tx-6)} ${F(ty0-7)}L${F(tx)} ${F(ty0+4)}L${F(tx+6)} ${F(ty0-7)}Z" fill="#fff"/>`:ty===3?`<ellipse cx="${F(tx)}" cy="${F(ty0-2)}" rx="3.500" ry="8" fill="#fff"/>`:''}
+return `<svg viewBox="0 0 100 106" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${o}</svg>`}
+const code=(p,i)=>`${p+1}-${String(i+1).padStart(2,'0')}`,id=(p,i)=>s*300+p*40+i+1,grew=(p,i)=>5+(i*7+p*5)%19,disc=(p,i)=>1+(i*3+p)%4,cur=i=>{const y=Y[i],n=i?3:cnt;return{...y,got:y.got.slice(0,n),all:y.all.slice(0,n)}},sum=a=>a.reduce((x,y)=>x+y);
+const who=n=>n===1?'Username':n===2?'Username, Username':`Username, Username and ${n-2} more`;
+const slots=p=>Array.from({length:Y[s].all[p]},(_,i)=>i).sort((x,y)=>(x*7+3)%Y[s].all[p]-(y*7+3)%Y[s].all[p]),known=p=>slots(p).slice(0,Y[s].got[p]).sort((a,b)=>a-b),gone=p=>slots(p).slice(Y[s].got[p]).sort((a,b)=>a-b);
+function pack(){$('pk').innerHTML=`<i class="ti ti-seeding" aria-hidden="true"></i><b style="position:absolute;right:3px;bottom:3px;font-size:12px;font-weight:500">${packs}</b>`;$('pk').setAttribute('aria-label',`Seed packets, ${packs} of 3`)}
+function head(){$('sy').innerHTML=`${Y[s].n} <i class="ti ti-chevron-down" style="font-size:16px" aria-hidden="true"></i>`;const y=cur(s),all=pl<0,g=all?sum(y.got):y.got[pl],a=all?sum(y.all):y.all[pl];$('fl').innerHTML=`<button aria-label="Back to the star map" style="width:52px;height:56px;text-align:center;font-size:20px"><i class="ti ti-arrow-left" aria-hidden="true"></i></button><button id="sel" aria-expanded="false"><span><span style="font-size:18px;font-weight:500">${all?'All planets':N[pl]}</span><small>${g} of ${a} plants discovered</small></span><i class="ti ti-chevron-down" style="font-size:20px" aria-hidden="true"></i></button>`;
+$('pr').className=y.got.length>3?'ab many':'ab';$('pr').innerHTML=[-1,...y.got.keys()].map(i=>`<button data-p="${i}" aria-pressed="${pl===i}"><span style="background:${i<0?'#333':TN[i]}">${i<0?y.got.length:`<svg viewBox="0 0 100 100" fill="#666" aria-hidden="true">${AR[i]}</svg>`}</span>${i<0?'All':N[i]}<small>${i<0?sum(y.got):y.got[i]} of ${i<0?sum(y.all):y.all[i]}</small></button>`).join('');
+$('sel').onclick=()=>fold($('dm').hidden);$('pr').querySelectorAll('button').forEach(b=>b.onclick=()=>{pl=+b.dataset.p;fold(false);list();$('bd').scrollTop=0;$('sel').focus({preventScroll:true})})}
+function fold(o){$('dm').hidden=!o;$('bd').inert=o;$('sel').setAttribute('aria-expanded',o);$('sel').lastChild.className='ti ti-chevron-'+(o?'up':'down');if(o){const b=$('pr').querySelector('[aria-pressed=true]');$('pr').scrollLeft=b.offsetLeft-151}}
+$('dm').onclick=e=>{if(e.target===$('dm'))fold(false)};
+function list(){head();const y=cur(s),g=sum(y.got),a=sum(y.all);let h;
+if(pl<0){const all=[];y.got.forEach((_,p)=>known(p).forEach(i=>all.push([p,i])));all.sort((m,n)=>(m[0]*31+m[1]*17)%53-(n[0]*31+n[1]*17)%53);
+h=`<div class="ln" style="justify-content:flex-end;padding:10px 16px">Newest first</div><div class="gr">${all.map(([p,i])=>`<button data-k="${p},${i}"><div class="im">${plant(id(p,i),0)}</div><span style="font-size:14px;font-weight:500">Plant name</span><small>${N[p]}</small></button>`).join('')}</div><div class="ln" style="justify-content:center;padding:22px">${a>g?a-g+' still undiscovered':'All plants discovered'}</div>`}
+else{const e=gone(pl);h=`<div style="padding:7px 16px 14px"><div class="pb"><div style="width:${y.got[pl]/y.all[pl]*100}%"></div></div><div style="color:#bbb">${L[pl].join(' · ')}</div></div>${known(pl).map(i=>`<button class="rw" data-k="${pl},${i}"><div class="im">${plant(id(pl,i),0)}</div><div class="tx"><div><div style="font-size:17px;font-weight:500">Plant name</div><small>${code(pl,i)}</small></div><div><small>Discovered by</small>${who(disc(pl,i))}</div><div><small>Grown by</small>${grew(pl,i)} people</div></div></button>`).join('')}${e.length?`<div class="ln" style="border-top:1px solid #333">${e.length} still undiscovered</div><div class="em">${e.map(i=>`<div>${code(pl,i)}</div>`).join('')}</div>`:''}`}
+$('bd').innerHTML=h;$('bd').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const [p,i]=b.dataset.k.split(',').map(Number);top=$('bd').scrollTop;page(p,i,b)})}
+function page(p,i,from){const y=Y[s],n=grew(p,i),no=packs>2;$('pg').hidden=false;$('bd').inert=$('fl').inert=true;
+$('pg').innerHTML=`<div class="sc" style="top:0;height:${y.now?554:624}px"><div class="im" style="height:330px">${plant(id(p,i),0)}</div><div style="padding:12px 16px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">Plant name</b><span style="color:#bbb">${N[p]}, ${code(p,i)}</span></div>${y.now?'<button style="height:44px;color:#fff;display:flex;align-items:center;gap:6px">Name still being voted on <i class="ti ti-chevron-right" aria-hidden="true"></i></button>':'<div style="height:12px"></div>'}<div style="display:flex;gap:16px"><div style="flex:1"><small>Discovered by</small>${who(disc(p,i))}</div><div style="flex:1"><small>This one grown by</small>Username</div></div></div><div class="ln" style="border-top:1px solid #333">Grown by ${n} people</div><div class="vs">${Array.from({length:n-1},(_,v)=>`<button><div class="im">${plant(id(p,i),v+1)}</div><small style="padding-top:4px">Username</small></button>`).join('')}</div><div style="height:20px"></div></div><button id="bk" class="ab" aria-label="Back to the plants" style="left:8px;top:8px;width:44px;height:44px;background:#111!important;text-align:center;font-size:20px"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>${y.now?`<button id="tk" class="ab bt${no?' off':''}" aria-disabled="${no}" style="left:16px;top:566px">${no?'You hold 3 packets':'Take its seeds'}</button>`:''}`;
+$('bk').onclick=()=>{$('pg').hidden=true;$('bd').inert=$('fl').inert=false;$('bd').scrollTop=top;if(from)from.focus({preventScroll:true})};if($('tk'))$('tk').onclick=()=>{if(no)return;packs++;pack();const t=$('pg').firstChild.scrollTop;page(p,i,from);$('pg').firstChild.scrollTop=t;$('tk').focus({preventScroll:true})}}
+const shut=()=>{$('vl').hidden=true;$('sy').focus({preventScroll:true})};
+$('sy').onclick=()=>{fold(false);$('vl').hidden=false;$('tr').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;height:44px;font-size:16px;font-weight:500">Star systems<button id="x" aria-label="Close" style="width:44px;height:44px;text-align:center;font-size:20px"><i class="ti ti-x" aria-hidden="true"></i></button></div>${Y.map((_,i)=>cur(i)).map((y,i)=>`<button class="st" data-s="${i}"><span><span style="font-size:15px;font-weight:500">${y.n}</span><small>${y.now?'You are here':'Departed'}</small></span><span>${sum(y.got)} of ${sum(y.all)} ${i===s?'<i class="ti ti-check" aria-label="Selected"></i>':''}</span></button>`).join('')}`;$('x').onclick=shut;$('x').focus({preventScroll:true});$('tr').querySelectorAll('.st').forEach(b=>b.onclick=()=>{s=+b.dataset.s;pl=-1;$('pg').hidden=true;$('bd').inert=$('fl').inert=false;list();$('bd').scrollTop=0;shut()})};
+$('vl').onclick=e=>{if(e.target===$('vl'))shut()};
+const wd=[...$('wd').children];wd.forEach((b,k)=>b.onclick=()=>{cnt=k?6:3;s=0;pl=-1;wd.forEach(x=>x.setAttribute('aria-pressed',x===b));$('pg').hidden=true;$('vl').hidden=true;$('fl').inert=false;list();fold(true)});
+pack();list();
+})();
+</script>
+</body>
+</html>

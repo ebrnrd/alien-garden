@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>star system map centred info and bars</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Wireframe of the solar system as a map on a phone. A huge star fills the top, with its name and the time left. Three large planets follow on the left, each with a centred block of information and a progress bar beside it, over very faint orbit lines. Tapping a planet makes it large and shows its details and seed buttons.</h2>
+<style>
+#ph,#ph *{box-sizing:border-box}
+#ph{width:390px;height:748px;margin:0 auto;background:#111;color:#fff;border-radius:16px;overflow:hidden;position:relative;font-size:13px;line-height:1.3}
+#ph button{background:none;border:0;padding:0;margin:0;min-width:0;min-height:0;border-radius:4px;color:inherit;font-size:13px;cursor:pointer;transform:none}
+#ph button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+#sky{position:absolute;left:0;top:0;width:390px;height:686px;overflow:hidden;touch-action:pan-y;user-select:none}
+#sky .ab{position:absolute}
+.mv{transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1),width .7s cubic-bezier(.3,.7,.2,1),height .7s cubic-bezier(.3,.7,.2,1),font-size .7s,opacity .4s}
+.rd{border-radius:50%}
+.pl svg{position:absolute;left:0;top:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;display:block;margin:0}
+#ph .ic{width:44px;height:44px;font-size:22px;position:absolute;top:8px;color:#111}
+#ph .ic:focus-visible{outline-color:#111}
+#nm{left:0;width:390px;text-align:center;color:#111;pointer-events:none}
+.a{left:188px;width:186px;height:130px;display:flex;flex-direction:column;justify-content:center;pointer-events:none;font-size:12px;line-height:17px;color:#ccc}
+.a b{font-size:18px;line-height:24px;font-weight:500;color:#fff}
+.pb{height:5px;background:#444;margin:5px 0 8px;flex:none}.pb div{height:5px;background:#fff}
+#bar{left:16px;width:358px;top:628px;height:46px;display:flex;gap:8px}
+#ph .bt{height:46px;flex:1;border:1px solid #999}
+#ph .go{border:2px solid #fff}
+#ph .off{color:#999;border:1px solid #555;cursor:default}
+#pn{left:16px;width:358px;top:372px;height:302px;display:flex;flex-direction:column}
+#pn ul{margin:8px 0 0;padding-left:17px;height:60px;line-height:20px}
+.fc{display:flex;border-top:1px solid #555;padding-top:8px;margin-top:6px}.fc div{flex:1;line-height:1.5}.fc small{display:block;font-size:11px;color:#bbb}
+.gone{opacity:0;pointer-events:none}
+#tabs{position:absolute;left:0;bottom:0;width:390px;height:62px;background:var(--surface-2);border-top:1px solid var(--border-strong);display:flex}
+#tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text-secondary)}#tabs i{font-size:20px}#tabs .on{color:var(--text-primary);font-weight:500}
+@media (prefers-reduced-motion:reduce){.mv{transition:none}}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 0">
+<div id="ph">
+<div id="sky">
+<div id="orb" class="mv"></div>
+<div id="s2" class="ab rd mv" style="background:#555"></div><div id="s1" class="ab rd mv" style="background:#eee"></div>
+<div id="pls"></div>
+<div id="nm" class="ab mv"><div style="font-weight:500">Star name</div><div style="font-size:13px">9 days left</div></div>
+<div id="map" class="mv"><div id="rows"></div><div id="bar" class="ab"><button class="bt">Open the catalogue</button><button class="bt">Past systems</button></div></div>
+<div id="foc" class="mv gone"><button id="bk" class="ab" style="left:8px;top:76px;height:44px;width:84px;display:flex;align-items:center;gap:4px"><i class="ti ti-arrow-left" style="font-size:18px" aria-hidden="true"></i>System</button><button id="pv" class="ab" style="left:0;top:170px;width:44px;height:92px"></button><button id="nx" class="ab" style="left:346px;top:170px;width:44px;height:92px"></button><div id="pn" class="ab"></div></div>
+<button class="ic" style="left:8px" aria-label="Player"><i class="ti ti-user" aria-hidden="true"></i></button>
+<button class="ic" id="pk" style="left:52px"></button>
+<button class="ic" style="left:338px" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button>
+</div>
+<div id="tabs"><div class="on"><i class="ti ti-planet" aria-hidden="true"></i>Solar system</div><div><i class="ti ti-flask" aria-hidden="true"></i>Laboratory</div><div><i class="ti ti-notebook" aria-hidden="true"></i>Diary</div><div><i class="ti ti-plant" aria-hidden="true"></i>Garden</div></div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),X=84;
+const S=[{n:'Planet A',y:190,r:52,top:132,h:114,got:14,all:20,hard:2,t:'14 to 36 °C',d:'0.80 AU',l:['Constant rain']},{n:'Planet B',y:342,r:88,top:248,h:186,got:6,all:20,hard:4,t:'-4 to 18 °C',d:'1.40 AU',l:['Boiling days and freezing nights','Frequent solar flares','Perennial fog']},{n:'Planet C',y:518,r:66,top:436,h:184,got:10,all:10,hard:1,t:'2 to 20 °C',d:'2.10 AU',l:['Low gravity','Extreme winds']}];
+const art=['<circle r="50" fill="#bbb"/><g fill="#777"><path d="M-36-16q20-16 34-2t28-4q8 14-10 20t-30 4-22-18zM-10 24q16-10 34-2-10 16-24 16-10-4-10-14z"/></g><circle cx="62" cy="-38" r="8" fill="#ddd"/>','<circle r="50" fill="#ccc"/><g fill="#888"><path d="M-48-14q48 14 96 0v12q-48 14-96 0zM-43 18q43 12 86 0l-7 14q-36 8-72 0z"/></g>','<path d="M-67.9 16.900A70 15 -14 0 1 67.900-16.900" fill="none" stroke="#ddd" stroke-width="5"/><circle r="50" fill="#999"/><g fill="#5a5a5a"><circle cx="-16" cy="-18" r="12"/><circle cx="16" cy="24" r="14"/><circle cx="-20" cy="26" r="7"/></g><path d="M-67.900 16.900A70 15 -14 0 0 67.900-16.900" fill="none" stroke="#ddd" stroke-width="5"/>'];
+let f=-1,packs=2,down=null,moved=false;
+const disc=(e,x,y,r)=>{e.style.left=x-r+'px';e.style.top=y-r+'px';e.style.width=e.style.height=2*r+'px'};
+$('orb').innerHTML=S.map(()=>'<div class="ab rd" style="border:1px solid #2c2c2c"></div>').join('');[...$('orb').children].forEach((e,i)=>disc(e,195,-770,Math.round(Math.hypot(195-X,S[i].y+770))));
+$('pls').innerHTML=art.map(a=>`<div class="ab pl mv"><svg viewBox="-50 -50 100 100" aria-hidden="true">${a}</svg></div>`).join('');
+const pct=p=>Math.round(p.got/p.all*100)+' %';
+$('rows').innerHTML=S.map(p=>`<div class="ab a" style="top:${p.y-65}px"><b>${p.n}</b><div class="pb"><div style="width:${p.got/p.all*100}%"></div></div><div>${p.t}, ${p.d}<br>${p.l.join('<br>')}</div></div><button class="ab rw" style="left:0;width:390px;top:${p.top}px;height:${p.h}px" aria-label="${p.n}, ${pct(p)} discovered"></button>`).join('');
+const rows=[...document.querySelectorAll('#ph .rw')],gs=[...$('pls').children];
+function pack(){$('pk').innerHTML=`<i class="ti ti-seeding" aria-hidden="true"></i><b style="position:absolute;right:3px;bottom:3px;font-size:12px;font-weight:500">${packs}</b>`;$('pk').setAttribute('aria-label',`Seed packets, ${packs} of 3`)}
+function panel(){const p=S[f],full=p.got===p.all,no=full||packs>2;$('pn').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">${p.n}</b><span>${pct(p)} discovered</span></div><div style="height:5px;background:#444;margin-top:8px;flex:none"><div style="height:5px;background:#fff;width:${p.got/p.all*100}%"></div></div><ul>${p.l.map(x=>`<li>${x}</li>`).join('')}</ul><div class="fc"><div><small>Temperature</small>${p.t}</div><div><small>Distance</small>${p.d}</div><div><small>Difficulty</small>${p.hard} of 5</div></div><div style="display:flex;gap:8px;margin-top:auto"><button class="bt go${no?' off':''}" id="tk" aria-disabled="${no}">${full?'All discovered':packs>2?'You hold 3 packets':'Take unknown seeds'}</button><button class="bt">Choose a known plant</button></div>`;$('tk').onclick=()=>{if(no)return;packs++;pack();panel();$('tk').focus({preventScroll:true})}}
+function draw(){const on=f>=0;
+gs.forEach((g,i)=>{const p=S[i];if(!on)disc(g,X,p.y,p.r);else if(i===f)disc(g,195,222,i===2?100:134);else disc(g,i<f?-16-(f-i-1)*110:406+(i-f-1)*110,222,50)});
+disc($('s1'),195,on?-832:-770,900);disc($('s2'),195,on?-832:-770,910);
+$('nm').style.top=on?'12px':'58px';$('nm').style.fontSize=on?'16px':'22px';$('orb').style.opacity=on?0:1;
+$('map').classList.toggle('gone',on);$('foc').classList.toggle('gone',!on);$('map').inert=on;$('foc').inert=!on;$('foc').style.visibility=on?'visible':'hidden';$('map').style.visibility=on?'hidden':'visible';
+if(on){panel();$('pv').hidden=f===0;$('nx').hidden=f===2;if(f)$('pv').setAttribute('aria-label',S[f-1].n);if(f<2)$('nx').setAttribute('aria-label',S[f+1].n)}}
+rows.forEach((b,i)=>b.onclick=()=>{f=i;draw();$('bk').focus({preventScroll:true})});
+$('bk').onclick=()=>{const o=f;f=-1;draw();rows[o].focus({preventScroll:true})};$('pv').onclick=()=>{if(f>0){f--;draw()}};$('nx').onclick=()=>{if(f<2){f++;draw()}};
+const sky=$('sky');sky.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];moved=false});
+sky.addEventListener('pointerup',e=>{if(!down)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null;if(f<0||Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;moved=true;const n=f+(dx<0?1:-1);if(n>=0&&n<3){f=n;draw()}setTimeout(()=>{moved=false},50)});
+sky.addEventListener('pointercancel',()=>{down=null});
+sky.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+pack();draw();
+})();
+</script>
+</body>
+</html>

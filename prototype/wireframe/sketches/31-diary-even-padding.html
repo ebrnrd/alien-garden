@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>diary even padding</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Wireframe of the diary on a phone, with the same 16 pixel padding on the left and right of every row. Every plant shows its rings; a plant with several tries opens to list them. Tapping a try opens its page.</h2>
+<style>
+#ph,#ph *{box-sizing:border-box}
+#ph{width:390px;height:748px;margin:0 auto;background:#111;color:#fff;border-radius:16px;overflow:hidden;position:relative;font-size:13px;line-height:1.4}
+#ph .ab{position:absolute}
+#ph button{background:none;border:0;padding:0;margin:0;min-width:0;min-height:0;border-radius:4px;color:#fff;font-size:13px;cursor:pointer;transform:none;text-align:left}
+#ph button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#ph svg{display:block;width:100%!important;height:100%!important;max-width:none!important;overflow:visible}
+#ph i{color:#fff}
+#ph .ic{position:absolute;top:8px;width:44px;height:44px;font-size:22px;text-align:center}
+#bd{left:0;top:62px;width:390px;height:624px;overflow-y:auto;scrollbar-width:none;border-top:1px solid #444}
+.gh{padding:16px 16px 8px;font-size:13px;color:#bbb}
+#ph .rw{display:flex;height:128px;border-top:1px solid #333}#ph button.rw{width:100%;padding:0 16px!important;align-items:center}
+.im{width:104px;height:104px;flex:none;background:#1f1f1f;padding:4px 3px 0;overflow:hidden}.grp .im{background:#111}
+.tx{flex:1;min-width:0;padding:0 0 0 14px;display:flex;flex-direction:column;justify-content:space-between}
+.nm{font-size:16px;font-weight:500;line-height:20px}#ph small{display:block;font-size:11px;line-height:15px;color:#aaa}
+.rg1{flex:none}
+.grp{background:#242424;border-bottom:14px solid #111}.kids{margin-left:16px;border-left:2px solid #999;padding:0 0 10px 10px}
+#ph button.rw.sub{height:100px;padding:0 16px 0 0!important;border-top:0}#ph .sub .im{width:92px;height:92px}#ph .sub .nm{font-size:14px}
+#pg{left:0;top:0;width:390px;height:686px;background:#111}
+#ph .st{display:flex;justify-content:space-between;width:100%;height:32px;align-items:center;border:0;border-top:1px solid #333;border-radius:0;font-size:13px}#ph .st span{color:#aaa}
+#ph .st b{font-weight:400;color:#fff;display:flex;align-items:center;gap:2px;white-space:nowrap}#ph button.st b{font-weight:500}#ph .st i{font-size:14px}
+#ls{height:128px;overflow-y:auto;border-top:1px solid #333}#ph #ls .st{height:29px}
+#ph input[type=range]{width:304px;height:44px;margin:0;accent-color:#fff}
+#ph .ty{flex:1;height:46px;border:1px solid #777;text-align:center;font-size:14px}#ph .ty[aria-pressed=true]{border:2px solid #fff;font-weight:500}
+#tabs{position:absolute;left:0;bottom:0;width:390px;height:62px;background:var(--surface-2);border-top:1px solid var(--border-strong);display:flex}
+#tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text-secondary)}#ph #tabs i{font-size:20px;color:inherit}#tabs .on{color:var(--text-primary);font-weight:500}
+#ph [hidden]{display:none!important}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 0">
+<div id="ph">
+<button class="ic" style="left:8px" aria-label="Player"><i class="ti ti-user" aria-hidden="true"></i></button><button class="ic" style="left:52px" aria-label="Seed packets, 2 of 3"><i class="ti ti-seeding" aria-hidden="true"></i><b style="position:absolute;right:3px;bottom:3px;font-size:12px;font-weight:500">2</b></button>
+<div class="ab" style="left:100px;top:8px;width:190px;line-height:44px;text-align:center;font-size:18px;font-weight:500">Diary</div>
+<button class="ic" style="left:338px" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button>
+<div id="bd" class="ab" tabindex="0"></div><div id="pg" class="ab" hidden></div>
+<div id="tabs"><div><i class="ti ti-planet" aria-hidden="true"></i>Solar system</div><div><i class="ti ti-flask" aria-hidden="true"></i>Laboratory</div><div class="on"><i class="ti ti-notebook" aria-hidden="true"></i>Diary</div><div><i class="ti ti-plant" aria-hidden="true"></i>Garden</div></div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),F=x=>x.toFixed(1),cl=x=>Math.max(0,Math.min(1,x));
+const SP=[{s:[[0,64,7],[-21,46,5],[20,40,5]],w:.32,a:.55,f:1},{s:[[4,70,9]],w:.5,a:.35,f:0},{s:[[-16,52,6],[14,58,6]],w:.2,a:.95,f:1},{s:[[0,40,6],[-26,34,5],[25,36,5],[-10,44,5]],w:.55,a:.5,f:0},{s:[[-6,66,5],[18,44,4]],w:.75,a:.7,f:1}];
+const mk=(c,t,h)=>c.map((v,i)=>{const w=v<.3?'Dry':i%3===2?'Damp':'Moist',e={};if(i&&t[i]!==t[i-1])e.t=[['09:05',`${t[i-1]}° → ${t[i]}°`]];if(i&&h[i]!==h[i-1])e.h=[['09:06',`${h[i-1]} % → ${h[i]} %`]];if(w==='Moist')e.w=[['09:10','Watered']];return{c:v,t:t[i],l:60,h:h[i],w,e}});
+const f=(v,n)=>Array(n).fill(v);
+const P=[
+{n:'Unknown',c:'2-11',g:0,sp:4,y:[{now:2.6,z:5,D:mk([1,1,1],[26,26,22],f(70,3))}]},
+{n:'Plant name',c:'3-02',g:0,sp:2,y:[{now:.6,z:4,D:mk([1],[12],[35])}]},
+{n:'Plant name',c:'1-04',g:1,sp:0,y:[{r:'C',o:2,D:mk([.9,.5,.2,.35,.4,.7,.6],[18,18,30,30,27,24,24],f(45,7))},{r:'B',o:4,D:mk([1,.9,.6,.3,.7,.9,1],[20,20,20,28,24,24,24],[45,45,45,45,60,60,60])},{r:'A',o:7,D:mk([1,1,.9,.7,1,1,1],[23,23,23,25,24,24,24],f(60,7))}]},
+{n:'Plant name',c:'2-05',g:1,sp:1,y:[{r:'B',o:6,D:mk([.8,1,.6,.9,.8],[14,14,18,18,18],f(50,5))}]},
+{n:'Plant name',c:'3-02',g:1,sp:2,y:[{r:'',o:1,z:5,D:mk([.7,.3,.15,.05],f(31,4),f(35,4))},{r:'B',o:5,D:mk([.9,.8,1,.6],[16,16,16,12],f(35,4))}]},
+{n:'Plant name',c:'3-07',g:2,sp:3,y:[{r:'D',o:0,D:mk([.4,.3,.2,.5,.3,.4],f(8,6),f(30,6))},{r:'C',o:3,D:mk([.6,.5,.8,.4,.7,.6],f(15,6),f(50,6))}]}];
+const G=['Growing now','Star name','Past star 2'];
+function plant(sp,g,dr){const q0=SP[sp];let o='<path d="M0 92H100" stroke="#555" stroke-width=".7"/>';q0.s.forEach(([dx,H,n],s)=>{const a=s?cl((g-.25)/.75):cl(g);if(a<=0)return;const q=1-(1-a)*(1-a),x1=50+dx*q+dr*9*q,y1=92-H*q+dr*9*q,cx=50+dx*.15,cy=92-H*.55*q;o+=`<path d="M50 92Q${F(cx)} ${F(cy)} ${F(x1)} ${F(y1)}" fill="none" stroke="#eee" stroke-width="1.4"/>`;
+for(let j=0;j<n;j++){const u=.2+.76*j/n,z=cl((a-u*.7)/.3);if(z<=0)continue;const v=1-u,x=v*v*50+2*u*v*cx+u*u*x1,y=v*v*92+2*u*v*cy+u*u*y1,sd=(j+s)%2?1:-1,an=q0.a-dr*1.25,L=(17-u*6)*z,ex=x+sd*L*Math.cos(an),ey=y-L*Math.sin(an),w=L*q0.w,nx=Math.sin(an)*w,ny=sd*Math.cos(an)*w,mx=(x+ex)/2,my=(y+ey)/2;o+=`<path d="M${F(x)} ${F(y)}Q${F(mx+nx)} ${F(my+ny)} ${F(ex)} ${F(ey)}Q${F(mx-nx)} ${F(my-ny)} ${F(x)} ${F(y)}" fill="${dr>.6?'#777':'#aaa'}" stroke="#111" stroke-width=".4"/>`}
+const b=q0.f*cl((a-.8)/.2);if(b>0)o+=`<circle cx="${F(x1)}" cy="${F(y1)}" r="${F(6*b)}" fill="#fff"/><circle cx="${F(x1)}" cy="${F(y1)}" r="${F(2*b)}" fill="#444"/>`});return `<svg viewBox="0 0 100 100" aria-hidden="true">${o}</svg>`}
+const len=y=>y.now||y.D.length,cond=(y,x)=>{const n=y.D.length,i=Math.max(0,Math.min(n-1,x-.5)),a=Math.floor(i),b=Math.min(n-1,a+1);return y.D[a].c+(y.D[b].c-y.D[a].c)*(i-a)};
+const pic=(p,y,x)=>plant(p.sp,Math.max(.05,x/(y.z||y.D.length)),Math.max(0,.75-cond(y,x)));
+const day=x=>Math.max(0,Math.ceil(x)-1);
+function arc(r,p,col,w){if(p>=.999)return `<circle cx="96" cy="96" r="${F(r)}" fill="none" stroke="${col}" stroke-width="${F(w)}"/>`;const a=2*Math.PI*p;return `<path d="M96 ${F(96-r)}A${F(r)} ${F(r)} 0 ${p>.5?1:0} 1 ${F(96+r*Math.sin(a))} ${F(96-r*Math.cos(a))}" fill="none" stroke="${col}" stroke-width="${F(w)}"/>`}
+function rings(y,x,small){const m=day(x)+1,live=!!y.now,n=y.D.length;let o='';const mid=(a,b)=>`<text x="96" y="${small?84:86}" text-anchor="middle" font-size="${small?22:14}" style="fill:#ccc" fill="#ccc">${a}</text><text x="96" y="${small?118:112}" text-anchor="middle" font-size="${small?34:26}" font-weight="500" style="fill:#fff" fill="#fff">${b}</text>`;
+if(live){const fr=x-(m-1),e=m===1?1:cl(fr/.12),mc=m-1+e*(2-e),sp=Math.min(13,50/Math.max(1,m-1));for(let i=0;i<m;i++){const r=Math.min(89,89-sp*(mc-1-i)),last=i===m-1;if(last)o+=arc(r,1,'#2b2b2b',9);o+=arc(r,last?Math.max(.01,fr):1,last?'#fff':'#777',9)}o+=mid('Day',m)}
+else{const S=62/n,R0=33;y.D.forEach((q,i)=>{const r=R0+S*(i+.5);o+=arc(r,1,'#2b2b2b',S-1.5)+arc(r,1,small||i===m-1?'#fff':'#777',Math.max(small?2.5:1.2,q.c*(S-1.5)))});o+=x>=n-.01&&y.r?`<text x="96" y="${small?111:108}" text-anchor="middle" font-size="${small?44:34}" font-weight="500" style="fill:#fff" fill="#fff">${y.r}</text>`:mid('Day',m)}
+return `<svg viewBox="0 0 192 192" role="img" aria-label="${live?'Growing, day '+m:y.r?'Result '+y.r+', '+n+' days':'Died on day '+n}">${o}</svg>`}
+const word=y=>y.now?`Growing, day ${day(y.now)+1}`:y.r?y.D.length+' days':'died on day '+y.D.length;
+const best=p=>p.y.reduce((a,b)=>'SABCD'.indexOf(b.r||'X')<0?a:!a.r||'SABCD'.indexOf(b.r)<='SABCD'.indexOf(a.r)?b:a);
+let openP=new Set(),cur=[0,0],d=1,run=0,top=0,from='';
+function list(){let h='';G.forEach((g,gi)=>{h+=`<div class="gh">${g}</div>`;const ps=P.map((p,i)=>[p,i]).filter(([p])=>p.g===gi);
+const line=(p,i,y,j,x)=>`<button class="rw ${x||''}" data-k="${i},${j}"><div class="im">${pic(p,y,len(y))}</div><div class="tx" style="flex-direction:row;align-items:center"><div>${x?`<div class="nm">Try ${j+1}</div>`:`<div class="nm">${p.n}</div><small>${p.c}</small>`}<div style="margin-top:${x?2:6}px;color:#ccc">${word(y)}</div></div><div class="rg1" style="width:${x?84:104}px;height:${x?84:104}px">${rings(y,len(y),1)}</div></div></button>`;
+h+=ps.map(([p,i])=>{const n=p.y.length;if(n<2)return line(p,i,p.y[0],0);const o=openP.has(i),b=best(p),hd=`<button class="rw" data-x="${i}" aria-expanded="${o}"><div class="im">${pic(p,b,len(b))}</div><div class="tx" style="flex-direction:row;align-items:center"><div><div class="nm">${p.n}</div><small>${p.c}</small><div style="margin-top:6px;color:#fff;display:flex;align-items:center;gap:4px">${n} tries<i class="ti ti-chevron-${o?'up':'down'}" style="font-size:18px" aria-hidden="true"></i></div></div><div class="rg1" style="width:104px;height:104px">${rings(b,len(b),1)}</div></div></button>`;return o?`<div class="grp">${hd}<div class="kids">${p.y.map((y,j)=>[y,j]).reverse().map(([y,j])=>line(p,i,y,j,'sub')).join('')}</div></div>`:hd}).join('')});
+$('bd').innerHTML=h;$('bd').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const i=+b.dataset.x,t=$('bd').scrollTop;openP.has(i)?openP.delete(i):openP.add(i);list();$('bd').scrollTop=t;$('bd').querySelector(`[data-x="${i}"]`).focus({preventScroll:true})});$('bd').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{top=$('bd').scrollTop;from=b.dataset.k;const [i,j]=from.split(',').map(Number);d=len(P[i].y[j]);page(i,j)})}
+const PR=[['Temperature','t',v=>v+'°'],['Light','l',v=>v+' %'],['Humidity','h',v=>v+' %'],['Soil','s',()=>'Loam'],['Water','w',v=>v]];
+const Y=()=>P[cur[0]].y[cur[1]];
+function draw(){const y=Y(),i=day(d),q=y.D[i],p=y.D[i-1]||q;$('pt').innerHTML=pic(P[cur[0]],y,d);$('rg').innerHTML=rings(y,d);$('nf').innerHTML=`<div style="font-size:17px;font-weight:500;height:30px">Day ${i+1}</div>`+PR.map(([n,k,g])=>{const e=q.e[k],t=e?'button':'div',v=(q[k]!==p[k]&&k!=='w'&&k!=='s'?g(p[k])+' → ':'')+g(q[k]);return `<${t} class="st" ${e?`data-e="${k}"`:''}><span>${n}</span><b>${v}${e?'<i class="ti ti-chevron-right" aria-hidden="true"></i>':''}</b></${t}>`}).join('');$('nf').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>edits(i,b.dataset.e))}
+function edits(i,k){stop();$('nf').innerHTML=`<div style="font-size:17px;font-weight:500;height:30px">Day ${i+1}</div><button class="st" id="cl" aria-label="Back to all settings"><b><i class="ti ti-chevron-left" aria-hidden="true"></i>${PR.find(p=>p[1]===k)[0]}</b></button><div id="ls">${Y().D[i].e[k].map(([h,v])=>`<div class="st"><span>${h}</span><b>${v}</b></div>`).join('')}</div>`;$('cl').onclick=()=>{draw();$('nf').querySelector(`[data-e="${k}"]`).focus({preventScroll:true})};$('cl').focus({preventScroll:true})}
+function icon(){$('pb').innerHTML=`<i class="ti ti-player-${run?'pause':'play'}" aria-hidden="true"></i>`;$('pb').setAttribute('aria-label',run?'Pause':'Play')}
+function stop(){if(run){cancelAnimationFrame(run);run=0;icon()}}
+function play(){if(run)return stop();const N=len(Y());let x=d>=N-.01?0:d,last=0;const g=t=>{if(last)x+=(t-last)/1100;last=t;d=Math.min(N,Math.max(.03,x));draw();$('sl').value=d;if(x>=N){run=0;icon()}else run=requestAnimationFrame(g)};run=requestAnimationFrame(g);icon()}
+function page(i,j){cur=[i,j];const p=P[i],y=p.y[j],N=len(y);d=Math.min(d,N);$('pg').hidden=false;$('bd').inert=true;
+$('pg').innerHTML=`<button class="ic" id="bk" style="left:8px" aria-label="Back to the diary"><i class="ti ti-arrow-left" aria-hidden="true"></i></button><div class="ab" style="left:60px;top:11px"><div class="nm">${p.n}</div><small>${p.c}, ${word(y)}</small></div><button class="ic" style="left:338px" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button><div class="ab" id="pt" style="left:45px;top:50px;width:300px;height:300px"></div><div class="ab" id="rg" style="left:14px;top:352px;width:188px;height:188px"></div><div class="ab" id="nf" style="left:218px;top:350px;width:156px"></div><input id="sl" class="ab" style="left:16px;top:556px" type="range" min="0.03" max="${N}" step="0.01" value="${d}" aria-label="Day"><button id="pb" class="ab" style="left:330px;top:556px;width:44px;height:44px;text-align:center;font-size:22px"></button>${p.y.length>1?`<div class="ab" style="left:16px;top:620px;width:358px;display:flex;gap:8px">${p.y.map((t,k)=>`<button class="ty" data-t="${k}" aria-pressed="${k===j}">Try ${k+1}: ${t.r||'died'}</button>`).join('')}</div>`:''}`;
+draw();run=0;icon();$('sl').oninput=e=>{stop();d=+e.target.value;draw()};$('pb').onclick=play;$('bk').onclick=()=>{stop();$('pg').hidden=true;$('bd').inert=false;$('bd').scrollTop=top;const b=$('bd').querySelector(`[data-k="${from}"]`);if(b)b.focus({preventScroll:true})};
+$('pg').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{stop();const full=d>=len(Y())-.01,k=+b.dataset.t;if(full)d=99;page(i,k);$('pg').querySelector(`[data-t="${k}"]`).focus({preventScroll:true})})}
+list();
+})();
+</script>
+</body>
+</html>

@@ -75,6 +75,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 # Solar systems
 **Decided**
 - One solar system is active at a time, with several planets. It stays **two weeks** (user, 2026-12-26), then it leaves and another one comes. That is time for about two rounds of the slowest plants or four of the fastest.
+- **Between two systems, all players travel for one hour** aboard the same spaceship (user, 2026-12-27). No new seeds during that time; everything else goes on. It also moves the hour of the departure by one each time. Screens in [[user_flow]].
 - **When it leaves, its seeds are gone, for everyone** (user, 2026-12-26). Only the packets a player still holds can be planted. Once they are empty, that plant can't be grown again, not even by those who have it in their garden.
 - **Leaving means only that: no more seeds** (user, 2026-12-26). The catalogue stays open. An undiscovered seed that finishes later, even after the system has changed, is still added to its place and counts as a discovery.
 - Somebody who joins shortly before the end gets no special treatment (user, 2026-12-26).
@@ -82,7 +83,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 - Each system needs its own character. Without it there is no reason to care about this one: the plants are random and give nothing, so only filling the catalogue would be left.
 
 **Suggested**
-- A system has three planets.
+- A system has three planets. The number may vary, from two to four; the user keeps this open (2026-12-27).
 - What each level decides:
 
 | Level | Decides |
@@ -95,7 +96,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 # Choosing a planet
 **Decided**
 - The player chooses the planet freely.
-- To choose, they see the average difficulty of its plants, and how much of the planet is discovered, probably as a percentage (user, 2026-12-24).
+- To choose, they see the average difficulty of its plants, and how much of the planet is discovered, as numbers with a bar, "6 of 20" (user, 2026-12-27; before that probably a percentage).
 
 **Suggested**
 - Difficulty comes from real values: how extreme the planet is, how narrow its temperature range, how much its plants forgive.

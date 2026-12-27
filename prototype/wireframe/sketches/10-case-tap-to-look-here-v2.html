@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>case tap to look here v2</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Sketch of one case. Tapping zooms in at that spot, tapping again glides to another spot, dragging always brushes the plant. A zoom out button appears only while zoomed.</h2>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 0;color:var(--text-primary)">
+<div id="cs" style="width:330px;height:445px;margin:0 auto;background:var(--surface-2);border:1px solid var(--border-stronger);position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:pointer">
+<svg id="sv" width="330" height="445" viewBox="0 0 160 216" role="img" aria-label="Stand-in plant with dark leaf tips" style="display:block">
+<rect y="144" width="160" height="72" fill="currentColor" opacity=".3"/><path d="M0 144H160" stroke="currentColor" stroke-width=".6"/>
+<g fill="none" stroke="currentColor" stroke-width="1"><path d="M80 144L62 172L56 188M80 144L80 192M80 144L100 170L108 184M70 159L58 164M90 157L104 160"/></g>
+<g id="pl"><path d="M80 144V66M80 120L52 98M80 108L110 84" fill="none" stroke="currentColor" stroke-width="2.2"/>
+<g fill="var(--surface-2)" stroke="currentColor" stroke-width=".8"><ellipse cx="42" cy="93" rx="17" ry="8"/><ellipse cx="121" cy="80" rx="17" ry="8"/><ellipse cx="80" cy="56" rx="9" ry="16"/></g>
+<g fill="none" stroke="currentColor" stroke-width=".35"><path d="M58 94H28M52 94l-5-5M52 94l-5 5M44 94l-5-5M44 94l-5 5M105 81H135M111 81l5-5M111 81l5 5M119 81l5-5M119 81l5 5M80 72V44M80 64l-5-5M80 64l5-5M80 56l-5-5M80 56l5-5"/></g>
+<g fill="currentColor"><path d="M25 93a17 8 0 0 1 3-4.500v9a17 8 0 0 1-3-4.500zM138 80a17 8 0 0 0-3-4.500v9a17 8 0 0 0 3-4.500z"/></g></g></svg>
+<button id="zb" hidden aria-label="Zoom out" style="position:absolute;right:8px;bottom:8px;width:44px;height:44px;padding:0;border:1px solid var(--border-stronger);border-radius:4px;background:var(--surface-2);font-size:22px;color:inherit"><i class="ti ti-zoom-out" aria-hidden="true"></i></button>
+</div></div>
+<script>
+(()=>{
+const c=document.getElementById('cs'),s=document.getElementById('sv'),p=document.getElementById('pl'),b=document.getElementById('zb'),W=330,calm=document.documentElement.hasAttribute('data-reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+let now=[80,108,1],goal=[80,108,1],d=null,a=0,v=0,run=0,cam=0;
+const lim=(q,h,z)=>Math.max(h/2/z,Math.min(h-h/2/z,q));
+function view(){const [x,y,z]=now;s.setAttribute('viewBox',`${(x-80/z).toFixed(2)} ${(y-108/z).toFixed(2)} ${(160/z).toFixed(2)} ${(216/z).toFixed(2)}`)}
+function glide(){let far=0;now=now.map((q,i)=>{const e=goal[i]-q;far+=Math.abs(e);return q+e*(calm?1:.16)});if(far<.02||calm){now=goal.slice();cam=0}else cam=requestAnimationFrame(glide);view()}
+function look(x,y,z){goal=[lim(x,160,z),lim(y,216,z),z];b.hidden=z===1;if(!cam)cam=requestAnimationFrame(glide)}
+function sway(){v+=-a*.06;v*=.93;a+=v;p.setAttribute('transform',`rotate(${a.toFixed(2)} 80 144)`);if(Math.abs(a)+Math.abs(v)>.03)run=requestAnimationFrame(sway);else{run=0;p.removeAttribute('transform')}}
+c.onpointerdown=e=>{if(e.target.closest('button'))return;const r=c.getBoundingClientRect(),k=160/W/now[2];c.setPointerCapture(e.pointerId);d={x:e.clientX,y:e.clientY,at:[now[0]-80/now[2]+(e.clientX-r.left)*k,now[1]-108/now[2]+(e.clientY-r.top)*k],far:0}};
+c.onpointermove=e=>{if(!d)return;const dx=e.clientX-d.x;d.far+=Math.abs(dx)+Math.abs(e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;if(d.far<8||calm)return;v=Math.max(-2,Math.min(2,v+dx*.05));if(!run)run=requestAnimationFrame(sway)};
+c.onpointerup=()=>{if(d&&d.far<8)look(d.at[0],d.at[1],2);d=null};c.onpointercancel=()=>{d=null};
+b.onclick=()=>{look(80,108,1);d=null};
+})();
+</script>
+</body>
+</html>

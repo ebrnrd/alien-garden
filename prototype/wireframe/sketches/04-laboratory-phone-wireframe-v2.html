@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>laboratory phone wireframe v2</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Second grey wireframe of the laboratory on a phone: account, three small cases and guide at the top, one large case, a name row, four settings with a water button, and a bottom bar ending with the garden.</h2>
+<style>
+#ph{width:390px;height:748px;margin:0 auto;background:var(--surface-2);border:1px solid var(--border-stronger);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;color:var(--text-primary);font-size:13px}
+#ph button{border-radius:4px;padding:0;color:inherit;font-size:12px}
+#ph .ic{width:44px;height:44px;border:0;font-size:22px;flex:none}
+#top{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 10px}
+#mini{display:flex;gap:6px}
+#mini button{width:44px;height:52px;border:1px solid var(--border-strong);position:relative}
+#mini button[aria-pressed=true]{border:2px solid var(--text-primary)}
+#stage{height:445px;display:flex;justify-content:center;gap:8px}
+.peek{width:22px;flex:none;border:1px solid var(--border-strong);background:var(--bg-neutral)}
+#case{width:330px;flex:none;border:1px solid var(--border-stronger);position:relative;overflow:hidden}
+#row{height:60px;display:flex;align-items:center;padding:0 10px 0 16px;gap:8px}
+#tiles{display:flex;padding:0 14px;height:104px;gap:6px}
+#tiles button{flex:1;height:88px;border:1px solid var(--border-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#tiles button[aria-pressed=true]{border:2px solid var(--text-primary)}
+#tiles i{font-size:20px}#tiles b{font-weight:500;font-size:14px}
+#tiles #wat{margin-left:10px;background:var(--text-primary);color:var(--surface-2);touch-action:none;user-select:none}
+.bar{width:36px;height:3px;background:var(--bg-neutral)}.bar span{display:block;height:3px;background:var(--text-primary)}
+#tabs{margin-top:auto;height:62px;border-top:1px solid var(--border-strong);display:flex}
+#tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text-secondary)}#tabs i{font-size:20px}#tabs .on{color:var(--text-primary);font-weight:500}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 0">
+<div id="ph">
+<div id="top"><button class="ic" aria-label="Account"><i class="ti ti-user" aria-hidden="true"></i></button><div id="mini"></div><button class="ic" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button></div>
+<div id="stage"><div class="peek"></div><div id="case"></div><div class="peek"></div></div>
+<div id="row"></div>
+<div id="tiles"></div>
+<div id="tabs"><div><i class="ti ti-planet" aria-hidden="true"></i>Solar system</div><div class="on"><i class="ti ti-flask" aria-hidden="true"></i>Laboratory</div><div><i class="ti ti-notebook" aria-hidden="true"></i>Diary</div><div><i class="ti ti-plant" aria-hidden="true"></i>Garden</div></div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),SOIL=['Gritty','Lean','Loam','Rich','Peat'],FEEL=['Bone dry','Dry','Damp','Moist','Soaked'];
+const K=[['temp','Temperature','ti-temperature',0,40,v=>v+'°'],['light','Light','ti-sun',0,100,v=>v+'%'],['hum','Humidity','ti-cloud',0,100,v=>v+'%'],['soil','Soil','ti-shovel',0,4,v=>SOIL[v]]];
+const C=[{s:'grow',name:'Pale lantern',day:3,wet:35,temp:23,light:60,hum:45,soil:2},{s:'done',name:'Quiet comb',day:5,wet:50,temp:12,light:35,hum:80,soil:3},{s:'empty',wet:0,temp:20,light:50,hum:50,soil:2}];
+let at=0,open=null,t=0;
+const plant=(s,h)=>s==='empty'?'':`<g stroke="currentColor" fill="none" stroke-width="2.5"><path d="M80 144V${h}M80 120L52 96M80 108L110 82"/><path d="M80 144L62 172M80 144L80 184M80 144L100 170" stroke-dasharray="3 2"/></g><g fill="var(--surface-2)" stroke="currentColor" stroke-width="1.5"><ellipse cx="46" cy="92" rx="16" ry="9"/><ellipse cx="116" cy="78" rx="16" ry="9"/>${s==='done'?`<circle cx="80" cy="${h}" r="13"/><circle cx="80" cy="${h}" r="4"/>`:`<ellipse cx="80" cy="${h}" rx="9" ry="14"/>`}</g>`;
+const pic=c=>`<svg width="100%" height="100%" viewBox="0 0 160 216" preserveAspectRatio="none" aria-hidden="true"><rect id="wetr" y="144" width="160" height="72" fill="currentColor" opacity="${(.12+c.wet/250).toFixed(2)}"/><path d="M0 144H160" stroke="currentColor"/>${plant(c.s,c.s==='done'?48:66)}</svg>`;
+function mini(){$('mini').replaceChildren(...C.map((c,i)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',i===at);b.setAttribute('aria-label','Case '+(i+1)+(c.s==='empty'?', empty':c.s==='done'?', fully grown':''));b.innerHTML=c.s==='empty'?'<i class="ti ti-plus" style="font-size:18px" aria-hidden="true"></i>':pic(c)+(c.s==='done'?'<i class="ti ti-check" style="position:absolute;top:-6px;right:-6px;font-size:14px;background:var(--text-primary);color:var(--surface-2);border-radius:50%" aria-hidden="true"></i>':'');b.onclick=()=>{at=i;open=null;draw()};return b}))}
+function stage(){const c=C[at];$('case').innerHTML=pic(c)+(c.s==='empty'?'<div style="position:absolute;top:110px;left:0;right:0;text-align:center"><div style="width:64px;height:84px;margin:0 auto 12px;border:1px dashed var(--border-stronger)"></div>2 packets in hand<br><button style="margin-top:12px;height:44px;padding:0 20px">Choose a packet</button></div>':'')}
+function row(){const c=C[at],r=$('row');if(open){const k=K.find(k=>k[0]===open);r.innerHTML=`<label for="sl" style="width:84px;flex:none">${k[1]}</label><input id="sl" type="range" min="${k[3]}" max="${k[4]}" step="1" value="${c[open]}" style="flex:1;min-width:0"><button class="ic" id="ok" aria-label="Close"><i class="ti ti-check" aria-hidden="true"></i></button>`;$('sl').oninput=e=>{c[open]=+e.target.value;tiles()};$('ok').onclick=()=>{open=null;row();tiles()};return}
+if(c.s==='empty'){r.innerHTML='<div style="color:var(--text-secondary)">Empty case</div>';return}
+r.innerHTML=`<div style="flex:1"><div style="font-size:16px;font-weight:500">${c.name}</div><div style="color:var(--text-secondary)">Day ${c.day}</div></div>`+(c.s==='done'?'<button style="height:44px;padding:0 14px;border:2px solid var(--text-primary)">Finish</button>':'')+'<button class="ic" aria-label="More about this plant"><i class="ti ti-dots" aria-hidden="true"></i></button>'}
+const feel=c=>FEEL[Math.min(4,Math.floor(c.wet/20))];
+function tiles(){const c=C[at],box=$('tiles');box.replaceChildren(...K.map(k=>{const b=document.createElement('button');b.setAttribute('aria-pressed',open===k[0]);b.setAttribute('aria-label',k[1]+' '+k[5](c[k[0]]));b.innerHTML=`<i class="ti ${k[2]}" aria-hidden="true"></i><b>${k[5](c[k[0]])}</b><div class="bar"><span style="width:${Math.round((c[k[0]]-k[3])/(k[4]-k[3])*100)}%"></span></div>`;b.onclick=()=>{open=open===k[0]?null:k[0];row();tiles()};return b}));
+const w=document.createElement('button');w.id='wat';w.setAttribute('aria-label','Water, hold to pour');w.innerHTML=`<i class="ti ti-droplet" aria-hidden="true"></i><b>Water</b><span id="fl" style="font-size:11px">${feel(c)}</span>`;
+const stop=()=>{clearInterval(t);t=0;mini()},go=()=>{if(t)return;t=setInterval(()=>{c.wet=Math.min(100,c.wet+1);$('fl').textContent=feel(c);$('case').querySelector('#wetr').setAttribute('opacity',(.12+c.wet/250).toFixed(2))},40)};
+w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);go()};w.onpointerup=w.onpointercancel=w.onblur=stop;w.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();go()}};w.onkeyup=stop;w.oncontextmenu=e=>e.preventDefault();box.append(w)}
+function draw(){mini();stage();row();tiles()}draw();
+})();
+</script>
+</body>
+</html>

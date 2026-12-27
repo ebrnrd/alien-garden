@@ -159,6 +159,146 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 - **A known plant** has a shortcut to its page in the catalogue.
 - After choosing, the planet's labels and numbers stand in the row below the case while the first values are set. Three long labels take two lines there, in small type. Once the seed is planted, name and day take their place.
 
+# The solar system on a phone
+**From the user** (2026-12-27)
+- One planet at a time, like the plants. Scrolling snaps to the planet that is most in view.
+- For the system: name of the star, time left, a button to the catalogue, a way to see past systems (perhaps sections to open, further down).
+- For the planet in view: name, how much is discovered, a button for random seeds, and one for a specific plant, which opens the catalogue at this planet.
+
+**Suggested**
+- Also on the planet: its labels, temperature, distance to the star, and difficulty (decided earlier as what a player needs to choose). The brightness belongs to the star.
+- When it isn't possible to take unknown seeds, the button says why: "You hold 3 packets" or "All discovered".
+- Two directions sketched in the chat. A: planets sideways, catalogue and past systems further down the page. B: planets downwards, those after the last one. Claude prefers A: it works like the laboratory, and the past systems are always one scroll away.
+
+**Being tried: the whole system as a map** (the user's idea, 2026-12-27: more iconic, "prioritize the wow factor")
+- The lower edge of the star fills the top of the screen, with its name and the time left written on it.
+- All three planets below, one after the other, on the left and in different sizes. Beside each: name, progress, climate, labels.
+- At the bottom a button to the catalogue of this system.
+- The user likes this version (2026-12-27), but the planets were too small and not lined up with their text. Now larger, the biggest one cut off by the edge of the screen.
+- From the user (2026-12-27): the orbit lines are very faint and run behind the text, so each planet's information is centred on the planet as one block.
+- The time left is a live countdown on the star: days, hours, minutes, seconds (user, 2026-12-27). It must end at the same moment for everyone, so the server decides the time, not the player's device.
+- No small labels under the countdown's numbers: it explains itself (user, 2026-12-27).
+- The star's name must clearly come first; the countdown is small and quiet below it (user, 2026-12-27).
+- Under the countdown: **"until departure"** (chosen by the user, 2026-12-27, over "until lift-off", "until a new system" and "until the next jump"). The players travel: all are aboard one spaceship.
+- The buttons in the top bar are black on the star.
+- Tested with 2 and 4 planets (2026-12-27; the user keeps it open that the number varies from system to system). Both fit without scrolling. With 2 the planets can be huge, cut off by the edge. With 4 the planets are smaller and three labels each just fit; more than 4 would need scrolling or fewer details.
+- On a large planet the information takes only the space it needs, with no empty gap above the buttons. The planet gets the rest and sits in the middle of it (user, 2026-12-27).
+- Tapping a planet makes it the protagonist: large, with everything in a clear layout and the two seed buttons.
+- Suggested: the planet itself grows and the star moves up, so it feels like flying there. The neighbours show at the edges, and a swipe goes to the next planet. Difficulty only shows on the large planet.
+
+**Progress is shown the same way everywhere** (decided by the user, 2026-12-27): numbers with a bar, "6 of 20", never a percentage. This holds for the map, the large planet, the catalogue and past systems. It replaces the percentage mentioned above.
+
+# The catalogue on a phone
+**From the user** (2026-12-27, still being discussed)
+- It is global: all plants of a system together, and past systems are easy to reach from inside it.
+- A filter or section for the plants of one planet is very important.
+- All plants of the system: a grid with two columns.
+- One planet: one plant per row. The picture takes half of the row, so it is as big as in the grid but stands alone and feels important; the other half says its name, who discovered it and how many people grew it.
+- Opening a plant shows all the versions people grew.
+
+**Suggested**
+- One page for everything: the system at the top (change it to go to a past one), the planets as a filter below, then the plants.
+- With one planet chosen, its name, progress and labels stand above the plants.
+- Choosing the planet: a fixed row of small planets was tried first and didn't work well. The user's idea (2026-12-27): an expandable section with the planets in a row, which also works with more planets. Sketched: a bar names the chosen planet and its progress; a tap opens a row of larger planets over the list, swiped sideways when there are more than three; choosing one closes it. Awaits verdict.
+- A plant's page: the best one large, name and voting, discoverers, then everyone's versions in three columns. "Take its seeds" is always in view, and missing for past systems.
+- Sketched in the chat, awaits verdict.
+- Undiscovered plants: empty places when one planet is chosen, only a number when all plants are shown.
+- Decided (user, 2026-12-27): the star map has one wide button, "Open the catalogue". Past systems are reached from inside the catalogue.
+- Decided (user, 2026-12-27): plants you have grown yourself carry a small quiet mark, a sprout in a circle, on their picture. Rows say "You and 9 others". On the plant's page your own version comes first.
+
+# Finishing a plant on a phone
+**From the user** (2026-12-27)
+- Agreed with almost all of the sequence below.
+- The ending needs one final piece of information that is clear and easy to read. It should feel like a hint on how to do better, not like a judgement.
+- **The letter stays for now,** in the middle of rings that show the plant's life. Rings need a fixed distance, so it is visible how wide one can get.
+- Moving through the days shows the settings and how the plant was doing.
+- Dropped: "5 of 7 good days". Nobody knows what a good day is.
+
+**The sequence** (sketched in the chat, awaits verdict)
+1. **Finish.** The controls disappear.
+2. **The plant's life plays again** in a few seconds, while one ring per day grows from the inside out. The letter appears in the middle at the end. A tap skips ahead.
+3. **Moving through the days:** a slider changes the plant, the bright ring and the settings of that day. The game never says what the plant wanted.
+   - From the user (2026-12-27): a play button at the right of the slider replays the growth. At the end it starts again from the seed, so a button to go back to the beginning isn't needed (suggested).
+   - From the user (2026-12-27): a setting that was changed on that day can be tapped. It opens in place and lists every edit with its time ("13:05, 24° → 33°"); for water, every watering. The closed row shows the value at the start and at the end of the day. Decided (user, 2026-12-27): a long list scrolls in its place, with the last visible row cut in half to show that there is more. Changes to one setting within a few minutes are stored as one edit, because the plant has no time to react to brief adjustments.
+4. **The discovery,** only for those who planted it while undiscovered: "Discovered by you and 3 others", choose the two words of the name, or decide later.
+5. **The garden:** the plant takes its place among the others. From there back to the empty case, or stay.
+
+# The diary on a phone
+Done for the wireframe (user, 2026-12-27).
+
+**From the user** (2026-12-27)
+- A plant's page is the screen from finishing a plant: rings, slider, play, settings and edits.
+- **While a plant grows, nothing tells how it is doing, nor how long it still needs.** The rings all have the same width, and only the days so far are shown.
+- It starts with one ring that fills up during the plant's day. When the day is over, the ring shrinks and a new one starts around it. A plant of three days shows three rings.
+- "Day 3" stands in the middle of the rings, to make clear that a ring is a day.
+
+**Suggested,** sketched in the chat
+- A dead plant shows only the days it lived, for the same reason: empty rings would tell how long it takes. No letter; "Day 4" stays in the middle.
+- A finished plant shows the letter in the middle on its last day, and "Day 3" while moving through the days.
+- The list: growing plants first, then grouped by star system, newest first. The rings are each plant's emblem.
+- From the user (2026-12-27): on the page, **swiping sideways** shows the other tries, in the same order as in the list (newest first). No buttons for them. Suggested: the day stays the same while swiping, to compare what was done differently, and small dots show how many tries there are.
+- Decided (user, 2026-12-27): **the rings are clearly uneven, like a real tree** ("More uneven" in the sketch), everywhere they appear. A slight unevenness looked like an error. The space in the middle and the outer edge stay free, rings never touch, and every try has its own shape.
+- Decided (user, 2026-12-27): tries of the same plant are grouped. Three small rings in one row are too hard to read.
+- From the user (2026-12-27): a plant with several tries **expands** and shows them below it, newest first; easier to read than cards that scroll sideways. The tries are shifted to the right, so it is clear that they belong to the plant above. Only a little (about 28 px): 73 px was too much. Their names line up with the name of the plant.
+- From the user (2026-12-27): the same padding on both sides of the list, 16 px for headings, pictures and rings.
+- Works for the user (2026-12-27): a plant with several tries shows the picture and rings of its **best** try, open or closed. The arrow stands beside "3 tries", so all rings have the same size and form one column.
+- Suggested, to make that clearer still: the tries are smaller, hang on a line below their plant, and the open group has a lighter background with a gap after it.
+- Left out for now: writing notes.
+
+# The garden on a phone
+Done for the wireframe (user, 2026-12-27).
+
+**From the user** (2026-12-27)
+- **One long path** with all finished plants side by side, not one garden per star system.
+- **Search by name,** with suggestions that appear while typing.
+- **Plants stand still while you walk:** it is a camera that moves, not a tray of plants. Only the plant in the middle can be touched.
+- Below the plants: the name of the plant in the middle, and under it a button "Open in the diary". No star there, it is already on top.
+- **A dashed line** stands where the star system changes.
+
+**Suggested,** sketched in the chat
+- Newest plants first. Dead plants stay in the diary. No letters, rings or numbers.
+- Touching the middle plant on a phone without a switch: a swipe always walks, a tap nudges the plant, and pressing for a moment and then moving brushes it. With a mouse, passing over it brushes it and dragging walks.
+- The name on top changes exactly when the dashed line passes the middle of the screen.
+- The star's name on top changes along the way and opens one panel: the search field, and below it the star systems to jump to while nothing is typed.
+- Suggestions show a picture, the name with the typed letters underlined, and the star. They match the start of any word in a name. A plant grown several times appears once, with the number of plants, and leads to the newest.
+- Choosing one walks along the path to it.
+- Later: moving plants, decorations, visiting other gardens.
+
+**Works for the user** (2026-12-27), with a worry about performance. Measured with 60 real plants at 320 x 432 pixels on the development PC, not on a phone:
+
+| | Typical | Heavy (worst 5 %) |
+|---|---|---|
+| Preparing a plant, once | 25 ms | over 100 ms, up to 200 |
+| Redrawing it while it moves, per frame | 1.5 ms | over 4 ms |
+
+A smooth screen allows 16 ms per frame, and a phone may be several times slower. Suggested:
+- A finished plant never changes, so the garden shows a **saved picture** of it. The pictures are not bent (user): they only pass by.
+- Only the plant in the middle comes alive, once the player stands still, and can then be brushed.
+- Only the pictures near the player are loaded, so the length of the path doesn't matter.
+- To check on a real phone: the speed, and pressing before brushing.
+
+# From one system to the next, on a phone
+Done for the wireframe (user, 2026-12-27).
+
+**From the user** (2026-12-27)
+- All players are aboard one spaceship that travels from system to system.
+- **The journey takes one hour,** always the same. Every departure is therefore one hour later in the day than the one before, so no time zone always gets the night. (With 14 days per system it goes once around the clock in 24 systems, about 11 months.)
+- During that hour the solar system page shows "Travelling to" the next star, with a countdown to the arrival.
+- **A welcome** introduces the new system: number of planets, distance travelled and so on. It appears on a player's first visit, or live at the end of the countdown, and goes away with a button. Then comes the map.
+- Whoever is watching when the departure reaches zero gets a simple transition to the travelling page.
+- While travelling, the old star stands in the middle of the screen with its results centred below it.
+- **The arrival is a sudden jump,** like a spaceship in a film that almost teleports: the new star is suddenly huge in front of you.
+
+**Suggested,** sketched in the chat
+- The old star shrinks into the distance and the new one grows from a dot during the hour, so a later look shows that the ship has moved.
+- The jump: the stars around stretch into lines (0.7 s), a tenth of a second of darkness, then the star is there within a few frames, with a short shake. No flashing. Whoever has reduced motion switched on gets the welcome directly.
+- After the journey, the old system's results are in the catalogue.
+- Facts of the welcome: planets, plants to discover, distance, kind of star, players aboard, days until departure.
+- Laboratory, diary, garden and catalogue work as always during the journey; only new seeds can't be taken. The laboratory is never interrupted: a small mark on "Solar system" is enough.
+- Packets stay. For a plant of an old system, "Get more seeds" is gone.
+- Whoever was away for several systems gets only the welcome of the current one.
+- The server decides whether a packet was taken in time.
+
 # From here to the wireframe
 1. ~~Agree on the visits, the places and the holes.~~
 2. Draw the case screen in grey boxes, on a phone, in all its states. Two or three quick versions of the settings.

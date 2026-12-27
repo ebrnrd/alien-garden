@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>journey with jump arrival</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Wireframe of a star system leaving, on a phone. The countdown on the star ends, the star shrinks into the distance, a travelling page counts down to the arrival while the new star grows, and a welcome screen introduces the new system before its map appears.</h2>
+<style>
+#ph,#ph *{box-sizing:border-box}
+#ph{width:390px;height:748px;margin:0 auto;background:#111;color:#fff;border-radius:16px;overflow:hidden;position:relative;font-size:13px;line-height:1.3}
+#ph .ab{position:absolute}
+#ph button{background:none;border:0;padding:0;margin:0;min-width:0;min-height:0;border-radius:4px;color:#fff;font-size:14px;cursor:pointer;transform:none}
+#ph button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#wd{display:flex;justify-content:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}#wd button[aria-pressed=true]{border:2px solid var(--text-primary)}
+#sky{left:0;top:0;width:390px;height:686px;overflow:hidden}
+.sr{position:absolute;border-radius:50%;background:#eee}
+.gp{position:absolute;left:0;top:0;width:390px;height:686px;transition:opacity .5s}
+.gone{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s!important}
+#ph .ic{width:44px;height:44px;font-size:22px;position:absolute;top:8px;text-align:center}
+#ph .ic,#ph .ic *{color:#fff!important}#ph.lit .ic,#ph.lit .ic *{color:#000!important}
+#ph .nm{left:0;width:390px;text-align:center}#ph .nm,#ph .nm *{color:#000!important}#ph .nm .q{color:#444!important}
+.cd{font-variant-numeric:tabular-nums;letter-spacing:1px}
+.a{left:188px;width:186px;font-size:12px;line-height:17px;color:#ccc}.a b{font-size:18px;line-height:24px;font-weight:500;color:#fff}
+.pb{height:5px;background:#444;margin:5px 0 8px}.pb div{height:5px;background:#fff}
+.pl{position:absolute;border-radius:50%;background:#999}
+#ph .bt{left:16px;top:628px;width:358px;height:46px;border:1px solid #999}#ph .go{border:2px solid #fff}
+.fr{display:flex;justify-content:space-between;align-items:center;height:48px;border-top:1px solid #333;font-size:15px}.fr span{color:#bbb}.fr b{font-weight:500}
+#tabs{position:absolute;left:0;bottom:0;width:390px;height:62px;background:var(--surface-2);border-top:1px solid var(--border-strong);display:flex}
+#tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text-secondary)}#ph #tabs i{font-size:20px;color:inherit}#tabs .on{color:var(--text-primary);font-weight:500}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:14px 0 20px">
+<div id="wd"><button>Departure</button><button>On the way</button><button>Arrival</button><button>First visit, later</button></div>
+<div id="ph" class="lit">
+<div id="sky" class="ab">
+<canvas id="cv" class="ab" width="780" height="1372" style="left:0;top:0;width:390px;height:686px" aria-hidden="true"></canvas><div id="A" class="sr"></div><div id="B" class="sr"></div>
+<div id="gm" class="gp"><div id="ps"></div><div class="ab nm" style="top:46px"><div id="mn" style="font-size:30px;font-weight:500"></div><div id="mc" class="cd" style="font-size:14px;line-height:18px;margin-top:3px"></div><div class="q" style="font-size:12px;line-height:15px">until departure</div></div><button class="ab bt">Open the catalogue</button></div>
+<div id="gt" class="gp gone"><div class="ab" style="left:0;width:390px;top:196px;text-align:center"><div style="font-size:15px;color:#bbb">Travelling to</div><div style="font-size:30px;font-weight:500;line-height:40px">New star</div><div id="tc" class="cd" style="font-size:20px;line-height:26px;margin-top:10px"></div><div style="font-size:12px;color:#bbb">until arrival</div></div>
+<div class="ab" style="left:95px;top:468px;width:200px;text-align:center;font-size:13px;line-height:19px;color:#ccc"><div style="font-size:20px;line-height:26px;font-weight:500;color:#fff">Star name</div><div>47 of 50 discovered</div><div class="pb" style="margin:7px 0 9px"><div style="width:94%"></div></div><div>You grew 8 plants<br>You discovered 2</div></div><button class="ab bt">Open the catalogue</button></div>
+<div id="gw" class="gp gone"><div class="ab nm" style="top:104px"><div style="font-size:16px">Welcome to</div><div style="font-size:34px;font-weight:500;line-height:44px">New star</div></div>
+<div class="ab" style="left:16px;top:290px;width:358px" id="fs"></div><button id="go" class="ab bt go">See the system</button></div>
+</div>
+<button class="ic" style="left:8px" aria-label="Player"><i class="ti ti-user" aria-hidden="true"></i></button><button class="ic" style="left:52px" aria-label="Seed packets, 2 of 3"><i class="ti ti-seeding" aria-hidden="true"></i><b style="position:absolute;right:3px;bottom:3px;font-size:12px;font-weight:500">2</b></button><button class="ic" style="left:338px" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button>
+<div id="tabs"><div class="on"><i class="ti ti-planet" aria-hidden="true"></i>Solar system</div><div><i class="ti ti-flask" aria-hidden="true"></i>Laboratory</div><div><i class="ti ti-notebook" aria-hidden="true"></i>Diary</div><div><i class="ti ti-plant" aria-hidden="true"></i>Garden</div></div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,HOUR=3600;let STAY=14*86400;
+const M=[{n:'Star name',p:[[200,50,'Planet A',20,20],[350,84,'Planet B',17,20],[524,62,'Planet C',10,10]]},{n:'New star',p:[[212,66,'Planet A',0,15],[366,46,'Planet B',0,15],[524,82,'Planet C',0,20]]}];
+$('fs').innerHTML=[['Planets','3'],['Plants to discover','50'],['Distance travelled','4.2 light years'],['Star','Orange dwarf'],['Players aboard','48'],['Departure in','14 days']].map(([a,b])=>`<div class="fr"><span>${a}</span><b>${b}</b></div>`).join('');
+const left=d=>{$('fs').lastElementChild.lastElementChild.textContent=d+' days';STAY=d*86400};
+const two=v=>String(v).padStart(2,'0'),fmt=(s,d)=>{s=Math.max(0,Math.ceil(s));return (d?[Math.floor(s/86400),Math.floor(s/3600)%24]:[Math.floor(s/3600)]).concat(Math.floor(s/60)%60,s%60).map(two).join(':')};
+const disc=(e,x,y,r,o=1)=>{e.style.left=x-r+'px';e.style.top=y-r+'px';e.style.width=e.style.height=2*r+'px';e.style.boxShadow=`0 0 0 ${Math.min(10,r*.12)}px #555`;e.style.opacity=o};
+const mix=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2,big=(s,edge)=>disc(s,195,edge-900,900);
+const lit=(x,y,r)=>$('ph').classList.toggle('lit',Math.hypot(x-30,y-30)<r);
+const far=(s,e,x0,x1,e0,e1,r0,r1)=>{const r=r0*(r1/r0)**e;const x=mix(x0,x1,e),y=mix(e0,e1,e)-r;lit(x,y,r);disc(s,x,y,r)};
+const cx=$('cv').getContext('2d'),DT=Array.from({length:220},(_,i)=>{const h=n=>{const x=Math.sin(i*91.7+n*37.3)*43758.5;return x-Math.floor(x)};return{a:h(1)*6.283,d:60+h(2)*560,w:.7+h(3)*1}});
+// the stars around: dots that drift a little on the way (p), and stretch into lines before the jump (s: 0 to 1)
+function dots(p,s,o){cx.setTransform(2,0,0,2,0,0);cx.clearRect(0,0,390,686);if(!o)return;cx.lineCap='round';for(const [i,q] of DT.entries()){const v=i<60?o:o*Math.min(1,s*3);if(!v)continue;const c=Math.cos(q.a),n=Math.sin(q.a),z=s*s*s,d=q.d*(.8+.2*p)+z*q.d*.5,l=.1+z*(60+q.d*1.1),g=Math.round(110+120*s);cx.strokeStyle=`rgba(${g},${g},${g},${v})`;cx.lineWidth=q.w*2*(1+s*.4);cx.beginPath();cx.moveTo(195+c*d,120+n*d);cx.lineTo(195+c*(d+l),120+n*(d+l));cx.stroke()}}
+let ph='map',sys=0,rem=5,t0=0,last=0;
+const show=g=>{for(const i of ['gm','gt','gw'])$(i).classList.toggle('gone',i!==g)};
+function planets(){const m=M[sys];$('mn').textContent=m.n;$('ps').innerHTML=m.p.map(([y,r,n,g,a])=>`<div class="pl" style="left:${84-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px"></div><div class="ab a" style="top:${y-40}px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${n}</b><span>${g} of ${a}</span></div><div class="pb"><div style="width:${g/a*100}%"></div></div><div>Climate<br>Label</div></div>`).join('')}
+function to(p,now){ph=p;t0=now;if(p==='map'){planets();show('gm')}if(p==='leave'){show('');rem=HOUR}if(p==='travel')show('gt');if(p==='arrive')show('');if(p==='welcome')show('gw');if(p==='settle'){show('');sys=1;rem=STAY}if(p!=='leave'&&p!=='arrive')$('ph').classList.toggle('lit',p!=='travel')}
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const e=d=>calm?1:Math.min(1,(now-t0)/d);
+const fast=ph==='travel'&&rem<HOUR-3&&rem>5?160:1;rem=fast>1?Math.max(5,rem-dt*fast):rem-dt;
+const A=$('A'),B=$('B');
+if(ph==='map'){const s=sys?B:A;big(s,142);dots(0,0,0);(sys?A:B).style.opacity=0;$('mc').textContent=fmt(rem,1);if(rem<=0&&!sys)to('leave',now)}
+else if(ph==='leave'){const u=e(2400),k=ease(u);far(A,k,195,195,142,446,900,44);dots(0,0,k);disc(B,195,120,2,Math.max(0,k*5-4));if(u>=1)to('travel',now)}
+else if(ph==='travel'){const p=1-Math.max(0,rem)/HOUR;const a=mix(44,6,p);disc(A,195,446-a,a);disc(B,195,120,2+42*p*p);dots(p,0,1);$('tc').textContent=fmt(rem);if(rem<=0)to('arrive',now)}
+else if(ph==='arrive'){const t=now-t0;if(calm)to('welcome',now);
+else if(t<700){const s=t/700;dots(1,s,1);disc(A,195,440+s*s*60,6,Math.max(0,1-s*3));disc(B,195,120,44)}
+else if(t<810){dots(0,0,0);B.style.opacity=A.style.opacity=0}
+else{const u=Math.min(1,(t-810)/900),k=u>=1?1:1-2**(-16*u),R=60*15**k,j=u<1?9*Math.exp(-7*u):0,hit=u<1?46*Math.exp(-6*u)*Math.sin(u*8):0;const X=195+j*Math.sin(t/13),Z=mix(180,236,k)+hit+j*Math.cos(t/17)-R;disc(B,X,Z,R);lit(X,Z,R);if(u>=1)to('welcome',now)}}
+else if(ph==='welcome'){big(B,236);dots(0,0,0)}
+else if(ph==='settle'){const u=e(800);big(B,mix(236,142,ease(u)));if(u>=1)to('map',now)}
+requestAnimationFrame(frame)}
+const wd=[...$('wd').children],start=i=>{const n=performance.now();wd.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));sys=0;left(i===3?11:14);if(i===0){rem=5;to('map',n)}if(i===1){rem=HOUR;to('travel',n)}if(i===2){rem=5;to('travel',n)}if(i===3){$('A').style.opacity=0;to('welcome',n)}};
+wd.forEach((b,i)=>b.onclick=()=>start(i));$('go').onclick=()=>to('settle',performance.now());
+last=performance.now();start(0);requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>garden still plants and dashed line</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Wireframe of the garden on a phone. All finished plants stand side by side on one strip of ground that scrolls sideways, with a dashed line where the star system changes. Only the plant in the middle can be touched; its name and a button to its diary page stand below.</h2>
+<style>
+#ph,#ph *{box-sizing:border-box}
+#ph{width:390px;height:748px;margin:0 auto;background:#111;color:#fff;border-radius:16px;overflow:hidden;position:relative;font-size:14px;line-height:1.4}
+#ph .ab{position:absolute}
+#ph button{background:none;border:0;padding:0;margin:0;min-width:0;min-height:0;border-radius:4px;color:#fff;font-size:14px;cursor:pointer;transform:none;text-align:left}
+#ph button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#ph svg{display:block;width:100%!important;height:100%!important;max-width:none!important;overflow:visible}
+#ph i{color:#fff}
+#ph .ic{position:absolute;top:8px;width:44px;height:44px;font-size:22px;text-align:center}
+#ph #ti{left:100px;top:8px;width:190px;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:500}
+#gd{left:0;top:62px;width:390px;height:530px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#in{position:relative;height:530px;border:0}
+.pl{position:absolute;pointer-events:none}.sn{position:absolute;top:0;width:200px;height:530px;scroll-snap-align:center}
+#so{left:0;top:548px;width:390px;height:138px;background:#1c1c1c;border-top:1px solid #777}
+#nm{left:16px;top:564px;width:358px;text-align:center;font-size:20px;font-weight:500;line-height:28px}
+#ph #od{left:16px;top:622px;width:358px;height:48px;border:2px solid #fff;text-align:center;font-size:15px}#ph small{font-size:12px;color:#bbb}
+.ln{position:absolute;top:0;height:486px;border-left:2px dashed #999}
+#sp{left:0;top:0;width:390px;height:686px;background:#111}
+#ph #qf{left:60px;top:8px;width:314px;height:44px;background:#1f1f1f;color:#fff;border:1px solid #999;border-radius:4px;padding:0 12px;font-size:16px;margin:0}
+#rs{left:0;top:62px;width:390px;height:624px;overflow-y:auto;scrollbar-width:none;border-top:1px solid #444}
+#ph .rr{display:flex;align-items:center;gap:14px;width:100%;height:72px;padding:0 16px!important;border-bottom:1px solid #333;border-radius:0}
+.rr .th{width:56px;height:56px;background:#1f1f1f;flex:none;overflow:hidden}.rr b{font-weight:400;font-size:16px;display:block}.rr u{font-weight:500;text-underline-offset:3px}.rr small{display:block}
+#kb{left:0;bottom:0;width:390px;height:270px;background:#3a3a3a;display:flex;align-items:center;justify-content:center;color:#ccc;z-index:3}
+#tabs{position:absolute;left:0;bottom:0;width:390px;height:62px;background:var(--surface-2);border-top:1px solid var(--border-strong);display:flex}
+#tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--text-secondary)}#ph #tabs i{font-size:20px;color:inherit}#tabs .on{color:var(--text-primary);font-weight:500}
+#ph [hidden]{display:none!important}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 0">
+<div id="ph">
+<div id="so" class="ab"></div>
+<div id="gd" class="ab" tabindex="0" role="group" aria-label="Your garden, scroll sideways"><div id="in"></div></div>
+<button class="ic" style="left:8px" aria-label="Player"><i class="ti ti-user" aria-hidden="true"></i></button><button class="ic" style="left:52px" aria-label="Seed packets, 2 of 3"><i class="ti ti-seeding" aria-hidden="true"></i><b style="position:absolute;right:3px;bottom:3px;font-size:12px;font-weight:500">2</b></button>
+<button id="ti" class="ab" aria-label="Search the garden"><i class="ti ti-search" style="font-size:18px" aria-hidden="true"></i><span id="st"></span></button>
+<button class="ic" style="left:338px" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button>
+<div id="nm" class="ab" aria-live="polite"></div><button id="od" class="ab">Open in the diary</button>
+<div id="sp" class="ab" hidden><button class="ic" id="cl" style="left:8px" aria-label="Back to the garden"><i class="ti ti-arrow-left" aria-hidden="true"></i></button><input id="qf" class="ab" type="text" placeholder="Search a plant" aria-label="Search a plant" autocomplete="off" spellcheck="false"><div id="rs" class="ab" aria-live="polite"></div></div>
+<div id="tabs"><div><i class="ti ti-planet" aria-hidden="true"></i>Solar system</div><div><i class="ti ti-flask" aria-hidden="true"></i>Laboratory</div><div><i class="ti ti-notebook" aria-hidden="true"></i>Diary</div><div class="on"><i class="ti ti-plant" aria-hidden="true"></i>Garden</div></div>
+<div id="kb" class="ab" hidden>The phone's keyboard</div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),F=x=>x.toFixed(1),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NM=['Amber lantern','Hollow bell','Silent comb','Pale lantern','Winter coil','Salt feather','Low ember','Glass thistle','Amber coil','Long whisper','Bent crown','Soft needle','Night comb','Hollow reed'];
+const R=n=>{const x=Math.sin(n*127.1)*43758.5;return x-Math.floor(x)};
+const SP=NM.map((_,i)=>{const n=1+Math.floor(R(i+1)*4),h=44+R(i+20)*26;return{s:Array.from({length:n},(_,j)=>[n<2?3:Math.round((j-(n-1)/2)*(38/n)+R(i*9+j)*5),h*(j%2?.78:1),4+Math.floor(R(i*5+j)*4)]),w:.18+R(i+40)*.5,a:.35+R(i+60)*.6,f:R(i+80)>.4,z:350+R(i+100)*190}});
+const ST=['Star name','Past star 2','Past star 3'],G=[[0,1,2,0,3,4,1],[5,6,7,8,5,9,6,5],[10,11,12,13,10,12,11]].flatMap((a,s)=>a.map(k=>({k,s})));
+let x=195;G.forEach((g,i)=>{if(i)x+=g.s!==G[i-1].s?260:160;g.x=x;g.b=0;g.v=0;g.d=9});
+function plant(k,b){const q=SP[k];let o='';q.s.forEach(([dx,H,n],s)=>{const x1=50+dx+b*9*H/60,y1=92-H+Math.abs(b)*2,cx=50+dx*.15,cy=92-H*.55;o+=`<path d="M50 92Q${F(cx)} ${F(cy)} ${F(x1)} ${F(y1)}" fill="none" stroke="#eee" stroke-width="1.2"/>`;
+for(let j=0;j<n;j++){const u=.2+.76*j/n,v=1-u,X=v*v*50+2*u*v*cx+u*u*x1,Y=v*v*92+2*u*v*cy+u*u*y1,d=(j+s)%2?1:-1,a=q.a-b*d*.35,L=17-u*6,ex=X+d*L*Math.cos(a),ey=Y-L*Math.sin(a),w=L*q.w,nx=Math.sin(a)*w,ny=d*Math.cos(a)*w,mx=(X+ex)/2,my=(Y+ey)/2;o+=`<path d="M${F(X)} ${F(Y)}Q${F(mx+nx)} ${F(my+ny)} ${F(ex)} ${F(ey)}Q${F(mx-nx)} ${F(my-ny)} ${F(X)} ${F(Y)}" fill="#aaa" stroke="#111" stroke-width=".4"/>`}
+if(q.f)o+=`<circle cx="${F(x1)}" cy="${F(y1)}" r="5" fill="#fff"/><circle cx="${F(x1)}" cy="${F(y1)}" r="1.7" fill="#444"/>`});return `<svg viewBox="0 0 100 100" aria-hidden="true">${o}</svg>`}
+const gd=$('gd'),inn=$('in'),GY=486;inn.style.width=x+195+'px';
+inn.innerHTML=G.map(g=>`<div class="sn" style="left:${g.x-100}px"></div>`).join('')+G.map(g=>{const z=SP[g.k].z;return `<div class="pl" style="left:${F(g.x-z/2)}px;top:${F(GY-.92*z)}px;width:${F(z)}px;height:${F(z)}px"></div>`}).join('');
+G.forEach((g,i)=>{if(i&&g.s!==G[i-1].s)inn.insertAdjacentHTML('beforeend',`<div class="ln" style="left:${(g.x+G[i-1].x)/2-1}px"></div>`)});
+const E=[...inn.querySelectorAll('.pl')],near=p=>G.reduce((b,g,i)=>Math.abs(g.x-p)<Math.abs(G[b].x-p)?i:b,0);
+const paint=i=>{const g=G[i];if(Math.abs(g.d-g.b)>.015){E[i].innerHTML=plant(g.k,g.b);g.d=g.b}};
+G.forEach((_,i)=>paint(i));
+let now=-1;function mid(){const i=near(gd.scrollLeft+195);if(i===now)return;now=i;const g=G[i];$('st').textContent=ST[g.s];$('nm').textContent=NM[g.k]}
+let lt=0,on=0;
+function swing(t){const dt=Math.min(.04,(t-lt)/1000||.016);lt=t;let go=false;G.forEach((g,i)=>{if(!g.b&&!g.v)return;g.v+=(-g.b*(70+R(i+7)*50)-g.v*5)*dt;g.b+=g.v*dt;if(Math.abs(g.b)+Math.abs(g.v)>.03)go=true;else g.b=g.v=0;paint(i)});on=go?requestAnimationFrame(swing):0}
+function push(d){const g=G[now];g.v=Math.max(-14,Math.min(14,g.v+d));if(!on){lt=performance.now();on=requestAnimationFrame(swing)}}
+const over=(X,Y)=>{const c=gd.getBoundingClientRect(),g=G[now],z=SP[g.k].z,y=Y-c.top;return Math.abs(g.x-195-gd.scrollLeft)<4&&Math.abs(X-c.left-195)<Math.min(120,z*.3)&&y<GY&&y>GY-z*.78};
+gd.onscroll=mid;
+let gl=0,hx=null,hold=0,held=null,dg=null,moved=false;
+function glide(to,ms){const a=gd.scrollLeft,t0=performance.now(),id=++gl;to=Math.max(0,Math.min(x-195,to));gd.style.scrollSnapType='none';const end=()=>{if(id!==gl)return;gl++;gd.scrollLeft=to;gd.style.scrollSnapType='';mid()};if(calm)return end();const f=()=>{if(id!==gl)return;const u=Math.min(1,(performance.now()-t0)/ms);gd.scrollLeft=a+(to-a)*(u<.5&&ms>500?4*u*u*u:1-(ms>500?4:1)*(1-u)**3);if(u<1)requestAnimationFrame(f)};requestAnimationFrame(f);setTimeout(end,ms+40)}
+const walk=i=>glide(G[i].x-195,Math.min(1600,350+Math.abs(G[i].x-195-gd.scrollLeft)*.6));
+gd.addEventListener('pointerdown',e=>{moved=false;if(e.pointerType!=='mouse')return;gl++;dg={x:e.clientX,l:gd.scrollLeft,p:e.clientX,t:performance.now(),v:0}});
+addEventListener('pointermove',e=>{if(!dg){if(e.pointerType==='mouse'&&$('sp').hidden&&hx!==null&&over(e.clientX,e.clientY))push((e.clientX-hx)*.14);hx=e.clientX;return}const n=performance.now();if(Math.abs(e.clientX-dg.x)>5)moved=true;if(moved){gd.style.scrollSnapType='none';gd.scrollLeft=dg.l-(e.clientX-dg.x);dg.v=.6*dg.v+.4*(e.clientX-dg.p)/Math.max(4,n-dg.t);dg.p=e.clientX;dg.t=n}});
+addEventListener('pointerup',()=>{if(!dg)return;const d=dg;dg=null;if(!moved)return;const to=gd.scrollLeft-(performance.now()-d.t<80?d.v*260:0);glide(G[near(to+195)].x-195,450)});
+gd.onclick=e=>{if(moved){moved=false;return}if(over(e.clientX,e.clientY))return push(e.clientX-gd.getBoundingClientRect().left<195?7:-7);walk(near(gd.scrollLeft+e.clientX-gd.getBoundingClientRect().left))};
+gd.addEventListener('touchstart',e=>{const t=e.touches[0];held=null;clearTimeout(hold);if(e.touches.length===1&&over(t.clientX,t.clientY)){const s={x:t.clientX,y:t.clientY};hold=setTimeout(()=>{held=s;push(2)},260);gd._s=s}},{passive:true});
+gd.addEventListener('touchmove',e=>{const t=e.touches[0];if(held){if(e.cancelable)e.preventDefault();moved=true;push((t.clientX-held.x)*.14);held.x=t.clientX}else if(gd._s&&Math.hypot(t.clientX-gd._s.x,t.clientY-gd._s.y)>8)clearTimeout(hold)},{passive:false});
+for(const n of ['touchend','touchcancel'])gd.addEventListener(n,()=>{clearTimeout(hold);held=null});gd.oncontextmenu=e=>e.preventDefault();
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function results(){const q=$('qf').value.trim().toLowerCase();let h='';
+if(!q)h=ST.map((s,i)=>{const n=G.filter(g=>g.s===i).length;return `<button class="rr" data-i="${G.findIndex(g=>g.s===i)}"><span><b>${s}</b><small>${n} plants</small></span></button>`}).join('');
+else{const m=NM.map((n,k)=>[k,n.toLowerCase().search(new RegExp('(^| )'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')))]).filter(a=>a[1]>=0).sort((a,b)=>a[1]-b[1]);
+h=m.map(([k,p])=>{const n=NM[k],s=p&&n[p]===' '?p+1:p,c=G.filter(g=>g.k===k),i=G.findIndex(g=>g.k===k);return `<button class="rr" data-i="${i}"><span class="th">${plant(k,0).replace("0 0 100 100","17 22 66 72")}</span><span><b>${esc(n.slice(0,s))}<u>${esc(n.slice(s,s+q.length))}</u>${esc(n.slice(s+q.length))}</b><small>${ST[G[i].s]}${c.length>1?`, ${c.length} plants`:''}</small></span></button>`}).join('')||`<div style="padding:24px 16px;color:#bbb">No plant with this name</div>`}
+$('rs').innerHTML=h;$('rs').querySelectorAll('[data-i]').forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{shut();walk(+b.dataset.i)}})}
+function shut(){$('sp').hidden=$('kb').hidden=true;$('qf').blur();gd.focus({preventScroll:true})}
+$('ti').onclick=()=>{$('qf').value='';results();$('sp').hidden=false;$('rs').scrollTop=0;$('cl').focus({preventScroll:true})};
+$('cl').onclick=shut;$('qf').onfocus=()=>{$('kb').hidden=false;$('rs').style.height='416px'};$('qf').onblur=()=>{$('kb').hidden=true;$('rs').style.height='624px'};
+$('qf').oninput=results;$('qf').onkeydown=e=>{if(e.key==='Enter'&&$('qf').value.trim()){const b=$('rs').querySelector('[data-i]');if(b)b.click()}if(e.key==='Escape')shut()};
+$('od').onclick=()=>{$('od').textContent='(opens its page)';setTimeout(()=>$('od').textContent='Open in the diary',1400)};
+mid();
+})();
+</script>
+</body>
+</html>

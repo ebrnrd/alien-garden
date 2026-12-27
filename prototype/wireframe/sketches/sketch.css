@@ -1,0 +1,6 @@
+/* What the chat gave the sketches: grey colours and plain buttons. */
+:root{--surface-2:#fff;--bg-neutral:#eee;--border:#ddd;--border-strong:#aaa;--border-stronger:#666;--text-primary:#111;--text-secondary:#555;--text-disabled:#999}
+body{margin:0 auto;max-width:900px;padding:16px;font:14px/1.5 system-ui,sans-serif;color:var(--text-primary);background:#fff}
+button{font:inherit;font-size:13px;background:none;border:1px solid var(--border-strong);border-radius:4px;padding:6px 12px;color:inherit;cursor:pointer}
+input{font:inherit}h1{font-size:20px}li{margin:4px 0}a{color:inherit}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

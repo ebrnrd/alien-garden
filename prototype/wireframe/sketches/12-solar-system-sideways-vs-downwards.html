@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>solar system sideways vs downwards</title>
+<link rel="stylesheet" href="../icons.css">
+<link rel="stylesheet" href="sketch.css">
+<body>
+<h2 class="sr-only">Two grey wireframes of the solar system on a phone. In A the planets are swiped sideways and past systems are further down the page. In B the planets follow each other downwards and past systems come after the last one.</h2>
+<style>
+.two{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;background:var(--bg-neutral);border-radius:12px;padding:14px 0}
+.ph{width:318px;height:640px;background:var(--surface-2);border:1px solid var(--border-stronger);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;color:var(--text-primary);font-size:12px;position:relative}
+.ph button{padding:0;border-radius:4px;color:inherit;font-size:12px}
+.ph .ic{width:36px;height:44px;border:0;font-size:20px;position:relative}
+.top{height:54px;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 4px}
+.mi{display:flex;gap:5px}.mi button{width:40px;height:44px;border:1px solid var(--border-strong);display:grid;place-items:center}
+.mi button[aria-pressed=true]{border:2px solid var(--text-primary)}
+.pg{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative}
+.B .pg{scroll-snap-type:y mandatory}
+.cs{display:flex;height:500px}.A .cs{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.B .cs{display:block;height:auto}
+.cd{scroll-snap-align:start;scroll-snap-stop:always;width:318px;height:500px;flex:none;box-sizing:border-box;display:flex;flex-direction:column}.B .cd{height:530px}
+.sp{flex:1;background:#111;color:#fff;position:relative;display:grid;place-items:center;min-height:0}
+.sp span{position:absolute;top:9px;font-size:12px;line-height:1.4}
+.in{padding:9px 14px 12px}
+.in ul{margin:4px 0;padding-left:16px;height:54px;line-height:18px}
+.pb{height:5px;background:var(--bg-neutral);margin:4px 0 7px}.pb i{display:block;height:5px;background:var(--text-primary)}
+.ac{display:flex;gap:8px;margin-top:9px}.ac button{flex:1;height:44px;border:1px solid var(--border-stronger)}.ac .go{border:2px solid var(--text-primary)}
+.ph .off{color:var(--text-disabled);border:1px solid var(--border)!important}
+.past{scroll-snap-align:start;padding:6px 14px 20px;box-sizing:border-box}.B .past{min-height:530px;padding-top:16px}
+.past summary{height:44px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border-strong);cursor:pointer}
+.past p{margin:0 0 12px;color:var(--text-secondary);line-height:1.6}
+.tb{height:54px;flex:none;border-top:1px solid var(--border-strong);display:flex}.tb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--text-secondary)}.tb i{font-size:18px}.tb .on{color:var(--text-primary);font-weight:500}
+</style>
+<div class="two"><div><div style="text-align:center;font-size:14px;font-weight:500;margin-bottom:8px">A: sideways</div><div class="ph A"></div></div><div><div style="text-align:center;font-size:14px;font-weight:500;margin-bottom:8px">B: downwards</div><div class="ph B"></div></div></div>
+<script>
+(()=>{
+const S=[{n:'Planet A',r:62,got:14,all:20,hard:2,t:'14 to 36 °C',d:'0.80 AU',l:['Constant rain']},{n:'Planet B',r:78,got:6,all:20,hard:4,t:'-4 to 18 °C',d:'1.40 AU',l:['Boiling days and freezing nights','Frequent solar flares','Perennial fog']},{n:'Planet C',r:48,got:10,all:10,hard:1,t:'2 to 20 °C',d:'2.10 AU',l:['Low gravity','Extreme winds']}];
+const orb=(r,i)=>`<svg width="${r*2}" height="${r*2}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#bbb"/><g fill="#777">${['<path d="M14 34q20-16 34-2t28-4q8 14-10 20t-30 4-22-18zM40 74q16-10 34-2-10 16-24 16-10-4-10-14z"/>','<path d="M3 38q46 14 94 0v12q-48 14-94 0zM8 68q42 12 84 0l-6 12q-36 8-72 0z"/>','<circle cx="34" cy="36" r="13"/><circle cx="66" cy="58" r="17"/><circle cx="36" cy="72" r="8"/>'][i]}</g></svg>`;
+document.querySelectorAll('.ph').forEach(ph=>{
+const A=ph.classList.contains('A');let packs=2,at=0;
+ph.innerHTML=`<div class="top"><div><button class="ic" aria-label="Player"><i class="ti ti-user" aria-hidden="true"></i></button><button class="ic" aria-label="Seed packets"><i class="ti ti-seeding" aria-hidden="true"></i><b class="np" style="position:absolute;right:0;bottom:3px;font-size:11px;font-weight:500">2</b></button></div><div class="mi">${S.map((p,i)=>`<button aria-label="${p.n}">${orb(p.r/5,i)}</button>`).join('')}</div><div style="text-align:right"><button class="ic" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button></div></div>
+<div class="pg" tabindex="0"><div class="cs">${S.map((p,i)=>`<section class="cd"><div class="sp"><span style="left:14px">Star name<br>1.10 L☉</span><span style="right:14px">9 days left</span>${orb(p.r,i)}</div><div class="in"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px;font-weight:500">${p.n}</b><span>${Math.round(p.got/p.all*100)} % discovered</span></div><div class="pb"><i style="width:${p.got/p.all*100}%"></i></div><ul>${p.l.map(x=>`<li>${x}</li>`).join('')}</ul><div style="display:flex;justify-content:space-between;color:var(--text-secondary)"><span>${p.t}</span><span>${p.d}</span><span>Difficulty ${p.hard} of 5</span></div><div class="ac"><button class="go" data-full="${p.got===p.all}"></button><button>Choose a known plant</button></div></div></section>`).join('')}</div>
+<div class="past"><button style="width:100%;height:44px;border:0;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500"><span>Open the catalogue</span><i class="ti ti-chevron-right" style="font-size:18px" aria-hidden="true"></i></button><div style="color:var(--text-secondary);margin:8px 0 6px">Past systems</div>${[['Second star','3 planets, 48 plants, 100 %'],['First star','3 planets, 30 plants, 93 %']].map(x=>`<details><summary>${x[0]}<i class="ti ti-chevron-down" style="font-size:18px" aria-hidden="true"></i></summary><p>${x[1]}<br>Its planets and plants open in the catalogue</p></details>`).join('')}</div></div>
+<div class="tb"><div class="on"><i class="ti ti-planet" aria-hidden="true"></i>Solar system</div><div><i class="ti ti-flask" aria-hidden="true"></i>Laboratory</div><div><i class="ti ti-notebook" aria-hidden="true"></i>Diary</div><div><i class="ti ti-plant" aria-hidden="true"></i>Garden</div></div>`;
+const cs=ph.querySelector('.cs'),pg=ph.querySelector('.pg'),mi=[...ph.querySelectorAll('.mi button')],go=[...ph.querySelectorAll('.go')],calm=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.hasAttribute('data-reduce-motion');
+const mark=()=>mi.forEach((b,i)=>b.setAttribute('aria-pressed',i===at)),seeds=()=>{ph.querySelector('.np').textContent=packs;go.forEach(b=>{const full=b.dataset.full==='true',no=full||packs>2;b.textContent=full?'All discovered':packs>2?'You hold 3 packets':'Take unknown seeds';b.classList.toggle('off',no);b.setAttribute('aria-disabled',no)})};
+mi.forEach((b,i)=>b.onclick=()=>{const o={behavior:calm?'auto':'smooth'};if(A){pg.scrollTo({top:0,...o});cs.scrollTo({left:i*318,...o})}else pg.scrollTo({top:i*530,...o})});
+(A?cs:pg).addEventListener('scroll',()=>{const n=Math.min(2,Math.round(A?cs.scrollLeft/318:pg.scrollTop/530));if(n!==at){at=n;mark()}});
+go.forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')==='true')return;packs++;seeds()});mark();seeds();
+});
+})();
+</script>
+</body>
+</html>
