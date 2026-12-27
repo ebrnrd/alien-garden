@@ -1,6 +1,6 @@
-// The garden: one long path, newest star first, and the newest plant first within a star. The plants are stored pictures, as large as in the laboratory; the middle one is alive and can be touched.
+// The garden: one long path, newest star first, and the newest plant first within a star. Each star has one piece of soil under all its plants. The plants are stored pictures, as large as in the laboratory; the middle one is alive and can be touched.
 const Garden = (() => {
-  const root = $('gar'), GY = 486, Z = Pics.SIZES.garden.w, NEXT = 210, STAR = 290; // Z: how wide a picture is. NEXT, STAR: from one plant to the next, and to the next star
+  const root = $('gar'), Z = Pics.SIZES.garden.w, HIGH = Z * Pics.TALL, TOP = 486 - HIGH, GY = TOP + HIGH * GROUND / CH, NEXT = 210, STAR = 290; // Z, HIGH: how large a picture is. GY: where the ground is. NEXT, STAR: from one plant to the next, and to the next star
   root.innerHTML = `<div id="so" class="ab"></div><div id="gd" class="ab" tabindex="0" role="group" aria-label="Your garden, scroll sideways"><div id="in"></div></div><button id="ti" class="ab" aria-label="Search the garden">${icon('search', 18)}<span id="gs"></span></button><div id="gn" class="ab" aria-live="polite"></div><button id="od" class="ab bt go">Open in the catalogue</button><div id="sp" class="ab" hidden><button class="ic" id="gc" style="left:8px" aria-label="Back to the garden">${icon('arrow-left')}</button><input id="qf" class="ab" type="text" placeholder="Search a plant" aria-label="Search a plant" autocomplete="off" spellcheck="false"><div id="rs" class="ab" aria-live="polite"></div></div>`;
   const gd = $('gd'), inn = $('in'); let G = [], E = [], x = 195, old = true, now = -1, goal = null;
   const star = g => sysOf(spec(g.y.key).n).name, near = p => G.reduce((b, g, i) => Math.abs(g.x - p) < Math.abs(G[b].x - p) ? i : b, 0);
@@ -9,19 +9,24 @@ const Garden = (() => {
     // by star, then newest first: a late plant joins its own star
     G = S.grown.filter(y => !y.end && !y.out).sort((a, b) => spec(b.key).n - spec(a.key).n).map(y => ({ y })); x = 195; G.forEach((g, i) => { if (i) x += star(g) !== star(G[i - 1]) ? STAR : NEXT; g.x = x; });
     inn.style.width = x + 195 + 'px';
-    inn.innerHTML = G.map(g => `<div class="sn" style="left:${g.x - 100}px"></div>`).join('') + G.map(g => `<div class="gp1" style="left:${g.x - Z / 2}px;top:${F(GY - .9 * Z)}px;width:${Z}px;height:${F(.9 * Z)}px">${Pics.mine(g.y, 'garden')}</div>`).join('') + G.map((g, i) => i && star(g) !== star(G[i - 1]) ? `<div class="dl" style="left:${(g.x + G[i - 1].x) / 2 - 1}px"></div>` : '').join('');
+    inn.innerHTML = G.map(g => `<div class="sn" style="left:${g.x - 100}px"></div>`).join('') + G.map(g => `<div class="gp1" style="left:${g.x - Z / 2}px;top:${F(TOP)}px;width:${Z}px;height:${F(HIGH)}px">${Pics.mine(g.y, 'garden')}</div>`).join('') + G.map((g, i) => i && star(g) !== star(G[i - 1]) ? `<div class="dl" style="left:${(g.x + G[i - 1].x) / 2 - 1}px"></div>` : '').join('') + lands();
     E = many(inn, '.gp1'); wake(-1); now = -1;
     const k = goal || keep, i = G.findIndex(g => g.y === k); goal = null; gl++; gd.scrollLeft = i < 0 ? 0 : G[i].x - 195; mid();
+  }
+  // From one dashed line to the next. Placed last, so the plants are drawn first; it lies behind them (wire.css)
+  function lands() {
+    const l = []; G.forEach((g, i) => { if (!i || star(g) !== star(G[i - 1])) l.push([]); l.at(-1).push(g); }); let left = 0;
+    return l.map((q, i) => { const right = l[i + 1] ? (q.at(-1).x + l[i + 1][0].x) / 2 : x + 195, s = `<div class="land" style="left:${left}px;top:${F(TOP)}px">${Pics.soil(q, left, right - left)}</div>`; left = right; return s; }).join('');
   }
   // The plant in the middle comes alive once you stay with it; the others are pictures of the same size, so nothing jumps
   let alive = null, soon = 0, turn = 0;
   function wake(i) {
-    clearTimeout(soon); turn++; if (alive) { alive.drop(); if (alive.canvas.isConnected) alive.canvas.replaceWith(alive.was); alive = null; } if (i < 0 || !G[i] || calm) return; const m = turn, go = () => m === turn;
-    soon = setTimeout(async () => { const q = await Pics.live(G[i].y, E[i], 'garden', go); if (!q) return; if (!go() || !E[i].firstChild) return q.drop(); q.show(q.len); q.was = E[i].firstChild; q.was.replaceWith(q.canvas); alive = q; }, 350);
+    clearTimeout(soon); turn++; if (alive) { alive.drop(); if (alive.el.isConnected) alive.el.replaceWith(alive.was); alive = null; } if (i < 0 || !G[i] || calm) return; const m = turn, go = () => m === turn;
+    soon = setTimeout(async () => { const q = await Pics.live(G[i].y, E[i], 'garden', go); if (!q) return; if (!go() || !E[i].firstChild) return q.drop(); q.show(q.len); q.was = E[i].firstChild; q.was.replaceWith(q.el); alive = q; }, 350);
   }
   function mid() { if (!G.length) { $('gs').textContent = 'Garden'; $('gn').textContent = ''; $('od').hidden = true; return; } const i = near(gd.scrollLeft + 195); if (i === now) return; now = i; wake(i); $('od').hidden = false; $('gs').textContent = star(G[i]); $('gn').innerHTML = esc(nameOf(G[i].y.key)) + tag(G[i].y.key); }
   const brush = e => { if (alive) Real.touch(alive.v, e); };
-  const over = (X, Y) => { if (!G[now]) return false; const c = gd.getBoundingClientRect(), g = G[now], y = (Y - c.top) / scale; return Math.abs(g.x - 195 - gd.scrollLeft) < 4 && Math.abs((X - c.left) / scale - 195) < 110 && y < GY && y > GY - .85 * Z; };
+  const over = (X, Y) => { if (!G[now]) return false; const c = gd.getBoundingClientRect(), g = G[now], y = (Y - c.top) / scale; return Math.abs(g.x - 195 - gd.scrollLeft) < 4 && Math.abs((X - c.left) / scale - 195) < 110 && y < GY && y > TOP; };
   gd.onscroll = () => { mid(); if (!alive) wake(now); };
   let gl = 0, hx = null, hold = 0, held = null, dg = null, moved = false, start = null;
   const active = () => Shell.tab() === 'gar' && $('sp').hidden && $('veil').hidden;

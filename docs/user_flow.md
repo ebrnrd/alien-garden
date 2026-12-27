@@ -351,7 +351,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 **Real plants on every page, step 3** (2026-12-27, awaits verdict; `prototype/wireframe/pics.js`, `painter.js` and `past.js`)
 - **Lists, catalogue and garden show stored pictures.** Each is drawn once, in the background, when it is about to come into view, and kept in the browser. A list doesn't stop while pictures are made: with 1,000 players (642 plants in the catalogue) there was no stall on the user's computer. The first time, a picture takes about a tenth of a second and appears a moment late when scrolling fast.
 - **The diary's page and the screen after "Complete" show the plant itself.** Nothing is filmed: the life is kept as a few numbers a day (1 to 3 KB per plant) and drawn again for any moment, so it can be played and dragged. Marks, signs, lost leaves and death appear when they happened.
-- **Garden:** all plants stand as large as in the laboratory, without soil, on one line. The one in the middle comes alive after a moment and can be brushed. A tap passes through the whole plant.
+- **Garden:** all plants stand as large as in the laboratory, in one long piece of soil (see "Roots everywhere" below). The one in the middle comes alive after a moment and can be brushed. A tap passes through the whole plant.
 - **Catalogue:** a species is shown by the best plant anybody has grown, in the list as well. The other growers' plants are siblings of it, with marks that fit how well they were kept. On a species' own page the large plant is alive (user's idea, 2026-12-27): a finger moving sideways or a tap brushes it, moving up or down scrolls the page.
 - **Invented:** the example history and the other players only have a result, so mistakes are made up that would lead to it. In the example history they don't always match the settings written beside them.
 - **Still a stand-in:** the drawings in the guide.
@@ -380,6 +380,12 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - If somebody takes a name in the same moment, you are told which plant has it, and your words stay selected.
 - `world.js` knows nothing about the page: all screens ask it through a few functions, so a server can take its place later. Still outside it: how your own plants grow and what they want.
 - The example history at the start is only for show: the others don't know about it.
+
+**Roots everywhere** (2026-12-27, chosen by the user, awaits verdict; comparison: `prototype/wireframe/sketches/37-roots-everywhere.html`)
+- Every picture of a plant has the proportions of a case (160 × 216), so the roots are always in it. Square pictures cut off about half of them.
+- Where there is more width than that, only the ground goes on, to the edges of the screen (the user's idea). The plant never gets wider. Used on a plant's page in the catalogue and in the diary, after "Complete" and while choosing a name.
+- The garden has one long piece of soil per star, with all its plants in it, at the same distances as before. Wide roots of neighbours can cross.
+- The guide still has stand-in drawings.
 
 **Still missing:** signing in, what changed while you were away, the computer layout.
 

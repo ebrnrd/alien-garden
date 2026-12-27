@@ -1,10 +1,12 @@
 // Pictures of real plants for the lists, the catalogue and the garden. Each is made once, in the background (painter.js), and kept in the browser (IndexedDB).
 // They are placed as HTML: an <img> that fills itself as soon as it is about to be seen, so the pages don't have to know how pictures come about.
 //   mine(y, size): one of the player's tries;  theirs(key, grower, size): another player's plant;  size: a name in SIZES
-//   live(y, box, size): the plant itself, to play its life or to brush it → { v, show(x) } or null if box is gone by then. For another player's plant y is other(key, grower);  forget(): a new game
+//   soil(plants, left, width): the soil under the garden's plants, { y, x }, x their middles;  TALL: height of a picture for its width
+//   live(y, box, size): the plant itself, to play its life or to brush it → { v, show(x), el } or null if box is gone by then. For another player's plant y is other(key, grower);  forget(): a new game
 const Pics = (() => {
-  // w: how wide on the page. It is drawn dot for dot at that size; wherever it is shown smaller, it is scaled down smoothly
-  const SIZES = { list: { w: 171 }, cover: { w: 356 }, page: { w: 292 }, garden: { w: 328, flat: true } }, DB = 'cosmic-garden-wireframe-pics', LOOK = 1; // LOOK: raise it when plants are drawn differently
+  // A picture always has the proportions of a case (160 x 216), so the roots are in it. w: how wide the plant's part is on the page: drawn dot for dot at that size, scaled down smoothly wherever it is shown smaller.
+  // all: only the soil goes on, until it is this wide; it hangs out of its box on both sides. bare: without soil, for the garden, where one piece of soil lies under all
+  const SIZES = { list: { w: 171 }, cover: { w: 328, all: 390 }, page: { w: 216, all: 390 }, finish: { w: 262, all: 900 }, garden: { w: 328, bare: true } }, DB = 'cosmic-garden-wireframe-pics', LOOK = 2; // LOOK: raise it when plants are drawn differently
   const urls = new Map(), jobs = new Map(), records = new WeakMap(); let n = 0, busy = false, worker = null, main = false;
   const db = new Promise(done => { try { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore('pics'); q.onsuccess = () => done(q.result); q.onerror = () => done(null); } catch { done(null); } });
   const ask = async (mode, f) => { const d = await db; if (!d) return null; return new Promise(done => { try { const q = f(d.transaction('pics', mode).objectStore('pics')); q.onsuccess = () => done(q.result); q.onerror = () => done(null); } catch { done(null); } }); };
@@ -15,10 +17,16 @@ const Pics = (() => {
     const c = y.c || y.at !== undefined && S.cases[y.at]; if (c) { Grow.now(c); return { care: Case.pack(Grow.of(c).plant).care, days: slim(c.days), len: c.s === 'done' ? c.days.length : age(c), end: c.s === 'dead' ? 'dead' : '', full: spec(c.key).days }; }
     if (!records.has(y)) records.set(y, { care: y.care, days: slim(y.days), end: y.end || '', full: spec(y.key).days }); return records.get(y);
   }
-  const px = w => Math.max(16, Math.round(w * scale * devicePixelRatio / Real.dots())) / CW, wide = (w, p) => Math.round(CW * p) * Real.dots() / devicePixelRatio / scale / w * 100;
+  const TALL = CH / CW, px = w => Math.max(16, Math.round(w * scale * devicePixelRatio / Real.dots())) / CW, one_ = () => Real.dots() / devicePixelRatio / scale; // one_: a dot, in pixels of the page
+  const side = (size, p) => { const { w, all } = SIZES[size]; return all ? Math.ceil((all - w) / 2 / one_()) : 0; }, place = (w, p, s) => `width:${((Math.round(CW * p) + 2 * s) * one_() / w * 100).toFixed(3)}%;margin-left:${(-s * one_() / w * 100).toFixed(3)}%`;
+  const img = (job, id, cls, style) => { const url = urls.get(id); if (!url) jobs.set(id, { id, ...job }); return `<img class="pi${cls}${url ? '' : ' wait'}" alt="" draggable="false" style="${style}" ${url ? `src="${url}"` : `data-pic="${id}"`}>`; };
   function html(key, v, rec, size, small) {
-    const { w, flat } = SIZES[size], p = px(w), id = [LOOK, key, v, size, Math.round(p * CW), h32(JSON.stringify(rec))].join('.'), url = urls.get(id); if (!url) jobs.set(id, { id, key, art: spec(key).planet.art, v, rec, px: p, flat: !!flat });
-    return `<img class="pi${small ? ' sm' : ''}${url ? '' : ' wait'}" alt="" draggable="false" style="width:${small ? 100 : wide(w, p).toFixed(3)}%" ${url ? `src="${url}"` : `data-pic="${id}"`}>`;
+    const { w, bare } = SIZES[size], p = px(w), s = side(size, p), id = [LOOK, key, v, size, Math.round(p * CW), h32(JSON.stringify(rec))].join('.'), W = Math.round(p * CW) + 2 * s;
+    return img({ key, art: spec(key).planet.art, v, rec, px: p, ...(bare ? { side: 'none' } : s ? { side: s } : {}) }, id, small ? ' sm' : bare ? ' bare' : '', (small ? 'width:100%' : place(w, p, s)) + `;aspect-ratio:${W}/${Math.round(p * CH)}`);
+  }
+  function soil(plants, left, width) {
+    const { w } = SIZES.garden, p = px(w), W = Math.round(width / one_()), H = Math.round(CH * p), l = plants.map(({ y, x }) => ({ key: y.key, art: spec(y.key).planet.art, v: y.seed, from: Math.round((x - w / 2 - left) / one_()) }));
+    const at = Math.round(left / one_()); return img({ soil: l, W, H, px: p, at }, [LOOK, 'soil', W, H, at, h32(JSON.stringify(l))].join('.'), '', `width:${W * one_()}px;aspect-ratio:${W}/${H}`);
   }
   // A plant that is still growing is copied from its case: it changes all the time
   function mine(y, size, small) { const i = y.at ?? S.cases.indexOf(y.c); return i >= 0 && S.cases[i].s === 'grow' && size === 'list' ? `<canvas class="pi sm" data-case="${i}"></canvas>` : html(y.key, y.seed, record(y), size, small); }
@@ -50,7 +58,9 @@ const Pics = (() => {
   const rest = ms => new Promise(r => setTimeout(r, ms));
   async function live(y, box, size, go = () => true) {
     await rest(30); if (!box.isConnected || !go()) return null; const p = Kinds.sibling(y.key, spec(y.key).planet.art, y.seed); await rest(10); if (!box.isConnected || !go()) return null;
-    const { w, flat } = SIZES[size], c = document.createElement('canvas'), k = px(w), q = Past.player(c, p, y.rec || record(y), k, flat); c.className = 'pi'; c.style.width = wide(w, k) + '%'; q.canvas = c; q.v.live = true; q.drop = () => PlantView.awake.delete(q.v); return q;
+    const { w, bare } = SIZES[size], c = document.createElement('canvas'), k = px(w), s = side(size, k), q = Past.player(c, p, y.rec || record(y), k, bare || s > 0); q.v.live = true; q.el = c; c.className = 'pi'; c.style.cssText = place(w, k, 0);
+    if (s) { const b = q.el = document.createElement('div'), g = document.createElement('canvas'), W = q.v.W + 2 * s; Past.around(g, q.v, s); b.className = 'pi'; b.style.cssText = place(w, k, s); g.className = 'pi'; g.style.width = '100%'; c.style.cssText = `position:absolute;top:0;left:${s / W * 100}%;width:${q.v.W / W * 100}%`; b.append(g, c); }
+    q.drop = () => PlantView.awake.delete(q.v); return q;
   }
-  return { SIZES, mine, theirs, other, live, ms: 0, made: () => n, inPage: () => main, forget: async () => { await ask('readwrite', s => s.clear()); } };
+  return { SIZES, TALL, mine, theirs, soil, other, live, ms: 0, made: () => n, inPage: () => main, forget: async () => { await ask('readwrite', s => s.clear()); } };
 })();

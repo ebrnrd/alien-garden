@@ -23,7 +23,7 @@ const Cat = (() => {
   const sleep = () => { turn++; if (alive) { alive.drop(); Real.rest(); } alive = null; };
   async function wake(k) {
     sleep(); if (calm) return; const m = turn, box = one($('cg'), '.cover'), { y, g } = finest(k), q = await Pics.live(y || Pics.other(k, g), box, 'cover', () => m === turn); if (!q) return; if (m !== turn) return q.drop();
-    q.show(q.len); box.replaceChildren(q.canvas); alive = q; let from = null;
+    q.show(q.len); box.replaceChildren(q.el); alive = q; let from = null;
     box.onpointerdown = e => { from = [e.clientX, e.clientY]; }; box.onpointermove = e => { if (e.pointerType === 'mouse' || from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) Real.touch(q.v, e); };
     box.onpointerup = e => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) <= 6) Real.tap(q.v, e); else Real.rest(); from = null; }; box.onpointercancel = box.onpointerleave = () => { from = null; Real.rest(); };
   }
