@@ -28,6 +28,7 @@ main{display:flex;justify-content:center;gap:32px;padding:20px}
 #ph #tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--soft);position:relative}#tabs .ti{font-size:20px}#ph #tabs .on{color:var(--fg);font-weight:500}#tabs .new::after{content:"";position:absolute;left:58px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--fg)}
 #veil{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:8}
 #tray{width:100%;height:492px;background:var(--bg);border-top:1px solid var(--edge);padding:6px 16px 18px;display:flex;flex-direction:column}
+.who{flex:1;min-height:0;overflow-y:auto;margin:0 -16px -18px;padding-bottom:18px;outline-offset:-2px}.who div{padding:0 16px;line-height:44px;border-top:1px solid var(--line)}#ph #dsc{text-align:left;align-self:flex-start}
 #tray ul{margin:2px 0 6px;padding-left:18px;line-height:20px;height:60px}
 #ph .f{display:flex;justify-content:space-between;align-items:center;height:30px;border-top:1px solid var(--line);border-radius:0;width:100%;flex:none}#ph .f.t{height:48px}.r{display:flex;gap:6px;align-items:center;color:var(--soft)}
 #ph .big{height:44px;flex:1}

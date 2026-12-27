@@ -321,6 +321,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - **The back arrow on a plant's page always leads to the diary list,** with that plant in view and marked for a moment, also when the page was opened from the laboratory, the garden or the catalogue.
 - **The diary has a search bar** in place of its title. It filters the list by the start of any word in a name, or by star ("star 2"). The search stays when you open a result and come back.
 - **The garden button leads to the catalogue,** not the diary. The back arrow there leads to the catalogue's list with that plant in view, as in the diary.
+- **"Discovered by" names one person and counts the rest:** "Username and 12 others", the name picked at random. If you are one of them: "You and 12 others". On the plant's page, a tap opens the list with everyone, you first.
 
 **Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.
 

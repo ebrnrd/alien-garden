@@ -8,7 +8,6 @@ const Finish = (() => {
   const show = x => { $('pt').innerHTML = bare(y.key, look(y, x)); };
   const info = x => { $('dy').textContent = `Day ${dayAt(x) + 1} of ${N}`; $('rg').innerHTML = rings(y, x, 0, !over); dayInfo($('nf'), y, x, over ? stop : null); };
   const names = () => { const o = (l, n) => l.map(w => `<option${n === w.toLowerCase() ? ' selected' : ''}>${w}</option>`).join(''), [a, b] = (S.names[y.key] || '').toLowerCase().split(' '); return `<div style="display:flex;gap:8px;margin-top:24px"><select id="n1" aria-label="First word">${o(W1, a)}</select><select id="n2" aria-label="Second word">${o(W2, b)}</select></div>`; };
-  const others = () => { const n = (spec(y.key).i * 3 + spec(y.key).p) % 4; return n ? ` and ${n} other${n > 1 ? 's' : ''}` : ''; };
   function base() { root.hidden = false; $('wh').textContent = `${spec(y.key).planet.name}, ${spec(y.key).code}`; $('dy').textContent = ''; at($('pt'), 5, 12, 380); $('gl').style.top = '362px'; }
   function play(from, then) { let x = from, last = 0; const f = t => { if (last) x += (t - last) / 950; last = t; d = Math.min(N, Math.max(.05, x)); show(d); info(d); $('sl2').value = d; if (x >= N) { run = 0; sign(); if (then) then(); } else run = requestAnimationFrame(f); }; run = requestAnimationFrame(f); sign(); }
   function done() { stop(); over = true; d = N; show(N); info(N); $('sl2').value = N; $('ct').hidden = false; sign(); $('nx2').focus({ preventScroll: true }); }
@@ -21,7 +20,7 @@ const Finish = (() => {
   }
   function name(then) {
     step = 'name'; show(N);
-    $('ui').innerHTML = `<div style="text-align:center;padding-top:6px"><div style="font-size:22px;font-weight:500">A new discovery</div><div style="color:var(--soft);margin-top:4px">Discovered by you${others()}</div></div>${names()}<button id="nx2" class="ab bt go" style="left:0;top:218px;width:358px">Propose this name</button><button id="lt" class="ab bt no" style="left:0;top:276px;width:358px">Decide later</button>`;
+    $('ui').innerHTML = `<div style="text-align:center;padding-top:6px"><div style="font-size:22px;font-weight:500">A new discovery</div><div style="color:var(--soft);margin-top:4px">Discovered by ${Cat.found(y.key).replace('You', 'you')}</div></div>${names()}<button id="nx2" class="ab bt go" style="left:0;top:218px;width:358px">Propose this name</button><button id="lt" class="ab bt no" style="left:0;top:276px;width:358px">Decide later</button>`;
     $('nx2').onclick = () => { S.names[y.key] = $('n1').value + ' ' + $('n2').value.toLowerCase(); save(); Garden.stale(); then(); }; $('lt').onclick = then;
   }
   // The plant moves to its place in the real garden, which then appears around it.
