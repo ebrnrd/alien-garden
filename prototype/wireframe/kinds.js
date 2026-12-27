@@ -5,7 +5,7 @@ const Kinds = (() => {
   const { rain, fog, wind } = Recipes.PLANETS, ODD = 6, TRY = 10; // every sixth plant follows no recipe
   // By kind of planet (art in core.js). The fourth has no recipes of its own yet: the wind plants, in its own climate
   const PLANETS = [rain, fog, wind, { ...wind, climate: { temp: 'frigid', water: 'dry', hum: 'saturated', light: 'deep shade', niche: 'open' } }], LIGHT = [38, 33, 62, 12];
-  const made = new Map(), keep = (id, f) => { if (!made.has(id)) made.set(id, f()); return made.get(id); }, part = s => (h32('wireframe:' + s) % 100003) / 100003;
+  const made = new Map(), MOST = 24, keep = (id, f) => { const x = made.get(id) || f(); made.delete(id); made.set(id, x); if (made.size > MOST) made.delete(made.keys().next().value); return x; }, part = s => (h32('wireframe:' + s) % 100003) / 100003;
   function species(key, art) {
     return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art]; return Recipes.grow(P, i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], 'wireframe-' + key); });
   }

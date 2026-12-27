@@ -22,10 +22,10 @@ const Diary = (() => {
   $('bd').addEventListener('pointerdown', () => $('dq').blur());
   function list() {
     build(); const t = $('bd').scrollTop;
-    const line = (p, i, y, j, x) => `<button class="rw ${x || ''}" data-k="${i},${j}"><div class="im">${pic(y)}</div><div class="tx"><div>${x ? `<div class="nm">Try ${j + 1}</div>` : `<div class="nm">${under(p.n)}${tag(p.key)}</div><small>${spec(p.key).code}</small>`}<div style="margin-top:${x ? 2 : 6}px;color:var(--soft)">${word(y)}</div></div><div class="rg1">${rings(y, len(y), 1)}</div></div></button>`;
+    const line = (p, i, y, j, x) => `<button class="rw ${x || ''}" data-k="${i},${j}"><div class="im">${Pics.mine(y, 'list', true)}</div><div class="tx"><div>${x ? `<div class="nm">Try ${j + 1}</div>` : `<div class="nm">${under(p.n)}${tag(p.key)}</div><small>${spec(p.key).code}</small>`}<div style="margin-top:${x ? 2 : 6}px;color:var(--soft)">${word(y)}</div></div><div class="rg1">${rings(y, len(y), 1)}</div></div></button>`;
     $('bd').innerHTML = groups.filter(g => P.some(p => p.g === g && fits(p))).map(g => `<div class="gh">${g}</div>` + P.map((p, i) => {
       if (p.g !== g || !fits(p)) return ''; const n = p.y.length; if (n < 2) return line(p, i, p.y[0], 0);
-      const o = opened.has(p.id), b = best(p), hd = `<button class="rw" data-x="${i}" aria-expanded="${o}"><div class="im">${pic(b)}</div><div class="tx"><div><div class="nm">${under(p.n)}${tag(p.key)}</div><small>${spec(p.key).code}</small><div style="margin-top:6px;display:flex;align-items:center;gap:4px">${n} tries${icon('chevron-' + (o ? 'up' : 'down'), 18)}</div></div><div class="rg1">${rings(b, len(b), 1)}</div></div></button>`;
+      const o = opened.has(p.id), b = best(p), hd = `<button class="rw" data-x="${i}" aria-expanded="${o}"><div class="im">${Pics.mine(b, 'list', true)}</div><div class="tx"><div><div class="nm">${under(p.n)}${tag(p.key)}</div><small>${spec(p.key).code}</small><div style="margin-top:6px;display:flex;align-items:center;gap:4px">${n} tries${icon('chevron-' + (o ? 'up' : 'down'), 18)}</div></div><div class="rg1">${rings(b, len(b), 1)}</div></div></button>`;
       return o ? `<div class="grp">${hd}<div class="kids">${p.y.map((y, j) => line(p, i, y, j, 'sub')).reverse().join('')}</div></div>` : hd;
     }).join('')).join('') || `<div style="padding:24px 16px;color:var(--soft)">${P.length ? 'No plant with this name' : 'No plants yet'}</div>`;
     $('bd').scrollTop = t;
@@ -34,7 +34,14 @@ const Diary = (() => {
   }
   // ---------- one plant ----------
   const Y = () => P[cur[0]].y[cur[1]], at = y => Math.min(want, len(y)), pane = k => $('tk2').children[ks.indexOf(k)];
-  const draw = () => ks.forEach(k => { const e = pane(k), y = P[cur[0]].y[k], x = at(y); one(e, '.pt').innerHTML = pic(y, x); one(e, '.rg').innerHTML = rings(y, x); dayInfo(one(e, '.nf'), y, x, stop); });
+  // The plants themselves, one per try: made one after the other, the one you look at first
+  let shown = [], turn = 0;
+  const gone = () => { turn++; shown.forEach(q => q && q.drop()); shown = []; };
+  async function load() {
+    gone(); const mine = turn, p = P[cur[0]], all = [cur[1], ...ks.filter(k => k !== cur[1])]; for (const k of all) one(pane(k), '.pt').innerHTML = p.y[k].live ? '' : Pics.mine(p.y[k], 'page');
+    for (const k of all) { const box = one(pane(k), '.pt'), q = await Pics.live(p.y[k], box, 'page', () => mine === turn); if (mine !== turn) return q && q.drop(); if (!q) continue; q.show(at(p.y[k])); shown[k] = q; box.replaceChildren(q.canvas); }
+  }
+  const draw = () => ks.forEach(k => { const e = pane(k), y = P[cur[0]].y[k], x = at(y); if (shown[k] && (k === cur[1] || !run)) shown[k].show(x); one(e, '.rg').innerHTML = rings(y, x); dayInfo(one(e, '.nf'), y, x, stop); });
   const sign = () => { $('pb2').innerHTML = icon('player-' + (run ? 'pause' : 'play')); $('pb2').setAttribute('aria-label', run ? 'Pause' : 'Play'); };
   function stop() { if (run) { cancelAnimationFrame(run); run = 0; sign(); } }
   function play() { if (run) return stop(); const N = len(Y()); let x = at(Y()), last = 0; if (x >= N - .01) x = 0; const g = t => { if (last) x += (t - last) / 1100; last = t; want = x >= N ? 1 / 0 : Math.max(.03, x); draw(); $('sd').value = at(Y()); if (x >= N) { run = 0; sign(); } else run = requestAnimationFrame(g); }; run = requestAnimationFrame(g); sign(); }
@@ -46,11 +53,11 @@ const Diary = (() => {
     $('pg').innerHTML = `<button class="ic" id="db" style="left:8px" aria-label="Back">${icon('arrow-left')}</button><div class="ab" style="left:60px;top:11px"><div class="nm">${esc(p.n)}</div><small id="sb"></small></div><div class="ab" id="tk2" tabindex="0" role="group" aria-label="Tries, scroll sideways">${ks.map(() => '<div class="pane"><div class="ab pt" style="left:49px;top:0;width:292px;height:292px"></div><div class="ab rg" style="left:14px;top:298px;width:188px;height:188px"></div><div class="ab nf" style="left:218px;top:296px;width:156px"></div></div>').join('')}</div><input id="sd" class="ab" style="left:16px;top:554px;width:304px" type="range" min="0.03" step="0.01" aria-label="Day"><button id="pb2" class="ab" style="left:330px;top:554px;width:44px;height:44px;text-align:center;font-size:22px"></button><div id="dt" class="ab" aria-hidden="true">${ks.length > 1 ? ks.map(() => '<span></span>').join('') : ''}</div>${isKnown(p.key) ? '<button id="oc" class="ab bt go">Open in the catalogue</button>' : ''}<button id="ga" class="ab bt" hidden></button>`;
     $('ga').onclick = () => { const y = Y(); if (y.out) delete y.out; else y.out = 1; save(); Garden.stale(); place(); };
     if ($('oc')) $('oc').onclick = () => { stop(); held = true; Cat.open(p.key); };
-    draw(); run = 0; sign(); land(j); Shell.light(); const tk = $('tk2'); tk.scrollLeft = ks.indexOf(j) * 390; tk.onscroll = () => { const k = ks[Math.max(0, Math.min(ks.length - 1, Math.round(tk.scrollLeft / 390)))]; if (k !== cur[1]) land(k); };
+    draw(); load(); run = 0; sign(); land(j); Shell.light(); const tk = $('tk2'); tk.scrollLeft = ks.indexOf(j) * 390; tk.onscroll = () => { const k = ks[Math.max(0, Math.min(ks.length - 1, Math.round(tk.scrollLeft / 390)))]; if (k !== cur[1]) land(k); };
     $('sd').oninput = e => { stop(); const v = +e.target.value; want = v >= len(Y()) - .005 ? 1 / 0 : v; draw(); }; $('pb2').onclick = play;
     $('db').onclick = close;
   }
-  function close() { stop(); clearTimeout(tm); dg = null; const id = P[cur[0]].id, j = cur[1]; $('pg').hidden = true; $('bd').inert = $('ds').inert = false; Shell.light(); list(); reveal(id, j); }
+  function close() { stop(); gone(); clearTimeout(tm); dg = null; const id = P[cur[0]].id, j = cur[1]; $('pg').hidden = true; $('bd').inert = $('ds').inert = false; Shell.light(); list(); reveal(id, j); }
   // Back in the list, the plant that was open is in view, also when it was opened from another place.
   function reveal(id, j) {
     const i = P.findIndex(p => p.id === id); if (i < 0) return; if (P[i].y.length > 1 && !opened.has(id)) { opened.add(id); list(); }

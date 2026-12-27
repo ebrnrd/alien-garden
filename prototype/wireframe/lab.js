@@ -56,7 +56,7 @@ const Lab = (() => {
   }
   // The plant leaves its case: it moves into the diary, and into the garden if it lived.
   function harvest(end) {
-    const c = C(), y = { key: c.key, un: c.un, days: c.days, seed: c.seed, r: '' };
+    const c = C(); Grow.now(c); const y = { key: c.key, un: c.un, days: c.days, seed: c.seed, care: Case.pack(Grow.of(c).plant).care, r: '' };
     if (c.s === 'done') Object.assign(y, c.end); else y.end = c.s === 'dead' ? 'dead' : end; // c.end: its letter r, and q, how well it was kept
     if (c.first) y.first = 1;
     S.grown.unshift(y); Grow.drop(c); S.cases[S.at] = empty(); open = null; save(); Garden.stale(); return y;

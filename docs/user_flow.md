@@ -329,12 +329,11 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - **The catalogue has its own icon in the bottom bar** (see above). It stays where it was left; at a new star it starts there. A second tap on the icon goes from a plant to the list, then to the top of the list.
 - **"Discovered by" names one person and counts the rest:** "Username and 12 others", the name picked at random. If you are one of them: "You and 12 others". On the plant's page, a tap opens the list with everyone, you first.
 
-**Placeholders:** planets, all names and other players. The plants are real in the laboratory only (below); every other page still draws stand-ins.
+**Placeholders:** planets, all names and other players. The plants are real everywhere (below), except for the drawings in the guide.
 
 **Real plants, step 1** (2026-12-27, awaits verdict; `prototype/wireframe/real.js`)
 - The large case, the small ones above it and the two beside it show plants of the real generator, from the recipes of the rain, fog and wind planets. The fourth kind of planet borrows the wind plants. `prototype/shared` and the recipes are only used, not changed, so the slow test is not affected.
 - They grow, can be brushed (by finger, or by just moving the mouse), and are drawn again in finer detail when zoomed in. The soil gets darker with water. A dead plant looks dead.
-- **Not yet:** the settings don't change how a plant looks; it always looks healthy until it dies. That is step 2. The guide, catalogue, diary, garden and the screen after "Complete" are step 3, also that players of the same species get siblings, not clones.
 - On a phone with a fine screen one dot of the dither is as large as on a computer. "Finer dots" in the testing controls shows the alternative.
 - **Speed on the user's computer,** 42 plants: inventing one takes 17 ms (one in ten over 100, the slowest 380), preparing it 21 (over 100, 211), a picture while it moves 2 (at most 6). The testing controls show the numbers of the device they run on.
 - A page stands still while it invents a plant. If that is noticeable on a phone, the finished recipe has to be stored or worked out in the background. Storing it is planned anyway ([[before_the_prototype]]).
@@ -348,6 +347,14 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - Every try is a sibling of its species, not a clone. Siblings want the same and show the same signs for the same problem.
 - **Fully grown stops the clock:** the letter is fixed at that moment, and the plant waits in the case unchanged.
 - **For the balance, to look at after the slow test:** water matters little for many plants from dry planets. With all other settings perfect and never any water, 22 of 32 species of the fog and wind planets would still get an A or B. On the rain planet, 6 of 14 die. This comes from the slow test's rules, not from the wireframe.
+
+**Real plants on every page, step 3** (2026-12-27, awaits verdict; `prototype/wireframe/pics.js`, `painter.js` and `past.js`)
+- **Lists, catalogue and garden show stored pictures.** Each is drawn once, in the background, when it is about to come into view, and kept in the browser. A list doesn't stop while pictures are made: with 1,000 players (642 plants in the catalogue) there was no stall on the user's computer. The first time, a picture takes about a tenth of a second and appears a moment late when scrolling fast.
+- **The diary's page and the screen after "Complete" show the plant itself.** Nothing is filmed: the life is kept as a few numbers a day (1 to 3 KB per plant) and drawn again for any moment, so it can be played and dragged. Marks, signs, lost leaves and death appear when they happened.
+- **Garden:** all plants stand as large as in the laboratory, without soil, on one line. The one in the middle comes alive after a moment and can be brushed. A tap passes through the whole plant.
+- **Catalogue:** a species is shown by the best plant anybody has grown, in the list as well. The other growers' plants are siblings of it, with marks that fit how well they were kept.
+- **Invented:** the example history and the other players only have a result, so mistakes are made up that would lead to it. In the example history they don't always match the settings written beside them.
+- **Still a stand-in:** the drawings in the guide.
 
 **Voting on a name, redone** (user, 2026-12-27). Voting for a name that is already proposed comes first; building a new one is only for those who like none of them, so the votes spread over fewer names.
 - The same screen after a discovery and from "Name still being voted on": all proposals with their votes, the leading one first. One tap votes, another tap elsewhere changes the vote. The order stays while you look, only the numbers change.

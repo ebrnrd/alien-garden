@@ -1,5 +1,5 @@
 // The page's own part: the star systems, the plants, the clock, and everything the player has. What all players share is in world.js.
-// All names are placeholders. The drawings in here are simple stand-ins for the real plants (kinds.js, real.js).
+// All names are placeholders.
 const $ = id => document.getElementById(id);
 const one = (r, s) => r.querySelector(s), many = (r, s) => [...r.querySelectorAll(s)];
 const F = x => x.toFixed(1), cl = x => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
@@ -44,35 +44,12 @@ const degrees = q => `${q.t[0]} to ${q.t[1]} °C`;
 const SPEC = {};
 function spec(key) {
   if (SPEC[key]) return SPEC[key];
-  const [n, p, i] = key.split('-').map(Number), q = sysOf(n).planets[p], r = rnd(n * 7919 + p * 977 + i * 131 + 5);
-  const c = 1 + Math.floor(r() * 4), h = 46 + r() * 26;
+  const [n, p, i] = key.split('-').map(Number), q = sysOf(n).planets[p];
   return SPEC[key] = {
     key, n, p, i, planet: q, code: `${p + 1}-${two(i + 1)}`,
-    s: Array.from({ length: c }, (_, j) => [c < 2 ? 3 : Math.round((j - (c - 1) / 2) * (38 / c) + r() * 5), h * (j % 2 ? .78 : 1), 4 + Math.floor(r() * 4)]),
-    w: .18 + r() * .5, a: .35 + r() * .6, f: r() > .4, size: 350 + r() * 190,
     days: World.days(key), // how many days it grows
   };
 }
-// The drawing, in a square of 100 with the ground at 92. g grown 0..1, dr hanging 0..1, b bent, v a variation
-function plant(key, { g = 1, dr = 0, b = 0, v = 0 } = {}) {
-  const q = spec(key), r = rnd(v * 131 + q.i), m = v ? () => (r() - .5) : () => 0; let o = '';
-  q.s.forEach(([dx, H, n], s) => {
-    const a = s ? cl((g - .25) / .75) : cl(g); if (a <= 0) return;
-    const e = 1 - (1 - a) * (1 - a), hh = H * (1 + m() * .3), x1 = 50 + (dx + m() * 12) * e + dr * 9 * e + b * 9 * H / 60, y1 = 92 - hh * e + dr * 9 * e + Math.abs(b) * 2, cx = 50 + dx * .15, cy = 92 - hh * .55 * e;
-    o += `<path d="M50 92Q${F(cx)} ${F(cy)} ${F(x1)} ${F(y1)}" fill="none" stroke="#222" stroke-width="1.3"/>`;
-    for (let j = 0; j < n; j++) {
-      const u = .2 + .76 * j / n, z = cl((a - u * .7) / .3); if (z <= 0) continue;
-      const w1 = 1 - u, x = w1 * w1 * 50 + 2 * u * w1 * cx + u * u * x1, y = w1 * w1 * 92 + 2 * u * w1 * cy + u * u * y1, d = (j + s) % 2 ? 1 : -1, an = q.a - dr * 1.25 - b * d * .35 + m() * .4, L = (17 - u * 6) * z;
-      const ex = x + d * L * Math.cos(an), ey = y - L * Math.sin(an), w = L * q.w, nx = Math.sin(an) * w, ny = d * Math.cos(an) * w, mx = (x + ex) / 2, my = (y + ey) / 2;
-      o += `<path d="M${F(x)} ${F(y)}Q${F(mx + nx)} ${F(my + ny)} ${F(ex)} ${F(ey)}Q${F(mx - nx)} ${F(my - ny)} ${F(x)} ${F(y)}" fill="${dr > .6 ? '#ccc' : '#aaa'}" stroke="#222" stroke-width=".5"/>`;
-    }
-    const f = q.f * cl((a - .8) / .2);
-    if (f > 0) o += `<circle cx="${F(x1)}" cy="${F(y1)}" r="${F(5.5 * f)}" fill="#fff" stroke="#222" stroke-width="1"/><circle cx="${F(x1)}" cy="${F(y1)}" r="${F(1.9 * f)}" fill="#222"/>`;
-  });
-  return o;
-}
-const picture = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M0 92H100" stroke="#999" stroke-width=".7"/>${plant(key, o)}</svg>`;
-const bare = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true">${plant(key, o)}</svg>`;
 
 // ---------- everything the player has ----------
 const SAVE = 'cosmic-garden-wireframe-6';

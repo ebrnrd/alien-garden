@@ -5,9 +5,11 @@ const Finish = (() => {
   let y, N, d, run = 0, over = false, step = '';
   const at = (e, l, t, w) => { e.style.left = l + 'px'; e.style.top = t + 'px'; e.style.width = e.style.height = w + 'px'; };
   const stop = () => { cancelAnimationFrame(run); run = 0; sign(); }, sign = () => { const b = $('pb'); if (b) { b.innerHTML = icon('player-' + (run && over ? 'pause' : 'play')); b.setAttribute('aria-label', run && over ? 'Pause' : 'Play'); } };
-  const show = x => { $('pt').innerHTML = bare(y.key, look(y, x)); };
+  let q = null, mine = 0; const show = x => { if (q) q.show(x); };
+  // The plant itself plays its life. Until it is ready its picture stands there (still: only the picture is needed)
+  async function plant(still) { const m = ++mine; if (q) q.drop(); q = null; $('pt').innerHTML = still ? Pics.mine(y, 'garden') : ''; if (still) return; const l = await Pics.live(y, $('pt'), 'garden', () => m === mine); if (l && m === mine) { q = l; $('pt').replaceChildren(q.canvas); } }
   const info = x => { $('dy').textContent = `Day ${dayAt(x) + 1} of ${N}`; $('rg').innerHTML = rings(y, x, 0, !over); dayInfo($('nf'), y, x, over ? stop : null); };
-  function base() { root.hidden = false; $('nd').hidden = true; root.classList.remove('vote'); $('wh').textContent = `${spec(y.key).planet.name}, ${spec(y.key).code}`; $('dy').textContent = ''; at($('pt'), 5, 12, 380); $('gl').style.top = '362px'; }
+  function base() { root.hidden = false; $('nd').hidden = true; root.classList.remove('vote'); $('wh').textContent = `${spec(y.key).planet.name}, ${spec(y.key).code}`; $('dy').textContent = ''; at($('pt'), 31, 67, 328); $('gl').style.top = '362px'; }
   function play(from, then) { let x = from, last = 0; const f = t => { if (last) x += (t - last) / 950; last = t; d = Math.min(N, Math.max(.05, x)); show(d); info(d); $('sl2').value = d; if (x >= N) { run = 0; sign(); if (then) then(); } else run = requestAnimationFrame(f); }; run = requestAnimationFrame(f); sign(); }
   function done() { stop(); over = true; d = N; show(N); info(N); $('sl2').value = N; $('ct').hidden = false; sign(); $('nx2').focus({ preventScroll: true }); }
   function life() {
@@ -15,11 +17,11 @@ const Finish = (() => {
     $('ui').innerHTML = `<div id="rg" class="ab" style="left:-2px;top:4px;width:192px;height:192px"></div><div id="nf" class="ab" style="left:202px;top:0;width:156px"></div><div id="ct" hidden><input id="sl2" class="ab" style="left:0;top:214px;width:304px" type="range" min="0.05" max="${N}" step="0.01" value="${N}" aria-label="Day"><button id="pb" class="ab" style="left:314px;top:214px;width:44px;height:44px;font-size:22px;text-align:center"></button><button id="nx3" class="ab bt no" style="left:0;top:270px;width:168px;padding:0">Only keep it in the diary</button><button id="nx2" class="ab bt fill" style="left:176px;top:270px;width:182px">Add to the garden</button></div>`;
     $('sl2').oninput = e => { stop(); d = +e.target.value; show(d); info(d); }; $('pb').onclick = () => run ? stop() : play(d >= N - .01 ? 0 : d);
     const go = out => () => { stop(); if (out) y.out = 1; save(); Garden.stale(); const then = out ? close : garden; y.first ? name(then, true) : then(); }; $('nx2').onclick = go(0); $('nx3').onclick = go(1);
-    show(.05); info(.05); calm ? done() : play(0, done);
+    info(.05); plant().then(() => { if (step !== 'life' || over) return show(N); calm ? done() : play(0, done); });
   }
   // The names proposed so far come first; building another one is the last row of the list.
   function name(then, last) {
-    const k = y.key; step = 'name'; show(N); root.classList.add('vote'); $('dy').textContent = ''; last ? at($('pt'), 115, 57, 160) : at($('pt'), 95, 20, 200); $('gl').style.top = '204px'; $('nd').hidden = !last; if (last) $('wh').textContent = ''; Names.tidy(k);
+    const k = y.key; step = 'name'; show(N); root.classList.add('vote'); $('dy').textContent = ''; last ? at($('pt'), 115, 60, 160) : at($('pt'), 95, 24, 200); $('gl').style.top = '204px'; $('nd').hidden = !last; if (last) $('wh').textContent = ''; Names.tidy(k);
     const others = Cat.found(k).replace('You', 'you');
     const head = (a, b) => `<div id="vt">${a}</div><div id="vs">${b}</div>`;
     function vote(to) {
@@ -60,14 +62,14 @@ const Finish = (() => {
   function close() { root.hidden = true; root.classList.remove('vote'); Shell.go('lab'); Lab.show(); Shell.toast('Kept in the diary'); }
   // The plant moves to its place in the real garden, which then appears around it.
   function garden() {
-    step = 'garden'; const z = spec(y.key).size, G = 548; $('ui').innerHTML = ''; root.classList.remove('vote'); $('wh').textContent = $('dy').textContent = ''; $('nd').hidden = true;
-    $('gl').style.top = G + 'px'; at($('pt'), 195 - z / 2, G - .92 * z, z);
+    step = 'garden'; const z = 328, G = 548; $('ui').innerHTML = ''; root.classList.remove('vote'); $('wh').textContent = $('dy').textContent = ''; $('nd').hidden = true;
+    $('gl').style.top = G + 'px'; at($('pt'), 195 - z / 2, G - .9 * z, z);
     Garden.find(y); Shell.go('gar');
     setTimeout(() => { root.classList.add('out'); setTimeout(() => { root.hidden = true; root.classList.remove('out'); }, calm ? 0 : 400); }, calm ? 0 : 900);
   }
   $('pt').onclick = () => { if (step === 'life' && !over) done(); };
   return {
     start(t) { y = t; N = d = y.days.length; life(); },
-    name(key, then) { y = S.grown.find(g => g.key === key && g.first) || S.grown.find(g => g.key === key); N = y.days.length; over = true; base(); name(() => { root.hidden = true; then(); }); }
+    name(key, then) { y = S.grown.find(g => g.key === key && g.first) || S.grown.find(g => g.key === key); N = y.days.length; over = true; base(); plant(true); name(() => { root.hidden = true; then(); }); }
   };
 })();

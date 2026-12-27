@@ -41,7 +41,7 @@ const Shell = (() => {
 
   function test(e) {
     e.innerHTML = '<p id="spd"></p>' + (devicePixelRatio >= 1.5 ? `<div class="sz"><button data-f="" aria-pressed="${!S.finer}">Normal dots</button><button data-f="1" aria-pressed="${!!S.finer}">Finer dots</button></div>` : '') + '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button><p>Players in this world, you included. Another number starts again:</p><div class="sz">' + [5, 50, 1000].map(n => `<button data-n="${n}" aria-pressed="${S.world.size === n}">${n.toLocaleString('en')}</button>`).join('') + '</div>' + (location.hostname === 'localhost' || location.protocol === 'file:' ? '<p><a href="sketches/index.html">All earlier sketches</a></p>' : '');
-    const again = n => { fresh(n); save(); location.reload(); }; many(e, '[data-n]').forEach(b => b.onclick = () => again(+b.dataset.n));
+    const again = async n => { fresh(n); save(); await Pics.forget(); location.reload(); }; many(e, '[data-n]').forEach(b => b.onclick = () => again(+b.dataset.n));
     speed(); many(e, '[data-f]').forEach(b => b.onclick = () => { S.finer = !!b.dataset.f; save(); many(e, '[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (cur === 'lab') Lab.show(); });
     many(e, '[data-j]').forEach(b => b.onclick = () => {
       const j = b.dataset.j, t = now(), was = $('veil').hidden;

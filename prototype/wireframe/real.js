@@ -1,8 +1,8 @@
 // The real plants in the cases of the laboratory: which picture, which size, when to draw again. They are made in kinds.js and live in grow.js.
-// All other pages still draw the simple stand-ins.
+// The other pages show stored pictures (pics.js).
 //   load(): prepares plants that are missing;  ready(c), plant(c): the plant of a case, { p, v }, v its PlantView
 //   at(i): the picture of case i, an element to put on the page. Before the plant is ready it shows only the soil
-//   sync(): brings all three to this moment;  tiny(i, canvas): a small copy;  brush(i, e), rest(): a finger or cursor passes through the plant
+//   sync(): brings all three to this moment;  tiny(i, canvas), snap(i, canvas): a small copy, whole or square;  touch(v, e): the same as brush for any plant;  brush(i, e), rest(): a finger or cursor passes through the plant
 //   closer(i), away(): the same plant drawn again with twice the pixels, for zooming in;  took: how long the last plant needed, in ms
 const Real = (() => {
   const WIDE = 328, TIMES = 2; // WIDE: the inside of the large case
@@ -47,8 +47,12 @@ const Real = (() => {
 
   function tiny(i, e) { const from = one(slots[i].box, 'canvas'); if (!from) return; const x = e.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, e.width, e.height); x.drawImage(from, 0, 0, e.width, e.height); }
 
-  function brush(i, e) {
-    const v = slots[i].v, B = PlantView.brush; if (!v || calm) return; const r = v.canvas.getBoundingClientRect(), q = [(e.clientX - r.left) * v.W / r.width, (e.clientY - r.top) * v.H / r.height];
+  // the same for the lists: a square, cut a little below the ground. false: not ready yet
+  function snap(i, e) { const s = slots[i], from = s.v && s.of === S.cases[i].seed && s.v.canvas; if (!from) return false; const r = e.getBoundingClientRect(), w = e.width = e.height = Math.max(40, Math.round(r.width * devicePixelRatio)), x = e.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, from.width, from.width, 0, 0, w, w); return true; }
+
+  const brush = (i, e) => touch(slots[i].v, e);
+  function touch(v, e) {
+    const B = PlantView.brush; if (!v || calm) return; const r = v.canvas.getBoundingClientRect(), q = [(e.clientX - r.left) * v.W / r.width, (e.clientY - r.top) * v.H / r.height];
     if (B.C !== v) { B.C = v; B.path = [q]; } else B.path.push(q); PlantView.wake(v);
   }
   const rest = () => { PlantView.brush.C = null; PlantView.brush.path = []; };
@@ -60,5 +64,5 @@ const Real = (() => {
   // Signs that come or go move by themselves
   PlantView.onframe = () => { if (Shell.tab() === 'lab') for (const s of slots) if (s.v && Signs.restless(s.v)) PlantView.wake(s.v); };
   const slot = c => slots[S.cases.indexOf(c)];
-  return { at: i => slots[i].box, load, ready: c => { const s = slot(c); return !!s.v && s.of === c.seed; }, plant: c => { const s = slot(c); return s.of === c.seed ? { p: s.p, v: s.v } : {}; }, sync, tiny, brush, rest, closer, away, took, has: i => !!slots[i].v, on(b, r) { busy = b; ready = r; } };
+  return { at: i => slots[i].box, dots, snap, touch, load, ready: c => { const s = slot(c); return !!s.v && s.of === c.seed; }, plant: c => { const s = slot(c); return s.of === c.seed ? { p: s.p, v: s.v } : {}; }, sync, tiny, brush, rest, closer, away, took, has: i => !!slots[i].v, on(b, r) { busy = b; ready = r; } };
 })();

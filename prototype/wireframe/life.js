@@ -2,9 +2,6 @@
 // A try is { key, days, r letter or '', live, len days so far, end 'dead' or 'gone', seed }
 const tryOf = c => ({ key: c.key, un: c.un, days: c.days, live: c.s !== 'dead', len: c.s === 'dead' ? c.days.length : age(c), full: spec(c.key).days, end: c.s === 'dead' ? 'dead' : '', r: '', seed: c.seed, done: c.s === 'done' });
 const len = y => y.live ? y.len : y.days.length;
-const cond = (y, x) => { const D = y.days, n = D.length, i = Math.max(0, Math.min(n - 1, x - .5)), a = Math.floor(i), b = Math.min(n - 1, a + 1); return mix(D[a].c, D[b].c, i - a); };
-const look = (y, x) => ({ g: Math.max(.04, x / (y.live || y.end ? spec(y.key).days : y.days.length)), dr: Math.max(0, .75 - cond(y, x)) });
-const pic = (y, x = len(y)) => picture(y.key, look(y, x));
 const dayAt = x => Math.max(0, Math.ceil(x - 1e-6) - 1);
 
 // Rings uneven like a tree. The middle (33) and the outer edge (95) stay free.

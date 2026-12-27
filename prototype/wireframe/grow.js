@@ -1,6 +1,6 @@
 // How the player's plants live: the rules of the slow test (../shared/case.js), on the wireframe's clock.
 //   pass(c, to): the plant in case c lives until that moment. Returns 'done' or 'dead' when it stops growing, '' otherwise
-//   pour(c, much): water by hand;  end(c): its letter and how well it was kept, 0..1;  keep(): the lives into S, for saving;  drop(c): the case is cleared;  clear(): a new game
+//   pour(c, much): water by hand;  end(c): its letter and how well it was kept, 0..1;  keep(): the lives into S, for saving;  now(c): notes how the plant is at this moment, for a picture;  drop(c): the case is cleared;  clear(): a new game
 // c keeps the settings (t, l, h, so) and what the pages show; what the plant feels and remembers is a case of Case, one per plant, made when first asked for.
 Case.week(); // drying and fading as in the slow test
 const Grow = (() => {
@@ -23,7 +23,7 @@ const Grow = (() => {
       const end = c.born + c.days.length * DAY, ms = Math.max(1, Math.min(to - c.last, end - c.last, HOUR)); if (c.demo > c.last) k.air.water = p.wants.water;
       Case.live(k, p, v, ms / HOUR); c.last += ms; c.hours = q.hours; c.wet = k.air.water; q.log.splice(0, q.log.length - 1);
       const d = c.days.at(-1), well = q.life.s * Math.max(0, 1 - Case.harm(k, p) / Life.LIMIT), n = d.n || 0; Object.assign(d, vals(c), { w: feel(c.wet), c: ((d.n ? d.c : 0) * n + well * ms) / (n + ms), n: n + ms });
-      v.t = q.t; v.fruit = q.f; if (q.life.s < 1) v.ps = pose(v.p, v.t, false);
+      if (q.life.dead || c.last >= end || Case.grown(q, p, v)) d.m = Past.mark(q); v.t = q.t; v.fruit = q.f; if (q.life.s < 1) v.ps = pose(v.p, v.t, false);
       if (q.life.dead) return 'dead'; if (Case.grown(q, p, v)) return 'done';
       if (c.last >= end) c.days.push(newDay(c));
     }
@@ -33,7 +33,8 @@ const Grow = (() => {
     c.wet = Math.min(100, c.wet + much); if (c.s !== 'grow') return; const k = of(c), { p, v } = Real.plant(c); k.air.water = c.wet;
     if (p && p.wants) { Case.sense(k, p); Case.trouble(k, p, 0); Signs.follow(v, k.plant.signs); }
   }
+  const now = c => { c.days.at(-1).m = Past.mark(of(c).plant); };
   function end(c) { const { p } = Real.plant(c), q = of(c).plant; return { r: Grade.of(q, p.gen.tol).all, q: Grade.points(q, p.gen.tol).all }; }
   function keep() { for (const c of S.cases) { const k = live.get(c.seed); if (k && c.days) { c.q = Case.pack(k.plant); c.air = k.air; } } }
-  return { of, ready, pass, pour, end, keep, drop: c => live.delete(c.seed), clear: () => live.clear() };
+  return { of, now, ready, pass, pour, end, keep, drop: c => live.delete(c.seed), clear: () => live.clear() };
 })();
