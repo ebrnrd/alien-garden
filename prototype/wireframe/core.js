@@ -4,6 +4,16 @@ const $ = id => document.getElementById(id);
 const one = (r, s) => r.querySelector(s), many = (r, s) => [...r.querySelectorAll(s)];
 const F = x => x.toFixed(1), cl = x => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
 const two = v => String(v).padStart(2, '0');
+// How much the sketch is scaled: on a small screen it shrinks or grows until all of it (390 x 748) fits.
+let scale = 1;
+function fit() {
+  const small = Math.min(screen.width, innerWidth) < 600, a = document.activeElement;
+  if (small && a && a.tagName === 'INPUT' && a.type === 'text') return; // the keyboard is open
+  scale = small && innerHeight > 100 ? Math.min(innerWidth / 390, innerHeight / 748) : 1;
+  document.documentElement.classList.toggle('phone', small);
+  $('ph').style.transform = scale === 1 ? '' : `scale(${scale})`; $('ph').style.left = small ? (innerWidth - 390 * scale) / 2 + 'px' : '';
+}
+fit(); addEventListener('resize', fit);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOUR = 36e5, DAY = 24 * HOUR, STAY = 14 * DAY;
 const icon = (n, size) => `<i class="ti ti-${n}"${size ? ` style="font-size:${size}px"` : ''} aria-hidden="true"></i>`;

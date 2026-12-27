@@ -302,6 +302,8 @@ Done for the wireframe (user, 2026-12-27).
 # The joined wireframe
 All phone screens in one, asked for by the user on 2026-12-27: `prototype/wireframe`. One shared state, so a seed that is taken, planted and finished is the same plant in the laboratory, catalogue, diary and garden. It is remembered between visits. Buttons beside the phone skip time and start again (on a real phone: player button, last row). Every sketch from the chat is kept in `prototype/wireframe/sketches`.
 
+**On a phone:** a private page in the user's Claude account (made 2026-12-27) holds a copy of the wireframe. It scales itself until all of it fits. The copy has to be updated by hand after changes here.
+
 **Colours, from the user** (2026-12-27): everything is white except the solar system, which stays black like real space. Plants in particular stand on white until tests show how they could work on a dark background. So the map, a planet up close and the journey are black; the catalogue is white, because it is full of plants (Claude's reading of this).
 
 **Filled in by Claude while joining,** to be judged by the user

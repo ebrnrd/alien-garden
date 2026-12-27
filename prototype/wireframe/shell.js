@@ -41,7 +41,7 @@ const Shell = (() => {
   $('b-user').onclick = player; $('b-packs').onclick = () => { sure = false; packs(); }; $('b-guide').onclick = later;
 
   function test(e) {
-    e.innerHTML = '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button><p><a href="sketches/index.html">All earlier sketches</a></p>';
+    e.innerHTML = '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button>' + (location.hostname === 'localhost' || location.protocol === 'file:' ? '<p><a href="sketches/index.html">All earlier sketches</a></p>' : '');
     many(e, '[data-j]').forEach(b => b.onclick = () => {
       const j = b.dataset.j, t = now(), was = $('veil').hidden;
       if (j === 'r') { fresh(); save(); location.reload(); return; }

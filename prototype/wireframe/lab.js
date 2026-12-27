@@ -87,7 +87,7 @@ const Lab = (() => {
   function zoom(x, y, z, now) { goal = [lim(x, 160, z), lim(y, 216, z), z]; $('zb').hidden = z === 1; if (z > 1) { vel = ang = 0; bend(); } if (now || calm) { view = goal.slice(); show(); } else if (!cam) cam = requestAnimationFrame(glide); }
   const bend = () => { const g = one($('cpic'), '.stem'); if (g) g.setAttribute('transform', `rotate(${ang.toFixed(2)} 80 144)`); };
   function sway() { if (big()) { run = 0; return; } vel += -ang * .06; vel *= .93; ang += vel; if (Math.abs(ang) + Math.abs(vel) > .03) run = requestAnimationFrame(sway); else run = ang = vel = 0; bend(); }
-  const spot = e => { const r = box.getBoundingClientRect(), k = 160 / 330 / view[2]; return [view[0] - 80 / view[2] + (e.clientX - r.left) * k, view[1] - 108 / view[2] + (e.clientY - r.top) * k]; };
+  const spot = e => { const r = box.getBoundingClientRect(), k = 160 / 330 / view[2] / scale; return [view[0] - 80 / view[2] + (e.clientX - r.left) * k, view[1] - 108 / view[2] + (e.clientY - r.top) * k]; };
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
   const brush = dx => { if (calm) return; vel = Math.max(-2, Math.min(2, vel + dx * .05)); if (!run) run = requestAnimationFrame(sway); };
   box.onpointerdown = e => { if (e.target.closest('button')) return; box.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); if (fingers.size === 2) { gap = apart(); d = last = null; return; } d = { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, at: spot(e), far: 0 }; };
@@ -95,7 +95,7 @@ const Lab = (() => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
     if (fingers.size === 2 && gap) { const a = apart(); if (a - gap > 40 && !big()) { const [p, q] = [...fingers.values()].map(spot); zoom((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2); gap = 0; } else if (gap - a > 40 && big()) { zoom(80, 108, 1); gap = 0; } return; }
     if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.far += Math.abs(dx) + Math.abs(dy); d.x = e.clientX; d.y = e.clientY; if (d.far < 8) return;
-    if (big()) { const k = 160 / 330 / goal[2]; zoom(goal[0] - dx * k, goal[1] - dy * k, goal[2], true); } else brush(dx);
+    if (big()) { const k = 160 / 330 / goal[2] / scale; zoom(goal[0] - dx * k, goal[1] - dy * k, goal[2], true); } else brush(dx);
   };
   const lift = e => { fingers.delete(e.pointerId); if (!fingers.size) gap = 0; };
   box.onpointerup = e => { lift(e); if (d && d.far < 8) { const t = performance.now(); if (last && t - last.t < 320 && Math.hypot(d.px - last.x, d.py - last.y) < 30) { last = null; big() ? zoom(80, 108, 1) : zoom(d.at[0], d.at[1], 2); } else last = { t, x: d.px, y: d.py }; } else last = null; d = null; };

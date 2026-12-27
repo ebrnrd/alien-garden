@@ -41,7 +41,7 @@ const Diary = (() => {
   function close() { stop(); clearTimeout(tm); dg = null; $('pg').hidden = true; $('bd').inert = false; origin = ''; Shell.light(); list(); }
   let dg = null, moved = false, tm = 0;
   $('pg').addEventListener('pointerdown', e => { moved = false; const t = e.target.closest('#tk2'); if (t && e.pointerType === 'mouse' && !e.target.closest('.ls')) { clearTimeout(tm); dg = { t, x: e.clientX, l: t.scrollLeft }; } });
-  addEventListener('pointermove', e => { if (!dg) return; const dx = e.clientX - dg.x; if (Math.abs(dx) > 5) moved = true; if (moved) { dg.t.style.scrollSnapType = 'none'; dg.t.scrollLeft = dg.l - dx; } });
+  addEventListener('pointermove', e => { if (!dg) return; const dx = e.clientX - dg.x; if (Math.abs(dx) > 5) moved = true; if (moved) { dg.t.style.scrollSnapType = 'none'; dg.t.scrollLeft = dg.l - dx / scale; } });
   addEventListener('pointerup', e => { if (!dg) return; const { t, x, l } = dg, dx = e.clientX - x; dg = null; if (!moved) return; const n = Math.max(0, Math.min(ks.length - 1, Math.round(l / 390) + (dx < -50 ? 1 : dx > 50 ? -1 : 0))), a = t.scrollLeft, t0 = performance.now(), g = () => { if (dg || !tm) return; const u = cl((performance.now() - t0) / 260); t.scrollLeft = a + (n * 390 - a) * (1 - (1 - u) ** 3); if (u < 1) requestAnimationFrame(g); }; tm = setTimeout(() => { tm = 0; t.scrollLeft = n * 390; t.style.scrollSnapType = ''; if (t.onscroll && t.isConnected) t.onscroll(); }, calm ? 0 : 320); if (!calm) requestAnimationFrame(g); });
   $('pg').addEventListener('click', e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
   let sig = '';
