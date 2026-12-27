@@ -5,7 +5,7 @@
 //   sync(): brings all three to this moment;  tiny(i, canvas), snap(i, canvas): a small copy;  touch(v, e), tap(v, e): the same as brush for any plant, and a single tap;  brush(i, e), rest(): a finger or cursor passes through the plant
 //   closer(i), away(): the same plant drawn again with twice the pixels, for zooming in;  took: how long the last plant needed, in ms
 const Real = (() => {
-  const WIDE = 328, TIMES = 2; // WIDE: the inside of the large case
+  const WIDE = 390, TIMES = 2; // WIDE: the inside of the large case
   const took = { make: 0, view: 0, paint: 0 }, kinds = new Map(), slots = [0, 1, 2].map(i => ({ i, box: Object.assign(document.createElement('div'), { className: 'real' }) }));
   let busy = () => false, ready = () => { }, job = 0;
 

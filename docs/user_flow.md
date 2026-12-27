@@ -387,6 +387,12 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - The garden has one long piece of soil per star, with all its plants in it, at the same distances as before. Wide roots of neighbours can cross.
 - The guide still has stand-in drawings.
 
+**The case as one object** (2026-12-28, asked by the user, awaits verdict)
+- The large case is as wide as the screen (390 × 526.5 instead of 328 × 443). No strips of the cases beside it; you change the case by swiping or with the small cases on top.
+- The controls belong to the case, not to the app (the user: the diegetic feel got lost). The soil ends black and goes on as the black base of the case, with its label, settings and water. When you change the case, all of it slides.
+- Label and controls together are 98 high, which leaves exactly the height a case needs at full width. This needs a screen of 390 × 748. On a shorter one (a phone's browser with its bars) the whole wireframe shrinks, with a margin at both sides.
+- This is structure, not style: how the case looks is the user's to design (Figma).
+
 **Still missing:** signing in, what changed while you were away, the computer layout.
 
 # From here to the prototype
