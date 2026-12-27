@@ -44,6 +44,7 @@ const Lab = (() => {
     if (!--p.n) S.packs = S.packs.filter(x => x !== p);
     open = null; save(); draw(); Shell.top();
   }
+  const facts = key => { const q = spec(key).planet; return `${q.name}, ${degrees(q)}, ${sysOf(spec(key).n).lum}, ${q.d}`; };
   function row() {
     const c = C(), r = $('row');
     if (open) {
@@ -55,8 +56,10 @@ const Lab = (() => {
       one(r, '.ic').onclick = () => { open = null; row(); tiles(); }; return;
     }
     if (c.s === 'empty') { r.innerHTML = '<div style="color:var(--soft)">Empty case</div>'; return; }
-    if (c.s === 'ready') { const q = spec(packOf(c).key).planet, y = sysOf(spec(packOf(c).key).n); r.innerHTML = `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${q.name}, ${degrees(q)}, ${y.lum}, ${q.d}</div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>`; return; }
-    r.innerHTML = `<div style="flex:1"><div style="font-size:16px;font-weight:500">${title(c)}</div><div style="color:var(--soft)">Day ${dayAt(len(tryOf(c))) + 1}</div></div>${c.s === 'done' ? '<button class="bt go" id="end">Finish</button>' : c.s === 'dead' ? '<button class="bt" id="end">Clear the case</button>' : ''}<button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
+    if (c.s === 'ready') { const q = spec(packOf(c).key).planet; r.innerHTML = `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${facts(packOf(c).key)}</div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>`; return; }
+    // While it grows, the planet's numbers stay in view: they are needed to set the values. Its labels are behind the dots.
+    const day = `Day ${dayAt(len(tryOf(c))) + 1}`, growing = c.s === 'grow';
+    r.innerHTML = `<div style="flex:1;min-width:0;white-space:nowrap"><div style="font-size:16px;font-weight:500">${esc(title(c))}${growing ? `<span style="font-size:13px;font-weight:400;color:var(--soft);margin-left:10px">${day}</span>` : ''}</div><div style="${growing ? 'font-size:12px' : 'color:var(--soft)'}">${growing ? facts(c.key) : day}</div></div>${c.s === 'done' ? '<button class="bt go" id="end">Finish</button>' : c.s === 'dead' ? '<button class="bt" id="end">Clear the case</button>' : ''}<button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
     $('more').onclick = more; if ($('end')) $('end').onclick = c.s === 'done' ? () => Finish.start(harvest()) : () => { harvest(); draw(); };
   }
   // The plant leaves its case: it moves into the diary, and into the garden if it lived.
@@ -67,8 +70,8 @@ const Lab = (() => {
     S.grown.unshift(y); S.cases[S.at] = empty(); open = null; save(); Garden.stale(); return y;
   }
   function more(sure) {
-    const c = C(), at = S.at;
-    Shell.tray(title(c), `<button class="f t" id="m1"><span>Open in the diary</span>${icon('chevron-right', 18)}</button>${secret(c) ? '' : `<button class="f t" id="m2"><span>See it in the catalogue</span>${icon('chevron-right', 18)}</button>`}<div style="margin-top:auto;display:flex;gap:8px">${sure === true ? '<button class="bt big" id="no">Keep growing</button><button class="bt big go" id="yes">Remove it for good</button>' : c.s === 'grow' ? '<button class="bt big no" id="rm">Remove this plant</button>' : ''}</div>`);
+    const c = C(), at = S.at, q = spec(c.key).planet, L = sysOf(spec(c.key).n);
+    Shell.tray(title(c), `<div style="margin-top:8px;font-weight:500">${q.name}, ${L.name}</div><ul>${q.l.map(l => `<li>${l}</li>`).join('')}</ul><div class="f"><span>Temperature</span><span>${degrees(q)}</span></div><div class="f"><span>Star</span><span>${L.lum}, ${q.d}</span></div><button class="f t" id="m1"><span>Open in the diary</span>${icon('chevron-right', 18)}</button>${secret(c) ? '' : `<button class="f t" id="m2"><span>See it in the catalogue</span>${icon('chevron-right', 18)}</button>`}<div style="margin-top:auto;display:flex;gap:8px">${sure === true ? '<button class="bt big" id="no">Keep growing</button><button class="bt big go" id="yes">Remove it for good</button>' : c.s === 'grow' ? '<button class="bt big no" id="rm">Remove this plant</button>' : ''}</div>`);
     $('m1').onclick = () => { Shell.shut(); Diary.open('case', at); }; if ($('m2')) $('m2').onclick = () => { Shell.shut(); Cat.open(c.key); };
     if ($('rm')) $('rm').onclick = () => more(true); if ($('no')) $('no').onclick = () => more();
     if ($('yes')) $('yes').onclick = () => { harvest('gone'); Shell.shut(); draw(); };

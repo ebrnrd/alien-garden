@@ -157,7 +157,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 - **"Plant 1 seed"** goes to the first empty case, where a button plants it. Greyed out when all cases are full.
 - **Throwing a packet away** is called that, not "put back". Suggested: it asks once more, as the seeds are lost.
 - **A known plant** has a shortcut to its page in the catalogue.
-- After choosing, the planet's labels and numbers stand in the row below the case while the first values are set. Three long labels take two lines there, in small type. Once the seed is planted, name and day take their place.
+- After choosing, the planet's labels and numbers stand in the row below the case while the first values are set. Three long labels take two lines there, in small type. ~~Once the seed is planted, name and day take their place.~~ Changed 2026-12-27, because the user missed them there: while a plant grows, the planet's numbers stay below its name, with the day beside the name. The labels are behind the "more" button, with the numbers once more.
 
 # The solar system on a phone
 **From the user** (2026-12-27)
