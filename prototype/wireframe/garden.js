@@ -1,4 +1,4 @@
-// The garden: one long path, newest plant first. The plants stand still, only the middle one can be touched.
+// The garden: one long path, newest star first, and the newest plant first within a star. The plants stand still, only the middle one can be touched.
 const Garden = (() => {
   const root = $('gar'), GY = 486;
   root.innerHTML = `<div id="so" class="ab"></div><div id="gd" class="ab" tabindex="0" role="group" aria-label="Your garden, scroll sideways"><div id="in"></div></div><button id="ti" class="ab" aria-label="Search the garden">${icon('search', 18)}<span id="gs"></span></button><div id="gn" class="ab" aria-live="polite"></div><button id="od" class="ab bt go">Open in the catalogue</button><div id="sp" class="ab" hidden><button class="ic" id="gc" style="left:8px" aria-label="Back to the garden">${icon('arrow-left')}</button><input id="qf" class="ab" type="text" placeholder="Search a plant" aria-label="Search a plant" autocomplete="off" spellcheck="false"><div id="rs" class="ab" aria-live="polite"></div></div>`;
@@ -6,7 +6,8 @@ const Garden = (() => {
   const star = g => sysOf(spec(g.y.key).n).name, size = g => spec(g.y.key).size, near = p => G.reduce((b, g, i) => Math.abs(g.x - p) < Math.abs(G[b].x - p) ? i : b, 0);
   function build() {
     old = false; const keep = G[now]?.y;
-    G = S.grown.filter(y => !y.end).map(y => ({ y, b: 0, v: 0 })); x = 195; G.forEach((g, i) => { if (i) x += star(g) !== star(G[i - 1]) ? 260 : 160; g.x = x; });
+    // by star, then newest first: a late plant joins its own star
+    G = S.grown.filter(y => !y.end).sort((a, b) => spec(b.key).n - spec(a.key).n).map(y => ({ y, b: 0, v: 0 })); x = 195; G.forEach((g, i) => { if (i) x += star(g) !== star(G[i - 1]) ? 260 : 160; g.x = x; });
     inn.style.width = x + 195 + 'px';
     inn.innerHTML = G.map(g => `<div class="sn" style="left:${g.x - 100}px"></div>`).join('') + G.map(g => { const z = size(g); return `<div class="gp1" style="left:${F(g.x - z / 2)}px;top:${F(GY - .92 * z)}px;width:${F(z)}px;height:${F(z)}px"></div>`; }).join('') + G.map((g, i) => i && star(g) !== star(G[i - 1]) ? `<div class="dl" style="left:${(g.x + G[i - 1].x) / 2 - 1}px"></div>` : '').join('');
     E = many(inn, '.gp1'); G.forEach((_, i) => paint(i)); now = -1;

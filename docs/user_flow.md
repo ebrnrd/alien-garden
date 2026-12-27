@@ -256,7 +256,7 @@ Done for the wireframe (user, 2026-12-27).
 - **A dashed line** stands where the star system changes.
 
 **Suggested,** sketched in the chat
-- Newest plants first. Dead plants stay in the diary. No letters, rings or numbers.
+- Newest star first, and within a star the newest plant first. A plant from an earlier star that is finished late stands with its own star, as the newest one there (user, 2026-12-27). Dead plants stay in the diary. No letters, rings or numbers.
 - Touching the middle plant on a phone without a switch: a swipe always walks, a tap nudges the plant, and pressing for a moment and then moving brushes it. With a mouse, passing over it brushes it and dragging walks.
 - The name on top changes exactly when the dashed line passes the middle of the screen.
 - The star's name on top changes along the way and opens one panel: the search field, and below it the star systems to jump to while nothing is typed.
