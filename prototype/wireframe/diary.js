@@ -2,7 +2,7 @@
 const Diary = (() => {
   const root = $('dia');
   root.innerHTML = `<div id="ds" class="ab">${icon('search', 18)}<input id="dq" type="text" placeholder="Search the diary" aria-label="Search the diary" autocomplete="off" spellcheck="false" enterkeyhint="search"><button id="dx" aria-label="Clear the search" hidden>${icon('x', 18)}</button></div><div id="bd" class="ab" tabindex="0"></div><div id="pg" class="ab" hidden></div>`;
-  let P = [], groups = [], opened = new Set(), cur = [0, 0], ks = [0], want = 1 / 0, run = 0, outside = false;
+  let P = [], groups = [], opened = new Set(), cur = [0, 0], ks = [0], want = 1 / 0, run = 0, outside = false, held = false; // held: left for the catalogue, so the diary returns to this page
   const word = y => y.done ? 'Fully grown' : y.live ? `Growing, day ${dayAt(len(y)) + 1}` : y.end === 'dead' ? 'died on day ' + y.days.length : y.end ? 'removed on day ' + y.days.length : y.days.length + ' days';
   const best = p => p.y.reduce((a, b) => 'SABCD'.indexOf(b.r || 'X') < 0 ? a : !a.r || 'SABCD'.indexOf(b.r) <= 'SABCD'.indexOf(a.r) ? b : a);
   const label = y => y.un && !isKnown(y.key) ? 'Unknown' : nameOf(y.key);
@@ -41,7 +41,8 @@ const Diary = (() => {
   function land(k) { stop(); cur[1] = k; const p = P[cur[0]], y = Y(); $('sb').textContent = `${spec(p.key).code}, ${ks.length > 1 ? `try ${k + 1}, ` : ''}${word(y)}`; $('sd').max = len(y); $('sd').value = at(y); ks.forEach((z, n) => { pane(z).inert = z !== k; if (ks.length > 1) $('dt').children[n].className = z === k ? 'on' : ''; }); }
   function page(i, j) {
     cur = [i, j]; want = 1 / 0; const p = P[i]; ks = p.y.map((_, k) => k).reverse(); $('pg').hidden = false; $('bd').inert = $('ds').inert = true;
-    $('pg').innerHTML = `<button class="ic" id="db" style="left:8px" aria-label="Back">${icon('arrow-left')}</button><div class="ab" style="left:60px;top:11px"><div class="nm">${esc(p.n)}</div><small id="sb"></small></div><div class="ab" id="tk2" tabindex="0" role="group" aria-label="Tries, scroll sideways">${ks.map(() => '<div class="pane"><div class="ab pt" style="left:21px;top:0;width:348px;height:348px"></div><div class="ab rg" style="left:14px;top:354px;width:188px;height:188px"></div><div class="ab nf" style="left:218px;top:352px;width:156px"></div></div>').join('')}</div><input id="sd" class="ab" style="left:16px;top:610px;width:304px" type="range" min="0.03" step="0.01" aria-label="Day"><button id="pb2" class="ab" style="left:330px;top:610px;width:44px;height:44px;text-align:center;font-size:22px"></button><div id="dt" class="ab" aria-hidden="true">${ks.length > 1 ? ks.map(() => '<span></span>').join('') : ''}</div>`;
+    $('pg').innerHTML = `<button class="ic" id="db" style="left:8px" aria-label="Back">${icon('arrow-left')}</button><div class="ab" style="left:60px;top:11px"><div class="nm">${esc(p.n)}</div><small id="sb"></small></div><div class="ab" id="tk2" tabindex="0" role="group" aria-label="Tries, scroll sideways">${ks.map(() => '<div class="pane"><div class="ab pt" style="left:49px;top:0;width:292px;height:292px"></div><div class="ab rg" style="left:14px;top:298px;width:188px;height:188px"></div><div class="ab nf" style="left:218px;top:296px;width:156px"></div></div>').join('')}</div><input id="sd" class="ab" style="left:16px;top:554px;width:304px" type="range" min="0.03" step="0.01" aria-label="Day"><button id="pb2" class="ab" style="left:330px;top:554px;width:44px;height:44px;text-align:center;font-size:22px"></button><div id="dt" class="ab" aria-hidden="true">${ks.length > 1 ? ks.map(() => '<span></span>').join('') : ''}</div>${isKnown(p.key) ? '<button id="oc" class="ab bt go">Open in the catalogue</button>' : ''}`;
+    if ($('oc')) $('oc').onclick = () => { stop(); held = true; Cat.open(p.key); };
     draw(); run = 0; sign(); land(j); Shell.light(); const tk = $('tk2'); tk.scrollLeft = ks.indexOf(j) * 390; tk.onscroll = () => { const k = ks[Math.max(0, Math.min(ks.length - 1, Math.round(tk.scrollLeft / 390)))]; if (k !== cur[1]) land(k); };
     $('sd').oninput = e => { stop(); const v = +e.target.value; want = v >= len(Y()) - .005 ? 1 / 0 : v; draw(); }; $('pb2').onclick = play;
     $('db').onclick = close;
@@ -62,7 +63,7 @@ const Diary = (() => {
   let sig = '';
   const mark = () => S.cases.map(c => c.days ? c.s + c.days.length + Math.round(age(c) * 40) : '').join() + S.grown.length;
   return {
-    root, show() { sig = mark(); if ($('pg').hidden) list(); }, hide: stop, isOpen: () => !$('pg').hidden, close,
+    root, show() { held = false; sig = mark(); if ($('pg').hidden) list(); }, hide: stop, isOpen: () => !$('pg').hidden, held: () => held, close,
     tick() { if ($('pg').hidden && mark() !== sig) { sig = mark(); list(); } },
     open(kind, n) { $('dq').value = ''; $('dx').hidden = true; build(); const y = kind === 'case' ? S.cases[n] : S.grown[n], i = P.findIndex(p => p.y.some(x => x === y || x.c === y)), j = P[i].y.findIndex(x => x === y || x.c === y); Shell.go('dia', true); outside = true; page(i, j); }
   };

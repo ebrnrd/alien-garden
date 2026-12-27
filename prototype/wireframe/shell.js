@@ -3,10 +3,10 @@ const Shell = (() => {
   const T = { sky: ['Solar system', 'planet', Sky], lab: ['Laboratory', 'flask', Lab], dia: ['Diary', 'notebook', Diary], gar: ['Garden', 'plant', Garden] };
   let cur = '', sel = 0, sure = false, goal = null, tm = 0; // goal: the empty case waiting for a packet
   $('tabs').innerHTML = Object.entries(T).map(([k, [n, i]]) => `<button data-t="${k}">${icon(i)}${n}</button>`).join('');
-  many($('tabs'), 'button').forEach(b => b.onclick = () => { const k = b.dataset.t; goal = null; if (k === 'sky' && cur === 'sky') { if (Cat.isOpen()) Cat.close(); else Sky.home(); } else if (k === 'dia' && Diary.isOpen()) Diary.close(); go(k); });
+  many($('tabs'), 'button').forEach(b => b.onclick = () => { const k = b.dataset.t; goal = null; if (k === 'sky' && cur === 'sky') { if (Cat.isOpen()) Cat.close(); else Sky.home(); } else if (k === 'dia' && Diary.isOpen() && !Diary.held()) Diary.close(); go(k); });
   function go(k, keep) {
     if (k === cur) { light(); return; }
-    if (cur) T[cur][2].hide?.(); if (k === 'dia' && !keep && Diary.isOpen()) Diary.close();
+    if (cur) T[cur][2].hide?.(); if (k === 'dia' && !keep && Diary.isOpen() && !Diary.held()) Diary.close();
     cur = k; for (const t in T) { T[t][2].root.classList.toggle('on', t === k); T[t][2].root.inert = t !== k; }
     T[k][2].show(); tabs(); light();
   }
