@@ -221,7 +221,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
    - From the user (2026-12-27): a play button at the right of the slider replays the growth. At the end it starts again from the seed, so a button to go back to the beginning isn't needed (suggested).
    - From the user (2026-12-27): a setting that was changed on that day can be tapped. It opens in place and lists every edit with its time ("13:05, 24° → 33°"); for water, every watering. The closed row shows the value at the start and at the end of the day. Decided (user, 2026-12-27): a long list scrolls in its place, with the last visible row cut in half to show that there is more. Changes to one setting within a few minutes are stored as one edit, because the plant has no time to react to brief adjustments.
 4. **The discovery,** only for those who planted it while undiscovered: "Discovered by you and 3 others", choose the two words of the name, or decide later.
-5. **The garden:** the plant takes its place among the others. From there back to the empty case, or stay.
+5. **The garden:** the plant moves straight to its place in the real garden. A screen in between ("Plant something new" or "Stay in the garden") was dropped: it had no purpose (user, 2026-12-27).
 
 # The diary on a phone
 Done for the wireframe (user, 2026-12-27).

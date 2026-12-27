@@ -62,7 +62,7 @@ main{display:flex;justify-content:center;gap:32px;padding:20px}
 
 /* a plant's life */
 .dh{font-size:17px;font-weight:500;height:30px}#ph .st{display:flex;justify-content:space-between;width:100%;height:32px;align-items:center;border-top:1px solid #333;border-radius:0}.st span{color:#aaa}.st b{font-weight:400;display:flex;align-items:center;gap:2px;white-space:nowrap}#ph button.st b{font-weight:500}.ls{height:128px;overflow-y:auto;border-top:1px solid #333}#ph .ls .st{height:29px}
-#fin{position:absolute;inset:0;background:#111;z-index:10;animation:in .5s}@keyframes in{from{opacity:0}}#pt,#gl{transition:left .9s,top .9s,width .9s,height .9s}#gl{left:0;width:390px;height:1px;background:#666}#ph .hd{left:16px;top:16px;width:358px;display:flex;justify-content:space-between;color:#ccc}#ui{left:16px;top:396px;width:358px;height:336px}
+#fin{position:absolute;inset:0;background:#111;z-index:10;animation:in .5s}@keyframes in{from{opacity:0}}#fin.out{opacity:0;transition:opacity .4s;pointer-events:none}#pt,#gl{transition:left .9s,top .9s,width .9s,height .9s}#gl{left:0;width:390px;height:1px;background:#666}#ph .hd{left:16px;top:16px;width:358px;display:flex;justify-content:space-between;color:#ccc}#ui{left:16px;top:396px;width:358px;height:336px}
 #ph select{flex:1;min-width:0;height:46px;background:#111;color:#fff;border:1px solid #999;border-radius:4px;font:inherit;font-size:16px;padding:0 10px}
 
 /* diary */
