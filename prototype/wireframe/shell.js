@@ -51,7 +51,7 @@ const Shell = (() => {
     });
   }
   // How fast this device is with the real plants, in thousandths of a second
-  function speed() { const q = Real.took, r = Math.round, t = `Real plants: ${r(q.make)} ms to invent the last one, ${r(q.view)} to prepare it, ${r(PlantView.ms || q.paint)} per picture while it moves`; many(document, '#spd').forEach(e => { if (e.textContent !== t) e.textContent = t; }); }
+  function speed() { const q = Real.took, r = Math.round, t = `Real plants: ${r(q.make)} ms to invent the last one, ${r(q.view)} to prepare it, ${PlantView.ms ? r(PlantView.ms * 10) / 10 + ' per picture while it moves' : 'touch a plant to see how fast it moves'}`; many(document, '#spd').forEach(e => { if (e.textContent !== t) e.textContent = t; }); }
   function beat() { sync(); T[cur][2].tick(); tabs(); speed(); }
   function start() {
     try { S = JSON.parse(localStorage.getItem(SAVE)); } catch { } if (!S || !S.cases) fresh(); else openWorld();
