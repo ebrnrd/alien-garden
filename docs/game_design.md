@@ -5,7 +5,7 @@ How sure each point is:
 - **Suggested:** proposed in the discussion, not confirmed. Don't build on it without asking.
 - **Open:** a question without an answer yet.
 
-Solar systems, planets, packets and the catalogue are a concept. None of it is in the game; three test pages try out parts of it (`prototype/systems/`, `prototype/planets/` and `prototype/catalogue/`).
+Solar systems, planets, seeds and the catalogue are a concept. None of it is in the game; three test pages try out parts of it (`prototype/systems/`, `prototype/planets/` and `prototype/catalogue/`).
 
 # Pillars
 **Decided** 2026-12-24, from what the user felt while playing the prototype. New ideas are judged by these. They can still change: the slow test is running, and nothing with other players has been tried.
@@ -51,7 +51,7 @@ Solar systems, planets, packets and the catalogue are a concept. None of it is i
 A recap from 2026-12-24. The user corrected the parts they disagreed with; those corrections are in the sections below.
 1. A solar system is here for a while, with a few planets. Then it leaves and another one comes.
 2. The player looks at its planets: labels, numbers, how much is discovered, the plants found so far. They wonder what lives there.
-3. They take a packet of seeds: an undiscovered plant, or a known one from the catalogue.
+3. They take a seed: of an undiscovered plant, or of a known one from the catalogue.
 4. They plant a seed in a case and set the knobs from what they know about the planet. That is a first guess, not the answer.
 5. They visit about once a day, see what changed, water, maybe turn a knob, and leave. Later stages of growth can change what the plant needs.
 6. The plant is fully grown. A letter tells how it went, never what it wanted. Whoever discovered it votes on its name.
@@ -76,7 +76,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 **Decided**
 - One solar system is active at a time, with several planets. It stays **two weeks** (user, 2026-12-26), then it leaves and another one comes. That is time for about two rounds of the slowest plants or four of the fastest.
 - **Between two systems, all players travel for one hour** aboard the same spaceship (user, 2026-12-27). No new seeds during that time; everything else goes on. It also moves the hour of the departure by one each time. Screens in [[user_flow]].
-- **When it leaves, its seeds are gone, for everyone** (user, 2026-12-26). Only the packets a player still holds can be planted. Once they are empty, that plant can't be grown again, not even by those who have it in their garden.
+- **When it leaves, its seeds are gone, for everyone** (user, 2026-12-26). Only the seeds a player still holds, three at most, can be planted. After that, that plant can't be grown again, not even by those who have it in their garden.
 - **Leaving means only that: no more seeds** (user, 2026-12-26). The catalogue stays open. An undiscovered seed that finishes later, even after the system has changed, is still added to its place and counts as a discovery.
 - Somebody who joins shortly before the end gets no special treatment (user, 2026-12-26).
 - Each system has a shared catalogue of its plants, which players fill together.
@@ -102,19 +102,21 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 - Difficulty comes from real values: how extreme the planet is, how narrow its temperature range, how much its plants forgive.
 - Hard planets should fill up more slowly, so towards the end they are where something new can still be found.
 
-# Seeds and packets
+# Seeds
 **Decided**
 1. The player chooses a planet.
-2. They take a packet: either a plant already discovered, picked from the catalogue, or a random undiscovered one.
-3. A packet holds several seeds of the same plant, so there are several tries.
-4. A player holds at most three packets, in any mix of known and unknown. Its seeds go into any case: three different plants, or the same one three times.
-5. An empty packet can be replaced, and a packet can be put back for another one. There is no daily allowance.
-6. A packet shows when its plant has been discovered in the meantime, so the player knows before planting the next seed.
+2. They take **one seed**: either of a plant already discovered, picked from the catalogue, or of a random undiscovered one.
+3. A player holds at most three seeds, in any mix of known and unknown. Each is planted once.
+4. A seed can be thrown away for another one. There is no daily allowance.
+5. **A seed whose plant died is lost** (user, 2026-12-27): it can't be planted again. A known plant can be taken from the catalogue once more while its system is here; an undiscovered one can't be asked for.
+6. A seed shows when its plant has been discovered in the meantime, so the player knows before planting it.
+
+**Single seeds instead of packets of three** (user, 2026-12-27), to be judged by how it feels. While testing, most plants reached full growth, so two seeds were left over each time and thrown away to get something new. The three were meant as three tries, from a time when plants died more easily.
 
 ## The four rules of a system
 **Decided** (user, 2026-12-26), after a simulation. Two goals behind them, both from the user: a system must be completable while it is here "at all costs", and people who come late should still get to discover something.
 1. **Every plant can be found from the first day,** about one plant per active player of the system before.
-2. **An unknown packet holds the undiscovered plant of that planet that the fewest people have started.**
+2. **An unknown seed is of the undiscovered plant of that planet that the fewest people have started.**
 3. **When the system leaves, there are no more seeds.** A plant discovered after that still counts, and its seeds can be taken for four days.
 4. **A name is final four days after its first proposal, always** (user, 2026-12-27; before: when the system leaves, but never earlier than four days after the discovery). While nobody has proposed one, voting stays open.
 
@@ -126,13 +128,29 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 | 200 players | 200 | 93 % | day 13 |
 | 1,000 players | 750 | 83 % | day 13 to 14 |
 
-- The simulated players are a guess: three cases, a visit a day, 70 % take unknown packets, 15 % of attempts fail. The planets were treated as one.
+- This table was made with packets of three seeds. The simulated players are a guess: three cases, a visit a day, 70 % take unknown packets, 15 % of attempts fail. The planets were treated as one.
 - With 1.5 plants per player, about half of the systems with 50 players are completed, and only 10 % with 200.
 - The last days can't have unknown plants in a system that is completed in time: every plant takes at least three days.
 - Most discoverers finish in time to vote (numbers under "Naming a plant"). The others are still credited.
 - **Open:** hundreds of plants need more variety than the generator has, and are a lot to browse. A highest number is needed, or more planets. And the first system needs a guessed number of players.
 
-**Measured again on 2026-12-27, with the made-up players of the wireframe** (`node prototype/wireframe/world-test.js`). They are less perfect than the first ones: they visit on about 4 of 5 days, choose between three planets, fail more often on hard planets, and 8 % are replaced at every star. Still a guess. One player of each world does nothing, because that place is yours.
+**With single seeds, 2026-12-27** (`node prototype/wireframe/world-test.js`). The same made-up players as in the next table; in brackets the result with packets of three.
+
+| Players | Plants | Every plant found in time | Discoverers per plant | Found by one person only |
+|---|---|---|---|---|
+| 5 | 4 (1 per player) | 99 % (75 %) | 2.5 (1.9) | 14 % (41 %) |
+| 50 | 34 (0.7 per player) | 100 % of systems (91 %) | 4.6 (2.8) | 2 % (26 %) |
+| 50 | 49 (1 per player) | 97 % (76 %) | 3.6 (2.3) | 9 % (40 %) |
+| 1,000 | 500 (0.5 per player) | 100 % (92 %) | 6.6 (4.3) | 0 % (10 %) |
+| 1,000 | 749 (the limit) | 100 % (83 %) | 5.0 (3.3) | 3 % (22 %) |
+
+- **One plant per player now works,** so the suggestion of 0.7 and 0.5 below is no longer needed.
+- The reason: the made-up players used to plant leftover seeds of plants that were already known. Now every empty case gets a new choice.
+- Only about 4 % of players discover nothing at a star, before it was one in ten or more. On average a player finds three or four plants.
+- The last plant is found around day 11 of 14 (50 players, 1 per player). Systems fill up sooner, so there is less left to discover in the last days.
+- For 1,000 players only three worlds were tried.
+
+**Measured before that, with packets of three, on 2026-12-27, with the made-up players of the wireframe** (`node prototype/wireframe/world-test.js`). They are less perfect than the first ones: they visit on about 4 of 5 days, choose between three planets, fail more often on hard planets, and 8 % are replaced at every star. Still a guess. One player of each world does nothing, because that place is yours.
 
 | Players | Plants | Every plant found in time | Plants found in time | Discoverers per plant | Found by one person only |
 |---|---|---|---|---|---|
@@ -144,7 +162,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 
 The table is with automatic discoveries (see "Discovering a plant"). Before, when a plant only counted once its player came by, 60 % of systems with 50 players and 42 % of those with 1,000 were completed. For 1,000 players only two worlds with six stars each were tried, so those percentages are rough.
 
-- **One plant per active player is too many to complete a system "at all costs".** Usually only a plant or two is missing. With visits every day it is 83 % instead of 76 % (50 players), so it isn't only a matter of diligence. Suggested: 0.7 per player in small worlds, 0.5 in large ones.
+- **One plant per active player is too many to complete a system "at all costs".** Usually only a plant or two is missing. With visits every day it is 83 % instead of 76 % (50 players), so it isn't only a matter of diligence. Suggested then: 0.7 per player in small worlds, 0.5 in large ones. No longer needed with single seeds.
 - **Votes are small.** A plant has 2 to 5 discoverers, however many players there are, because the plants grow in number with the players. In a world of 50, four in ten plants have a single discoverer, with nobody to vote with. Fewer plants per player help here too.
 - **The words run out.** 73 x 69 words give 5,037 names. With 750 plants per star they are used up after six or seven stars, about three months. With 50 players they last for years.
 - **Hiding what others see is hardly needed.** Half of all plants are grown by 5 people or fewer, even with 1,000 players. Only the most popular one reaches 170 or more.
@@ -153,15 +171,13 @@ The table is with automatic discoveries (see "Discovering a plant"). Before, whe
 Three cases for now (user, 2026-12-26); the user isn't sure about the number yet.
 
 **Suggested**
-- Three seeds per packet. (Older ideas: five or ten seeds, and ripe fruit that refills the packet.)
-- The last day of a system is a choice of which three packets to take along.
+- The last day of a system is a choice of which three seeds to take along.
 
 # Discovering a plant
 **Decided**
 - **A seed counts if it was planted while the plant was still undiscovered** and then grows to full. Everyone who managed that is credited, not only the first.
-- Each seed counts for itself. A second seed planted after the discovery doesn't count, even from the same packet. Losing the race is fine.
+- Each seed counts for itself. One planted after the discovery doesn't count, even if it was taken before. Losing the race is fine.
 - **A plant enters the catalogue by itself, the moment it is fully grown** (user, 2026-12-27), also while its player is away. Nobody loses a discovery because they slept or skipped a day, and systems are completed more often. The price: slightly more plants have a single discoverer, and others may see your plant in the catalogue before you do. Until a discoverer comes back it is called "Unnamed".
-- This leaves a real choice: plant all seeds at once for the best chance, or one at a time to learn from each.
 
 **Suggested**
 - Any grade counts. A plant that died doesn't.
@@ -394,7 +410,7 @@ The suggestions here and in the next section: the user finds them interesting an
 - Normally every plant of a system should be discovered before it leaves, not half of them.
 
 **Suggested**
-- Random unknown packets only draw from what is still undiscovered, so towards the end everyone works on the last ones. That helps to complete a system.
+- Random unknown seeds only draw from what is still undiscovered, so towards the end everyone works on the last ones. That helps to complete a system.
 
 # When everything is discovered
 **Open**, suggested so far:
@@ -420,7 +436,7 @@ The suggestions here and in the next section: the user finds them interesting an
 
 Suggested for the stages, not confirmed:
 - Four stages, each announced by the plant itself: seedling (small first leaves), growing (they wither, the real leaves come), flowering (buds), fruit. Plants without flowers or fruit have fewer.
-- The changes are rolled from the seed, so all seeds of a packet have the same ones: what the first seed teaches helps with the second.
+- The changes belong to the species, so all its seeds have the same ones: what the first try teaches helps with the next.
 - More changes make a harder plant. The soil never changes, and needs stay within what the planet allows.
 - A change comes slowly, after the new stage can be seen, so a mild sign comes long before any harm.
 
@@ -475,9 +491,9 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 # Open questions
 - **How many plants per planet?** With three cases, two weeks and 3 to 7 days per plant, one player can finish about 6 to 12 plants per system.
 - **Few players:** is it still fun for five people, or alone?
-- **Siblings in the game itself:** the seeds of one packet would each grow a sibling, with the same needs. In the prototype the same seed still grows the same plant.
+- **Siblings in the game itself:** seeds of one species would each grow a sibling, with the same needs. In the prototype the same seed still grows the same plant.
 - **The clear ending:** the letters S to D are a stand-in. Only the player who grew the plant sees them (user, 2026-12-26). A better idea than marks is wanted.
-- **How many seeds in a packet?** Suggested: three.
+- **Do single seeds feel right?** Being tried since 2026-12-27, also that a dead plant's seed is lost.
 - **How fast does the soil dry?** Needs more testing: a mistake with water shouldn't take too long to fix (user, 2026-12-26).
 - **More information about planets:** to be worked out later. Now: temperature range, distance to the star, luminosity.
 - **Tending** (pruning and so on): kept as an idea, as long as it stays simple.
@@ -488,15 +504,16 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 | Trading, money, currency, a seed shop | Not this game |
 | Planets that open one after the other as players discover plants | The planet should be the player's choice |
 | Small expeditions, each with its own catalogue | Would undermine the feeling of everyone exploring together |
-| Packets handed out every day | They pile up, and visiting becomes a duty |
-| All seeds of a packet count once the first was planted in time | More complicated, and it removes the choice between planting all at once or one by one |
-| Keeping it secret that the plant in your packet has been discovered | The player has to know before planting the next seed |
+| Seeds handed out every day | They pile up, and visiting becomes a duty |
+| Packets with several seeds of one plant | Most plants reach full growth, so the other seeds were left over (user, 2026-12-27) |
+| Planting a seed again after its plant died | The user said no (2026-12-27) |
+| Keeping it secret that the plant of your seed has been discovered | The player has to know before planting it |
 | Hiding a planet's pictures, or showing only outlines, until the player has planted something from it | A forced limit just to solve one problem, not elegant |
 | Showing in the catalogue that someone is growing an undiscovered plant right now | The user said no; the percentage is enough |
 | Free text for plant names | Somebody would have to moderate it |
 | Hiding a discovered plant in the catalogue until it has a name | Weird edge cases, too complicated (user, 2026-12-27). It is shown as "Unnamed"; in the simulation half are named within a day |
 | Latin names made by the game, with the discoverer's username in them | Usernames need moderation too, and combining words is more fun |
 | Giving out an unknown plant for only two days, or opening a few unknown plants per day | The last ones open too late: systems were hardly ever completed in time (simulated) |
-| Planting a species again from the garden after its system has left | Only leftover seeds: leaving has to mean something |
+| Planting a species again from the garden after its system has left | Only seeds still in hand: leaving has to mean something |
 | Written field notes about a seed | Too specific, and no generated text in the game |
 | Showing what a plant wanted, or a picture of the perfect plant | Takes away the reason to try again |

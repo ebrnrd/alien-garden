@@ -8,7 +8,6 @@ All fourteen were answered by the user on 2026-12-26 and moved to [[game_design]
 | Question | Suggestion |
 |---|---|
 | **What replaces the letters?** They stay personal and are a stand-in until there is a better idea. The wireframe needs a place for "how it went", whatever it will be | Growth rings, like in a tree: one ring per day, wide on good days, narrow on bad ones. A well kept plant has wide, even rings. It shows how it went without judging, never says what was wrong, and doesn't need colour |
-| **How many seeds in a packet?** | Three |
 | **How fast does the soil dry?** | Look at the slow test first |
 | **Which needs change, and when?** Agreed: easy plants never, hard ones up to two or three times | One need per new stage, never the soil. Parked for later (user, 2026-12-26) |
 
@@ -17,10 +16,10 @@ Build it so that these are easy to switch, then try them with simulated players.
 
 | # | Question | Suggestion |
 |---|---|---|
-| 15 | Does one plant per active player hold up with real people? | Measured 2026-12-27: too many. Suggested 0.7 per player, 0.5 in large worlds. Table in [[game_design]] |
+| 15 | Does one plant per active player hold up with real people? | Measured 2026-12-27: yes, since seeds are taken one at a time. Table in [[game_design]] |
 | 16 | Is it fun for five people, or alone? | The dial in `prototype/wireframe` (5, 50 or 1,000 players) is built; to be felt by playing |
 | 18 | What happens when everything is discovered? | A mark on the planet. The "one last plant" idea later |
-| 19 | Do all seeds of a packet want exactly the same? | Yes at first. See "Sharing the answer" below |
+| 19 | Do all seeds of a species want exactly the same? | Yes at first. See "Sharing the answer" below |
 | 20 | Can conditions the case can't recreate, like wind, matter for care? | No, only for the looks |
 | 21 | Which words for plant names? | The user writes them; can happen at any time |
 | 22 | Colour with a meaning on planets | The "hint" setting |

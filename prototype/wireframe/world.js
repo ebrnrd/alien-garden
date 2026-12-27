@@ -30,10 +30,10 @@ const World = (() => {
     players = players.filter(P => !P.left);
     push(arriveAt(n + 1), () => arrive(n + 1));
   }
-  // ---------- packets ----------
+  // ---------- seeds ----------
   const undiscovered = (n, p) => stars[n] ? stars[n].planets[p].all.filter(r => !r.since) : [];
   const canTake = (r, t) => r.since && !travelling(t) && (r.n === starAt(t) || r.since >= leaveAt(r.n) && t < r.since + 4 * DAY); // found after the departure: four more days
-  // An unknown packet holds the undiscovered plant that the fewest people have
+  // An unknown seed is of the undiscovered plant that the fewest people have
   function unknown(n, p, held, r) { let best = [], m = 1 / 0; for (const x of undiscovered(n, p)) if (!held.includes(x.key)) { if (x.out < m) { m = x.out; best = []; } if (x.out === m) best.push(x); } return best[Math.floor(r() * best.length)]; }
 
   // ---------- a grown plant, and its name ----------
@@ -69,8 +69,8 @@ const World = (() => {
   }
   let born = 0;
   function join(you) {
-    const id = born++, r = rnd(o.seed * 7919 + id * 104729 + 17), P = { id, r, say: rnd(o.seed * 101 + id * 7307 + 29), cases: [null, null, null], packs: [], acted: 0 }; players.push(P); users[id] = you ? 'You' : username(id); if (you) return;
-    Object.assign(P, { keen: o.daily ? 1 : .55 + r() * .45, bold: r() < .12 ? .15 : .55 + r() * .45, clumsy: .5 + r(), care: r(), taste: [.4 + r(), .4 + r(), .4 + r()], both: r() < .3 }); // both: plants several seeds of one plant at once
+    const id = born++, r = rnd(o.seed * 7919 + id * 104729 + 17), P = { id, r, say: rnd(o.seed * 101 + id * 7307 + 29), cases: [null, null, null], acted: 0 }; players.push(P); users[id] = you ? 'You' : username(id); if (you) return;
+    Object.assign(P, { keen: o.daily ? 1 : .55 + r() * .45, bold: r() < .12 ? .15 : .55 + r() * .45, clumsy: .5 + r(), care: r(), taste: [.4 + r(), .4 + r(), .4 + r()] });
     let day = Math.max(clock, o.t0) + r() * DAY; const next = () => { day += DAY; push(day + (r() - .5) * 4 * HOUR, visit); };
     const visit = () => { if (P.left) return; if (r() < P.keen) play(P); next(); }; push(day, visit);
   }
@@ -84,31 +84,25 @@ const World = (() => {
   function play(P) {
     const t = clock, r = P.r, n = starAt(t);
     P.cases = P.cases.map(c => { if (!c || t < c.end) return c; if (c.first) named(P, recs.get(c.key)); return null; });
-    const growing = k => P.cases.some(c => c && c.key === k), isNew = k => !recs.get(k).since;
-    // Whoever looks for new plants throws away what has been found in the meantime
-    P.packs = P.packs.filter(k => { if (!k.un || isNew(k.key) || r() > P.bold) return true; if (k.n === 3) recs.get(k.key).out--; return false; });
+    if (travelling(t)) return;
+    // Every empty case gets a new seed, planted at once
     for (let i = 0; i < 3; i++) {
       if (P.cases[i]) continue;
-      let k = P.packs.find(k => !growing(k.key)) || P.both && P.packs.find(k => isNew(k.key));
-      if (!k && P.packs.length < 3 && !travelling(t)) {
-        const held = [...P.packs, ...P.cases].filter(Boolean).map(x => x.key); let x = null;
-        if (r() < P.bold) { const w = P.taste.map((v, p) => v * undiscovered(n, p).length), a = w[0] + w[1] + w[2]; let z = r() * a; const p = w.findIndex(v => v && (z -= v) < 0); if (p >= 0) x = unknown(n, p, held, r); }
-        if (!x) { const l = stars[n].planets.flatMap(q => q.known); x = l[Math.floor(r() * l.length)]; if (x && held.includes(x.key)) x = null; }
-        if (x) { k = { key: x.key, un: !x.since, n: 3, tries: 0 }; x.out++; P.packs.push(k); P.acted = n; }
-      }
-      k ||= P.packs[0]; if (!k) continue;
-      const x = recs.get(k.key), d = days(k.key), dies = r() < Math.min(.6, (.03 + .04 * o.hard(x.n, x.p)) * P.clumsy / (1 + k.tries)); k.tries++;
-      P.cases[i] = { key: k.key, sown: t, dies, end: t + (dies ? 2 + Math.floor(r() * 3) : d) * DAY, q: Math.min(1, .55 + r() * .4 + P.care * .15) }; P.acted = n;
+      const held = P.cases.filter(Boolean).map(c => c.key); let x = null;
+      if (r() < P.bold) { const w = P.taste.map((v, p) => v * undiscovered(n, p).length), a = w[0] + w[1] + w[2]; let z = r() * a; const p = w.findIndex(v => v && (z -= v) < 0); if (p >= 0) x = unknown(n, p, held, r); }
+      if (!x) { const l = stars[n].planets.flatMap(q => q.known); x = l[Math.floor(r() * l.length)]; if (!x || held.includes(x.key)) continue; }
+      x.out++;
+      const d = days(x.key), dies = r() < Math.min(.6, (.03 + .04 * o.hard(x.n, x.p)) * P.clumsy);
+      P.cases[i] = { key: x.key, sown: t, dies, end: t + (dies ? 2 + Math.floor(r() * 3) : d) * DAY, q: Math.min(1, .55 + r() * .4 + P.care * .15) }; P.acted = n;
       // It is in the catalogue the moment it is fully grown. The name waits for the next visit
       if (!dies) { const c = P.cases[i]; push(c.end, () => { c.first = grew(P.id, x, c.sown, c.q); }); }
-      if (!--k.n) P.packs.splice(P.packs.indexOf(k), 1);
     }
   }
 
   // ---------- what you do ----------
   const DO = {
     take: key => { recs.get(key).out++; players[0].acted = starAt(clock); return true; },
-    drop: key => { recs.get(key).out--; return true; }, // a packet thrown away without planting any of it
+    drop: key => { recs.get(key).out--; return true; }, // a seed thrown away instead of planted
     grew: (key, sown, q) => grew(YOU, recs.get(key), sown, q),
     vote: (key, name) => vote(YOU, recs.get(key), name), propose: (key, name) => propose(YOU, recs.get(key), name),
     tidy: key => { const r = recs.get(key), x = r.props.find(x => x.by === YOU && !x.votes.size); if (x && !r.closed) release(r, x); return true; } // nobody backs your name any more: it is free again

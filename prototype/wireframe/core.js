@@ -74,7 +74,7 @@ const picture = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path
 const bare = (key, o) => `<svg viewBox="0 0 100 100" aria-hidden="true">${plant(key, o)}</svg>`;
 
 // ---------- everything the player has ----------
-const SAVE = 'cosmic-garden-wireframe-4';
+const SAVE = 'cosmic-garden-wireframe-5';
 let S;
 const now = () => Date.now() + S.off;
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { } };
@@ -100,7 +100,7 @@ const openWorld = () => { S.log = World.open({ ...S.world, hard, words: Words },
 const tell = (...a) => { const ok = World.act(now(), ...a); save(); return ok; };
 function fresh(size = 50) {
   const t = Date.now(), leave = t + 6 * DAY + 4 * HOUR + 32 * 6e4 + 18e3;
-  S = { off: 0, sys: FIRST, leave, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leave - STAY - (FIRST - 1) * (STAY + HOUR) }, log: [], seen: FIRST + 'm', found: [], packs: [], cases: [], grown: [], at: 0, next: 1, remind: false };
+  S = { off: 0, sys: FIRST, leave, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leave - STAY - (FIRST - 1) * (STAY + HOUR) }, log: [], seen: FIRST + 'm', found: [], seeds: [], cases: [], grown: [], at: 0, next: 1, remind: false };
   openWorld(); World.to(t);
   // The example history picks among what the others have found. In a small world there is less of it.
   const all = n => [0, 1, 2].flatMap(p => knownOf(n, p)), some = (l, n) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n);
@@ -114,7 +114,7 @@ function fresh(size = 50) {
   const left = [0, 1, 2].flatMap(p => goneOf(FIRST, p)), use = f => { const i = left.findIndex(f); return i < 0 ? null : left.splice(i, 1)[0]; };
   const ripe = use(x => spec(x).days < 8), slow = use(x => spec(x).days > 5) || use(() => true), other = use(() => true), z = ripe && spec(ripe).days;
   S.cases = [slow ? grow(slow, 1, 2.6, [1, .95, .9]) : empty(), ripe ? { ...grow(ripe, 1, z, Array.from({ length: z }, (_, i) => [.95, 1, .7, .4, .8, 1, 1][i])), s: 'done' } : empty(), empty()];
-  S.packs = [[other, 1, 3], [e, 0, 2]].filter(x => x[0]).map(([key, un, n], i) => ({ id: i + 1, key, un, n })); S.next = 10; for (const x of [slow, ripe, other, e]) if (x) tell('take', x);
+  S.seeds = [[other, 1], [e, 0]].filter(x => x[0]).map(([key, un], i) => ({ id: i + 1, key, un })); S.next = 10; for (const x of [slow, ripe, other, e]) if (x) tell('take', x);
   if (ripe) finished(S.cases[1], t);
   S.grown.forEach(y => { y.seed = S.next++; });
 }
@@ -133,14 +133,14 @@ const tag = key => Names.open(key) ? ' <i class="ti ti-pencil vi" role="img" ari
 const yours = key => [...S.grown.filter(y => y.key === key && !y.end), ...S.cases.filter(c => c.s === 'done' && c.key === key).map(c => ({ ...tryOf(c), at: S.cases.indexOf(c) }))];
 const mine = key => yours(key).length > 0;
 
-// ---------- packets ----------
-const held = () => [...S.packs, ...S.cases].map(x => x.key);
-function takeSeeds(n, p, key) {
-  if (S.packs.length > 2) return null; const un = !key;
+// ---------- seeds in hand: three at most, each planted once ----------
+const held = () => [...S.seeds, ...S.cases].map(x => x.key);
+function takeSeed(n, p, key) {
+  if (S.seeds.length > 2) return null; const un = !key;
   if (un ? !(key = here(n) && World.unknown(n, p, held())) : !World.canTake(key)) return null;
-  const k = { id: S.next++, key, un: +un, n: 3 }; S.packs.push(k); tell('take', key); return k;
+  const k = { id: S.next++, key, un: +un }; S.seeds.push(k); tell('take', key); return k;
 }
-const throwAway = p => { S.packs = S.packs.filter(x => x !== p); if (p.n === 3) tell('drop', p.key); save(); };
+const throwAway = p => { S.seeds = S.seeds.filter(x => x !== p); tell('drop', p.key); };
 const anyUnknown = (n, p) => { const h = held(); return goneOf(n, p).some(k => !h.includes(k)); };
 const secret = x => x.un && !isKnown(x.key); // taken as unknown, and nobody has discovered it since
 

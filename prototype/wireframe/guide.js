@@ -73,7 +73,7 @@ const Guide = (() => {
   // It always opens on the leaves: every visit starts with the question.
   function open() { from = null; sw = null; moved = false; wall(); to(0, 0); root.hidden = false; behind(true); $('gu-h').focus({ preventScroll: true }); }
   function close() { root.hidden = true; behind(false); $('b-guide').focus({ preventScroll: true }); }
-  const behind = off => { for (const e of [$('lab'), $('tabs'), $('b-user'), $('b-packs'), $('b-guide')]) e.inert = off; };
+  const behind = off => { for (const e of [$('lab'), $('tabs'), $('b-user'), $('b-seeds'), $('b-guide')]) e.inert = off; };
   $('gu-b').onclick = wall; $('gu-x').onclick = close;
   root.addEventListener('keydown', e => { if (e.key === 'Escape') $('gu-s').hidden ? close() : wall(); });
   return { open };

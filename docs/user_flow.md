@@ -9,7 +9,7 @@ Every screen should serve one of these visits. The most frequent one should take
 | **A plant is finished** | About every second day, with three cases | See how it went, put it in the garden |
 | **An empty case** | Right after that | Choose something new and plant it |
 | **Just browsing** | Whenever | What did others find? Look at my own plants |
-| **A system arrives or leaves** | Every two weeks | See the new planets; choose which packets to keep |
+| **A system arrives or leaves** | Every two weeks | See the new planets; choose which seeds to keep |
 | **The very first time** | Once | What is this? Plant something |
 
 # The places
@@ -22,7 +22,7 @@ Four main places. On a phone they are a bar at the bottom, and the game opens on
 | → Species: name and votes, discoverers, everyone's plants | Over it: guide, replay | | → Several tries of one species side by side |
 
 - **The garden is for looking, the diary is for learning** (from the user, 2026-12-26: the diary holds too much useful information to be hidden in the garden). A case opens its page in the diary. A garden plant opens the catalogue (changed by the user, 2026-12-27: that is where the community is, and the diary is more useful while a plant grows); your own plants come first there, and each opens its diary page.
-- **Packets are not a place.** They are something you carry: always visible, in the solar system and at an empty case.
+- **Seeds are not a place.** They are something you carry: always visible, in the solar system and at an empty case.
 - **Settings** (username, reminder) sit behind a small button.
 
 # The flows
@@ -41,17 +41,17 @@ flowchart TD
 ## Planting
 ```mermaid
 flowchart TD
-  A[Empty case] --> B{A packet in hand?}
-  B -- yes --> F[Choose a packet]
+  A[Empty case] --> B{A seed in hand?}
+  B -- yes --> F[Choose a seed]
   B -- no --> C[Solar system]
   C --> D[Planet]
-  D --> E[Take a packet: unknown, or a known species]
+  D --> E[Take a seed: unknown, or a known species]
   E --> F
   F --> G[Set the knobs, with the planet's numbers in view]
   G --> H[Plant the seed]
   H --> I[First watering: the soil is bone dry]
 ```
-After taking a packet, the player goes straight back to the empty case they came from.
+After taking a seed, the player goes straight back to the empty case they came from.
 
 ## Finishing
 ```mermaid
@@ -77,7 +77,6 @@ flowchart TD
 |---|---|
 | What happened while I was away? | The replay stays a button, shown only when something changed |
 | How do you follow the name you voted for? | From your own plant in the garden, which links to its species |
-| Putting back a packet with seeds missing: are the rest lost? | Yes, and the game says so before |
 
 # What the first two screens show
 **Suggested.** Most important first. Everything lower on a list may be smaller, folded away or behind a button.
@@ -100,7 +99,7 @@ The question it answers: *what does this plant need?*
 ## States to draw
 | | Its small case | The large case |
 |---|---|---|
-| First visit | All three empty | Empty: choose a packet |
+| First visit | All three empty | Empty: choose a seed |
 | Just planted | A bare case | Bare soil at 0 %, waiting for the first water |
 | Growing | The plant, tiny | Healthy, and with something odd |
 | Fully grown | One stands out | The finish button |
@@ -146,18 +145,18 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 
 **The bars** (user, 2026-12-26)
 - **The active tab is filled black,** with its icon and text in white (user, 2026-12-27).
-- Bottom, in this order: **solar system, laboratory, diary, garden.** The garden is the museum and probably used less than the diary, so it comes last. **Changed on 2026-12-27:** the catalogue has its own place, second: solar system, catalogue, laboratory, diary, garden. It was the inside of the solar system, but the garden, the diary, the laboratory and the packets all lead to it. The laboratory is now in the middle; what is shared with others is on its left, what is only yours on its right.
+- Bottom, in this order: **solar system, laboratory, diary, garden.** The garden is the museum and probably used less than the diary, so it comes last. **Changed on 2026-12-27:** the catalogue has its own place, second: solar system, catalogue, laboratory, diary, garden. It was the inside of the solar system, but the garden, the diary, the laboratory and the seeds all lead to it. The laboratory is now in the middle; what is shared with others is on its left, what is only yours on its right.
 - **The guide is at the top right of the laboratory,** and only there (changed by the user, 2026-12-27; it was on every page). It is an important part of the experience, not a tutorial, so it is a button with an open book and the word "Guide", no longer a question mark.
 
-**Player and seed packets** (user, 2026-12-27)
-- **Two buttons at the top left:** the player, and next to it the seed packets with their number. Sharing one button was tried and dropped: seeds behind a person icon felt weird.
+**Player and seeds** (user, 2026-12-27; single seeds instead of packets since the same day)
+- **Two buttons at the top left:** the player, and next to it the seeds with their number. Sharing one button was tried and dropped: seeds behind a person icon felt weird.
 - **A tray keeps the same height,** whatever is selected in it. Buttons and rows never move.
 - **The player's tray:** username, email, the reminder, privacy, deleting the account, and logging out.
-- **A tray, not a screen:** there are three packets at most. "Choose a packet" in an empty case opens the same one.
-- **Every packet says which solar system it is from** (user, 2026-12-27), in a strip along its top: "Current solar system" in white on black, a past one by its name on white. During the journey no system is the current one, so all show names.
-- Each slot shows the plant or "Unknown", its planet and the seeds left. The chosen packet also shows the planet's labels and numbers. An empty slot says "Get more seeds" and leads to the solar system.
-- **"Plant 1 seed"** goes to the first empty case, where a button plants it. Greyed out when all cases are full.
-- **Throwing a packet away** is called that, not "put back". Suggested: it asks once more, as the seeds are lost.
+- **A tray, not a screen:** there are three seeds at most. "Choose a seed" in an empty case opens the same one.
+- **Every seed says which solar system it is from** (user, 2026-12-27), in a strip along its top: "Current solar system" in white on black, a past one by its name on white. During the journey no system is the current one, so all show names.
+- Each slot shows the plant or "Unknown", and its planet. The chosen seed also shows the planet's labels and numbers. An empty slot says "Get a seed" and leads to the solar system.
+- **"Plant this seed"** goes to the first empty case, where a button plants it. Greyed out when all cases are full.
+- **Throwing a seed away** is called that, not "put back". Suggested: it asks once more, as the seed is lost.
 - **A known plant** has a shortcut to its page in the catalogue.
 - After choosing, the planet's labels and numbers stand in the row below the case while the first values are set. Three long labels take two lines there, in small type. ~~Once the seed is planted, name and day take their place.~~ Changed 2026-12-27, because the user missed them there: while a plant grows, the planet's numbers stay below its name, with the day beside the name. The labels are behind the "more" button, with the numbers once more.
 
@@ -169,7 +168,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 
 **Suggested**
 - Also on the planet: its labels, temperature, distance to the star, and difficulty (decided earlier as what a player needs to choose). The brightness belongs to the star.
-- When it isn't possible to take unknown seeds, the button says why: "You hold 3 packets" or "All discovered".
+- When it isn't possible to take unknown seeds, the button says why: "You hold 3 seeds" or "All discovered".
 - Two directions sketched in the chat. A: planets sideways, catalogue and past systems further down the page. B: planets downwards, those after the last one. Claude prefers A: it works like the laboratory, and the past systems are always one scroll away.
 
 **Being tried: the whole system as a map** (the user's idea, 2026-12-27: more iconic, "prioritize the wow factor")
@@ -299,9 +298,9 @@ Done for the wireframe (user, 2026-12-27).
 - After the journey, the old system's results are in the catalogue.
 - Facts of the welcome: planets, plants to discover, distance, kind of star, players aboard, days until departure.
 - Laboratory, diary, garden and catalogue work as always during the journey; only new seeds can't be taken. The laboratory is never interrupted: a small mark on "Solar system" is enough.
-- Packets stay. For a plant of an old system, "Get more seeds" is gone.
+- Seeds in hand stay. For a plant of an old system, "Take a seed" is gone.
 - Whoever was away for several systems gets only the welcome of the current one.
-- The server decides whether a packet was taken in time.
+- The server decides whether a seed was taken in time.
 
 # The joined wireframe
 All phone screens in one, asked for by the user on 2026-12-27: `prototype/wireframe`. One shared state, so a seed that is taken, planted and finished is the same plant in the laboratory, catalogue, diary and garden. It is remembered between visits. Buttons beside the phone skip time and start again (on a real phone: player button, last row). Every sketch from the chat is kept in `prototype/wireframe/sketches`.
@@ -311,7 +310,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 **Colours, from the user** (2026-12-27): everything is white except the solar system, which stays black like real space. Plants in particular stand on white until tests show how they could work on a dark background. So the map, a planet up close and the journey are black; the catalogue is white, because it is full of plants (Claude's reading of this).
 
 **Filled in by Claude while joining,** to be judged by the user
-- "Get more seeds" from an empty case: after taking a packet you are back at that case, with the packet chosen.
+- "Get a seed" from an empty case: after taking one you are back at that case, with the seed chosen.
 - The "more" button beside a plant's name: open in the diary, see it in the catalogue (once known), remove it (asks once more).
 - **A plant that is fully grown or dead** (user, 2026-12-27): it says so beside its name, "Unknown, Day 3, Fully grown", and one large button takes the place of the four settings and the water. The button beside the name is gone, so the planet's numbers can stay there too.
   - The button says "Complete" for every fully grown plant (user, 2026-12-27; tried before: "Finish", "Complete discovery"). A dead plant has "Clear the case".
@@ -348,11 +347,11 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - To look at after the slow test: eight signs have only one cause (creased, round spots, dead root tips, leaning, dull, oldest parts pale, pale patches, mould), which gives the answer away.
 
 **Other players** (2026-12-27, awaits verdict; `prototype/wireframe/world.js`)
-- The wireframe has a shared world. Made-up players take packets, plant, lose plants, discover, propose names and vote, also while the page is closed. Their usernames are put together at random from invented and everyday words (user, 2026-12-27).
+- The wireframe has a shared world. Made-up players take seeds, plant, lose plants, discover, propose names and vote, also while the page is closed. Their usernames are put together at random from invented and everyday words (user, 2026-12-27).
 - **5, 50 or 1,000 players,** you included, chosen beside the phone (on a real phone: player button, last row). Choosing starts again.
 - Now real instead of invented: how much is discovered, who discovered and grew a plant, the picture by whoever grew it best, names and votes, the number of plants per star.
-- An unknown packet holds the plant the fewest people have. A plant discovered after the departure gives seeds for four more days.
-- If a packet's plant is discovered before you plant it, the packet shows its name and "Discovered since you took it" (words are placeholders).
+- An unknown seed is of the plant the fewest people have. A plant discovered after the departure gives seeds for four more days.
+- If a seed's plant is discovered before you plant it, the seed shows its name and "Discovered since you took it" (words are placeholders).
 - If somebody takes a name in the same moment, you are told which plant has it, and your words stay selected.
 - `world.js` knows nothing about the page: all screens ask it through a few functions, so a server can take its place later. Still outside it: how your own plants grow and what they want.
 - The example history at the start is only for show: the others don't know about it.

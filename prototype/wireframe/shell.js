@@ -1,7 +1,7 @@
 // What is around the screens: the bars, the trays, and the controls for testing.
 const Shell = (() => {
   const T = { sky: ['Solar system', 'planet', Sky], cat: ['Catalogue', 'grid', Cat], lab: ['Laboratory', 'flask', Lab], dia: ['Diary', 'notebook', Diary], gar: ['Garden', 'plant', Garden] };
-  let cur = '', sel = 0, sure = false, goal = null, tm = 0; // goal: the empty case waiting for a packet
+  let cur = '', sel = 0, sure = false, goal = null, tm = 0; // goal: the empty case waiting for a seed
   $('tabs').innerHTML = Object.entries(T).map(([k, [n, i]]) => `<button data-t="${k}">${icon(i)}${n}</button>`).join('');
   many($('tabs'), 'button').forEach(b => b.onclick = () => { const k = b.dataset.t; if (k !== 'sky' && k !== 'cat') goal = null; if (k === cur && (k === 'sky' || k === 'cat')) T[k][2].home(); else if (k === 'dia' && Diary.isOpen() && !Diary.held()) Diary.close(); go(k); });
   function go(k, keep) {
@@ -11,8 +11,8 @@ const Shell = (() => {
     T[k][2].show(); tabs(); light();
   }
   function tabs() { const mark = cur !== 'sky' && S.seen !== S.sys + (travelling() ? 't' : 'm'); many($('tabs'), 'button').forEach(b => { b.classList.toggle('on', b.dataset.t === cur); if (b.dataset.t === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); b.classList.toggle('new', b.dataset.t === 'sky' && mark); }); }
-  function light() { const covered = cur === 'dia' && Diary.isOpen() || cur === 'gar' && Garden.searching(); document.documentElement.classList.toggle('black', cur === 'sky'); $('ph').classList.toggle('space', cur === 'sky' && !Sky.lit()); $('b-user').hidden = $('b-packs').hidden = covered; $('b-guide').hidden = cur !== 'lab'; }
-  function top() { const n = S.packs.length; $('b-packs').innerHTML = `${icon('seeding')}<b class="num">${n}</b>`; $('b-packs').setAttribute('aria-label', `Seed packets, ${n} of 3`); }
+  function light() { const covered = cur === 'dia' && Diary.isOpen() || cur === 'gar' && Garden.searching(); document.documentElement.classList.toggle('black', cur === 'sky'); $('ph').classList.toggle('space', cur === 'sky' && !Sky.lit()); $('b-user').hidden = $('b-seeds').hidden = covered; $('b-guide').hidden = cur !== 'lab'; }
+  function top() { const n = S.seeds.length; $('b-seeds').innerHTML = `${icon('seeding')}<b class="num">${n}</b>`; $('b-seeds').setAttribute('aria-label', `Seeds, ${n} of 3`); }
   const arrow = icon('chevron-right', 18);
   function tray(h, body) { $('veil').hidden = false; $('tray').setAttribute('aria-label', h); $('tray').innerHTML = `<div style="display:flex;align-items:center;flex:none"><span style="font-size:16px;font-weight:500;flex:1">${esc(h)}</span><button class="ic in" id="tx" aria-label="Close">${icon('x')}</button></div>${body}`; $('tx').onclick = shut; }
   function shut() { $('veil').hidden = true; sure = false; if (cur === 'lab') Lab.show(); }
@@ -25,20 +25,19 @@ const Shell = (() => {
     for (const i of [1, 2, 4, 5, 7]) $('p' + i).onclick = later; $('p3').setAttribute('role', 'switch'); $('p3').setAttribute('aria-checked', S.remind); $('p3').onclick = () => { S.remind = !S.remind; save(); player(); };
     if ($('p6')) $('p6').onclick = () => { tray('For testing', '<div id="tt"></div>'); test($('tt')); };
   }
-  function packs() {
-    sel = Math.max(0, Math.min(sel, S.packs.length - 1)); const p = S.packs[sel], k = p && spec(p.key), f = Lab.free(), L = p && sysOf(k.n);
-    const s = p => p.n + ' seed' + (p.n > 1 ? 's' : '');
-    tray('Seed packets', '<div id="slots"></div>' + (p ? `<div style="margin-top:14px;font-weight:500">${k.planet.name}, ${L.name}</div><ul>${k.planet.l.map(l => `<li>${l}</li>`).join('')}</ul><div class="f"><span>Temperature</span><span>${degrees(k.planet)}</span></div><div class="f"><span>Star</span><span>${L.lum}, ${k.planet.d}</span></div>${secret(p) ? '<div class="f t" style="color:var(--soft)">Not discovered yet</div>' : `<button class="f t" id="pc"><span>${p.un && !S.found.includes(p.key) ? 'Discovered since you took it' : `See ${esc(nameOf(p.key))} in the catalogue`}</span>${arrow}</button>`}<div style="display:flex;gap:8px;margin-top:auto">${sure ? `<button class="bt big" id="no">Keep</button><button class="bt big go" id="yes">Throw away ${s(p)}</button>` : `<button class="bt big no" id="ta" style="flex:none;width:112px">Throw away</button><button class="bt big go${f ? '' : ' off'}" id="p1s" aria-disabled="${!f}">${f ? 'Plant 1 seed' : 'All cases are full'}</button>`}</div>` : ''));
-    $('slots').innerHTML = [0, 1, 2].map(i => { const q = S.packs[i]; return q ? `<button data-i="${i}" aria-pressed="${i === sel}"><span class="from${here(spec(q.key).n) ? ' now' : ''}">${here(spec(q.key).n) ? 'Current solar system' : sysOf(spec(q.key).n).name}</span>${secret(q) ? icon('question-mark', 32) : `<span class="tp">${bare(q.key)}</span>`}<span style="font-weight:500">${secret(q) ? 'Unknown' : esc(nameOf(q.key))}</span><span>${spec(q.key).planet.name}</span><span>${s(q)}</span></button>` : `<button class="none">${icon('planet', 22)}Get more seeds</button>`; }).join('');
-    many($('slots'), '[data-i]').forEach(b => b.onclick = () => { sel = +b.dataset.i; sure = false; packs(); });
+  function seeds() {
+    sel = Math.max(0, Math.min(sel, S.seeds.length - 1)); const p = S.seeds[sel], k = p && spec(p.key), f = Lab.free(), L = p && sysOf(k.n);
+    tray('Seeds', '<div id="slots"></div>' + (p ? `<div style="margin-top:14px;font-weight:500">${k.planet.name}, ${L.name}</div><ul>${k.planet.l.map(l => `<li>${l}</li>`).join('')}</ul><div class="f"><span>Temperature</span><span>${degrees(k.planet)}</span></div><div class="f"><span>Star</span><span>${L.lum}, ${k.planet.d}</span></div>${secret(p) ? '<div class="f t" style="color:var(--soft)">Not discovered yet</div>' : `<button class="f t" id="pc"><span>${p.un && !S.found.includes(p.key) ? 'Discovered since you took it' : `See ${esc(nameOf(p.key))} in the catalogue`}</span>${arrow}</button>`}<div style="display:flex;gap:8px;margin-top:auto">${sure ? `<button class="bt big" id="no">Keep</button><button class="bt big go" id="yes">Throw this seed away</button>` : `<button class="bt big no" id="ta" style="flex:none;width:112px">Throw away</button><button class="bt big go${f ? '' : ' off'}" id="p1s" aria-disabled="${!f}">${f ? 'Plant this seed' : 'All cases are full'}</button>`}</div>` : ''));
+    $('slots').innerHTML = [0, 1, 2].map(i => { const q = S.seeds[i]; return q ? `<button data-i="${i}" aria-pressed="${i === sel}"><span class="from${here(spec(q.key).n) ? ' now' : ''}">${here(spec(q.key).n) ? 'Current solar system' : sysOf(spec(q.key).n).name}</span>${secret(q) ? icon('question-mark', 32) : `<span class="tp">${bare(q.key)}</span>`}<span style="font-weight:500">${secret(q) ? 'Unknown' : esc(nameOf(q.key))}</span><span>${spec(q.key).planet.name}</span></button>` : `<button class="none">${icon('planet', 22)}Get a seed</button>`; }).join('');
+    many($('slots'), '[data-i]').forEach(b => b.onclick = () => { sel = +b.dataset.i; sure = false; seeds(); });
     many($('slots'), '.none').forEach(b => b.onclick = () => { const e = cur === 'lab' && S.cases[S.at].s === 'empty' ? S.at : null; shut(); go('sky'); goal = e; });
     if (!p) return; if ($('pc')) $('pc').onclick = () => { shut(); Cat.open(p.key); };
-    if (sure) { $('no').onclick = () => { sure = false; packs(); }; $('yes').onclick = () => { Lab.drop(p); throwAway(p); sure = false; top(); packs(); }; return; }
-    $('ta').onclick = () => { sure = true; packs(); }; $('p1s').onclick = () => { if (!f) return; const here = cur === 'lab' && ['empty', 'ready'].includes(S.cases[S.at].s) ? S.at : undefined; shut(); Lab.choose(p, here); Lab.show(); };
+    if (sure) { $('no').onclick = () => { sure = false; seeds(); }; $('yes').onclick = () => { Lab.drop(p); throwAway(p); sure = false; top(); seeds(); }; return; }
+    $('ta').onclick = () => { sure = true; seeds(); }; $('p1s').onclick = () => { if (!f) return; const here = cur === 'lab' && ['empty', 'ready'].includes(S.cases[S.at].s) ? S.at : undefined; shut(); Lab.choose(p, here); Lab.show(); };
   }
-  // A packet was taken on the way from an empty case: go straight back and choose it.
+  // A seed was taken on the way from an empty case: go straight back and choose it.
   function back(p) { if (goal === null) return false; const g = goal; goal = null; top(); return Lab.choose(p, g); }
-  $('b-user').onclick = player; $('b-packs').onclick = () => { sure = false; packs(); }; $('b-guide').onclick = Guide.open;
+  $('b-user').onclick = player; $('b-seeds').onclick = () => { sure = false; seeds(); }; $('b-guide').onclick = Guide.open;
 
   function test(e) {
     e.innerHTML = '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button><p>Players in this world, you included. Another number starts again:</p><div class="sz">' + [5, 50, 1000].map(n => `<button data-n="${n}" aria-pressed="${S.world.size === n}">${n.toLocaleString('en')}</button>`).join('') + '</div>' + (location.hostname === 'localhost' || location.protocol === 'file:' ? '<p><a href="sketches/index.html">All earlier sketches</a></p>' : '');
@@ -55,6 +54,6 @@ const Shell = (() => {
     try { S = JSON.parse(localStorage.getItem(SAVE)); } catch { } if (!S || !S.cases) fresh(); else openWorld();
     sync(); $('test').innerHTML = '<h1>Cosmic Garden, wireframe</h1><div id="ts0"></div>'; test($('ts0')); top(); go('lab'); setInterval(beat, 250); setInterval(save, 10000); addEventListener('pagehide', save);
   }
-  return { start, go, tab: () => cur, tabs, light, top, tray, shut, packs, back, toast };
+  return { start, go, tab: () => cur, tabs, light, top, tray, shut, seeds, back, toast };
 })();
 Shell.start();

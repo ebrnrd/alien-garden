@@ -3,7 +3,7 @@ const Lab = (() => {
   const root = $('lab'), K = [['t', 'Temperature', 'temperature', 0, 40, v => v + '°'], ['l', 'Light', 'sun', 0, 100, v => v + ' %'], ['h', 'Humidity', 'cloud', 0, 100, v => v + ' %'], ['so', 'Soil', 'shovel', 0, 4, v => SOIL[v]]];
   root.innerHTML = `<div id="mini"></div><div id="stage"><div id="track"><button class="peek" id="pl" aria-label="Case before"></button><div id="case"><div id="cpic"></div><div id="cbtn"></div><button id="zb" class="ic" hidden aria-label="Zoom out">${icon('zoom-out')}</button></div><button class="peek" id="pr" aria-label="Next case"></button></div></div><div id="row"></div><div id="tiles"></div>`;
   let open = null, sig = '', view = [80, 108, 1], goal = view, cam = 0, ang = 0, vel = 0, run = 0;
-  const C = () => S.cases[S.at], hollow = c => c.s === 'empty' || c.s === 'ready', packOf = c => S.packs.find(p => p.id === c.pk);
+  const C = () => S.cases[S.at], hollow = c => c.s === 'empty' || c.s === 'ready', seedOf = c => S.seeds.find(p => p.id === c.holds);
   const title = c => secret(c) || c.un && !World.name(c.key) ? 'Unknown' : nameOf(c.key);
 
   function drawing(c, small) {
@@ -22,7 +22,7 @@ const Lab = (() => {
   // Changing the case: the track with the cases slides sideways, the row below fades.
   const STEP = 338; let busy = 0, land = null;
   const shift = (x, ms) => { $('track').style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.2,1)` : 'none'; $('track').style.transform = x ? `translateX(${x}px)` : ''; $('row').style.transition = ms ? `opacity ${ms}ms` : 'none'; $('row').style.opacity = 1 - Math.min(1, Math.abs(x) / 200); };
-  const button = c => c.s === 'empty' ? '<button class="bt">Choose a packet</button>' : c.s === 'ready' ? '<button class="bt go">Plant the seed</button>' : '';
+  const button = c => c.s === 'empty' ? '<button class="bt">Choose a seed</button>' : c.s === 'ready' ? '<button class="bt go">Plant the seed</button>' : '';
   const beside = (e, c) => { e.innerHTML = c ? `<span class="full">${svg(c)}</span><span class="cb">${button(c).replace(/button/g, 'span')}</span>` : ''; };
   function finish() { if (busy) { clearTimeout(busy); busy = 0; land(); } }
   function to(i) {
@@ -35,13 +35,13 @@ const Lab = (() => {
   function stage() {
     const c = C(); $('cpic').innerHTML = svg(c); show();
     $('cbtn').innerHTML = button(c);
-    const b = one($('cbtn'), 'button'); if (b) b.onclick = c.s === 'empty' ? () => Shell.packs() : sow;
+    const b = one($('cbtn'), 'button'); if (b) b.onclick = c.s === 'empty' ? () => Shell.seeds() : sow;
     $('pl').style.visibility = S.at > 0 ? '' : 'hidden'; $('pr').style.visibility = S.at < 2 ? '' : 'hidden'; beside($('pl'), S.cases[S.at - 1]); beside($('pr'), S.cases[S.at + 1]);
   }
   function sow() {
-    const c = C(), p = packOf(c); if (!p) return;
-    Object.assign(c, { s: 'grow', key: p.key, un: p.un, wet: 0, born: now(), last: now(), seed: S.next++ }); c.days = [newDay(c)]; delete c.pk;
-    if (!--p.n) S.packs = S.packs.filter(x => x !== p);
+    const c = C(), p = seedOf(c); if (!p) return;
+    Object.assign(c, { s: 'grow', key: p.key, un: p.un, wet: 0, born: now(), last: now(), seed: S.next++ }); c.days = [newDay(c)]; delete c.holds;
+    S.seeds = S.seeds.filter(x => x !== p);
     open = null; save(); draw(); Shell.top();
   }
   const facts = key => { const q = spec(key).planet; return `${q.name}, ${degrees(q)}, ${sysOf(spec(key).n).lum}, ${q.d}`; };
@@ -56,7 +56,7 @@ const Lab = (() => {
       one(r, '.ic').onclick = () => { open = null; row(); tiles(); }; return;
     }
     if (c.s === 'empty') { r.innerHTML = '<div style="color:var(--soft)">Empty case</div>'; return; }
-    if (c.s === 'ready') { const q = spec(packOf(c).key).planet; r.innerHTML = `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${facts(packOf(c).key)}</div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>`; return; }
+    if (c.s === 'ready') { const q = spec(seedOf(c).key).planet; r.innerHTML = `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${facts(seedOf(c).key)}</div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>`; return; }
     // The planet's numbers stay in view: they are needed to set the values. Its labels are behind the dots.
     const state = c.s === 'done' ? 'Fully grown' : c.s === 'dead' ? 'Dead' : '';
     r.innerHTML = `<div style="flex:1;min-width:0;white-space:nowrap"><div style="display:flex;align-items:baseline;gap:8px;font-size:12px"><span style="font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis">${esc(title(c))}</span><span style="color:var(--soft)">Day ${dayAt(len(tryOf(c))) + 1}</span>${state ? `<b style="font-weight:600">${state}</b>` : ''}</div><div style="font-size:12px">${facts(c.key)}</div></div><button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
@@ -96,7 +96,7 @@ const Lab = (() => {
     $("wf").textContent = feel(c.wet);
   }
   function draw() { sig = mark(); mini(); stage(); row(); tiles(); }
-  const mark = () => S.cases.map(c => hollow(c) ? c.s + c.pk : `${c.s}${c.key}${c.days.length}${Math.round(age(c) * 40)}${Math.round(c.days.at(-1).c * 25)}`).join() + S.at;
+  const mark = () => S.cases.map(c => hollow(c) ? c.s + c.holds : `${c.s}${c.key}${c.days.length}${Math.round(age(c) * 40)}${Math.round(c.days.at(-1).c * 25)}`).join() + S.at;
   function tick() { if (mark() === sig || pour || d || busy || sw) return; if (C().s !== 'grow' && !hollow(C())) open = null; if (open) { sig = mark(); mini(); stage(); } else draw(); }
 
   // ---------- touching: a drag brushes, a double tap or a pinch zooms; zoomed in, a drag moves the view ----------
@@ -138,7 +138,7 @@ const Lab = (() => {
 
   return {
     root, tick, show() { finish(); draw(); }, hide() { finish(); sw = null; shift(0); },
-    choose(p, i) { const f = i ?? S.cases.findIndex(c => c.s === 'ready') , k = f >= 0 && hollow(S.cases[f]) ? f : S.cases.findIndex(c => c.s === 'empty'); if (k < 0) return false; S.cases[k].s = 'ready'; S.cases[k].pk = p.id; S.at = k; open = null; save(); Shell.go('lab'); return true; },
-    free: () => S.cases.some(hollow), drop(p) { S.cases.forEach(c => { if (c.pk === p.id) { c.s = 'empty'; delete c.pk; } }); }
+    choose(p, i) { const f = i ?? S.cases.findIndex(c => c.s === 'ready'), k = f >= 0 && hollow(S.cases[f]) ? f : S.cases.findIndex(c => c.s === 'empty'); if (k < 0) return false; this.drop(p); S.cases[k].s = 'ready'; S.cases[k].holds = p.id; S.at = k; open = null; save(); Shell.go('lab'); return true; },
+    free: () => S.cases.some(hollow), drop(p) { S.cases.forEach(c => { if (c.holds === p.id) { c.s = 'empty'; delete c.holds; } }); }
   };
 })();
