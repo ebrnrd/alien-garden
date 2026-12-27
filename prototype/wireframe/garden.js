@@ -1,7 +1,7 @@
 // The garden: one long path, newest plant first. The plants stand still, only the middle one can be touched.
 const Garden = (() => {
   const root = $('gar'), GY = 486;
-  root.innerHTML = `<div id="so" class="ab"></div><div id="gd" class="ab" tabindex="0" role="group" aria-label="Your garden, scroll sideways"><div id="in"></div></div><button id="ti" class="ab" aria-label="Search the garden">${icon('search', 18)}<span id="gs"></span></button><div id="gn" class="ab" aria-live="polite"></div><button id="od" class="ab bt go">Open in the diary</button><div id="sp" class="ab" hidden><button class="ic" id="gc" style="left:8px" aria-label="Back to the garden">${icon('arrow-left')}</button><input id="qf" class="ab" type="text" placeholder="Search a plant" aria-label="Search a plant" autocomplete="off" spellcheck="false"><div id="rs" class="ab" aria-live="polite"></div></div>`;
+  root.innerHTML = `<div id="so" class="ab"></div><div id="gd" class="ab" tabindex="0" role="group" aria-label="Your garden, scroll sideways"><div id="in"></div></div><button id="ti" class="ab" aria-label="Search the garden">${icon('search', 18)}<span id="gs"></span></button><div id="gn" class="ab" aria-live="polite"></div><button id="od" class="ab bt go">Open in the catalogue</button><div id="sp" class="ab" hidden><button class="ic" id="gc" style="left:8px" aria-label="Back to the garden">${icon('arrow-left')}</button><input id="qf" class="ab" type="text" placeholder="Search a plant" aria-label="Search a plant" autocomplete="off" spellcheck="false"><div id="rs" class="ab" aria-live="polite"></div></div>`;
   const gd = $('gd'), inn = $('in'); let G = [], E = [], x = 195, old = true, now = -1, goal = null;
   const star = g => sysOf(spec(g.y.key).n).name, size = g => spec(g.y.key).size, near = p => G.reduce((b, g, i) => Math.abs(g.x - p) < Math.abs(G[b].x - p) ? i : b, 0);
   function build() {
@@ -43,6 +43,6 @@ const Garden = (() => {
   function shut() { $('sp').hidden = true; $('qf').blur(); Shell.light(); }
   $('ti').onclick = () => { $('qf').value = ''; results(); $('sp').hidden = false; $('rs').scrollTop = 0; Shell.light(); }; $('gc').onclick = shut;
   $('qf').oninput = results; $('qf').onkeydown = e => { if (e.key === 'Enter' && $('qf').value.trim()) one($('rs'), '[data-i]')?.click(); if (e.key === 'Escape') shut(); };
-  $('od').onclick = () => { if (G[now]) Diary.open('grown', S.grown.indexOf(G[now].y)); };
+  $('od').onclick = () => { if (G[now]) Cat.open(G[now].y.key); };
   return { root, show() { if (old) build(); }, hide() { shut(); }, tick() { }, stale() { old = true; }, find(y) { goal = y; old = true; }, searching: () => !$('sp').hidden };
 })();

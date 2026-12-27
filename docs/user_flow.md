@@ -21,7 +21,7 @@ Four main places. On a phone they are a bar at the bottom, and the game opens on
 | → Planet: labels, numbers, how much is discovered, its plants | The plant, knobs, water | → One plant, large | → One plant: its history day by day, the settings and how they changed |
 | → Species: name and votes, discoverers, everyone's plants | Over it: guide, replay | | → Several tries of one species side by side |
 
-- **The garden is for looking, the diary is for learning** (from the user, 2026-12-26: the diary holds too much useful information to be hidden in the garden). A case and a garden plant each open their own page in the diary.
+- **The garden is for looking, the diary is for learning** (from the user, 2026-12-26: the diary holds too much useful information to be hidden in the garden). A case opens its page in the diary. A garden plant opens the catalogue (changed by the user, 2026-12-27: that is where the community is, and the diary is more useful while a plant grows); your own plants come first there, and each opens its diary page.
 - **Packets are not a place.** They are something you carry: always visible, in the solar system and at an empty case.
 - **Settings** (username, reminder) sit behind a small button.
 
@@ -320,6 +320,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - Swiping between planets did nothing on a phone, because the browser took the movement for scrolling. Fixed; the planets now follow the finger as well.
 - **The back arrow on a plant's page always leads to the diary list,** with that plant in view and marked for a moment, also when the page was opened from the laboratory, the garden or the catalogue.
 - **The diary has a search bar** in place of its title. It filters the list by the start of any word in a name, or by star ("star 2"). The search stays when you open a result and come back.
+- **The garden button leads to the catalogue,** not the diary. The back arrow there leads to the catalogue's list with that plant in view, as in the diary.
 
 **Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.
 
