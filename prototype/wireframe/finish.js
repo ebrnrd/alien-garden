@@ -1,13 +1,13 @@
 // Finishing a plant: its life plays again, you choose if it goes into the garden, then the name (only for a discovery).
 const Finish = (() => {
   const root = $('fin');
-  root.innerHTML = `<div id="gl" class="ab"></div><div id="pt" class="ab"></div><div class="ab hd"><span id="wh"></span><span id="dy"></span></div><div id="ui" class="ab"></div>`;
+  root.innerHTML = `<div id="gl" class="ab"></div><div id="pt" class="ab"></div><div id="nd" class="ab" hidden>New Discovery!</div><div class="ab hd"><span id="wh"></span><span id="dy"></span></div><div id="ui" class="ab"></div>`;
   let y, N, d, run = 0, over = false, step = '';
   const at = (e, l, t, w) => { e.style.left = l + 'px'; e.style.top = t + 'px'; e.style.width = e.style.height = w + 'px'; };
   const stop = () => { cancelAnimationFrame(run); run = 0; sign(); }, sign = () => { const b = $('pb'); if (b) { b.innerHTML = icon('player-' + (run && over ? 'pause' : 'play')); b.setAttribute('aria-label', run && over ? 'Pause' : 'Play'); } };
   const show = x => { $('pt').innerHTML = bare(y.key, look(y, x)); };
   const info = x => { $('dy').textContent = `Day ${dayAt(x) + 1} of ${N}`; $('rg').innerHTML = rings(y, x, 0, !over); dayInfo($('nf'), y, x, over ? stop : null); };
-  function base() { root.hidden = false; root.classList.remove('vote'); $('wh').textContent = `${spec(y.key).planet.name}, ${spec(y.key).code}`; $('dy').textContent = ''; at($('pt'), 5, 12, 380); $('gl').style.top = '362px'; }
+  function base() { root.hidden = false; $('nd').hidden = true; root.classList.remove('vote'); $('wh').textContent = `${spec(y.key).planet.name}, ${spec(y.key).code}`; $('dy').textContent = ''; at($('pt'), 5, 12, 380); $('gl').style.top = '362px'; }
   function play(from, then) { let x = from, last = 0; const f = t => { if (last) x += (t - last) / 950; last = t; d = Math.min(N, Math.max(.05, x)); show(d); info(d); $('sl2').value = d; if (x >= N) { run = 0; sign(); if (then) then(); } else run = requestAnimationFrame(f); }; run = requestAnimationFrame(f); sign(); }
   function done() { stop(); over = true; d = N; show(N); info(N); $('sl2').value = N; $('ct').hidden = false; sign(); $('nx2').focus({ preventScroll: true }); }
   function life() {
@@ -19,7 +19,7 @@ const Finish = (() => {
   }
   // The names proposed so far come first; building another one is the last row of the list.
   function name(then, last) {
-    const k = y.key; step = 'name'; show(N); root.classList.add('vote'); $('dy').textContent = ''; at($('pt'), 95, 20, 200); $('gl').style.top = '204px'; Names.tidy(k);
+    const k = y.key; step = 'name'; show(N); root.classList.add('vote'); $('dy').textContent = ''; last ? at($('pt'), 115, 57, 160) : at($('pt'), 95, 20, 200); $('gl').style.top = '204px'; $('nd').hidden = !last; if (last) $('wh').textContent = ''; Names.tidy(k);
     const others = Cat.found(k).replace('You', 'you');
     const head = (a, b) => `<div id="vt">${a}</div><div id="vs">${b}</div>`;
     function vote(to) {
@@ -29,7 +29,7 @@ const Finish = (() => {
       // The order stays while you look at it, only the numbers change.
       const mark = () => {
         const v = Names.mine(k).vote, n = l.map((x, i) => base[i] + (x.name === v)), all = n.reduce((a, b) => a + b, 0);
-        $('vt').textContent = last ? 'A new discovery' : nameOf(k);
+        $('vt').textContent = nameOf(k);
         R.forEach((r, i) => { const on = l[i].name === v; r.setAttribute('aria-pressed', on); one(r, '.vo').innerHTML = on ? icon('check', 16) : ''; one(r, '.vn').lastChild.textContent = n[i] + (n[i] === 1 ? ' vote' : ' votes'); one(r, '.pb').firstChild.style.width = n[i] / all * 100 + '%'; });
         $('nx2').textContent = !v ? 'Decide later' : last ? 'Continue' : 'Done'; $('nx2').classList.toggle('go', !!v);
       };
@@ -58,7 +58,7 @@ const Finish = (() => {
   function close() { root.hidden = true; root.classList.remove('vote'); Shell.go('lab'); Lab.show(); Shell.toast('Kept in the diary'); }
   // The plant moves to its place in the real garden, which then appears around it.
   function garden() {
-    step = 'garden'; const z = spec(y.key).size, G = 548; $('ui').innerHTML = ''; root.classList.remove('vote'); $('wh').textContent = $('dy').textContent = '';
+    step = 'garden'; const z = spec(y.key).size, G = 548; $('ui').innerHTML = ''; root.classList.remove('vote'); $('wh').textContent = $('dy').textContent = ''; $('nd').hidden = true;
     $('gl').style.top = G + 'px'; at($('pt'), 195 - z / 2, G - .92 * z, z);
     Garden.find(y); Shell.go('gar');
     setTimeout(() => { root.classList.add('out'); setTimeout(() => { root.hidden = true; root.classList.remove('out'); }, calm ? 0 : 400); }, calm ? 0 : 900);
