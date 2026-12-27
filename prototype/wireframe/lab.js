@@ -57,11 +57,13 @@ const Lab = (() => {
     }
     if (c.s === 'empty') { r.innerHTML = '<div style="color:var(--soft)">Empty case</div>'; return; }
     if (c.s === 'ready') { const q = spec(packOf(c).key).planet; r.innerHTML = `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${facts(packOf(c).key)}</div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>`; return; }
-    // While it grows, the planet's numbers stay in view: they are needed to set the values. Its labels are behind the dots.
-    const day = `Day ${dayAt(len(tryOf(c))) + 1}`, growing = c.s === 'grow';
-    r.innerHTML = `<div style="flex:1;min-width:0;white-space:nowrap"><div style="font-size:16px;font-weight:500">${esc(title(c))}${growing ? `<span style="font-size:13px;font-weight:400;color:var(--soft);margin-left:10px">${day}</span>` : ''}</div><div style="${growing ? 'font-size:12px' : 'color:var(--soft)'}">${growing ? facts(c.key) : day}</div></div>${c.s === 'done' ? '<button class="bt go" id="end">Finish</button>' : c.s === 'dead' ? '<button class="bt" id="end">Clear the case</button>' : ''}<button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
-    $('more').onclick = more; if ($('end')) $('end').onclick = c.s === 'done' ? () => Finish.start(harvest()) : () => { harvest(); draw(); };
+    // The planet's numbers stay in view: they are needed to set the values. Its labels are behind the dots.
+    const state = c.s === 'done' ? 'Fully grown' : c.s === 'dead' ? 'Dead' : '';
+    r.innerHTML = `<div style="flex:1;min-width:0;white-space:nowrap"><div style="display:flex;align-items:baseline;gap:8px;font-size:12px"><span style="font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis">${esc(title(c))}</span><span style="color:var(--soft)">Day ${dayAt(len(tryOf(c))) + 1}</span>${state ? `<b style="font-weight:600">${state}</b>` : ''}</div><div style="font-size:12px">${facts(c.key)}</div></div><button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
+    $('more').onclick = more;
   }
+  // Does finishing it count as a discovery? Yes, if it was planted before anybody had discovered it.
+  const discovery = c => !S.found.includes(c.key) && (!isKnown(c.key) || c.born <= World.since(c.key));
   // The plant leaves its case: it moves into the diary, and into the garden if it lived.
   function harvest(end) {
     const c = C(), y = { key: c.key, un: c.un, days: c.days, seed: c.seed, r: '' };
@@ -78,7 +80,12 @@ const Lab = (() => {
   }
   let pour = 0;
   function tiles() {
-    const c = C(), off = c.s === 'done' || c.s === 'dead', box = $('tiles');
+    const c = C(), box = $('tiles');
+    // Nothing is left to set: one button takes the place of the controls
+    if (c.s === 'done' || c.s === 'dead') {
+      box.innerHTML = `<button id="end"${c.s === 'done' ? ' class="go"' : ''}>${c.s === 'dead' ? 'Clear the case' : discovery(c) ? 'Complete discovery' : 'Move to the garden'}</button>`;
+      $('end').onclick = c.s === 'done' ? () => Finish.start(harvest()) : () => { harvest(); draw(); }; return;
+    }
     if (!one(box, '#wat')) {
       box.innerHTML = K.map(k => `<button data-k="${k[0]}">${icon(k[2])}<b></b><div class="bar"><span></span></div></button>`).join('') + `<button id="wat" aria-label="Water, hold to pour">${icon('droplet')}<b>Water</b><span id="wf"></span></button>`;
       many(box, '[data-k]').forEach(b => b.onclick = () => { open = open === b.dataset.k ? null : b.dataset.k; row(); tiles(); });
@@ -87,12 +94,12 @@ const Lab = (() => {
       w.onpointerdown = e => { w.setPointerCapture(e.pointerId); go(); }; w.onpointerup = w.onpointercancel = w.onblur = stop; w.oncontextmenu = e => e.preventDefault();
       w.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); go(); } }; w.onkeyup = stop;
     }
-    K.forEach(k => { const b = one(box, `[data-k="${k[0]}"]`); b.setAttribute('aria-pressed', open === k[0]); b.setAttribute('aria-label', `${k[1]} ${k[5](c[k[0]])}`); one(b, 'b').textContent = k[5](c[k[0]]); one(b, 'span').style.width = (c[k[0]] - k[3]) / (k[4] - k[3]) * 100 + '%'; b.disabled = off; });
-    $("wf").textContent = feel(c.wet); $('wat').disabled = off;
+    K.forEach(k => { const b = one(box, `[data-k="${k[0]}"]`); b.setAttribute('aria-pressed', open === k[0]); b.setAttribute('aria-label', `${k[1]} ${k[5](c[k[0]])}`); one(b, 'b').textContent = k[5](c[k[0]]); one(b, 'span').style.width = (c[k[0]] - k[3]) / (k[4] - k[3]) * 100 + '%'; });
+    $("wf").textContent = feel(c.wet);
   }
   function draw() { sig = mark(); mini(); stage(); row(); tiles(); }
   const mark = () => S.cases.map(c => hollow(c) ? c.s + c.pk : `${c.s}${c.key}${c.days.length}${Math.round(age(c) * 40)}${Math.round(c.days.at(-1).c * 25)}`).join() + S.at;
-  function tick() { if (mark() === sig || pour || d || busy || sw) return; if (open) { sig = mark(); mini(); stage(); } else draw(); }
+  function tick() { if (mark() === sig || pour || d || busy || sw) return; if (C().s !== 'grow' && !hollow(C())) open = null; if (open) { sig = mark(); mini(); stage(); } else draw(); }
 
   // ---------- touching: a drag brushes, a double tap or a pinch zooms; zoomed in, a drag moves the view ----------
   const box = $('case'), lim = (q, h, z) => Math.max(h / 2 / z, Math.min(h - h / 2 / z, q)), big = () => goal[2] > 1, fingers = new Map();

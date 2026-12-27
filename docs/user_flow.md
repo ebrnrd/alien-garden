@@ -310,7 +310,8 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 **Filled in by Claude while joining,** to be judged by the user
 - "Get more seeds" from an empty case: after taking a packet you are back at that case, with the packet chosen.
 - The "more" button beside a plant's name: open in the diary, see it in the catalogue (once known), remove it (asks once more).
-- A dead plant has "Clear the case" where a grown one has "Finish".
+- **A plant that is fully grown or dead** (user, 2026-12-27): it says so beside its name, "Unknown, Day 3, Fully grown", and one large button takes the place of the four settings and the water. The button beside the name is gone, so the planet's numbers can stay there too.
+  - The button says "Complete discovery" (user). Suggested: only if it counts as a discovery, otherwise "Move to the garden". A dead plant has "Clear the case".
 - A discovery without a name yet is called "Unnamed". "Name still being voted on" in the catalogue opens the proposals (see below).
 - A page in the diary always goes back to the diary list (changed 2026-12-27, see below).
 - A small dot on "Solar system" when the ship has left or arrived and you haven't looked yet.
