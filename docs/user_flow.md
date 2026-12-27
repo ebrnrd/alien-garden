@@ -334,11 +334,19 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - **A small pencil** stands beside every name you can still vote on (user, 2026-12-27): in the catalogue, the garden and the diary, always to the right of the name.
 - "Decide later" is always possible. The screen says when the name is final: when the system leaves, but never earlier than four days after the discovery.
 
-**Still missing:** signing in, the guide, what changed while you were away, the computer layout.
+**The guide** (user, 2026-12-27; `prototype/wireframe/guide.js`)
+- **The player's own plant is never shown in it.** A first sketch kept it on top, beside the pictures; the user removed it: the player has to remember what they saw. So the guide covers the whole screen, bottom bar too.
+- "What do you see?", then five parts: leaves, stem, roots, whole plant, growth. Up to six pictures each, nothing scrolls. The signs and causes are those of the slow test.
+- **Swiping sideways goes to the next part,** following the finger as the cases do. Tapping a part slides there too.
+- **A sign's page:** a healthy example beside one with the sign, and "It could be" with all causes. It never says which one is right. No swiping between signs (user): back to the pictures, then choose another.
+- It always opens on the leaves, so every visit starts with the question (Claude's suggestion). The cross leads back to the same case.
+- To look at after the slow test: eight signs have only one cause (creased, round spots, dead root tips, leaning, dull, oldest parts pale, pale patches, mould), which gives the answer away.
+
+**Still missing:** signing in, what changed while you were away, the computer layout.
 
 # From here to the prototype
 1. ~~Agree on the visits, the places and the holes.~~
 2. ~~Draw every screen on a phone, in grey.~~
 3. ~~Join them.~~ Walk through it and correct it, also on a real phone.
-4. Signing in, the guide, the large screen.
+4. Signing in, ~~the guide~~, the large screen.
 5. Only then the style.
