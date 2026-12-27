@@ -40,8 +40,9 @@ const Shell = (() => {
   $('b-user').onclick = player; $('b-seeds').onclick = () => { sure = false; seeds(); }; $('b-guide').onclick = Guide.open;
 
   function test(e) {
-    e.innerHTML = '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button><p>Players in this world, you included. Another number starts again:</p><div class="sz">' + [5, 50, 1000].map(n => `<button data-n="${n}" aria-pressed="${S.world.size === n}">${n.toLocaleString('en')}</button>`).join('') + '</div>' + (location.hostname === 'localhost' || location.protocol === 'file:' ? '<p><a href="sketches/index.html">All earlier sketches</a></p>' : '');
+    e.innerHTML = '<p id="spd"></p>' + (devicePixelRatio >= 1.5 ? `<div class="sz"><button data-f="" aria-pressed="${!S.finer}">Normal dots</button><button data-f="1" aria-pressed="${!!S.finer}">Finer dots</button></div>` : '') + '<p>A day here lasts a real day, as in the game. Skip ahead:</p><button data-j="6">6 hours later</button><button data-j="24">A day later</button><button data-j="l">Just before the departure</button><button data-j="a">Just before the arrival</button><button data-j="r">Start again</button><p>Players in this world, you included. Another number starts again:</p><div class="sz">' + [5, 50, 1000].map(n => `<button data-n="${n}" aria-pressed="${S.world.size === n}">${n.toLocaleString('en')}</button>`).join('') + '</div>' + (location.hostname === 'localhost' || location.protocol === 'file:' ? '<p><a href="sketches/index.html">All earlier sketches</a></p>' : '');
     const again = n => { fresh(n); save(); location.reload(); }; many(e, '[data-n]').forEach(b => b.onclick = () => again(+b.dataset.n));
+    speed(); many(e, '[data-f]').forEach(b => b.onclick = () => { S.finer = !!b.dataset.f; save(); many(e, '[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (cur === 'lab') Lab.show(); });
     many(e, '[data-j]').forEach(b => b.onclick = () => {
       const j = b.dataset.j, t = now(), was = $('veil').hidden;
       if (j === 'r') return again(S.world.size);
@@ -49,7 +50,9 @@ const Shell = (() => {
       sync(); save(); if (!was) shut(); if (j === 'l' || j === 'a') go('sky'); T[cur][2].show(); beat();
     });
   }
-  function beat() { sync(); T[cur][2].tick(); tabs(); }
+  // How fast this device is with the real plants, in thousandths of a second
+  function speed() { const q = Real.took, r = Math.round, t = `Real plants: ${r(q.make)} ms to invent the last one, ${r(q.view)} to prepare it, ${r(PlantView.ms || q.paint)} per picture while it moves`; many(document, '#spd').forEach(e => { if (e.textContent !== t) e.textContent = t; }); }
+  function beat() { sync(); T[cur][2].tick(); tabs(); speed(); }
   function start() {
     try { S = JSON.parse(localStorage.getItem(SAVE)); } catch { } if (!S || !S.cases) fresh(); else openWorld();
     sync(); $('test').innerHTML = '<h1>Cosmic Garden, wireframe</h1><div id="ts0"></div>'; test($('ts0')); top(); go('lab'); setInterval(beat, 250); setInterval(save, 10000); addEventListener('pagehide', save);
