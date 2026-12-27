@@ -184,6 +184,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 - Tested with 2 and 4 planets (2026-12-27; the user keeps it open that the number varies from system to system). Both fit without scrolling. With 2 the planets can be huge, cut off by the edge. With 4 the planets are smaller and three labels each just fit; more than 4 would need scrolling or fewer details.
 - On a large planet the information takes only the space it needs, with no empty gap above the buttons. The planet gets the rest and sits in the middle of it (user, 2026-12-27).
 - Tapping a planet makes it the protagonist: large, with everything in a clear layout and the two seed buttons.
+- **Tapping the large planet opens its page in the catalogue** (user, 2026-12-27), the same as "Choose a known plant".
 - Suggested: the planet itself grows and the star moves up, so it feels like flying there. The neighbours show at the edges, and a swipe goes to the next planet. Difficulty only shows on the large planet.
 
 **Progress is shown the same way everywhere** (decided by the user, 2026-12-27): numbers with a bar, "6 of 20", never a percentage. This holds for the map, the large planet, the catalogue and past systems. It replaces the percentage mentioned above.

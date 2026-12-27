@@ -4,7 +4,7 @@ const Sky = (() => {
   root.innerHTML = `<canvas id="cv" width="780" height="1372" aria-hidden="true"></canvas><div id="orb" class="mv"></div><div id="A" class="sr"></div><div id="B" class="sr"></div><div id="pls"></div>
   <div id="nm" class="ab mv"><div id="mn" style="font-weight:500"></div><div id="mc" class="cd"></div><div id="ut">until departure</div></div>
   <div id="map" class="gp"><div id="rows"></div></div>
-  <div id="foc" class="gp gone"><button id="fb" class="ab">${icon('arrow-left', 18)}System</button><button id="pv" class="ab" style="left:0;top:216px;width:44px;height:92px"></button><button id="nx" class="ab" style="left:346px;top:216px;width:44px;height:92px"></button><div id="pn" class="ab"></div></div>
+  <div id="foc" class="gp gone"><button id="pt2" class="ab rd"></button><button id="fb" class="ab">${icon('arrow-left', 18)}System</button><button id="pv" class="ab" style="left:0;top:216px;width:44px;height:92px"></button><button id="nx" class="ab" style="left:346px;top:216px;width:44px;height:92px"></button><div id="pn" class="ab"></div></div>
   <div id="gt" class="gp gone"><div class="ab" style="left:0;width:390px;top:196px;text-align:center"><div style="font-size:15px;color:#bbb">Travelling to</div><div id="tn" style="font-size:30px;font-weight:500;line-height:40px"></div><div id="tc" class="cd" style="font-size:20px;line-height:26px;margin-top:10px"></div><div style="font-size:12px;color:#bbb">until arrival</div></div><div class="ab" id="old"></div></div>
   <div id="gw" class="gp gone"><div class="ab" style="left:0;width:390px;top:104px;text-align:center;color:#000"><div style="font-size:16px">Welcome to</div><div id="wn" style="font-size:34px;font-weight:500;line-height:44px"></div></div><div class="ab" style="left:16px;top:290px;width:358px" id="fs"></div><button id="go" class="ab bt go" style="left:16px;top:628px;width:358px">See the system</button></div>`;
   const A = $('A'), B = $('B'), X = 84;
@@ -42,14 +42,16 @@ const Sky = (() => {
     gs.forEach((g, i) => { if (!on) plain(g, X, ...y.spots[i]); else up(g, i, f); });
     A.classList.add('mv'); big(A, on ? 72 : 142); B.style.opacity = 0;
     $('nm').classList.toggle('sm', on); $('nm').style.top = on ? '8px' : '46px'; $('nm').style.fontSize = on ? '18px' : '30px'; groups(on ? 'foc' : 'map');
-    if (on) { panel(); $('pv').hidden = !f; $('nx').hidden = f === 2; if (f) $('pv').setAttribute('aria-label', y.planets[f - 1].name); if (f < 2) $('nx').setAttribute('aria-label', y.planets[f + 1].name); }
+    if (on) { panel(); plain($('pt2'), 195, 262, y.planets[f].ring ? 108 : 140); $('pt2').setAttribute('aria-label', `All plants of ${y.planets[f].name}`); $('pv').hidden = !f; $('nx').hidden = f === 2; if (f) $('pv').setAttribute('aria-label', y.planets[f - 1].name); if (f < 2) $('nx').setAttribute('aria-label', y.planets[f + 1].name); }
   }
   function panel() {
     const q = sysOf(shown).planets[f], g = knownOf(shown, f).length, any = anyUnknown(shown, f), full = S.packs.length > 2, no = !any || full;
     $('pn').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">${q.name}</b><span>${g} of ${q.all} discovered</span></div><div class="pb" style="margin:8px 0 0"><div style="width:${g / q.all * 100}%"></div></div><ul>${q.l.map(x => `<li>${x}</li>`).join('')}</ul><div class="fc"><div><small>Temperature</small>${degrees(q)}</div><div><small>Distance</small>${q.d}</div><div><small>Difficulty</small>${q.hard} of 5</div></div><div style="display:flex;gap:8px;margin-top:auto"><button class="bt go${no ? ' off' : ''}" id="tk" aria-disabled="${no}">${g === q.all ? 'All discovered' : full ? 'You hold 3 packets' : any ? 'Take unknown seeds' : 'None left to take'}</button><button class="bt" id="kn">Choose a known plant</button></div>`;
     $('tk').onclick = () => { if (no) return; const k = takeSeeds(shown, f); if (k && !Shell.back(k)) { Shell.top(); panel(); } };
-    $('kn').onclick = () => Cat.open(null, shown, f);
+    $('kn').onclick = plants;
   }
+  // The large planet itself also leads to its plants.
+  const plants = () => Cat.open(null, shown, f); $('pt2').onclick = plants;
   $('fb').onclick = () => { f = -1; place(); }; $('pv').onclick = () => { if (f > 0) { f--; place(); } }; $('nx').onclick = () => { if (f < 2) { f++; place(); } };
   let down = null, moved = false;
   const loose = on => { gs.forEach(g => { g.style.transition = on ? 'none' : ''; }); $('pn').style.transition = on ? 'none' : 'opacity .25s'; };
