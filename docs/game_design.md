@@ -494,6 +494,7 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 | Hiding a planet's pictures, or showing only outlines, until the player has planted something from it | A forced limit just to solve one problem, not elegant |
 | Showing in the catalogue that someone is growing an undiscovered plant right now | The user said no; the percentage is enough |
 | Free text for plant names | Somebody would have to moderate it |
+| Hiding a discovered plant in the catalogue until it has a name | Weird edge cases, too complicated (user, 2026-12-27). It is shown as "Unnamed"; in the simulation half are named within a day |
 | Latin names made by the game, with the discoverer's username in them | Usernames need moderation too, and combining words is more fun |
 | Giving out an unknown plant for only two days, or opening a few unknown plants per day | The last ones open too late: systems were hardly ever completed in time (simulated) |
 | Planting a species again from the garden after its system has left | Only leftover seeds: leaving has to mean something |
