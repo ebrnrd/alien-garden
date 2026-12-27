@@ -2,7 +2,7 @@
 // The other pages show stored pictures (pics.js).
 //   load(): prepares plants that are missing;  ready(c), plant(c): the plant of a case, { p, v }, v its PlantView
 //   at(i): the picture of case i, an element to put on the page. Before the plant is ready it shows only the soil
-//   sync(): brings all three to this moment;  tiny(i, canvas), snap(i, canvas): a small copy, whole or square;  touch(v, e): the same as brush for any plant;  brush(i, e), rest(): a finger or cursor passes through the plant
+//   sync(): brings all three to this moment;  tiny(i, canvas), snap(i, canvas): a small copy, whole or square;  touch(v, e), tap(v, e): the same as brush for any plant, and a single tap;  brush(i, e), rest(): a finger or cursor passes through the plant
 //   closer(i), away(): the same plant drawn again with twice the pixels, for zooming in;  took: how long the last plant needed, in ms
 const Real = (() => {
   const WIDE = 328, TIMES = 2; // WIDE: the inside of the large case
@@ -55,6 +55,8 @@ const Real = (() => {
     const B = PlantView.brush; if (!v || calm) return; const r = v.canvas.getBoundingClientRect(), q = [(e.clientX - r.left) * v.W / r.width, (e.clientY - r.top) * v.H / r.height];
     if (B.C !== v) { B.C = v; B.path = [q]; } else B.path.push(q); PlantView.wake(v);
   }
+  // a tap pushes it aside, away from the finger: as if a hand passed through the whole plant at that height
+  function tap(v, e) { if (!v) return; const r = v.canvas.getBoundingClientRect(), d = e.clientX < r.left + r.width / 2 ? 1 : -1; for (let i = 0; i <= 12; i++) setTimeout(() => touch(v, { clientX: r.left + r.width * (.5 + d * (i / 18 - 1 / 3)), clientY: e.clientY }), i * 16); setTimeout(rest, 240); }
   const rest = () => { PlantView.brush.C = null; PlantView.brush.path = []; };
 
   function closer(i) {
@@ -64,5 +66,5 @@ const Real = (() => {
   // Signs that come or go move by themselves
   PlantView.onframe = () => { if (Shell.tab() === 'lab') for (const s of slots) if (s.v && Signs.restless(s.v)) PlantView.wake(s.v); };
   const slot = c => slots[S.cases.indexOf(c)];
-  return { at: i => slots[i].box, dots, snap, touch, load, ready: c => { const s = slot(c); return !!s.v && s.of === c.seed; }, plant: c => { const s = slot(c); return s.of === c.seed ? { p: s.p, v: s.v } : {}; }, sync, tiny, brush, rest, closer, away, took, has: i => !!slots[i].v, on(b, r) { busy = b; ready = r; } };
+  return { at: i => slots[i].box, dots, snap, touch, tap, load, ready: c => { const s = slot(c); return !!s.v && s.of === c.seed; }, plant: c => { const s = slot(c); return s.of === c.seed ? { p: s.p, v: s.v } : {}; }, sync, tiny, brush, rest, closer, away, took, has: i => !!slots[i].v, on(b, r) { busy = b; ready = r; } };
 })();

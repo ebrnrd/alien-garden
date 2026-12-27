@@ -352,7 +352,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - **Lists, catalogue and garden show stored pictures.** Each is drawn once, in the background, when it is about to come into view, and kept in the browser. A list doesn't stop while pictures are made: with 1,000 players (642 plants in the catalogue) there was no stall on the user's computer. The first time, a picture takes about a tenth of a second and appears a moment late when scrolling fast.
 - **The diary's page and the screen after "Complete" show the plant itself.** Nothing is filmed: the life is kept as a few numbers a day (1 to 3 KB per plant) and drawn again for any moment, so it can be played and dragged. Marks, signs, lost leaves and death appear when they happened.
 - **Garden:** all plants stand as large as in the laboratory, without soil, on one line. The one in the middle comes alive after a moment and can be brushed. A tap passes through the whole plant.
-- **Catalogue:** a species is shown by the best plant anybody has grown, in the list as well. The other growers' plants are siblings of it, with marks that fit how well they were kept.
+- **Catalogue:** a species is shown by the best plant anybody has grown, in the list as well. The other growers' plants are siblings of it, with marks that fit how well they were kept. On a species' own page the large plant is alive (user's idea, 2026-12-27): a finger moving sideways or a tap brushes it, moving up or down scrolls the page.
 - **Invented:** the example history and the other players only have a result, so mistakes are made up that would lead to it. In the example history they don't always match the settings written beside them.
 - **Still a stand-in:** the drawings in the guide.
 

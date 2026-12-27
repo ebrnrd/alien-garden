@@ -16,7 +16,17 @@ const Cat = (() => {
   }
   const grew = k => World.growers(k).filter(g => g.who !== 'You').length;
   const grown = k => { const n = grew(k); return mine(k) ? n ? 'You and ' + others(n) : 'Only you' : n === 1 ? '1 person' : n + ' people'; };
-  function face(k, size) { const best = World.growers(k)[0], my = yours(k); return best?.who === 'You' && my.length ? Pics.mine(my.reduce((a, b) => worth(b) > worth(a) ? b : a), size) : Pics.theirs(k, best || { v: '-', q: 1 }, size); }
+  const finest = k => { const best = World.growers(k)[0], my = yours(k); return best?.who === 'You' && my.length ? { y: my.reduce((a, b) => worth(b) > worth(a) ? b : a) } : { g: best || { v: '-', q: 1 } }; };
+  const face = (k, size) => { const { y, g } = finest(k); return y ? Pics.mine(y, size) : Pics.theirs(k, g, size); };
+  // On its page the plant itself takes the place of the picture, and can be brushed. Moving a finger up or down still scrolls the page
+  let alive = null, turn = 0;
+  const sleep = () => { turn++; if (alive) { alive.drop(); Real.rest(); } alive = null; };
+  async function wake(k) {
+    sleep(); if (calm) return; const m = turn, box = one($('cg'), '.cover'), { y, g } = finest(k), q = await Pics.live(y || Pics.other(k, g), box, 'cover', () => m === turn); if (!q) return; if (m !== turn) return q.drop();
+    q.show(q.len); box.replaceChildren(q.canvas); alive = q; let from = null;
+    box.onpointerdown = e => { from = [e.clientX, e.clientY]; }; box.onpointermove = e => { if (e.pointerType === 'mouse' || from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) Real.touch(q.v, e); };
+    box.onpointerup = e => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) <= 6) Real.tap(q.v, e); else Real.rest(); from = null; }; box.onpointercancel = box.onpointerleave = () => { from = null; Real.rest(); };
+  }
   const worth = y => y.q ?? y.end?.q ?? care(y.days);
   const order2 = l => l.sort((a, b) => World.since(b) - World.since(a));
 
@@ -42,14 +52,14 @@ const Cat = (() => {
     $('cg').hidden = false; $('cb').inert = $('fl').inert = true;
     const vote = Names.open(k);
     $('cg').innerHTML = `<div class="sc" style="top:0;height:${live ? 554 : 624}px"><div class="im cover">${face(k, 'cover')}</div><div style="padding:12px 16px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">${esc(nameOf(k))}${tag(k)}</b><span style="color:var(--soft)">${spec(k).planet.name}, ${spec(k).code}</span></div>${vote ? `<button id="vo">Name still being voted on ${icon('chevron-right')}</button>` : '<div style="height:12px"></div>'}<div style="display:flex;gap:16px">${finders(k).length > 1 ? `<button id="dsc" aria-haspopup="dialog" style="flex:1"><small>Discovered by</small>${found(k).replace(/\S+$/, w => `<span style="white-space:nowrap">${w} ${icon('chevron-right', 16)}</span>`)}</button>` : `<div style="flex:1"><small>Discovered by</small>${found(k)}</div>`}<div style="flex:1"><small>This one grown by</small>${best ? best.who : ''}</div></div></div><div class="ln" style="border-top:1px solid var(--line)">Grown by ${grown(k).replace('You', 'you').replace('Only', 'only')}</div><div class="vs">${my.map((y, i) => `<button data-m="${i}"><div class="im">${Pics.mine(y, 'list', true)}${badge(k)}</div><small style="padding-top:4px">You</small></button>`).join('')}${rest.map(g => `<div><div class="im">${Pics.theirs(k, g, 'list', true)}</div><small style="padding-top:4px">${g.who}</small></div>`).join('')}</div><div style="height:20px"></div></div><button id="bk" class="ab" aria-label="Back to the plants">${icon('arrow-left')}</button>${live ? `<button id="ts" class="ab bt go${full ? ' off' : ''}" aria-disabled="${full}" style="left:16px;top:566px;width:358px">${full ? 'You hold 3 seeds' : 'Take a seed'}</button>` : ''}`;
-    $('bk').onclick = back; if ($('dsc')) $('dsc').onclick = () => crowd(k); if ($('vo')) $('vo').onclick = () => Finish.name(k, () => page(k));
+    wake(k); $('bk').onclick = back; if ($('dsc')) $('dsc').onclick = () => crowd(k); if ($('vo')) $('vo').onclick = () => Finish.name(k, () => page(k));
     many($('cg'), '[data-m]').forEach(b => b.onclick = () => { const y = my[+b.dataset.m]; y.live ? Diary.open('case', y.at) : Diary.open('grown', S.grown.indexOf(y)); });
     if ($('ts')) $('ts').onclick = () => { if (full) return; const p = takeSeed(s, spec(k).p, k), t = $('cg').firstChild.scrollTop; if (p && !Shell.back(p)) { Shell.top(); page(k); $('cg').firstChild.scrollTop = t; } };
   }
   // Back in the list, a plant that was opened from another place is in view and marked for a moment.
   function reveal(k) { outside = false; const b = one($('cb'), `[data-k="${k}"]`), box = $('cb'); if (!b) return; box.scrollTop += b.getBoundingClientRect().top / scale - box.getBoundingClientRect().top / scale - (box.clientHeight - b.offsetHeight) / 2; b.classList.add('seen'); }
   function back() { const k = key; shutPage(); list(); $('cb').scrollTop = top; if (outside) reveal(k); }
-  const shutPage = () => { key = ''; $('cg').hidden = true; $('cb').inert = $('fl').inert = false; };
+  const shutPage = () => { sleep(); key = ''; $('cg').hidden = true; $('cb').inert = $('fl').inert = false; };
   const away = () => { $('vl').hidden = true; };
   $('sy').onclick = () => {
     fold(false); $('vl').hidden = false;
@@ -67,7 +77,7 @@ const Cat = (() => {
   }
   return {
     open(k, n, p) { s = k ? spec(k).n : n ?? S.sys; pl = k ? -1 : p ?? -1; top = 0; outside = !!k; sys = S.sys; shutPage(); away(); list(); $('cb').scrollTop = 0; if (k) page(k); Shell.go('cat'); },
-    root, show, found, hide() { away(); fold(false); }, tick() { if (state() !== was) show(); },
+    root, show, found, hide() { sleep(); away(); fold(false); }, tick() { if (state() !== was) show(); },
     home() { if (key) back(); else { fold(false); $('cb').scrollTop = 0; } }
   };
 })();

@@ -1,7 +1,7 @@
 // Pictures of real plants for the lists, the catalogue and the garden. Each is made once, in the background (painter.js), and kept in the browser (IndexedDB).
 // They are placed as HTML: an <img> that fills itself as soon as it is about to be seen, so the pages don't have to know how pictures come about.
 //   mine(y, size): one of the player's tries;  theirs(key, grower, size): another player's plant;  size: a name in SIZES
-//   live(y, box, size): the plant itself, to play its life or to brush it → { v, show(x) } or null if box is gone by then;  forget(): a new game
+//   live(y, box, size): the plant itself, to play its life or to brush it → { v, show(x) } or null if box is gone by then. For another player's plant y is other(key, grower);  forget(): a new game
 const Pics = (() => {
   // w: how wide on the page. It is drawn dot for dot at that size; wherever it is shown smaller, it is scaled down smoothly
   const SIZES = { list: { w: 171 }, cover: { w: 356 }, page: { w: 292 }, garden: { w: 328, flat: true } }, DB = 'cosmic-garden-wireframe-pics', LOOK = 1; // LOOK: raise it when plants are drawn differently
@@ -22,7 +22,7 @@ const Pics = (() => {
   }
   // A plant that is still growing is copied from its case: it changes all the time
   function mine(y, size, small) { const i = y.at ?? S.cases.indexOf(y.c); return i >= 0 && S.cases[i].s === 'grow' && size === 'list' ? `<canvas class="pi sm" data-case="${i}"></canvas>` : html(y.key, y.seed, record(y), size, small); }
-  const theirs = (key, g, size, small) => html(key, 'p' + g.v, { days: [{ c: +g.q.toFixed(3) }] }, size, small);
+  const other = (key, g) => ({ key, seed: 'p' + g.v, rec: { days: [{ c: +g.q.toFixed(3) }] } }), theirs = (key, g, size, small) => { const o = other(key, g); return html(key, o.seed, o.rec, size, small); };
 
   // ---- filling them in
   const eye = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { want.add(e.target); next(); } else want.delete(e.target); }), { scrollMargin: '300px' }), want = new Set();
@@ -50,7 +50,7 @@ const Pics = (() => {
   const rest = ms => new Promise(r => setTimeout(r, ms));
   async function live(y, box, size, go = () => true) {
     await rest(30); if (!box.isConnected || !go()) return null; const p = Kinds.sibling(y.key, spec(y.key).planet.art, y.seed); await rest(10); if (!box.isConnected || !go()) return null;
-    const { w, flat } = SIZES[size], c = document.createElement('canvas'), k = px(w), q = Past.player(c, p, record(y), k, flat); c.className = 'pi'; c.style.width = wide(w, k) + '%'; q.canvas = c; q.v.live = true; q.drop = () => PlantView.awake.delete(q.v); return q;
+    const { w, flat } = SIZES[size], c = document.createElement('canvas'), k = px(w), q = Past.player(c, p, y.rec || record(y), k, flat); c.className = 'pi'; c.style.width = wide(w, k) + '%'; q.canvas = c; q.v.live = true; q.drop = () => PlantView.awake.delete(q.v); return q;
   }
-  return { SIZES, mine, theirs, live, ms: 0, made: () => n, inPage: () => main, forget: async () => { await ask('readwrite', s => s.clear()); } };
+  return { SIZES, mine, theirs, other, live, ms: 0, made: () => n, inPage: () => main, forget: async () => { await ask('readwrite', s => s.clear()); } };
 })();

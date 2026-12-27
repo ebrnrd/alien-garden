@@ -21,8 +21,6 @@ const Garden = (() => {
   }
   function mid() { if (!G.length) { $('gs').textContent = 'Garden'; $('gn').textContent = ''; $('od').hidden = true; return; } const i = near(gd.scrollLeft + 195); if (i === now) return; now = i; wake(i); $('od').hidden = false; $('gs').textContent = star(G[i]); $('gn').innerHTML = esc(nameOf(G[i].y.key)) + tag(G[i].y.key); }
   const brush = e => { if (alive) Real.touch(alive.v, e); };
-  // a click pushes it aside: as if a hand passed through the whole plant at that height
-  function nudge(e) { const r = gd.getBoundingClientRect(), d = (e.clientX - r.left) / scale < 195 ? 1 : -1; for (let i = 0; i <= 12; i++) setTimeout(() => brush({ clientX: r.left + (195 + d * (i * 18 - 108)) * scale, clientY: e.clientY }), i * 16); setTimeout(Real.rest, 240); }
   const over = (X, Y) => { if (!G[now]) return false; const c = gd.getBoundingClientRect(), g = G[now], y = (Y - c.top) / scale; return Math.abs(g.x - 195 - gd.scrollLeft) < 4 && Math.abs((X - c.left) / scale - 195) < 110 && y < GY && y > GY - .85 * Z; };
   gd.onscroll = () => { mid(); if (!alive) wake(now); };
   let gl = 0, hx = null, hold = 0, held = null, dg = null, moved = false, start = null;
@@ -32,7 +30,7 @@ const Garden = (() => {
   gd.addEventListener('pointerdown', e => { moved = false; if (e.pointerType !== 'mouse') return; gl++; dg = { x: e.clientX, l: gd.scrollLeft, p: e.clientX, t: performance.now(), v: 0 }; });
   addEventListener('pointermove', e => { if (!dg) { if (e.pointerType === 'mouse' && hx !== null && active() && over(e.clientX, e.clientY)) brush(e); hx = e.clientX; return; } const n = performance.now(); if (Math.abs(e.clientX - dg.x) > 5) moved = true; if (moved) { gd.style.scrollSnapType = 'none'; gd.scrollLeft = dg.l - (e.clientX - dg.x) / scale; dg.v = .6 * dg.v + .4 * (e.clientX - dg.p) / Math.max(4, n - dg.t); dg.p = e.clientX; dg.t = n; } });
   addEventListener('pointerup', () => { if (!dg) return; const d = dg; dg = null; if (!moved || !G.length) return; const to = gd.scrollLeft - (performance.now() - d.t < 80 ? d.v * 260 : 0); glide(G[near(to + 195)].x - 195, 450); });
-  gd.onclick = e => { if (moved) { moved = false; return; } if (!G.length) return; const l = gd.getBoundingClientRect().left; if (over(e.clientX, e.clientY)) return nudge(e); walk(near(gd.scrollLeft + (e.clientX - l) / scale)); };
+  gd.onclick = e => { if (moved) { moved = false; return; } if (!G.length) return; const l = gd.getBoundingClientRect().left; if (over(e.clientX, e.clientY)) return Real.tap(alive?.v, e); walk(near(gd.scrollLeft + (e.clientX - l) / scale)); };
   gd.addEventListener('touchstart', e => { const t = e.touches[0]; held = null; start = null; clearTimeout(hold); if (e.touches.length === 1 && over(t.clientX, t.clientY)) { start = { x: t.clientX, y: t.clientY }; const s = start; hold = setTimeout(() => { held = s; }, 260); } }, { passive: true });
   gd.addEventListener('touchmove', e => { const t = e.touches[0]; if (held) { if (e.cancelable) e.preventDefault(); moved = true; brush(t); held.x = t.clientX; } else if (start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 8) clearTimeout(hold); }, { passive: false });
   for (const n of ['touchend', 'touchcancel']) gd.addEventListener(n, () => { clearTimeout(hold); held = null; Real.rest(); }); gd.oncontextmenu = e => e.preventDefault();
