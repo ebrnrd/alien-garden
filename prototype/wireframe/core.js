@@ -98,7 +98,7 @@ function past(key, c, t, more = {}) {
 }
 function fresh() {
   const t = Date.now(), k = (n, p, j) => knownOf(n, p)[j];
-  S = { off: 0, sys: FIRST, leave: t + 9 * DAY + 4 * HOUR + 32 * 6e4 + 18e3, seen: FIRST + 'm', found: [], names: {}, packs: [], cases: [], grown: [], at: 0, next: 1, remind: false };
+  S = { off: 0, sys: FIRST, leave: t + 9 * DAY + 4 * HOUR + 32 * 6e4 + 18e3, seen: FIRST + 'm', found: [], votes: {}, when: {}, packs: [], cases: [], grown: [], at: 0, next: 1, remind: false };
   const T = (key, d) => spec(key).want.t + d;
   const a = k(3, 0, 2), b = k(3, 1, 1), c = k(3, 2, 4), d = k(3, 0, 7), e = k(3, 2, 0), g = [0, 1, 2].map(p => [0, 3, 6].map(j => k(2, p, j))), h = [0, 1, 2].map(p => [1, 4].map(j => k(1, p, j)));
   S.grown = [
@@ -125,7 +125,7 @@ const byCode = (a, b) => spec(a).i - spec(b).i;
 const isKnown = key => { const q = spec(key); return S.found.includes(key) || order(q.n, q.p).indexOf(key) < baseGot(q.n, q.p); };
 const knownOf = (n, p) => order(n, p).filter(isKnown).sort(byCode), goneOf = (n, p) => order(n, p).filter(k => !isKnown(k)).sort(byCode);
 const total = n => sysOf(n).planets.reduce((a, q) => [a[0] + knownOf(n, q.p).length, a[1] + q.all], [0, 0]);
-const nameOf = key => S.names[key] || (S.found.includes(key) ? 'Unnamed' : spec(key).name);
+const nameOf = key => S.found.includes(key) ? Names.of(key) : spec(key).name;
 const mine = key => S.grown.some(y => y.key === key && !y.end);
 
 // ---------- packets ----------

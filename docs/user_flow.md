@@ -310,7 +310,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - "Get more seeds" from an empty case: after taking a packet you are back at that case, with the packet chosen.
 - The "more" button beside a plant's name: open in the diary, see it in the catalogue (once known), remove it (asks once more).
 - A dead plant has "Clear the case" where a grown one has "Finish".
-- A discovery without a name yet is called "Unnamed". "Name still being voted on" in the catalogue opens the choice of words again.
+- A discovery without a name yet is called "Unnamed". "Name still being voted on" in the catalogue opens the proposals (see below).
 - A page in the diary always goes back to the diary list (changed 2026-12-27, see below).
 - A small dot on "Solar system" when the ship has left or arrived and you haven't looked yet.
 
@@ -327,7 +327,13 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 
 **Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.
 
-**Still missing:** signing in, the guide, what changed while you were away, voting on others' names, the computer layout.
+**Voting on a name, redone** (user, 2026-12-27). Voting for a name that is already proposed comes first; building a new one is only for those who like none of them, so the votes spread over fewer names.
+- The same screen after a discovery and from "Name still being voted on": all proposals with their votes, the leading one first. One tap votes, another tap elsewhere changes the vote. The order stays while you look, only the numbers change.
+- "Propose another name" is the last row of the list. It opens two lists of words. Words that would make a used name are struck through, and choosing one says which plant has it. Building a name that is already proposed becomes a vote for it.
+- If nobody has proposed a name yet, the word lists open at once.
+- "Decide later" is always possible. The screen says when the name is final: when the system leaves, but never earlier than four days after the discovery.
+
+**Still missing:** signing in, the guide, what changed while you were away, the computer layout.
 
 # From here to the prototype
 1. ~~Agree on the visits, the places and the holes.~~

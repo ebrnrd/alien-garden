@@ -6,9 +6,9 @@ const Cat = (() => {
   const TN = ['#bbb', '#ccc', '#999', '#777'], AR = ['<path d="M14 34q20-16 34-2t28-4q8 14-10 20t-30 4-22-18zM40 74q16-10 34-2-10 16-24 16-10-4-10-14z"/>', '<path d="M0 36q50 14 100 0v12q-50 14-100 0zM0 66q50 12 100 0v14q-50 10-100 0z"/>', '<circle cx="34" cy="32" r="12"/><circle cx="66" cy="66" r="15"/><circle cx="30" cy="74" r="7"/>', '<path d="M0 0H100V20q-50 18-100 0zM0 100H100V84q-50-16-100 0z"/>'];
   const badge = k => mine(k) ? `<span class="me" role="img" aria-label="You grew this">${icon('seeding')}</span>` : '';
   const img = (k, v = 0) => `<div class="im">${picture(k, { v })}${v ? '' : badge(k)}</div>`;
-  const grew = k => 5 + (spec(k).i * 7 + spec(k).p * 5) % 19, others = n => n === 1 ? '1 other' : n + ' others';
-  // Everyone who discovered a plant, you first. The one name shown is picked at random, once per visit.
-  const luck = Math.random(), finders = k => { const { i, p } = spec(k), n = 1 + (i * 5 + p * 3) % grew(k), l = Array.from({ length: n }, (_, j) => 'Username ' + (1 + (i * 13 + p * 29 + j * 7) % 97)); if (S.found.includes(k)) l[0] = 'You'; return l; };
+  const { grew, finders } = Names, others = n => n === 1 ? '1 other' : n + ' others';
+  // The one name shown is picked at random, once per visit.
+  const luck = Math.random();
   const found = k => { const l = finders(k), n = l.length, a = l[0] === 'You' ? 'You' : l[Math.floor(luck * n)]; return n > 1 ? a + ' and ' + others(n - 1) : a; };
   function crowd(k) {
     const l = finders(k); Shell.tray('Discovered by ' + l.length + ' people', `<div class="who" tabindex="0" role="list">${l.map(n => `<div role="listitem">${n}</div>`).join('')}</div>`);
@@ -35,7 +35,7 @@ const Cat = (() => {
     key = k;
     const live = here(s), n = grew(k), full = S.packs.length > 2, my = S.grown.filter(y => y.key === k && !y.end), me = my.length > 0;
     $('cg').hidden = false; $('cb').inert = $('fl').inert = true;
-    const vote = S.found.includes(k) && s === S.sys;
+    const vote = Names.open(k);
     $('cg').innerHTML = `<div class="sc" style="top:0;height:${live ? 554 : 624}px"><div class="im" style="height:330px">${picture(k)}</div><div style="padding:12px 16px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;font-weight:500">${esc(nameOf(k))}</b><span style="color:var(--soft)">${spec(k).planet.name}, ${spec(k).code}</span></div>${vote ? `<button id="vo" style="height:44px;display:flex;align-items:center;gap:6px">Name still being voted on ${icon('chevron-right')}</button>` : '<div style="height:12px"></div>'}<div style="display:flex;gap:16px">${finders(k).length > 1 ? `<button id="dsc" aria-haspopup="dialog" style="flex:1"><small>Discovered by</small>${found(k).replace(/\S+$/, w => `<span style="white-space:nowrap">${w} ${icon('chevron-right', 16)}</span>`)}</button>` : `<div style="flex:1"><small>Discovered by</small>${found(k)}</div>`}<div style="flex:1"><small>This one grown by</small>Username</div></div></div><div class="ln" style="border-top:1px solid var(--line)">Grown by ${me ? grown(k).replace('You', 'you') : grown(k)}</div><div class="vs">${my.map((y, i) => `<button data-m="${i}"><div class="im">${pic(y)}${badge(k)}</div><small style="padding-top:4px">You</small></button>`).join('')}${Array.from({ length: n - 1 }, (_, v) => `<div><div class="im">${picture(k, { v: v + 1 })}</div><small style="padding-top:4px">Username</small></div>`).join('')}</div><div style="height:20px"></div></div><button id="bk" class="ab" aria-label="Back to the plants">${icon('arrow-left')}</button>${live ? `<button id="ts" class="ab bt go${full ? ' off' : ''}" aria-disabled="${full}" style="left:16px;top:566px;width:358px">${full ? 'You hold 3 packets' : 'Take its seeds'}</button>` : ''}`;
     $('bk').onclick = back; if ($('dsc')) $('dsc').onclick = () => crowd(k); if ($('vo')) $('vo').onclick = () => Finish.name(k, () => page(k));
     many($('cg'), '[data-m]').forEach(b => b.onclick = () => Diary.open('grown', S.grown.indexOf(my[+b.dataset.m])));

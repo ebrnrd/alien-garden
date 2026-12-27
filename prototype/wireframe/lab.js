@@ -63,7 +63,7 @@ const Lab = (() => {
   function harvest(end) {
     const c = C(), y = { key: c.key, un: c.un, days: c.days, seed: c.seed, r: '' };
     if (c.s === 'done') y.r = grade(c.days); else y.end = c.s === 'dead' ? 'dead' : end;
-    if (c.s === 'done' && c.un && !S.found.includes(c.key)) { S.found.push(c.key); y.first = 1; }
+    if (c.s === 'done' && c.un && !S.found.includes(c.key)) { S.found.push(c.key); (S.when ||= {})[c.key] = now(); y.first = 1; }
     S.grown.unshift(y); S.cases[S.at] = empty(); open = null; save(); Garden.stale(); return y;
   }
   function more(sure) {
