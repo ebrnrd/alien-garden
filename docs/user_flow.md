@@ -331,6 +331,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - The same screen after a discovery and from "Name still being voted on": all proposals with their votes, the leading one first. One tap votes, another tap elsewhere changes the vote. The order stays while you look, only the numbers change.
 - "Propose another name" is the last row of the list. It opens two lists of words. Words that would make a used name are struck through, and choosing one says which plant has it. Building a name that is already proposed becomes a vote for it.
 - If nobody has proposed a name yet, the word lists open at once.
+- **A small pencil** stands beside every name you can still vote on (user, 2026-12-27): in the catalogue, the garden and the diary, and on the button that opens the voting.
 - "Decide later" is always possible. The screen says when the name is final: when the system leaves, but never earlier than four days after the discovery.
 
 **Still missing:** signing in, the guide, what changed while you were away, the computer layout.

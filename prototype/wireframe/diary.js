@@ -22,10 +22,10 @@ const Diary = (() => {
   $('bd').addEventListener('pointerdown', () => $('dq').blur());
   function list() {
     build(); const t = $('bd').scrollTop;
-    const line = (p, i, y, j, x) => `<button class="rw ${x || ''}" data-k="${i},${j}"><div class="im">${pic(y)}</div><div class="tx"><div>${x ? `<div class="nm">Try ${j + 1}</div>` : `<div class="nm">${under(p.n)}</div><small>${spec(p.key).code}</small>`}<div style="margin-top:${x ? 2 : 6}px;color:var(--soft)">${word(y)}</div></div><div class="rg1">${rings(y, len(y), 1)}</div></div></button>`;
+    const line = (p, i, y, j, x) => `<button class="rw ${x || ''}" data-k="${i},${j}"><div class="im">${pic(y)}</div><div class="tx"><div>${x ? `<div class="nm">Try ${j + 1}</div>` : `<div class="nm">${under(p.n)}${tag(p.key)}</div><small>${spec(p.key).code}</small>`}<div style="margin-top:${x ? 2 : 6}px;color:var(--soft)">${word(y)}</div></div><div class="rg1">${rings(y, len(y), 1)}</div></div></button>`;
     $('bd').innerHTML = groups.filter(g => P.some(p => p.g === g && fits(p))).map(g => `<div class="gh">${g}</div>` + P.map((p, i) => {
       if (p.g !== g || !fits(p)) return ''; const n = p.y.length; if (n < 2) return line(p, i, p.y[0], 0);
-      const o = opened.has(p.id), b = best(p), hd = `<button class="rw" data-x="${i}" aria-expanded="${o}"><div class="im">${pic(b)}</div><div class="tx"><div><div class="nm">${under(p.n)}</div><small>${spec(p.key).code}</small><div style="margin-top:6px;display:flex;align-items:center;gap:4px">${n} tries${icon('chevron-' + (o ? 'up' : 'down'), 18)}</div></div><div class="rg1">${rings(b, len(b), 1)}</div></div></button>`;
+      const o = opened.has(p.id), b = best(p), hd = `<button class="rw" data-x="${i}" aria-expanded="${o}"><div class="im">${pic(b)}</div><div class="tx"><div><div class="nm">${under(p.n)}${tag(p.key)}</div><small>${spec(p.key).code}</small><div style="margin-top:6px;display:flex;align-items:center;gap:4px">${n} tries${icon('chevron-' + (o ? 'up' : 'down'), 18)}</div></div><div class="rg1">${rings(b, len(b), 1)}</div></div></button>`;
       return o ? `<div class="grp">${hd}<div class="kids">${p.y.map((y, j) => line(p, i, y, j, 'sub')).reverse().join('')}</div></div>` : hd;
     }).join('')).join('') || `<div style="padding:24px 16px;color:var(--soft)">${P.length ? 'No plant with this name' : 'No plants yet'}</div>`;
     $('bd').scrollTop = t;

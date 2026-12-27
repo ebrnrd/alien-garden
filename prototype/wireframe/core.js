@@ -126,6 +126,7 @@ const isKnown = key => { const q = spec(key); return S.found.includes(key) || or
 const knownOf = (n, p) => order(n, p).filter(isKnown).sort(byCode), goneOf = (n, p) => order(n, p).filter(k => !isKnown(k)).sort(byCode);
 const total = n => sysOf(n).planets.reduce((a, q) => [a[0] + knownOf(n, q.p).length, a[1] + q.all], [0, 0]);
 const nameOf = key => S.found.includes(key) ? Names.of(key) : spec(key).name;
+const tag = key => Names.open(key) ? ' <i class="ti ti-pencil vi" role="img" aria-label="Name not final yet"></i>' : ''; // beside a name that is still being voted on
 const mine = key => S.grown.some(y => y.key === key && !y.end);
 
 // ---------- packets ----------

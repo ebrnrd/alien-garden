@@ -14,7 +14,7 @@ const Garden = (() => {
     const k = goal || keep, i = G.findIndex(g => g.y === k); goal = null; gl++; gd.scrollLeft = i < 0 ? 0 : G[i].x - 195; mid();
   }
   const paint = i => { const g = G[i]; E[i].innerHTML = bare(g.y.key, { ...look(g.y, len(g.y)), b: g.b }); };
-  function mid() { if (!G.length) { $('gs').textContent = 'Garden'; $('gn').textContent = ''; $('od').hidden = true; return; } const i = near(gd.scrollLeft + 195); if (i === now) return; now = i; $('od').hidden = false; $('gs').textContent = star(G[i]); $('gn').textContent = nameOf(G[i].y.key); }
+  function mid() { if (!G.length) { $('gs').textContent = 'Garden'; $('gn').textContent = ''; $('od').hidden = true; return; } const i = near(gd.scrollLeft + 195); if (i === now) return; now = i; $('od').hidden = false; $('gs').textContent = star(G[i]); $('gn').innerHTML = esc(nameOf(G[i].y.key)) + tag(G[i].y.key); }
   let lt = 0, on = 0;
   function swing(t) { const dt = Math.min(.04, (t - lt) / 1000 || .016); lt = t; let go = false; G.forEach((g, i) => { if (!g.b && !g.v) return; g.v += (-g.b * (80 + i % 5 * 8) - g.v * 5) * dt; g.b += g.v * dt; if (Math.abs(g.b) + Math.abs(g.v) > .03) go = true; else g.b = g.v = 0; paint(i); }); on = go ? requestAnimationFrame(swing) : 0; }
   function push(d) { const g = G[now]; if (!g) return; g.v = Math.max(-14, Math.min(14, g.v + d)); if (!on) { lt = performance.now(); on = requestAnimationFrame(swing); } }
