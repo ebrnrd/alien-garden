@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden wireframe</title>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="wire.css">
+<script>
+// On a phone: make the page exactly as wide as needed for the whole sketch (390 x 748) to fit.
+if (Math.min(screen.width, innerWidth) < 600) {
+  document.documentElement.classList.add('phone');
+  document.querySelector('meta[name=viewport]').content =
+    `width=${Math.max(390, Math.ceil(748 * innerWidth / innerHeight))}, user-scalable=no`;
+}
+</script>
+<body>
+<main>
+<div id="ph">
+  <section class="scr" id="sky" aria-label="Solar system"></section>
+  <section class="scr" id="lab" aria-label="Laboratory"></section>
+  <section class="scr" id="dia" aria-label="Diary"></section>
+  <section class="scr" id="gar" aria-label="Garden"></section>
+  <button class="ic top" id="b-user" style="left:8px" aria-label="Player"><i class="ti ti-user" aria-hidden="true"></i></button>
+  <button class="ic top" id="b-packs" style="left:52px"></button>
+  <button class="ic top" id="b-guide" style="left:338px" aria-label="Guide"><i class="ti ti-help" aria-hidden="true"></i></button>
+  <nav id="tabs"></nav>
+  <div id="veil" hidden><div id="tray" role="dialog"></div></div>
+  <section id="fin" aria-label="A finished plant" hidden></section>
+  <div id="toast" role="status" hidden></div>
+</div>
+<aside id="test"></aside>
+</main>
+<script src="core.js"></script>
+<script src="life.js"></script>
+<script src="lab.js"></script>
+<script src="sky.js"></script>
+<script src="catalogue.js"></script>
+<script src="finish.js"></script>
+<script src="diary.js"></script>
+<script src="garden.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

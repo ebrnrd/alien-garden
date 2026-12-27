@@ -4,3 +4,4 @@ body{margin:0 auto;max-width:900px;padding:16px;font:14px/1.5 system-ui,sans-ser
 button{font:inherit;font-size:13px;background:none;border:1px solid var(--border-strong);border-radius:4px;padding:6px 12px;color:inherit;cursor:pointer}
 input{font:inherit}h1{font-size:20px}li{margin:4px 0}a{color:inherit}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.th,.ts{font-size:12px;fill:currentColor}.th{font-size:14px;font-weight:500}.c-gray rect,.c-purple rect{fill:#eee;stroke:#666}.arr{stroke:#666;stroke-width:1.5;fill:none}

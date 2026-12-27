@@ -299,9 +299,25 @@ Done for the wireframe (user, 2026-12-27).
 - Whoever was away for several systems gets only the welcome of the current one.
 - The server decides whether a packet was taken in time.
 
-# From here to the wireframe
+# The joined wireframe
+All phone screens in one, asked for by the user on 2026-12-27: `prototype/wireframe`. One shared state, so a seed that is taken, planted and finished is the same plant in the laboratory, catalogue, diary and garden. It is remembered between visits. Buttons beside the phone skip time and start again (on a real phone: player button, last row). Every sketch from the chat is kept in `prototype/wireframe/sketches`.
+
+**Filled in by Claude while joining,** to be judged by the user
+- The laboratory is dark like the other screens, so that finishing a plant is one smooth step.
+- "Get more seeds" from an empty case: after taking a packet you are back at that case, with the packet chosen.
+- The "more" button beside a plant's name: open in the diary, see it in the catalogue (once known), remove it (asks once more).
+- A dead plant has "Clear the case" where a grown one has "Finish".
+- A discovery without a name yet is called "Unnamed". "Name still being voted on" in the catalogue opens the choice of words again.
+- A page in the diary goes back to where you came from: diary, garden, laboratory or catalogue.
+- A small dot on "Solar system" when the ship has left or arrived and you haven't looked yet.
+
+**Placeholders:** plants, planets, all names, other players, and how plants react to the settings. None of it is the real generator.
+
+**Still missing:** signing in, the guide, what changed while you were away, voting on others' names, the computer layout.
+
+# From here to the prototype
 1. ~~Agree on the visits, the places and the holes.~~
-2. Draw the case screen in grey boxes, on a phone, in all its states. Two or three quick versions of the settings.
-3. Walk through the daily look on them, then planting and finishing.
-4. Then the other places, and the large screen.
+2. ~~Draw every screen on a phone, in grey.~~
+3. ~~Join them.~~ Walk through it and correct it, also on a real phone.
+4. Signing in, the guide, the large screen.
 5. Only then the style.

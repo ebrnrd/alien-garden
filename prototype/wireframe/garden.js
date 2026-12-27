@@ -1,0 +1,48 @@
+// The garden: one long path, newest plant first. The plants stand still, only the middle one can be touched.
+const Garden = (() => {
+  const root = $('gar'), GY = 486;
+  root.innerHTML = `<div id="so" class="ab"></div><div id="gd" class="ab" tabindex="0" role="group" aria-label="Your garden, scroll sideways"><div id="in"></div></div><button id="ti" class="ab" aria-label="Search the garden">${icon('search', 18)}<span id="gs"></span></button><div id="gn" class="ab" aria-live="polite"></div><button id="od" class="ab bt go">Open in the diary</button><div id="sp" class="ab" hidden><button class="ic" id="gc" style="left:8px" aria-label="Back to the garden">${icon('arrow-left')}</button><input id="qf" class="ab" type="text" placeholder="Search a plant" aria-label="Search a plant" autocomplete="off" spellcheck="false"><div id="rs" class="ab" aria-live="polite"></div></div>`;
+  const gd = $('gd'), inn = $('in'); let G = [], E = [], x = 195, old = true, now = -1, goal = null;
+  const star = g => sysOf(spec(g.y.key).n).name, size = g => spec(g.y.key).size, near = p => G.reduce((b, g, i) => Math.abs(g.x - p) < Math.abs(G[b].x - p) ? i : b, 0);
+  function build() {
+    old = false; const keep = G[now]?.y;
+    G = S.grown.filter(y => !y.end).map(y => ({ y, b: 0, v: 0 })); x = 195; G.forEach((g, i) => { if (i) x += star(g) !== star(G[i - 1]) ? 260 : 160; g.x = x; });
+    inn.style.width = x + 195 + 'px';
+    inn.innerHTML = G.map(g => `<div class="sn" style="left:${g.x - 100}px"></div>`).join('') + G.map(g => { const z = size(g); return `<div class="gp1" style="left:${F(g.x - z / 2)}px;top:${F(GY - .92 * z)}px;width:${F(z)}px;height:${F(z)}px"></div>`; }).join('') + G.map((g, i) => i && star(g) !== star(G[i - 1]) ? `<div class="dl" style="left:${(g.x + G[i - 1].x) / 2 - 1}px"></div>` : '').join('');
+    E = many(inn, '.gp1'); G.forEach((_, i) => paint(i)); now = -1;
+    const k = goal || keep, i = G.findIndex(g => g.y === k); goal = null; gl++; gd.scrollLeft = i < 0 ? 0 : G[i].x - 195; mid();
+  }
+  const paint = i => { const g = G[i]; E[i].innerHTML = bare(g.y.key, { ...look(g.y, len(g.y)), b: g.b }); };
+  function mid() { if (!G.length) { $('gs').textContent = 'Garden'; $('gn').textContent = ''; $('od').hidden = true; return; } const i = near(gd.scrollLeft + 195); if (i === now) return; now = i; $('od').hidden = false; $('gs').textContent = star(G[i]); $('gn').textContent = nameOf(G[i].y.key); }
+  let lt = 0, on = 0;
+  function swing(t) { const dt = Math.min(.04, (t - lt) / 1000 || .016); lt = t; let go = false; G.forEach((g, i) => { if (!g.b && !g.v) return; g.v += (-g.b * (80 + i % 5 * 8) - g.v * 5) * dt; g.b += g.v * dt; if (Math.abs(g.b) + Math.abs(g.v) > .03) go = true; else g.b = g.v = 0; paint(i); }); on = go ? requestAnimationFrame(swing) : 0; }
+  function push(d) { const g = G[now]; if (!g) return; g.v = Math.max(-14, Math.min(14, g.v + d)); if (!on) { lt = performance.now(); on = requestAnimationFrame(swing); } }
+  const over = (X, Y) => { if (!G[now]) return false; const c = gd.getBoundingClientRect(), g = G[now], z = size(g), y = Y - c.top; return Math.abs(g.x - 195 - gd.scrollLeft) < 4 && Math.abs(X - c.left - 195) < Math.min(120, z * .3) && y < GY && y > GY - z * .78; };
+  gd.onscroll = mid;
+  let gl = 0, hx = null, hold = 0, held = null, dg = null, moved = false, start = null;
+  const active = () => Shell.tab() === 'gar' && $('sp').hidden && $('veil').hidden;
+  function glide(to, ms) { const a = gd.scrollLeft, t0 = performance.now(), id = ++gl; to = Math.max(0, Math.min(x - 195, to)); gd.style.scrollSnapType = 'none'; const end = () => { if (id !== gl) return; gl++; gd.scrollLeft = to; gd.style.scrollSnapType = ''; mid(); }; if (calm) return end(); const f = () => { if (id !== gl) return; const u = Math.min(1, (performance.now() - t0) / ms); gd.scrollLeft = a + (to - a) * (u < .5 && ms > 500 ? 4 * u * u * u : 1 - (ms > 500 ? 4 : 1) * (1 - u) ** 3); if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(end, ms + 40); }
+  const walk = i => glide(G[i].x - 195, Math.min(1600, 350 + Math.abs(G[i].x - 195 - gd.scrollLeft) * .6));
+  gd.addEventListener('pointerdown', e => { moved = false; if (e.pointerType !== 'mouse') return; gl++; dg = { x: e.clientX, l: gd.scrollLeft, p: e.clientX, t: performance.now(), v: 0 }; });
+  addEventListener('pointermove', e => { if (!dg) { if (e.pointerType === 'mouse' && hx !== null && active() && over(e.clientX, e.clientY)) push((e.clientX - hx) * .14); hx = e.clientX; return; } const n = performance.now(); if (Math.abs(e.clientX - dg.x) > 5) moved = true; if (moved) { gd.style.scrollSnapType = 'none'; gd.scrollLeft = dg.l - (e.clientX - dg.x); dg.v = .6 * dg.v + .4 * (e.clientX - dg.p) / Math.max(4, n - dg.t); dg.p = e.clientX; dg.t = n; } });
+  addEventListener('pointerup', () => { if (!dg) return; const d = dg; dg = null; if (!moved || !G.length) return; const to = gd.scrollLeft - (performance.now() - d.t < 80 ? d.v * 260 : 0); glide(G[near(to + 195)].x - 195, 450); });
+  gd.onclick = e => { if (moved) { moved = false; return; } if (!G.length) return; const l = gd.getBoundingClientRect().left; if (over(e.clientX, e.clientY)) return push(e.clientX - l < 195 ? 7 : -7); walk(near(gd.scrollLeft + e.clientX - l)); };
+  gd.addEventListener('touchstart', e => { const t = e.touches[0]; held = null; start = null; clearTimeout(hold); if (e.touches.length === 1 && over(t.clientX, t.clientY)) { start = { x: t.clientX, y: t.clientY }; const s = start; hold = setTimeout(() => { held = s; push(2); }, 260); } }, { passive: true });
+  gd.addEventListener('touchmove', e => { const t = e.touches[0]; if (held) { if (e.cancelable) e.preventDefault(); moved = true; push((t.clientX - held.x) * .14); held.x = t.clientX; } else if (start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 8) clearTimeout(hold); }, { passive: false });
+  for (const n of ['touchend', 'touchcancel']) gd.addEventListener(n, () => { clearTimeout(hold); held = null; }); gd.oncontextmenu = e => e.preventDefault();
+
+  function results() {
+    const q = $('qf').value.trim().toLowerCase(); let h;
+    if (!q) h = [...new Set(G.map(star))].map(s => { const n = G.filter(g => star(g) === s).length; return `<button class="rr" data-i="${G.findIndex(g => star(g) === s)}"><span><b>${s}</b><small>${n} plant${n > 1 ? 's' : ''}</small></span></button>`; }).join('');
+    else {
+      const re = new RegExp('(^| )' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), m = [...new Set(G.map(g => g.y.key))].map(k => [k, nameOf(k).toLowerCase().search(re)]).filter(a => a[1] >= 0).sort((a, b) => a[1] - b[1]);
+      h = m.map(([k, p]) => { const n = nameOf(k), s = p && n[p] === ' ' ? p + 1 : p, c = G.filter(g => g.y.key === k); return `<button class="rr" data-i="${G.indexOf(c[0])}"><span class="th">${bare(k).replace('0 0 100 100', '17 22 66 72')}</span><span><b>${esc(n.slice(0, s))}<u>${esc(n.slice(s, s + q.length))}</u>${esc(n.slice(s + q.length))}</b><small>${star(c[0])}${c.length > 1 ? `, ${c.length} plants` : ''}</small></span></button>`; }).join('') || '<div style="padding:24px 16px;color:#bbb">No plant with this name</div>';
+    }
+    $('rs').innerHTML = h; many($('rs'), '[data-i]').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { shut(); walk(+b.dataset.i); }; });
+  }
+  function shut() { $('sp').hidden = true; $('qf').blur(); Shell.light(); }
+  $('ti').onclick = () => { $('qf').value = ''; results(); $('sp').hidden = false; $('rs').scrollTop = 0; Shell.light(); }; $('gc').onclick = shut;
+  $('qf').oninput = results; $('qf').onkeydown = e => { if (e.key === 'Enter' && $('qf').value.trim()) one($('rs'), '[data-i]')?.click(); if (e.key === 'Escape') shut(); };
+  $('od').onclick = () => { if (G[now]) Diary.open('grown', S.grown.indexOf(G[now].y), 'gar'); };
+  return { root, show() { if (old) build(); }, hide() { shut(); }, tick() { }, stale() { old = true; }, find(y) { goal = y; old = true; }, searching: () => !$('sp').hidden };
+})();
