@@ -7,7 +7,7 @@ The look itself comes from the user's Figma file ("Elia Drafts", section "Protot
 |---|---|---|
 | Variables | `game/src/design/tokens.css` | Every colour, text size, distance, line and speed, each with a name |
 | Components | `game/src/components/` | Buttons, sliders, tags... Each file holds its structure, look and behaviour |
-| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue, the diary, completing a plant with its name, and the trays |
+| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue, the diary, the garden, completing a plant with its name, and the trays |
 | The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of plants, stars and planets. Knows nothing about the pages |
 
 A layer only uses the ones above it, and the game through its few open doors. So a colour changes in one place, and a server can later take the place of the simulated players.
@@ -151,7 +151,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 
 **Drawn in Figma:** the grid, the planet choice and the rows. **Suggested**, with the wireframe's behaviour: the choice of a star, the end of the list with the codes still missing, and a plant's own page.
 
-**From the bar every page opens as if for the first time** (user), so nobody has to remember where they were: the laboratory at the first case, the system with all planets, the catalogue with all plants of the current star, the diary at the top of its list. Links between pages still open what they name, and a new seed still leads back to the case it is for. A second tap on its icon leads from a plant to the list, then to the top.
+**From the bar every page opens as if for the first time** (user), so nobody has to remember where they were: the laboratory at the first case, the system with all planets, the catalogue with all plants of the current star, the diary at the top of its list, the garden at its newest plant. Links between pages still open what they name, and a new seed still leads back to the case it is for. A second tap on its icon leads from a plant to the list, then to the top.
 
 **Getting a seed** of a known plant works as on the system page. The button is missing where there are no seeds any more.
 
@@ -205,7 +205,7 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 **While the life plays, the page fills the whole height** (user's choice). When the buttons come up, they push everything up, and the plant shrinks to the room that is left. If a screen is too low for all of it, the sky is cut off, never the rings. On a wide page the buttons come below the words and nothing moves.
 
-**The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. The garden isn't built yet; the choice is remembered for it (`out` of a plant).
+**The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. If it goes into the garden, the garden opens at its place afterwards; whoever leaves before choosing finds it there too.
 
 **A pencil** stands beside each name the player can still vote on: in the diary, on a plant's page there, in the catalogue and on a species' page. It goes away when the name is final.
 
@@ -217,6 +217,30 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge, pushing the page up at the same pace (`rise` and `push` in `design/motion.ts`). Until then nothing shows that they will come (user) |
 | A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
 | Less motion wanted | The end is there at once |
+
+# The garden
+In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/garden.svelte.ts`. Not drawn; the behaviour is the one agreed for the wireframe (`docs/user_flow.md`), the look is **suggested**.
+
+| Part | What it does |
+|---|---|
+| Garden | One long path with all completed plants: the newest star first, the newest plant first within a star. No letters, no rings |
+| plan.ts | Where each plant, border and piece of soil is |
+| Soil | One piece of soil per star, under all its plants |
+| Finder | Behind the star's name at the top: the stars to go to, or plants by name while something is typed |
+
+**The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands below. A dashed line, from the ground up, marks where the next star begins (user). It is not a button, although dashes otherwise mean one.
+
+**With a finger,** a swipe always walks, a tap passes through the plant, and staying on it for a moment and then moving brushes it. **With a mouse,** passing over the plant brushes it, dragging or the wheel walks. The arrow keys walk too. Tapping another plant walks there.
+
+**The diary decides what stands in it:** a completed plant's page has "Take out of the garden" or "Add to the garden" at the top right.
+
+**Kept light:** the plants are pictures, only those nearby are loaded, and only the one in the middle comes alive. Pictures nobody waits for any more are left out, so walking far doesn't have to wait for everything on the way (`engine/pictures.ts`).
+
+| Moment | Motion |
+|---|---|
+| Walking | The browser's own scrolling, which stops at a plant |
+| Choosing a star or plant | The path moves there |
+| After completing a plant | The garden is already behind the screen when that dissolves, with the plant in the middle |
 
 # When a new screen comes
 1. Look which components it already has. Build only what is missing, with its states in the gallery.

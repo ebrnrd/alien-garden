@@ -1,6 +1,7 @@
 <!-- A plant whose life is over, large and alive: a finger moving sideways or a tap passes through it, moving up and down still scrolls the page.
      First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
-     day: shows it at that moment of its life instead of at the end. -->
+     day: shows it at that moment of its life instead of at the end.
+     bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
 <script lang="ts">
   import { Kinds, LeafRender, Past, PlantView, type View } from 'virtual:engine';
   import { untrack } from 'svelte';
@@ -23,10 +24,11 @@
     first?: HTMLCanvasElement;
     /** Not seen yet: it is made, but doesn't move */
     resting?: boolean;
+    bare?: boolean;
     /** It is alive now */
-    onready?: () => void;
+    onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, swiped = false, wait = 0, first, resting = false, onready }: Props = $props();
+  let { look, width, side = 0, day, swiped = false, wait = 0, first, resting = false, bare = false, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -56,7 +58,7 @@
     }
     let timer: ReturnType<typeof setTimeout>;
     let own: View | undefined;
-    picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
+    if (!bare) picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
       (image) => {
         if (!current || own) return;
         [still.width, still.height] = [image.width, image.height];
@@ -70,7 +72,7 @@
       const shape = Kinds.sibling(species, planet, sibling);
       timer = setTimeout(() => {
         const canvas = document.createElement('canvas');
-        const made = Past.player(canvas, shape, life, scale, more > 0);
+        const made = Past.player(canvas, shape, life, scale, bare || more > 0);
         made.show(Math.min(untrack(() => day) ?? made.len, made.len));
         own = made.v;
         own.live = !isCalm();
@@ -79,7 +81,7 @@
         still.style.visibility = 'visible';
         place.append(canvas);
         player = made;
-        onready?.();
+        onready?.(made.v);
       }, 20);
     };
     if (playable || !isCalm()) timer = setTimeout(wake, 2 * time('move') + later);
@@ -118,6 +120,7 @@
 </script>
 
 <div
+  class={{ bare }}
   bind:this={place}
   role="presentation"
   onpointerdown={(event) => (from = { x: event.clientX, y: event.clientY })}
@@ -145,6 +148,9 @@
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
+  }
+  .bare {
+    pointer-events: none;
   }
   .still {
     visibility: hidden;

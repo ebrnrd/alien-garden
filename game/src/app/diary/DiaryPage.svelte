@@ -6,6 +6,7 @@
   import { size } from '../../design/measure.ts';
   import { dissolve } from '../../design/motion.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
+  import { keepOut } from '../../game/game.svelte.ts';
   import { isKnown, type Entry } from '../../game/diary.svelte.ts';
   import { Playback } from './playback.svelte.ts';
   import TryPage from './TryPage.svelte';
@@ -97,6 +98,7 @@
   <div class={['return', { wide }]} transition:dissolve>
     <Button look="outline" icon="back" onclick={onback}>Diary</Button>
     {#if entry.tries.length > 1}<div class="tries" aria-hidden="true">{#each entry.tries as x, i (x.plant.id)}<span class={{ now: i === at }}></span>{/each}</div>{/if}
+    {#if one.state === 'grown' && !one.here}<Button look="outline" icon="garden" onclick={() => keepOut(one.plant.id, !one.plant.out)}>{one.plant.out ? 'Add to the garden' : 'Take out of the garden'}</Button>{/if}
   </div>
 </div>
 

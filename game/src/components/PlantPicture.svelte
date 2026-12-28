@@ -1,5 +1,6 @@
 <!-- A real plant, still, with its soil. Drawn dot for dot at the width it gets, always in the shape of a case.
-     The sky is see-through, so it takes the colour of what is behind. Drawn only once it is about to be seen. -->
+     The sky is see-through, so it takes the colour of what is behind. Drawn only once it is about to be seen.
+     bare: without soil, for the garden, where one piece of soil lies under all plants. It then fills its box. -->
 <script lang="ts">
   import { CASE_WIDTH, dots, picture, type PlanetKind, type PlantLife } from '../engine/pictures.ts';
 
@@ -13,8 +14,9 @@
     life?: PlantLife;
     /** What is seen, for screen readers. Leave it out if the name stands beside the picture */
     label?: string;
+    bare?: boolean;
   }
-  let { species, planet, sibling = 0, life, label }: Props = $props();
+  let { species, planet, sibling = 0, life, label, bare = false }: Props = $props();
 
   const PERFECT = { days: [{ c: 1 }] };
   // Pages look twice a second whether something changed. Only another plant is drawn again
@@ -29,7 +31,7 @@
   let failed = $state(false);
 
   $effect(() => {
-    const eye = new IntersectionObserver(([entry]) => (near ||= entry.isIntersecting), { rootMargin: '300px' });
+    const eye = new IntersectionObserver(([entry]) => (near ||= entry.isIntersecting), { rootMargin: '300px', scrollMargin: '300px' } as IntersectionObserverInit); // the second one counts in lists that scroll by themselves
     eye.observe(canvas);
     return () => eye.disconnect();
   });
@@ -37,26 +39,26 @@
   $effect(() => {
     if (!near || !width) return;
     const { across } = dots(width);
-    let current = true;
+    const leave = new AbortController();
     failed = false;
-    picture({ key, art, v, rec, px: across / CASE_WIDTH }).then(
+    picture({ key, art, v, rec, px: across / CASE_WIDTH, ...(bare ? { side: 'none' as const } : {}) }, leave.signal).then(
       (image) => {
-        if (!current) return;
+        if (leave.signal.aborted) return;
         canvas.width = image.width;
         canvas.height = image.height;
         canvas.getContext('2d')!.drawImage(image, 0, 0);
         drawn = true;
       },
       (error) => {
-        if (current) failed = true;
+        if (!leave.signal.aborted) failed = true;
         console.error(`The picture of ${species} failed:`, error);
       },
     );
-    return () => (current = false);
+    return () => leave.abort();
   });
 </script>
 
-<div bind:clientWidth={width} class={{ waiting: !drawn, failed }}>
+<div bind:clientWidth={width} class={{ waiting: !drawn && !bare, failed, bare }}>
   <canvas bind:this={canvas} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}></canvas>
 </div>
 
@@ -70,6 +72,10 @@
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
+  }
+  .bare {
+    height: 100%;
+    aspect-ratio: auto;
   }
   /* Until the plant is there, only the soil */
   .waiting {

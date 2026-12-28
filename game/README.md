@@ -39,4 +39,4 @@ The button with the person, top right, opens a tray for testing: let 6 hours or 
 **Online:** `npm run build:online` makes the version for a page of its own, in `dist/online`. Claude puts it online as an artifact to open on a phone (public since 2026-12-28, so Claude asks before changing it): https://claude.ai/artifact/HQw77a6j9FgywzKMYkALBv. It is a copy: it changes only when it is put there again. Each browser has its own game.
 
 ## Next
-All four drawn pages are there, and a first version of completing and naming a plant, built without a drawing. A round of feedback from the phone is going on (the user's notes: `../docs/game_feedbacks.md`). Then: the garden, the care guide, a bigger round of fixes. Before friends play: the server and signing in (`docs/before_the_prototype.md`).
+All four drawn pages are there, and a first version of completing and naming a plant, built without a drawing. A round of feedback from the phone is going on (the user's notes: `../docs/game_feedbacks.md`). The garden is built too, also without a drawing. Then: the care guide, a bigger round of fixes. Before friends play: the server and signing in (`docs/before_the_prototype.md`).

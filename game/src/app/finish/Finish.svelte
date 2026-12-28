@@ -1,6 +1,6 @@
 <!-- A plant is completed: its whole life plays, one ring after the other, until its letter appears. A tap skips that.
      Then the buttons slide in, and the player chooses whether it goes into the garden, and for a discovery its name follows (Naming.svelte).
-     onend: with a few words about what happened. -->
+     onend: whether it goes into the garden. -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
@@ -15,7 +15,7 @@
   import TryPage from '../diary/TryPage.svelte';
   import Naming from './Naming.svelte';
 
-  let { plant: id, onend }: { plant: number; onend: (message: string) => void } = $props();
+  let { plant: id, onend }: { plant: number; onend: (garden: boolean) => void } = $props();
 
   // Its life is over, so nothing about it changes any more, except its name
   const plant = untrack(() => game.past.find((x) => x.id === id)!);
@@ -72,14 +72,13 @@
 
   // ---- garden or diary, then the name
   let cover: HTMLElement | undefined = $state();
-  let naming: { from?: Small; image?: HTMLCanvasElement; message: string } | undefined = $state.raw();
+  let naming: { from?: Small; image?: HTMLCanvasElement; garden: boolean } | undefined = $state.raw();
   function choose(out: boolean) {
     life.stop();
     keepOut(plant.id, out);
-    const message = out ? 'Kept in the diary' : 'Added to the garden';
-    if (!plant.first) return onend(message);
+    if (!plant.first) return onend(!out);
     const place = cover?.querySelector('canvas:not(.still)')?.getBoundingClientRect();
-    naming = { from: place && { getBoundingClientRect: () => place }, image: place && snapshot(cover!, place), message };
+    naming = { from: place && { getBoundingClientRect: () => place }, image: place && snapshot(cover!, place), garden: !out };
   }
 </script>
 
@@ -102,7 +101,7 @@
         {#if part !== 'over'}<button type="button" class="skip" aria-label="Skip to the end" onclick={finish}></button>{/if}
       </div>
     {:else if naming}
-      <Naming species={plant.key} look={one.look} discovery from={naming.from} image={naming.image} {width} {height} onend={() => onend(naming!.message)} />
+      <Naming species={plant.key} look={one.look} discovery from={naming.from} image={naming.image} {width} {height} onend={() => onend(naming!.garden)} />
     {/if}
   </div>
 </Screen>

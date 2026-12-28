@@ -1,5 +1,5 @@
 // Pictures of real plants, drawn in the background so the page never stands still for them.
-//   picture(job): the finished picture. The same job is only drawn once
+//   picture(job, signal): the finished picture. The same job is only drawn once. If the signal says that nobody waits for it any more, it is left out
 //   dots(width): how many dots of the dither fit into that width, and how large one is
 
 /** A case is 160 x 216 plant pixels */
@@ -33,8 +33,16 @@ export interface PictureJob {
   px: number;
   /** At which moment of its life, in days. Without it: at the end */
   x?: number;
-  /** So many dots of soil go on to each side */
-  side?: number;
+  /** So many dots of soil go on to each side. none: no soil at all, only the plant with its roots */
+  side?: number | 'none';
+}
+/** Only the soil, under many plants. from: where a plant's picture begins, in dots. at: how many dots of the same ground come before it */
+export interface SoilJob {
+  soil: { key: string; art: PlanetKind; v: number | string; from: number }[];
+  W: number;
+  H: number;
+  px: number;
+  at: number;
 }
 
 /** One dot has to stay visible: it is about one CSS pixel, but always a whole number of screen pixels */
@@ -60,38 +68,54 @@ export function snapshot(node: Element, place: DOMRect): HTMLCanvasElement {
 }
 
 const pictures = new Map<string, Promise<ImageBitmap>>();
-const waiting = new Map<number, { done: (picture: ImageBitmap) => void; failed: (reason: Error) => void }>();
+interface Order {
+  name: string;
+  job: PictureJob | SoilJob;
+  /** How many wait for it */
+  wanted: number;
+  done: (picture: ImageBitmap) => void;
+  failed: (reason: Error) => void;
+}
+/** In the order they were asked for. The first one is being drawn, the others can still be left out */
+let orders: Order[] = [];
 let worker: Worker | undefined;
-let count = 0;
 
 function start() {
   const w = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module' });
-  w.onmessage = ({ data }: MessageEvent<{ id: number; picture?: ImageBitmap; error?: string }>) => {
-    const job = waiting.get(data.id);
-    waiting.delete(data.id);
-    if (data.picture) job?.done(data.picture);
-    else job?.failed(new Error(data.error));
+  w.onmessage = ({ data }: MessageEvent<{ picture?: ImageBitmap; error?: string }>) => {
+    const order = orders.shift();
+    if (orders.length) w.postMessage(orders[0].job);
+    if (data.picture) order?.done(data.picture);
+    else order?.failed(new Error(data.error));
   };
   // The worker itself could not start: nothing it was asked for will come
   w.onerror = (event) => {
-    for (const job of waiting.values()) job.failed(new Error(event.message || 'The painter could not start'));
-    waiting.clear();
+    for (const order of orders) order.failed(new Error(event.message || 'The painter could not start'));
+    orders = [];
   };
   return w;
 }
 
-export function picture(job: PictureJob): Promise<ImageBitmap> {
+export function picture(job: PictureJob | SoilJob, signal?: AbortSignal): Promise<ImageBitmap> {
   const name = JSON.stringify(job);
   let result = pictures.get(name);
   if (!result) {
     worker ??= start();
-    const id = ++count;
     result = new Promise<ImageBitmap>((done, failed) => {
-      waiting.set(id, { done, failed });
-      worker!.postMessage({ id, job });
+      orders.push({ name, job, wanted: 0, done, failed });
+      if (orders.length === 1) worker!.postMessage(job);
     });
     result.catch(() => pictures.delete(name)); // so it can be tried again
     pictures.set(name, result);
+  }
+  const order = orders.find((x) => x.name === name);
+  if (order) {
+    order.wanted++;
+    signal?.addEventListener('abort', () => {
+      if (--order.wanted || orders.indexOf(order) < 1) return;
+      orders.splice(orders.indexOf(order), 1);
+      pictures.delete(name);
+    });
   }
   return result;
 }

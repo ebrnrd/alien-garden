@@ -1,9 +1,8 @@
 <!-- The game: the page of the chosen place, the bar below it, and the trays that can open anywhere. -->
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
   import Message from '../components/Message.svelte';
-  import TopBar from '../components/TopBar.svelte';
   import { dither, stay, turnPage } from '../design/motion.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
   import { stage, starHere } from '../game/journey.ts';
@@ -12,6 +11,7 @@
   import Diary, { START, type Where as Page } from './diary/Diary.svelte';
   import Finish from './finish/Finish.svelte';
   import NamingScreen from './finish/NamingScreen.svelte';
+  import Garden from './garden/Garden.svelte';
   import Laboratory from './laboratory/Laboratory.svelte';
   import SeedTray from './SeedTray.svelte';
   import System from './system/System.svelte';
@@ -26,10 +26,13 @@
   let where: Where | undefined = $state();
   /** What is open in the diary */
   let page: Page = $state({ ...START });
+  /** Where to go in the garden. Without a plant: to its beginning */
+  let spot: { plant?: number } = $state({});
   // Another game has other plants
   $effect(() => {
     void game.world.seed;
     page = { ...START };
+    spot = {};
     where = untrack(() => (game.cases.length ? { star: starHere(), top: 0 } : undefined));
   });
   /** On the way from an empty case to a seed for it */
@@ -51,13 +54,15 @@
     if (next === 'system') planet = undefined;
     if (next === 'catalogue') where = { star: starHere(), top: 0 };
     if (next === 'diary') page = { ...START };
+    if (next === 'garden') spot = {};
     open(next);
   }
-  /** A second tap leads one step back: from a planet to all of them, from a plant to the list, then to its top */
+  /** A second tap leads one step back: from a planet to all of them, from a plant to the list, then to its top, and in the garden to its beginning */
   function again() {
     if (place === 'system') planet = undefined;
     if (place === 'catalogue' && where) where = where.star > starHere() ? { star: starHere(), top: 0 } : { ...where, plant: undefined, top: where.plant ? where.top : 0 };
     if (place === 'diary') page = { ...page, plant: undefined, top: page.plant === undefined ? 0 : page.top };
+    if (place === 'garden') spot = {};
   }
   function browse(star: number, planet: number) {
     where = { star, planet, top: 0 };
@@ -93,6 +98,15 @@
     // It leaves its case at once, so it is in the diary whatever happens next
     finished = clear(box);
   }
+  /** In the garden the player finds it at its place. The page changes at once, still covered, and only then comes into view */
+  async function completed(garden: boolean) {
+    if (garden) {
+      spot = { plant: finished };
+      open('garden');
+      await tick();
+    } else message = 'Kept in the diary';
+    finished = undefined;
+  }
 
   onMount(() => {
     const stop = start();
@@ -104,7 +118,7 @@
 <div class="app">
   <main>
     {#each [place] as here (here)}
-      <div class="place on-grey" in:dither out:stay>
+      <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
         {#if here === 'plants'}
           {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={(species) => find(species, false)} ondiary={read} oncomplete={complete} />{/if}
         {:else if here === 'system'}
@@ -113,9 +127,8 @@
           <Catalogue bind:where onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} onname={(species) => (named = species)} />
         {:else if here === 'diary'}
           <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
-        {:else}
-          <TopBar seeds={game.seeds.length} onseeds={seeds} onplayer={player} />
-          <p>Not built yet</p>
+        {:else if here === 'garden'}
+          <Garden to={spot} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
         {/if}
       </div>
     {/each}
@@ -128,7 +141,7 @@
 {:else if tray === 'test'}
   <TestTray onclose={close} />
 {/if}
-{#if finished !== undefined}<Finish plant={finished} onend={(words) => ((finished = undefined), (message = words))} />{/if}
+{#if finished !== undefined}<Finish plant={finished} onend={completed} />{/if}
 {#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
 <Message text={message} onend={() => (message = undefined)} />
 
@@ -151,10 +164,5 @@
   /* Svelte marks what is leaving */
   .place:global([inert]) {
     z-index: 0;
-  }
-  p {
-    padding: var(--space-24);
-    text-align: center;
-    color: var(--quiet);
   }
 </style>
