@@ -6,7 +6,7 @@
   import Button from '../../components/Button.svelte';
   import Screen from '../../components/Screen.svelte';
   import { size } from '../../design/measure.ts';
-  import { dissolve, isCalm, rise, type Small } from '../../design/motion.ts';
+  import { dissolve, isCalm, push, rise, time, type Small } from '../../design/motion.ts';
   import { snapshot } from '../../engine/pictures.ts';
   import { own } from '../../game/catalogue.svelte.ts';
   import type { Entry } from '../../game/diary.svelte.ts';
@@ -22,18 +22,21 @@
   const one = { plant, state: 'grown' as const, here: false, length: plant.days.length, look: own(plant) };
   const entry: Entry = $derived({ id: plant.key, species: plant.key, name: nameOf({ key: plant.key, unknown: false }), tries: [one] });
 
+  /** Before its life begins to play, while it plays, and when it may be looked at */
+  let part = $state<'before' | 'plays' | 'over'>(isCalm() ? 'over' : 'before');
+
   let width = $state(0);
   let height = $state(0);
   const FOOTER = 2 * size('button-large') + 2 * size('space-12') + size('space-16') + size('line');
   const wide = $derived(width >= 720);
-  // The room for the buttons is kept from the start, so nothing jumps when they come. On a wide page they only take it from the words, if those still fit
-  const beside = $derived(wide && height - FOOTER >= 332);
-  const room = $derived(beside ? height : height - FOOTER);
+  const beside = $derived(wide && height - FOOTER >= 372);
+  // On a phone the page is as high as the screen while the life plays. Then the buttons push it up, and the plant gets smaller.
+  // On a wide page nothing has to move: the buttons come below the words, if those still fit, or have their room from the start
+  const end = $derived(beside ? height : height - FOOTER);
+  const room = $derived(wide || part === 'over' ? end : height);
 
   // ---- its life
   const life = new Playback(() => one.length);
-  /** Before its life begins to play, while it plays, and when it may be looked at */
-  let part = $state<'before' | 'plays' | 'over'>(isCalm() ? 'over' : 'before');
   if (!isCalm()) life.day = 0.03; // a seed
   const played = $derived(part === 'over' ? undefined : part === 'before' ? 0 : life.day);
   function begin() {
@@ -41,9 +44,12 @@
     part = 'plays';
     life.play(finish);
   }
+  let scroll: HTMLElement | undefined = $state();
   function finish() {
+    if (part === 'over') return;
     life.set(Infinity);
     part = 'over';
+    if (!wide && time('move')) scroll?.animate([{ transform: `translateY(${FOOTER}px)` }, { transform: 'none' }], push());
   }
   onMount(() => {
     // Should the plant never come alive, its result must not be lost
@@ -72,8 +78,8 @@
     {#if width && !naming}
       <div class="life" bind:this={cover}>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="scroll" tabindex="0" role="region" aria-label={entry.name} style:height="{room}px">
-          <TryPage {entry} {one} number={1} {width} {wide} height={room} least={120} day={life.day} playing={life.playing} active from={() => undefined} {played} onready={begin} onday={life.set} onplay={life.toggle} />
+        <div class={['scroll', { wide }]} bind:this={scroll} tabindex="0" role="region" aria-label={entry.name} style:height="{room}px">
+          <TryPage {entry} {one} number={1} {width} {wide} height={room} least={80} {end} day={life.day} playing={life.playing} active from={() => undefined} {played} onready={begin} onday={life.set} onplay={life.toggle} />
         </div>
         {#if part === 'over'}
           <footer class={['on-grey', { beside }]} in:rise out:dissolve|global>
@@ -97,8 +103,15 @@
     position: absolute;
     inset: 0;
   }
+  /* Should it not fit, the sky is cut off at the top, never the rings */
   .scroll {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .scroll.wide {
+    display: block;
     overflow: hidden auto;
     overscroll-behavior: contain;
   }

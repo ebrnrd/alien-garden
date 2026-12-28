@@ -5,7 +5,8 @@
   import Pencil from '../../components/Pencil.svelte';
   import Rings from '../../components/Rings.svelte';
   import Slider from '../../components/Slider.svelte';
-  import { dissolve, grow, type Small } from '../../design/motion.ts';
+  import { size } from '../../design/measure.ts';
+  import { dissolve, grow, push, time, type Small } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { describe, type Entry, type Try } from '../../game/diary.svelte.ts';
   import { speciesOf } from '../../game/planets.ts';
@@ -23,6 +24,8 @@
     height: number;
     /** The plant is never lower than that. If there is no room for it, the page scrolls */
     least?: number;
+    /** How high the page will be once its life has been played for the first time. The plant is larger until then, and shrinks into its place */
+    end?: number;
     /** The moment that is shown, in days. Infinity: the end */
     day: number;
     playing: boolean;
@@ -38,7 +41,7 @@
     /** Opens the vote on its name */
     onname?: () => void;
   }
-  let { entry, one, number, width, wide, height, least = 200, day, playing, active, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
+  let { entry, one, number, width, wide, height, least = 200, end, day, playing, active, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
 
   const id = untrack(() => one.plant.id);
   const { planet, code } = $derived(speciesOf(entry.species));
@@ -47,17 +50,36 @@
   const several = $derived(entry.tries.length > 1);
 
   // ---- the picture is as large as fits above the rest. On a wide page the words stand beside it
-  const WORDS = 332; // what the rest needs
   const column = $derived(wide ? width / 2 : width);
-  const picture = $derived(Math.round(Math.min(column, (Math.max(least, wide ? height : height - WORDS) * CASE_WIDTH) / CASE_HEIGHT)));
-  const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
+  // What the rest needs: the black part, and below it the settings or the rings, whichever is higher
+  const below = $derived(Math.max(5 * (size('icon-large') + size('space-4')), (Math.min(column, size('tray')) - 2 * size('space-16') - size('space-12')) / 2));
+  const words = $derived(Math.ceil(136 + below));
+  const pictureIn = (height: number) => Math.round(Math.min(column, (Math.max(least, wide ? height : height - words) * CASE_WIDTH) / CASE_HEIGHT));
+  const heightOf = (picture: number) => (picture * CASE_HEIGHT) / CASE_WIDTH;
+  const picture = $derived(pictureIn(end ?? height));
+  const tall = $derived(heightOf(picture));
+
+  // ---- while its life is played for the first time, a larger one stands in front of the plant, which waits in its final size.
+  // Two of them, because dots of the dither can't be made smaller without blurring: so each has its own
+  const large = $derived(played !== undefined && end !== undefined && end < height ? pictureIn(height) : 0);
+  const isLarge = $derived(large > picture);
+  let place: HTMLElement | undefined = $state();
+  let before = 0;
+  $effect(() => {
+    const now = large;
+    if (before && !now && time('move')) place?.animate([{ transform: `scale(${before / untrack(() => picture)})` }, { transform: 'none' }], push());
+    before = isLarge ? now : 0;
+  });
 </script>
 
 <div class={['try', { wide }]} style:width="{width}px" inert={!active}>
-  <div class="cover" style:height="{wide ? height : tall}px">
-    <div class="picture" style:width="{picture}px" style:height="{tall}px" transition:grow|global={{ from: () => from(id) }}>
-      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} {day} swiped={several} wait={active ? 0 : 400} {onready} />
+  <div class="cover" style:height="{wide ? height : isLarge ? heightOf(large) : tall}px">
+    <div class={['picture', { waits: isLarge }]} bind:this={place} style:width="{picture}px" style:height="{tall}px" transition:grow|global={{ from: () => from(id) }}>
+      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} day={isLarge ? Infinity : day} resting={isLarge} swiped={several} wait={active ? 0 : 400} onready={isLarge ? undefined : onready} />
     </div>
+    {#if isLarge}
+      <div class="picture large" style:width="{large}px" style:height="{heightOf(large)}px" in:dissolve|global><LivePlant look={one.look} width={large} side={(column - large) / 2} {day} wait={80} {onready} /></div>
+    {/if}
   </div>
   <div class="words" transition:dissolve|global>
     <section class="on-black">
@@ -90,12 +112,21 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
+    position: relative;
   }
   .picture {
     position: relative;
+    transform-origin: bottom;
     z-index: 1;
     flex: none;
     background: var(--paper);
+  }
+  .waits {
+    visibility: hidden;
+  }
+  .large {
+    position: absolute;
+    bottom: 0;
   }
   .wide {
     display: grid;

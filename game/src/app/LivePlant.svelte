@@ -21,10 +21,12 @@
     wait?: number;
     /** What was seen of it before, shown until its picture is ready */
     first?: HTMLCanvasElement;
+    /** Not seen yet: it is made, but doesn't move */
+    resting?: boolean;
     /** It is alive now */
     onready?: () => void;
   }
-  let { look, width, side = 0, day, swiped = false, wait = 0, first, onready }: Props = $props();
+  let { look, width, side = 0, day, swiped = false, wait = 0, first, resting = false, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -94,6 +96,12 @@
   });
   $effect(() => {
     if (player && day !== undefined) player.show(Math.min(day, player.len));
+  });
+
+  $effect(() => {
+    if (!view) return;
+    if (resting) PlantView.awake.delete(view);
+    else PlantView.wake(view);
   });
 
   const TAP = 8; // pixels

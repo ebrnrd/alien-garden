@@ -200,6 +200,8 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once |
 | NamingScreen | The same without "New Discovery!", opened by the pencil |
 
+**While the life plays, the page fills the whole height** (user's choice). When the buttons come up, they push everything up, and the plant shrinks to the room that is left. If a screen is too low for all of it, the sky is cut off, never the rings. On a wide page the buttons come below the words and nothing moves.
+
 **The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. The garden isn't built yet; the choice is remembered for it (`out` of a plant).
 
 **A pencil** stands beside each name the player can still vote on: in the diary, on a plant's page there, in the catalogue and on a species' page. It goes away when the name is final.
@@ -209,7 +211,7 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | Moment | Motion |
 |---|---|
 | Complete | The page appears dot by dot over the laboratory, with the seed in the soil (user: nothing more than that). Then the plant lives its life, about a second for each day |
-| The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge. Until then nothing shows that they will come (user) |
+| The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge, pushing the page up at the same pace (`rise` and `push` in `design/motion.ts`). Until then nothing shows that they will come (user) |
 | A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
 | Less motion wanted | The end is there at once |
 
