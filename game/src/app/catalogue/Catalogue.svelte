@@ -156,7 +156,7 @@
               {/each}
             </Grid>
           {/if}
-          <p class="end">{found === all ? 'All plants discovered' : `${all - found} still undiscovered`}</p>
+          <p class={['end', { line: plants.length }]}>{found === all ? 'All plants discovered' : `${all - found} still undiscovered`}</p>
           {#if missing.length}
             <ul>
               {#each missing as code (code)}<li>{code}</li>{/each}
@@ -254,9 +254,11 @@
   }
   .end {
     padding: var(--space-24) var(--space-16);
-    border-top: var(--line) solid var(--ink);
     font: var(--text-12);
     text-align: center;
+  }
+  .line {
+    border-top: var(--line) solid var(--ink);
   }
   ul {
     display: grid;
