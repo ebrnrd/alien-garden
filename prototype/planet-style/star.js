@@ -2,7 +2,7 @@
 //   random(seed):                 a description: { seed, surface, border, reach, hue }
 //   view(spec, w, h, x, y, r):    → { canvas, draw(seconds) }: a picture of w × h with the star's centre at x, y. The centre may lie outside, to show only an edge
 //   SURFACES, BORDERS, HUES, REACH: what there is to choose from, key → name
-// Everything is measured in units: a quarter of the radius on a small star, never more than 44 pixels, so a huge star gets more pattern and not a larger one.
+// Everything is measured in units: a quarter of the radius on a small star, never more than 44 pixels, so a huge star gets more pattern and not a larger one (view takes another limit as its last value).
 'use strict';
 const Star = (() => {
   const { rng, noise, fbm, blueNoise, colour } = Planet.tools, TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -69,8 +69,8 @@ const Star = (() => {
      return Uint32Array.from([[0.995, 0.004, h], [0.972, c * 0.16, h], [0.93, c * 0.4, h], [0.83, c * 0.85, h - d], [0.6, c, h - d], [hue === 'yellow' ? 0.84 : 0.77, c, h], [0.94, c * 0.35, h]].map(v => colour(...v))); };
   function random(seed) { const R = rng(seed), pick = a => { const k = Object.keys(a); return k[R() * k.length | 0]; }; return { seed, surface: pick(SURFACES), border: pick(BORDERS), reach: pick(REACH), hue: pick(HUES) }; }
 
-  function view(spec, w, h, cx, cy, r) {
-    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; const ctx = canvas.getContext('2d'), im = ctx.createImageData(w, h), px = new Uint32Array(im.data.buffer), B = blueNoise(), ink = inks(spec.hue), unit = Math.min(44, r / 4), size = r / unit, all = TAU * size, top = TOP[spec.reach], q = spec.seed % 977 * 0.37 + 11, skin = SURFACE[spec.surface], edge = BORDER[spec.border];
+  function view(spec, w, h, cx, cy, r, most = 44) {
+    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; const ctx = canvas.getContext('2d'), im = ctx.createImageData(w, h), px = new Uint32Array(im.data.buffer), B = blueNoise(), ink = inks(spec.hue), unit = Math.min(most, r / 4), size = r / unit, all = TAU * size, top = TOP[spec.reach], q = spec.seed % 977 * 0.37 + 11, skin = SURFACE[spec.surface], edge = BORDER[spec.border];
     // the surface is smooth, so it is worked out at every third pixel and filled in between
     const G = 3, W = Math.ceil(w / G) + 2, H = Math.ceil(h / G) + 2, field = new Float32Array(W * H), spots = [], disc = [], rim = [], out = [], far = 2.1, glow = new Map();      // glow: how strong it is right now, for every five pixels of the edge
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (i * G - cx) / r, b = (j * G - cy) / r, l = Math.hypot(a, b), d = Math.min(1, l); if (l > 1 + G * 1.5 / r) continue; const t = 0.4 * Math.asin(d) + 0.6 * d * 1.2, s = l ? Math.sin(t) / l : 0; spots.push(j * W + i, a * s * size, b * s * size, Math.cos(t) * size); }
