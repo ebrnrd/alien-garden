@@ -50,6 +50,12 @@ requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); if (now 
 const button = (text, pressed, f) => { const b = el('button', '', text); if (pressed !== null) b.setAttribute('aria-pressed', pressed); b.onclick = f; return b; };
 const set = (name, ...buttons) => el('div', 'set', el('span', '', name), el('div', '', ...buttons)), pick = (list, now, f) => (Array.isArray(list) ? list : Object.entries(list)).map(([k, t]) => button(t, k === now, () => f(k)));
 const change = o => { state.spec = { ...state.spec, ...o }; all(); }, restyle = o => { Object.assign(look, o); all(); }, cover = k => k === 'none' ? 0.25 : Planet.KIND[k].cover || 0.25, chance = () => Math.random() * 1e6 | 0;
+// each size is drawn anew and not scaled, so the dots stay sharp; all show the planet as it is at this moment, on the same ground
+const SIZES = [64, 128, 256, 512, 1024], picture = (spec, n, t) => { const v = Planet.view(spec, n, 1024); v.draw(t); return new Promise(done => v.canvas.toBlob(done, 'image/png')); };
+async function save(sizes) {
+  const t = time, spec = { ...state.spec, ...look };
+  for (const n of sizes) { const url = URL.createObjectURL(await picture(spec, n, t)), a = el('a'); a.href = url; a.download = `planet-${spec.ground}-${spec.seed}-${n}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); await new Promise(ok => setTimeout(ok, 250)); }
+}
 function panel() {
   const s = state.spec;
   $('panel').replaceChildren(
@@ -67,7 +73,8 @@ function panel() {
     set('Shape', ...pick([[0, 'Ball'], [0.6, 'Flatter'], [1, 'Disc']], look.flat, v => restyle({ flat: v }))),
     set('Atmosphere', ...pick([[0, 'None'], [0.03, 'Thin'], [0.06, 'Medium'], [0.12, 'Dense']], s.air, v => change({ air: v }))),
     set('Parts', ...(Planet.GIANTS.includes(s.ground) ? [] : [button('Ice', !!s.ice, () => change({ ice: s.ice ? 0 : 0.12 }))]), ...([...Planet.GIANTS, 'craters', 'stone', 'basin'].includes(s.ground) ? [] : [button('A few craters', s.craters, () => change({ craters: !s.craters }))]), button('Ring', !!s.ring, () => change({ ring: s.ring ? null : { from: 1.4, to: 1.95 } })), button('Moons', !!s.moons, () => change({ moons: s.moons ? 0 : 2 }))),
-    set('', button('Other colours', null, () => change({ colours: Planet.random(chance()).colours })), button('Another planet', null, () => { state.spec = Planet.random(chance()); all(); }), button('Moving', state.moving, () => { state.moving = !state.moving; panel(); })));
+    set('', button('Other colours', null, () => change({ colours: Planet.random(chance()).colours })), button('Another planet', null, () => { state.spec = Planet.random(chance()); all(); }), button('Moving', state.moving, () => { state.moving = !state.moving; panel(); })),
+    set('Save the planet as a transparent PNG', ...SIZES.map(n => button(`${n} × ${n}`, null, () => save([n]))), button('All five', null, () => save(SIZES))));
 }
 function cells(id, list, size) {
   const g = $(id); while (g.children.length < list.length) g.append(el('button', '', el('span'))); [...g.children].forEach((b, i) => { const x = list[i], key = JSON.stringify(x.spec); b.lastChild.textContent = x.text; b.onclick = x.click; b.setAttribute('aria-pressed', x.pressed); if (b.key === key && b.job && (b.job.done || queue.includes(b.job))) return; b.key = key; show(b, size, x.spec); });
