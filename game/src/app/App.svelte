@@ -79,12 +79,11 @@
   }
 
   /** The plant that is just being completed, and the species whose name is voted on */
-  let finished: { plant: number; from: DOMRect; image: HTMLCanvasElement } | undefined = $state.raw();
+  let finished: number | undefined = $state();
   let named: string | undefined = $state();
-  function complete(box: PlantCase, from: DOMRect, image: HTMLCanvasElement) {
+  function complete(box: PlantCase) {
     // It leaves its case at once, so it is in the diary whatever happens next
-    const plant = clear(box);
-    if (plant !== undefined) finished = { plant, from, image };
+    finished = clear(box);
   }
 
   onMount(start);
@@ -113,7 +112,7 @@
 {:else if tray === 'test'}
   <TestTray onclose={close} />
 {/if}
-{#if finished}<Finish plant={finished.plant} from={{ getBoundingClientRect: () => finished!.from }} image={finished.image} onend={(words) => ((finished = undefined), (message = words))} />{/if}
+{#if finished !== undefined}<Finish plant={finished} onend={(words) => ((finished = undefined), (message = words))} />{/if}
 {#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
 <Message text={message} onend={() => (message = undefined)} />
 

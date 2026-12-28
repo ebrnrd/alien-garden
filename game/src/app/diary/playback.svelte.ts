@@ -38,17 +38,4 @@ export class Playback {
     this.#frame = requestAnimationFrame(step);
   };
   toggle = () => (this.playing ? this.stop() : this.play());
-  /** Runs back to the seed within so many milliseconds */
-  rewind = (duration: number, onend: () => void) => {
-    this.stop();
-    const from = performance.now();
-    const step = (time: number) => {
-      const t = Math.min(1, Math.max(0, (time - from) / duration));
-      this.day = Math.max(0.03, this.#length() * (1 - t * t * (3 - 2 * t)));
-      if (t < 1) this.#frame = requestAnimationFrame(step);
-      else onend();
-    };
-    this.playing = true;
-    this.#frame = requestAnimationFrame(step);
-  };
 }

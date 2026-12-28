@@ -192,7 +192,7 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 | Another try | Follows the finger and glides on, as the cases do |
 
 # Completing a plant and naming it
-In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/names.svelte.ts`. Nothing of it is drawn: all looks and motion are **suggested**, the behaviour is the wireframe's.
+In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/names.svelte.ts`. Nothing of it is drawn: all looks and motion are **suggested**, except what is marked as the user's; the behaviour is the wireframe's.
 
 | Part | What it does |
 |---|---|
@@ -208,8 +208,8 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 | Moment | Motion |
 |---|---|
-| Complete | The plant grows out of its case, runs back to its seed (0.9 s), then lives its life, about a second for each day |
-| The end | The letter appears dot by dot inside the rings, and the buttons below |
+| Complete | The page appears dot by dot over the laboratory, with the seed in the soil (user: nothing more than that). Then the plant lives its life, about a second for each day |
+| The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge. Until then nothing shows that they will come (user) |
 | A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
 | Less motion wanted | The end is there at once |
 

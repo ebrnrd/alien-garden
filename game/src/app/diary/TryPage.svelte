@@ -34,13 +34,11 @@
     onplanet?: () => void;
     /** Its life is being played for the first time, and so many days have passed. Until it is over there is nothing to press */
     played?: number;
-    /** See LivePlant */
-    first?: HTMLCanvasElement;
     onready?: () => void;
     /** Opens the vote on its name */
     onname?: () => void;
   }
-  let { entry, one, number, width, wide, height, least = 200, day, playing, active, from, onday, onplay, onplanet, played, first, onready, onname }: Props = $props();
+  let { entry, one, number, width, wide, height, least = 200, day, playing, active, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
 
   const id = untrack(() => one.plant.id);
   const { planet, code } = $derived(speciesOf(entry.species));
@@ -58,7 +56,7 @@
 <div class={['try', { wide }]} style:width="{width}px" inert={!active}>
   <div class="cover" style:height="{wide ? height : tall}px">
     <div class="picture" style:width="{picture}px" style:height="{tall}px" transition:grow|global={{ from: () => from(id) }}>
-      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} {day} swiped={several} wait={active ? 0 : 400} {first} {onready} />
+      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} {day} swiped={several} wait={active ? 0 : 400} {onready} />
     </div>
   </div>
   <div class="words" transition:dissolve|global>

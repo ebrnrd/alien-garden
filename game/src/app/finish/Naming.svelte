@@ -50,7 +50,7 @@
   const built = $derived(first && second ? `${first} ${second}` : undefined);
   const other = $derived(built ? usedBy(built, species) : undefined);
   const same = $derived(rows.find((x) => x.name === built));
-  const title = $derived(!building || !open ? nameOf({ key: species, unknown: false }) : (built ?? (first ? `${first} …` : second ? `… ${second}` : 'Choose two words')));
+  const title = $derived(!building || !open ? nameOf({ key: species, unknown: false }) : (built ?? (first ? `${first} …` : second ? `… ${second}` : rows.length ? 'Choose two words' : 'This plant needs a name')));
   const note = $derived.by(() => {
     if (!building || !open) return `Discovered by ${discoveredBy(species).replace('You', 'you')}`;
     if (other) return `Already used: ${speciesOf(other).code}, ${speciesOf(other).star.name}`;
@@ -95,7 +95,7 @@
       <div class="line head">
         {#if !building}<h2>Vote for its name</h2>
         {:else if rows.length}<button type="button" onclick={() => (building = false)}><Icon name="back" size="small" />All proposals</button>
-        {:else}<h2>Nobody has proposed a name yet</h2>{/if}
+        {:else}<h2>Choose two words</h2>{/if}
         <span>{timeLeft(species)}</span>
       </div>
       {#if building}
