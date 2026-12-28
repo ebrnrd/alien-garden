@@ -7,7 +7,7 @@ The look itself comes from the user's Figma file ("Elia Drafts", section "Protot
 |---|---|---|
 | Variables | `game/src/design/tokens.css` | Every colour, text size, distance, line and speed, each with a name |
 | Components | `game/src/components/` | Buttons, sliders, tags... Each file holds its structure, look and behaviour |
-| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system and the trays |
+| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue and the trays |
 | The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of plants, stars and planets. Knows nothing about the pages |
 
 A layer only uses the ones above it, and the game through its few open doors. So a colour changes in one place, and a server can later take the place of the simulated players.
@@ -60,7 +60,7 @@ All **suggested**; motion is best judged in the gallery.
 | SearchField | A search in the top bar | yes; 16 px text instead of 12, or iPhones zoom in |
 | Fold | A bar that opens a panel | yes |
 | TopBar, BottomBar | The bars of every page | yes; the mark for news is suggested |
-| Grid, PlantCell | Plants side by side | yes; the dark edge around the letters is suggested, for light roots |
+| Grid, PlantCell | Plants side by side | yes; the dark edge around the letters is suggested, for light roots, and the sprout on plants you have grown |
 | PlantRow | A plant in a list | yes |
 | PlantPicture | A real plant, drawn at exactly the size it gets | |
 | PlanetPicture, StarPicture | A living planet or star: turning, with moving clouds and flames. Appears dot by dot once it is drawn | yes, as still pictures |
@@ -129,6 +129,32 @@ In `game/src/app/system/`.
 | Entering the system | The star moves up, the planets appear dot by dot |
 
 With less motion, planets and stars stand still and the two short moments are left out.
+
+# The catalogue
+In `game/src/app/catalogue/`. What everybody knows about a plant comes from `game/src/game/catalogue.svelte.ts`.
+
+| Part | What it does |
+|---|---|
+| Catalogue | The list: all plants of a star in a grid, or one planet's plants in rows |
+| PlanetChoice | The planets side by side, in the bar that opens |
+| StarTray | Choosing a star: the current one and all that were left |
+| PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |
+| LivePlant (in `app/`) | A finished plant, large and alive. The diary will use it too |
+
+**Drawn in Figma:** the grid, the planet choice and the rows. **Suggested**, with the wireframe's behaviour: the choice of a star, the end of the list with the codes still missing, and a plant's own page.
+
+**It stays where it was left**, scrolled as far. Whoever was at the current star moves on with the ship. A second tap on its icon leads from a plant to the list, then to the top.
+
+**Getting a seed** of a known plant works as on the system page. The button is missing where there are no seeds any more.
+
+**Fitting the screen.** On a computer as many columns as fit; a plant's page has its picture at the left and the words at the right. On a low screen the plant gets smaller, so its name stays in view.
+
+| Moment | Motion (all **suggested**) |
+|---|---|
+| Opening a plant | Its picture grows out of the list to its large place, and back into the list afterwards |
+| Its page | After a moment the plant is alive: a finger moving sideways or a tap passes through it |
+| Another planet or star | The new list appears dot by dot |
+| Getting a seed | It flies from the plant into the seed button |
 
 # When a new screen comes
 1. Look which components it already has. Build only what is missing, with its states in the gallery.

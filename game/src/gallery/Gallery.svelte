@@ -166,10 +166,10 @@
         {#each ['white', 'yellow', 'orange', 'red'] as const as hue, i}<StarPicture star={3 + i} {hue} width={160} height={160} x={80} y={80} radius={50} />{/each}
       </div>
     </Example>
-    <Example name="PlantCell" about="A plant in a grid. Two columns on a phone, more on a wide page." full>
+    <Example name="PlantCell" about="A plant in a grid. Two columns on a phone, more on a wide page. The sprout: the player has grown it." full>
       <Grid>
         {#each plants as { species, planet }, i}
-          <PlantCell name={i === 1 ? 'A plant name on two lines' : 'Plant name'} {species} {planet} planetName="Planet name" />
+          <PlantCell name={i === 1 ? 'A plant name on two lines' : 'Plant name'} {species} {planet} planetName="Planet name" mine={i === 0} />
         {/each}
       </Grid>
     </Example>

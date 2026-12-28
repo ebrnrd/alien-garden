@@ -9,16 +9,26 @@ export const CASE_HEIGHT = 216;
 /** The four kinds of planet that have plants so far */
 export type PlanetKind = 0 | 1 | 2 | 3;
 
+/** A plant's life, for drawing how it became. c: how well each day went, 0 to 1. m: how it was at the end of it.
+    Without care and m, mistakes are made up that would lead to c: of the others only their result is known */
+export interface PlantLife {
+  days: { c: number; m?: Record<string, unknown> }[];
+  care?: unknown;
+  /** How many days it takes to grow */
+  full?: number;
+}
+
 export interface PictureJob {
   /** Which species: star, planet, number. The same key always gives the same plant */
   key: string;
   art: PlanetKind;
   /** Which sibling of the species. 0 is the species itself */
   v: number | string;
-  /** Its life: how well each day went, 0 to 1 */
-  rec: { days: { c: number }[] };
+  rec: PlantLife;
   /** Dots of the dither per plant pixel */
   px: number;
+  /** So many dots of soil go on to each side */
+  side?: number;
 }
 
 /** One dot has to stay visible: it is about one CSS pixel, but always a whole number of screen pixels */

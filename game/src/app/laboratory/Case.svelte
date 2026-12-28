@@ -18,7 +18,7 @@
     active: boolean;
     onkeep: () => void;
     onseeds: () => void;
-    onplanet: () => void;
+    onplanet: (species: string) => void;
     onmore: () => void;
   }
   let { box, index, width, glass, picture, active, onkeep, onseeds, onplanet, onmore }: Props = $props();

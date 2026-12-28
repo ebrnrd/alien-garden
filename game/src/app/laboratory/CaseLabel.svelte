@@ -3,11 +3,11 @@
   import Icon from '../../components/Icon.svelte';
   import Tag from '../../components/Tag.svelte';
   import { dayOf, nameOf, seedIn, type PlantCase } from '../../game/game.svelte.ts';
-  import { speciesOf } from '../../game/planets.ts';
+  import { distanceOf, rangeOf, speciesOf } from '../../game/planets.ts';
 
   interface Props {
     box: PlantCase;
-    onplanet: () => void;
+    onplanet: (species: string) => void;
     onmore: () => void;
   }
   let { box, onplanet, onmore }: Props = $props();
@@ -17,7 +17,6 @@
   const from = $derived(key ? speciesOf(key) : undefined);
   const name = $derived(box.plant ? nameOf(box.plant) : '');
   const end = $derived(box.stage === 'grown' ? 'Fully grown' : box.stage === 'dead' ? 'Dead' : '');
-  const degrees = (v: number) => String(v).replace('-', '−');
 </script>
 
 <div class="label">
@@ -33,10 +32,10 @@
     {/if}
     {#if from}
       <div class="line">
-        <button type="button" class="planet" onclick={onplanet}><Icon name="planet" /><span>{from.planet.name}</span></button>
-        <Tag filled size="normal">{degrees(from.planet.range[0])}–{degrees(from.planet.range[1])}°C</Tag>
+        <button type="button" class="planet" onclick={() => onplanet(key!)}><Icon name="planet" /><span>{from.planet.name}</span></button>
+        <Tag filled size="normal">{rangeOf(from.planet)}</Tag>
         <Tag filled size="normal">{from.star.brightness.toFixed(2)}L</Tag>
-        <Tag filled size="normal">{from.planet.distance.toFixed(2)}AU</Tag>
+        <Tag filled size="normal">{distanceOf(from.planet)}</Tag>
       </div>
       {#if !box.plant}
         <div class="line labels">{#each from.planet.labels as label}<Tag>{label}</Tag>{/each}</div>

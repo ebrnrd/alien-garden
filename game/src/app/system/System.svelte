@@ -12,6 +12,7 @@
   import { clock, game, save, takeSeed } from '../../game/game.svelte.ts';
   import { discovered, leavesAt, isTravelling, stage, starHere } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
+  import FlyingSeed from '../FlyingSeed.svelte';
   import Countdown from './Countdown.svelte';
   import Journey from './Journey.svelte';
   import { besides, closeUp, DISC, LOWER, planOf } from './plan.ts';
@@ -24,7 +25,7 @@
     onseeds: () => void;
     onplayer: () => void;
     /** The plants of a planet in the catalogue */
-    onplants: () => void;
+    onplants: (planet: number) => void;
     /** A seed was taken, and has arrived in the player's hand */
     ontaken: () => void;
   }
@@ -199,7 +200,7 @@
             <button type="button" class="hit" aria-label={star.planets[focus + by].name} style:left="{by < 0 ? 0 : width / 2 + disc}px" style:top="{here.y - disc}px" style:width="{width / 2 - disc}px" style:height="{2 * disc}px" onclick={() => (focus! += by)}></button>
           {/if}
         {/each}
-        <button type="button" class="hit round" aria-label="All plants of {star.planets[focus].name}" style:left="{width / 2 - disc}px" style:top="{here.y - disc}px" style:width="{2 * disc}px" style:height="{2 * disc}px" onclick={onplants}></button>
+        <button type="button" class="hit round" aria-label="All plants of {star.planets[focus].name}" style:left="{width / 2 - disc}px" style:top="{here.y - disc}px" style:width="{2 * disc}px" style:height="{2 * disc}px" onclick={() => onplants(focus!)}></button>
       {/if}
       <!-- All three panels are there, so that they can be swiped, and their height is known before one is needed -->
       {#each star.planets as planet, i (planet.name)}
@@ -209,7 +210,7 @@
           bind:clientHeight={panels[i]}
           style:transform="translateX(calc(-50% + {(focus === undefined ? 0 : i - at) * width}px))"
         >
-          <PlanetPanel star={shown} index={i} ontake={take} onchoose={onplants} />
+          <PlanetPanel star={shown} index={i} ontake={take} onchoose={() => onplants(i)} />
         </div>
       {/each}
       {#if focus !== undefined}
@@ -235,7 +236,7 @@
     {/if}
   </div>
   {#if flying}
-    <span class="seed" style:--x="{flying.x}px" style:--y="{flying.y}px" onanimationend={() => ((flying = undefined), ontaken())}></span>
+    <FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />
   {/if}
 </div>
 
@@ -344,21 +345,5 @@
   }
   .near h1 {
     font: var(--text-20);
-  }
-  .seed {
-    position: absolute;
-    left: calc(var(--space-8) + var(--square-button) / 2 - var(--space-4));
-    top: calc(var(--top-bar) / 2 - var(--space-4));
-    width: var(--space-8);
-    height: var(--space-8);
-    background: var(--ink);
-    outline: var(--line) solid var(--paper);
-    animation: fly calc(2 * var(--time-move)) ease-in;
-  }
-  @keyframes fly {
-    from {
-      left: var(--x);
-      top: var(--y);
-    }
   }
 </style>

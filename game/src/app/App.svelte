@@ -5,7 +5,9 @@
   import Message from '../components/Message.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { game, isHollow, lay, start } from '../game/game.svelte.ts';
-  import { stage } from '../game/journey.ts';
+  import { stage, starHere } from '../game/journey.ts';
+  import { speciesOf } from '../game/planets.ts';
+  import Catalogue, { type Where } from './catalogue/Catalogue.svelte';
   import Laboratory from './laboratory/Laboratory.svelte';
   import SeedTray from './SeedTray.svelte';
   import System from './system/System.svelte';
@@ -16,6 +18,8 @@
   let message: string | undefined = $state();
   /** The planet that is seen up close on the system page */
   let planet: number | undefined = $state();
+  /** What is open in the catalogue. Nothing until the first visit */
+  let where: Where | undefined = $state();
   /** On the way from an empty case to a seed for it */
   let wanted = $state(false);
   const close = () => (tray = undefined);
@@ -26,8 +30,17 @@
   function go(next: Place) {
     // A second tap on the system leads from a planet back to all of them
     if (next === 'system' && place === 'system') planet = undefined;
-    if (next !== 'system') wanted = false;
+    // ... and in the catalogue from a plant to the list, then to its top
+    if (next === 'catalogue') {
+      if (!where || where.star > starHere()) where = { star: starHere(), top: 0 };
+      else if (place === 'catalogue') where = { ...where, plant: undefined, top: where.plant ? where.top : 0 };
+    }
+    if (next !== 'system' && next !== 'catalogue') wanted = false;
     place = next;
+  }
+  function browse(star: number, planet: number) {
+    where = { star, planet, top: 0 };
+    place = 'catalogue';
   }
   function get() {
     wanted = place === 'plants' && isHollow(game.cases[game.at]);
@@ -48,9 +61,11 @@
 <div class="app">
   <main>
     {#if place === 'plants'}
-      {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={() => go('catalogue')} />{/if}
+      {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={(species) => browse(speciesOf(species).n, speciesOf(species).p)} />{/if}
     {:else if place === 'system'}
-      {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={() => go('catalogue')} ontaken={taken} />{/if}
+      {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
+    {:else if place === 'catalogue' && where}
+      <Catalogue bind:where onseeds={seeds} onplayer={player} ontaken={taken} />
     {:else}
       <TopBar seeds={game.seeds.length} onseeds={seeds} onplayer={player} />
       <p>Not built yet</p>

@@ -2,25 +2,26 @@
      size: how wide the picture is. inset: a try that belongs to the plant above. Rows draw the line below themselves. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { PlanetKind } from '../engine/pictures.ts';
+  import type { PlanetKind, PlantLife } from '../engine/pictures.ts';
   import PlantPicture from './PlantPicture.svelte';
 
   interface Props {
     name: string;
     species: string;
     planet: PlanetKind;
-    sibling?: number;
+    sibling?: number | string;
+    life?: PlantLife;
     size?: 'normal' | 'half';
     inset?: boolean;
-    onclick?: () => void;
+    onclick?: (event: MouseEvent) => void;
     children?: Snippet;
     side?: Snippet;
   }
-  let { name, species, planet, sibling, size = 'normal', inset = false, onclick, children, side }: Props = $props();
+  let { name, species, planet, sibling, life, size = 'normal', inset = false, onclick, children, side }: Props = $props();
 </script>
 
 <article class={[size, { inset }]}>
-  <div class="picture"><PlantPicture {species} {planet} {sibling} /></div>
+  <div class="picture"><PlantPicture {species} {planet} {sibling} {life} /></div>
   <div class="words">
     <h3><button type="button" {onclick}>{name}</button></h3>
     {@render children?.()}

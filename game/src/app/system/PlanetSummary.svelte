@@ -2,7 +2,7 @@
 <script lang="ts">
   import ProgressBar from '../../components/ProgressBar.svelte';
   import Tag from '../../components/Tag.svelte';
-  import type { Planet } from '../../game/planets.ts';
+  import { distanceOf, rangeOf, type Planet } from '../../game/planets.ts';
 
   interface Props {
     planet: Planet;
@@ -11,9 +11,6 @@
     large?: boolean;
   }
   let { planet, found, all, large = false }: Props = $props();
-  const degrees = (v: number) => String(v).replace('-', '−');
-  const range = $derived(`${degrees(planet.range[0])}–${degrees(planet.range[1])}°C`);
-  const distance = $derived(`${planet.distance.toFixed(2)}AU`);
 </script>
 
 <div class={['summary', { large }]}>
@@ -23,8 +20,8 @@
   </div>
   <div class="bar"><ProgressBar value={found} max={all} label="Discovered on {planet.name}" /></div>
   <div class="tags">
-    <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Temperature ' : ''}{range}</Tag>
-    <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Distance ' : ''}{distance}</Tag>
+    <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Temperature ' : ''}{rangeOf(planet)}</Tag>
+    <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Distance ' : ''}{distanceOf(planet)}</Tag>
   </div>
   <div class="tags">
     {#each planet.labels as label}<Tag wrap size={large ? 'large' : 'normal'}>{label}</Tag>{/each}

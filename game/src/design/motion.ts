@@ -5,6 +5,8 @@
 // Things don't fade: they appear and vanish dot by dot, in the dither the plants are drawn with.
 //   dissolve: for Svelte, <div transition:dissolve> or in:dissolve={{ time: 'moment' }}
 //   appear(node): the same for a picture that is finished later than the page
+//   uncover(node): the opposite, for a cover over something new
+//   grow: a picture grows out of a smaller one on the page, and back into it
 //   rise: a tray comes up from the bottom edge
 //   stay: what is being replaced waits underneath until the new thing has dissolved in
 //   time('move'): a time from tokens.css in milliseconds, for motion that is worked out in code. 0 when less motion is wanted
@@ -53,10 +55,37 @@ export function appear(node: HTMLElement, { time: name = 'move' }: { time?: Time
   node.style.visibility = 'visible';
 }
 
+/** The opposite: something that covers the page goes away dot by dot. So a long list appears without being masked itself */
+export function uncover(node: HTMLElement, { time: name = 'move' }: { time?: Time } = {}) {
+  const { duration, tick } = dissolve(node, { time: name });
+  const from = performance.now();
+  const step = () => {
+    const t = duration ? Math.min(1, (performance.now() - from) / duration) : 1;
+    tick(1 - t);
+    if (t < 1 && node.isConnected) requestAnimationFrame(step);
+    else node.style.visibility = 'hidden';
+  };
+  node.style.visibility = 'visible';
+  step();
+}
+
 /** Whoever asks their device for less motion */
 export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const glide = (t: number) => 1 - (1 - t) ** 3;
+
+/** from: the smaller picture of the same shape, asked again on the way back */
+export function grow(node: HTMLElement, { from }: { from: () => Element | undefined }) {
+  const small = from()?.getBoundingClientRect();
+  if (!small?.width) return dissolve(node);
+  const large = node.getBoundingClientRect();
+  const k = small.width / large.width;
+  return {
+    duration: 1.5 * time('move'),
+    easing: glide,
+    css: (t: number) => `transform-origin: 0 0; transform: translate(${(1 - t) * (small.left - large.left)}px, ${(1 - t) * (small.bottom - large.top - large.height * k)}px) scale(${k + (1 - k) * t})`,
+  };
+}
 
 export const rise = (_: HTMLElement) => ({ duration: time('move'), easing: glide, css: (t: number) => `translate: 0 ${(1 - t) * 100}%` });
 

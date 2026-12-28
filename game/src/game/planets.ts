@@ -53,9 +53,14 @@ export function starOf(n: number): Star {
   return star;
 }
 
+const degrees = (v: number) => String(v).replace('-', '−');
+export const rangeOf = ({ range: [a, b] }: Planet) => `${degrees(a)}–${degrees(b)}°C`;
+export const distanceOf = ({ distance }: Planet) => `${distance.toFixed(2)}AU`;
+
 export function speciesOf(key: string) {
-  const [n, p] = key.split('-').map(Number);
+  const [n, p, i] = key.split('-').map(Number);
   const star = starOf(n);
   /** days: how many it grows when it is looked after well */
-  return { n, star, planet: star.planets[p], days: World.days(key) };
+  /** code: stays the same whatever the plant is called */
+  return { n, p, star, planet: star.planets[p], code: `${p + 1}-${String(i + 1).padStart(2, '0')}`, days: World.days(key) };
 }

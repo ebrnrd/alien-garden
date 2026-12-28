@@ -17,7 +17,7 @@
     onseeds: () => void;
     onplayer: () => void;
     onguide: () => void;
-    onplanet: () => void;
+    onplanet: (species: string) => void;
   }
   let { onseeds, onplayer, onguide, onplanet }: Props = $props();
 

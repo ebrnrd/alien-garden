@@ -1,6 +1,6 @@
 <!-- A plant in a grid: its name and planet stand in the dark soil of the picture. Goes into Grid. -->
 <script lang="ts">
-  import type { PlanetKind } from '../engine/pictures.ts';
+  import type { PlanetKind, PlantLife } from '../engine/pictures.ts';
   import Icon from './Icon.svelte';
   import PlantPicture from './PlantPicture.svelte';
 
@@ -9,14 +9,19 @@
     species: string;
     planet: PlanetKind;
     planetName: string;
-    onclick?: () => void;
+    sibling?: number | string;
+    life?: PlantLife;
+    /** The player has grown it: a sprout in the corner */
+    mine?: boolean;
+    onclick?: (event: MouseEvent) => void;
     onplanet?: () => void;
   }
-  let { name, species, planet, planetName, onclick, onplanet }: Props = $props();
+  let { name, species, planet, planetName, sibling, life, mine = false, onclick, onplanet }: Props = $props();
 </script>
 
 <article>
-  <PlantPicture {species} {planet} />
+  <PlantPicture {species} {planet} {sibling} {life} />
+  {#if mine}<span class="mine on-black"><Icon name="seeds" size="small" label="You grew this" /></span>{/if}
   <div class="words on-black">
     <h3><button type="button" class="open" {onclick}>{name}</button></h3>
     <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planetName}</span></button>
@@ -26,6 +31,12 @@
 <style>
   article {
     position: relative;
+  }
+  .mine {
+    position: absolute;
+    right: var(--space-8);
+    top: var(--space-8);
+    padding: var(--space-2);
   }
   .words {
     position: absolute;

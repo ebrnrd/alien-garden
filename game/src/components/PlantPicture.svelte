@@ -1,19 +1,22 @@
 <!-- A real plant, still, with its soil. Drawn dot for dot at the width it gets, always in the shape of a case.
      The sky is see-through, so it takes the colour of what is behind. Drawn only once it is about to be seen. -->
 <script lang="ts">
-  import { CASE_WIDTH, dots, picture, type PlanetKind } from '../engine/pictures.ts';
+  import { CASE_WIDTH, dots, picture, type PlanetKind, type PlantLife } from '../engine/pictures.ts';
 
   interface Props {
     /** Which species: star, planet, number, such as "3-0-4" */
     species: string;
     planet: PlanetKind;
     /** Which sibling of the species. 0 is the species itself */
-    sibling?: number;
+    sibling?: number | string;
+    /** How it grew up. Without it: a perfect one */
+    life?: PlantLife;
     /** What is seen, for screen readers. Leave it out if the name stands beside the picture */
     label?: string;
   }
-  let { species, planet, sibling = 0, label }: Props = $props();
+  let { species, planet, sibling = 0, life, label }: Props = $props();
 
+  const PERFECT = { days: [{ c: 1 }] };
   let canvas: HTMLCanvasElement;
   let width = $state(0);
   let near = $state(false);
@@ -31,7 +34,7 @@
     const { across } = dots(width);
     let current = true;
     failed = false;
-    picture({ key: species, art: planet, v: sibling, rec: { days: [{ c: 1 }] }, px: across / CASE_WIDTH }).then(
+    picture({ key: species, art: planet, v: sibling, rec: life ?? PERFECT, px: across / CASE_WIDTH }).then(
       (image) => {
         if (!current) return;
         canvas.width = image.width;

@@ -1,0 +1,73 @@
+// What everybody knows about the plants: who discovered one, who has grown it, and which picture stands for it.
+// Read again as time passes, because the others discover and grow plants too.
+import { World } from 'virtual:engine';
+import type { PlantLife, PlanetKind } from '../engine/pictures.ts';
+import { clock, game, type Plant } from './game.svelte.ts';
+import { speciesOf } from './planets.ts';
+
+/** Which plant a picture shows. The same plant always gives the same object, so nothing is drawn again without need */
+export interface Look {
+  species: string;
+  planet: PlanetKind;
+  sibling: number | string;
+  life?: PlantLife;
+}
+const looks = new Map<string, Look>();
+function look(species: string, sibling: number | string, version: string, life: () => PlantLife | undefined): Look {
+  const id = [species, sibling, version].join('/');
+  let result = looks.get(id);
+  if (!result) looks.set(id, (result = { species, planet: speciesOf(species).planet.kind, sibling, life: life() }));
+  return result;
+}
+const others = (species: string, { v, q }: { v: number; q: number }) => look(species, `p${v}`, q.toFixed(3), () => ({ days: [{ c: +q.toFixed(3) }] }));
+/** A plant of the player whose life is over */
+const own = (plant: Plant) =>
+  look(plant.key, plant.id, String(plant.last), () => {
+    const { life, days, key } = $state.snapshot(plant) as Plant;
+    return { care: life?.care, days: days.map(({ care, mark }) => ({ c: +care.toFixed(3), m: mark })), full: speciesOf(key).days };
+  });
+
+/** Discovered plants of one planet, or of all: then the newest first */
+export function plantsOf(star: number, planet?: number): string[] {
+  void clock.now;
+  if (planet === undefined) return [0, 1, 2].flatMap((p) => World.known(star, p)).sort((a, b) => World.since(b) - World.since(a));
+  return World.known(star, planet).sort((a, b) => numberOf(a) - numberOf(b));
+}
+export const missingOf = (star: number, planet: number) => (void clock.now, World.undiscovered(star, planet));
+const numberOf = (key: string) => +key.split('-')[2];
+
+/** The player's own fully grown ones, the best first */
+export const yoursOf = (key: string): Plant[] =>
+  [...game.cases.flatMap((c) => (c.stage === 'grown' && c.plant ? [c.plant] : [])), ...game.past.filter((x) => x.how === 'grown')]
+    .filter((x) => x.key === key && x.result)
+    .sort((a, b) => b.result!.quality - a.result!.quality);
+export const isYours = (key: string) => yoursOf(key).length > 0;
+
+/** The best one anybody has grown stands for the species */
+export function best(key: string): { who: string; look: Look } {
+  void clock.now;
+  const [first] = World.growers(key);
+  const mine = yoursOf(key);
+  if (first && first.who !== 'You') return { who: first.who, look: others(key, first) };
+  return { who: first?.who ?? '', look: mine.length ? own(mine[0]) : look(key, 0, '', () => undefined) };
+}
+/** Everybody's plants: the player's own ones, then the others from the best down. Never with a result */
+export function everyone(key: string): { who: string; look: Look }[] {
+  void clock.now;
+  return [...yoursOf(key).map((x) => ({ who: 'You', look: own(x) })), ...World.growers(key).flatMap((x) => (x.who === 'You' ? [] : [{ who: x.who, look: others(key, x) }]))];
+}
+
+const andOthers = (n: number) => (n === 1 ? '1 other' : `${n} others`);
+export const findersOf = (key: string) => (void clock.now, World.finders(key));
+const luck = Math.random(); // whose name is shown changes from visit to visit
+export function discoveredBy(key: string): string {
+  const all = findersOf(key);
+  const name = all[0] === 'You' ? 'You' : (all[Math.floor(luck * all.length)] ?? '');
+  return all.length > 1 ? `${name} and ${andOthers(all.length - 1)}` : name;
+}
+export function grownBy(key: string): string {
+  void clock.now;
+  const n = World.growers(key).filter((x) => x.who !== 'You').length;
+  if (isYours(key)) return n ? `You and ${andOthers(n)}` : 'Only you';
+  return n === 1 ? '1 person' : `${n} people`;
+}

@@ -109,6 +109,8 @@ declare module 'virtual:engine' {
   export const Past: {
     mark(life: Life): Mark;
     picture(canvas: OffscreenCanvas | HTMLCanvasElement, job: import('./pictures.ts').PictureJob): void;
+    /** A plant with its whole life, to look at at any moment, in days. glass: without soil, which then lies behind it (around) */
+    player(canvas: HTMLCanvasElement, shape: Shape, life: import('./pictures.ts').PlantLife, px: number, glass: boolean): { v: View; len: number; show(day: number): void };
     /** The soil of one plant, going on to both sides */
     around(canvas: HTMLCanvasElement, soil: { surface: Surface; W: number; H: number; PX: number; wet_: number }, side: number): void;
   };
@@ -138,6 +140,12 @@ declare module 'virtual:engine' {
     undiscovered(star: number, planet: number): string[];
     unknown(star: number, planet: number, held: string[]): string | undefined;
     since(key: string): number;
+    /** Can its seed be taken? Only here, or shortly after a late discovery */
+    canTake(key: string): boolean;
+    /** Who discovered it, the player first */
+    finders(key: string): string[];
+    /** Who has grown it, the best first. q: how well, 0 to 1. v: which sibling theirs is */
+    growers(key: string): { who: string; q: number; v: number }[];
     name(key: string): string;
   };
 }

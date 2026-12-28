@@ -215,12 +215,19 @@ export function closer(c: PlantCase): View | undefined {
 }
 
 // ---- touch: a finger or cursor passes through the plant
-export function brush(view: View, event: PointerEvent) {
+export function brush(view: View, event: { clientX: number; clientY: number }) {
   const box = view.canvas.getBoundingClientRect();
   const spot: [number, number] = [((event.clientX - box.left) * view.W) / box.width, ((event.clientY - box.top) * view.H) / box.height];
   if (PlantView.brush.C !== view) Object.assign(PlantView.brush, { C: view, path: [spot] });
   else PlantView.brush.path.push(spot);
   PlantView.wake(view);
+}
+/** A tap pushes it aside, away from the finger: as if a hand passed through at that height */
+export function nudge(view: View, { clientX, clientY }: { clientX: number; clientY: number }) {
+  const { left, width } = view.canvas.getBoundingClientRect();
+  const way = clientX < left + width / 2 ? 1 : -1;
+  for (let i = 0; i <= 12; i++) setTimeout(() => brush(view, { clientX: left + width * (0.5 + way * (i / 18 - 1 / 3)), clientY }), i * 16);
+  setTimeout(letGo, 240);
 }
 export const letGo = () => void Object.assign(PlantView.brush, { C: null, path: [] });
 

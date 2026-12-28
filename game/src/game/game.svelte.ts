@@ -113,6 +113,15 @@ export function takeSeed(planet?: number): boolean {
   save();
   return true;
 }
+/** Takes a seed of a plant that is known already */
+export function takeKnown(key: string): boolean {
+  if (game.seeds.length >= MOST_SEEDS || !World.canTake(key)) return false;
+  addSeed(key, false);
+  save();
+  return true;
+}
+/** Can seeds of this known plant still be taken? */
+export const isOffered = (key: string) => (void clock.now, World.canTake(key));
 /** Is there one the player doesn't have yet? */
 export const canTake = (planet: number) => (void clock.now, !!World.unknown(World.starAt(clock.now), planet, held()));
 function takeOut(seed: Seed) {

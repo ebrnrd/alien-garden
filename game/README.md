@@ -21,8 +21,8 @@ Needs [Node](https://nodejs.org). In this folder:
 | `src/design/` | Variables, basic styles, icons, motion |
 | `src/components/` | The parts all pages are made of |
 | `src/gallery/` | One page with every part in all its states |
-| `src/app/` | The game's pages. So far the laboratory (`laboratory/`), the system (`system/`) and the trays |
-| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets, the ship's journey (`journey.ts`) |
+| `src/app/` | The game's pages. So far the laboratory (`laboratory/`), the system (`system/`), the catalogue (`catalogue/`) and the trays |
+| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets, the ship's journey (`journey.ts`), what everybody knows about the plants (`catalogue.svelte.ts`) |
 | `src/engine/` | The door to the code that draws plants, stars and planets |
 | `scripts/` | Tools for building and checking |
 
@@ -37,4 +37,4 @@ How a plant lives follows the wireframe's `grow.js`. On 2026-12-28 sixteen lives
 The button with the person, top right, opens a tray for testing: let 6 hours or a day pass, jump to 5 seconds before the ship leaves or arrives, get a seed, start again. It goes away when signing in is built. The game is saved in the browser, apart from the wireframe's.
 
 ## Next
-Page by page, now the catalogue, then the diary: the user draws, Claude builds, the user comments. Before friends play: the server and signing in (`docs/before_the_prototype.md`).
+Page by page, now the diary. Not there yet: completing a plant with its name and the vote on it, the guide, the garden. For each page: the user draws, Claude builds, the user comments. Before friends play: the server and signing in (`docs/before_the_prototype.md`).
