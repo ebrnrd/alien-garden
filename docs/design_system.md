@@ -44,6 +44,7 @@ All **suggested**; motion is best judged in the gallery.
 
 - **Nothing fades.** Things appear and vanish dot by dot, in the same dither as the plants (`dissolve` in `design/motion.ts`).
 - **What replaces something dissolves in over it**, so there is never an empty moment.
+- **One page dissolves into the next** in 0.28 s (user). The old one waits below, and meanwhile nothing on either page moves by itself (`turnPage` and `dither` in `design/motion.ts`). The bottom bar changes at once.
 - What follows a finger follows it at once.
 - Whoever asks their device for less motion gets none: all times become 0 and everything still works.
 
@@ -150,7 +151,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 
 **Drawn in Figma:** the grid, the planet choice and the rows. **Suggested**, with the wireframe's behaviour: the choice of a star, the end of the list with the codes still missing, and a plant's own page.
 
-**It stays where it was left**, scrolled as far. Whoever was at the current star moves on with the ship. A second tap on its icon leads from a plant to the list, then to the top.
+**From the bar every page opens as if for the first time** (user), so nobody has to remember where they were: the laboratory at the first case, the system with all planets, the catalogue with all plants of the current star, the diary at the top of its list. Links between pages still open what they name, and a new seed still leads back to the case it is for. A second tap on its icon leads from a plant to the list, then to the top.
 
 **Getting a seed** of a known plant works as on the system page. The button is missing where there are no seeds any more.
 

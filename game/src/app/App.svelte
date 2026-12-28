@@ -4,6 +4,7 @@
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
   import Message from '../components/Message.svelte';
   import TopBar from '../components/TopBar.svelte';
+  import { dither, stay, turnPage } from '../design/motion.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
   import { stage, starHere } from '../game/journey.ts';
   import { speciesOf } from '../game/planets.ts';
@@ -21,7 +22,7 @@
   let message: string | undefined = $state();
   /** The planet that is seen up close on the system page */
   let planet: number | undefined = $state();
-  /** What is open in the catalogue. Nothing until the first visit */
+  /** What is open in the catalogue */
   let where: Where | undefined = $state();
   /** What is open in the diary */
   let page: Page = $state({ ...START });
@@ -29,8 +30,7 @@
   $effect(() => {
     void game.world.seed;
     page = { ...START };
-    where = undefined;
-    if (untrack(() => place) === 'catalogue') untrack(() => go('catalogue'));
+    where = untrack(() => (game.cases.length ? { star: starHere(), top: 0 } : undefined));
   });
   /** On the way from an empty case to a seed for it */
   let wanted = $state(false);
@@ -39,26 +39,33 @@
   const seeds = () => (tray = 'seeds');
   const player = () => (tray = 'test');
 
+  /** Every change of the page goes through here. The one before dissolves into it */
+  function open(next: Place) {
+    if (next !== place) turnPage(() => (place = next));
+  }
+  /** From the bar every page opens as if for the first time, so nobody has to remember where they were */
   function go(next: Place) {
-    // A second tap on the system leads from a planet back to all of them
-    if (next === 'system' && place === 'system') planet = undefined;
-    // ... and in the catalogue from a plant to the list, then to its top
-    if (next === 'catalogue') {
-      if (!where || where.star > starHere()) where = { star: starHere(), top: 0 };
-      else if (place === 'catalogue') where = { ...where, plant: undefined, top: where.plant ? where.top : 0 };
-    }
-    // ... and the same in the diary
-    if (next === 'diary' && place === 'diary') page = { ...page, plant: undefined, top: page.plant === undefined ? 0 : page.top };
     if (next !== 'system' && next !== 'catalogue') wanted = false;
-    place = next;
+    if (next === place) return again();
+    if (next === 'plants') game.at = 0;
+    if (next === 'system') planet = undefined;
+    if (next === 'catalogue') where = { star: starHere(), top: 0 };
+    if (next === 'diary') page = { ...START };
+    open(next);
+  }
+  /** A second tap leads one step back: from a planet to all of them, from a plant to the list, then to its top */
+  function again() {
+    if (place === 'system') planet = undefined;
+    if (place === 'catalogue' && where) where = where.star > starHere() ? { star: starHere(), top: 0 } : { ...where, plant: undefined, top: where.plant ? where.top : 0 };
+    if (place === 'diary') page = { ...page, plant: undefined, top: page.plant === undefined ? 0 : page.top };
   }
   function browse(star: number, planet: number) {
     where = { star, planet, top: 0 };
-    place = 'catalogue';
+    open('catalogue');
   }
   function read(plant: number) {
     page = { ...START, plant };
-    place = 'diary';
+    open('diary');
   }
   function find(species: string, whole: boolean) {
     const { n, p } = speciesOf(species);
@@ -68,14 +75,15 @@
   function get() {
     wanted = place === 'plants' && isHollow(game.cases[game.at]);
     close();
-    place = 'system';
+    if (place !== 'system') planet = undefined;
+    open('system');
   }
   /** Whoever came for an empty case goes back to it, with the new seed lying ready */
   function taken() {
     if (!wanted || !isHollow(game.cases[game.at])) return;
     wanted = false;
     lay(game.seeds.at(-1)!);
-    place = 'plants';
+    open('plants');
   }
 
   /** The plant that is just being completed, and the species whose name is voted on */
@@ -86,29 +94,37 @@
     finished = clear(box);
   }
 
-  onMount(start);
+  onMount(() => {
+    const stop = start();
+    game.at = 0;
+    return stop;
+  });
 </script>
 
 <div class="app">
   <main>
-    {#if place === 'plants'}
-      {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={(species) => find(species, false)} ondiary={read} oncomplete={complete} />{/if}
-    {:else if place === 'system'}
-      {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
-    {:else if place === 'catalogue' && where}
-      <Catalogue bind:where onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} onname={(species) => (named = species)} />
-    {:else if place === 'diary'}
-      <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
-    {:else}
-      <TopBar seeds={game.seeds.length} onseeds={seeds} onplayer={player} />
-      <p>Not built yet</p>
-    {/if}
+    {#each [place] as here (here)}
+      <div class="place on-grey" in:dither out:stay>
+        {#if here === 'plants'}
+          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={(species) => find(species, false)} ondiary={read} oncomplete={complete} />{/if}
+        {:else if here === 'system'}
+          {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
+        {:else if here === 'catalogue' && where}
+          <Catalogue bind:where onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} onname={(species) => (named = species)} />
+        {:else if here === 'diary'}
+          <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
+        {:else}
+          <TopBar seeds={game.seeds.length} onseeds={seeds} onplayer={player} />
+          <p>Not built yet</p>
+        {/if}
+      </div>
+    {/each}
   </main>
   <BottomBar current={place} news={game.cases.length && place !== 'system' && game.seen !== stage() ? ['system'] : []} ongo={go} />
 </div>
 
 {#if tray === 'seeds'}
-  <SeedTray onclose={close} onlaid={() => (close(), (place = 'plants'))} onget={get} />
+  <SeedTray onclose={close} onlaid={() => (close(), open('plants'))} onget={get} />
 {:else if tray === 'test'}
   <TestTray onclose={close} />
 {/if}
@@ -123,7 +139,18 @@
     height: 100dvh;
   }
   main {
+    position: relative;
     min-width: 0;
+  }
+  /* Both pages lie in the same place, the new one on top */
+  .place {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  /* Svelte marks what is leaving */
+  .place:global([inert]) {
+    z-index: 0;
   }
   p {
     padding: var(--space-24);

@@ -1,5 +1,5 @@
 <!-- The diary: every plant the player has ever grown. Those in the cases first, then star by star. A plant with several tries opens and shows them below it.
-     where: what is open. It is kept by the game's frame, so the diary stays where it was left. -->
+     where: what is open. It is kept by the game's frame, so other pages can open it at a plant. -->
 <script lang="ts" module>
   export interface Where {
     /** The number of the plant whose page is open */

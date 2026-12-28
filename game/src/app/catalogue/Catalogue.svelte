@@ -1,5 +1,5 @@
 <!-- The catalogue: all discovered plants of one star, in a grid; or those of one of its planets, in rows with more about each.
-     where: what is open. It is kept by the game's frame, so the catalogue stays where it was left. -->
+     where: what is open. It is kept by the game's frame, so other pages can open it at a plant or planet. -->
 <script lang="ts" module>
   export interface Where {
     star: number;
@@ -70,7 +70,7 @@
     if (untrack(() => where.star) === here) choose(next);
     here = next;
   });
-  // It opens where it was left, and goes to the top when the game asks for it
+  // It goes to the top when the game asks for it
   $effect(() => {
     if (list.scrollTop !== where.top) list.scrollTop = where.top;
   });

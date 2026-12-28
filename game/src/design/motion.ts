@@ -5,6 +5,7 @@
 // Things don't fade: they appear and vanish dot by dot, in the dither the plants are drawn with.
 //   dissolve: for Svelte, <div transition:dissolve> or in:dissolve={{ time: 'moment' }}
 //     It only plays if the {#if} or {#each} directly around it comes or goes, not one further out
+//   dither: the same for a whole page, and turnPage(): opens one
 //   appear(node): the same for a picture that is finished later than the page
 //   uncover(node): the opposite, for a cover over something new
 //   grow: a picture grows out of a smaller one on the page, and back into it
@@ -12,6 +13,8 @@
 //   push(): how something moves that a rising panel pushes up, for element.animate()
 //   stay: what is being replaced waits underneath until the new thing has dissolved in
 //   time('move'): a time from tokens.css in milliseconds, for motion that is worked out in code. 0 when less motion is wanted
+
+import { tick } from 'svelte';
 
 export type Time = 'press' | 'quick' | 'move' | 'moment';
 
@@ -32,7 +35,23 @@ function mask(level: number): string {
   })());
 }
 
-export function dissolve(node: HTMLElement | SVGElement, { time: name = 'move', delay = 0 }: { time?: Time; delay?: number } = {}) {
+// While a whole page dissolves into the next, nothing on either of them moves by itself. Trays and messages lie outside of the pages
+let turning = false;
+let timer: ReturnType<typeof setTimeout>;
+/** change: opens another page */
+export async function turnPage(change: () => void) {
+  clearTimeout(timer);
+  turning = true;
+  change();
+  await tick();
+  timer = setTimeout(() => (turning = false), time('move'));
+}
+const isHeld = (node: Element) => turning && !!node.closest('main');
+
+export const dissolve = (node: HTMLElement | SVGElement, options: { time?: Time; delay?: number } = {}) => (isHeld(node) ? { duration: 0 } : dither(node, options));
+
+/** The same for a whole page. The one before waits below it with stay */
+export function dither(node: HTMLElement | SVGElement, { time: name = 'move', delay = 0 }: { time?: Time; delay?: number } = {}) {
   // The dots of all things stand in one field, so what lies on top of each other opens at the same places
   const { left, top } = node.getBoundingClientRect();
   const place = `${-left % 4}px ${-top % 4}px`;
@@ -50,7 +69,7 @@ export function dissolve(node: HTMLElement | SVGElement, { time: name = 'move', 
 
 /** The same for something that is already on the page but invisible, such as a picture that has just been finished */
 export function appear(node: HTMLElement, { time: name = 'move' }: { time?: Time } = {}) {
-  const { duration, tick } = dissolve(node, { time: name });
+  const { duration, tick } = dither(node, { time: name });
   const from = performance.now();
   const step = () => {
     const t = duration ? Math.min(1, (performance.now() - from) / duration) : 1;
@@ -63,7 +82,7 @@ export function appear(node: HTMLElement, { time: name = 'move' }: { time?: Time
 
 /** The opposite: something that covers the page goes away dot by dot. So a long list appears without being masked itself */
 export function uncover(node: HTMLElement, { time: name = 'move' }: { time?: Time } = {}) {
-  const { duration, tick } = dissolve(node, { time: name });
+  const { duration, tick } = dither(node, { time: name });
   const from = performance.now();
   const step = () => {
     const t = duration ? Math.min(1, (performance.now() - from) / duration) : 1;
@@ -84,6 +103,7 @@ const glide = (t: number) => 1 - (1 - t) ** 3;
 export type Small = Pick<Element, 'getBoundingClientRect'>;
 /** from: the smaller picture of the same shape, asked again on the way back */
 export function grow(node: HTMLElement, { from }: { from: () => Small | undefined }) {
+  if (isHeld(node)) return { duration: 0 };
   const small = from()?.getBoundingClientRect();
   if (!small?.width) return dissolve(node);
   const large = node.getBoundingClientRect();
