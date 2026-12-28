@@ -2,11 +2,16 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 import { engine } from './scripts/engine-plugin.ts';
 
-export default defineConfig({
+// Two pages: the game, and the gallery of all components
+const PAGES: Record<string, string> = { game: 'index.html', gallery: 'gallery.html' };
+
+// 'npm run build:online' makes the version to put online as a page of its own: only the game, and files that find each other wherever they are put
+export default defineConfig(({ mode }) => ({
+  base: mode === 'online' ? './' : '/',
   plugins: [svelte(), engine()],
   worker: { format: 'es', plugins: () => [engine()] },
   build: {
-    // Two pages: the game, and the gallery of all components
-    rolldownOptions: { input: { game: 'index.html', gallery: 'gallery.html' } },
+    outDir: mode === 'online' ? 'dist/online' : 'dist',
+    rolldownOptions: { input: mode === 'online' ? 'index.html' : PAGES },
   },
-});
+}));
