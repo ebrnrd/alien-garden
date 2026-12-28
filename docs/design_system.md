@@ -200,6 +200,8 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once |
 | NamingScreen | The same without "New Discovery!", opened by the pencil |
 
+**The day and the line to move through the life** are there from the start and can be used at once (user). A tap anywhere else skips to the end.
+
 **While the life plays, the page fills the whole height** (user's choice). When the buttons come up, they push everything up, and the plant shrinks to the room that is left. If a screen is too low for all of it, the sky is cut off, never the rings. On a wide page the buttons come below the words and nothing moves.
 
 **The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. The garden isn't built yet; the choice is remembered for it (`out` of a plant).

@@ -51,6 +51,16 @@
     part = 'over';
     if (!wide && time('move')) scroll?.animate([{ transform: `translateY(${FOOTER}px)` }, { transform: 'none' }], push());
   }
+  // The line and its button work from the start. The buttons only come once the end is reached
+  function move(day: number) {
+    if (part === 'before') part = 'plays';
+    if (day === Infinity && part === 'plays') finish();
+    else life.set(day);
+  }
+  function toggle() {
+    if (part === 'over' || life.playing) life.toggle();
+    else if (part === 'plays') life.play(finish);
+  }
   onMount(() => {
     // Should the plant never come alive, its result must not be lost
     const late = setTimeout(begin, 5000);
@@ -79,7 +89,7 @@
       <div class="life" bind:this={cover}>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class={['scroll', { wide }]} bind:this={scroll} tabindex="0" role="region" aria-label={entry.name} style:height="{room}px">
-          <TryPage {entry} {one} number={1} {width} {wide} height={room} least={80} {end} day={life.day} playing={life.playing} active from={() => undefined} {played} onready={begin} onday={life.set} onplay={life.toggle} />
+          <TryPage {entry} {one} number={1} {width} {wide} height={room} least={80} {end} day={life.day} playing={life.playing} active from={() => undefined} {played} onready={begin} onday={move} onplay={toggle} />
         </div>
         {#if part === 'over'}
           <footer class={['on-grey', { beside }]} in:rise out:dissolve|global>

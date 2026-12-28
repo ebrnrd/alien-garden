@@ -35,7 +35,7 @@
     onday: (day: number) => void;
     onplay: () => void;
     onplanet?: () => void;
-    /** Its life is being played for the first time, and so many days have passed. Until it is over there is nothing to press */
+    /** Its life is being played for the first time, and so many days have passed. */
     played?: number;
     onready?: () => void;
     /** Opens the vote on its name */
@@ -92,7 +92,7 @@
         {:else}<span class="planet"><Icon name="planet" size="small" /><span>{planet.name}</span></span>{/if}
         <span>{several ? `Try ${number}, ${describe(one).toLowerCase()}` : describe(one)}</span>
       </div>
-      <div class={['time', { first: played !== undefined }]}>
+      <div class="time">
         <Slider label="Day {index + 1}" min={0.03} max={one.length} step={0.01} text="Day {index + 1}" bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
         <button type="button" class="play" aria-label={playing ? 'Pause' : 'Play'} onclick={onplay}><Icon name={playing ? 'pause' : 'play'} /></button>
       </div>
@@ -173,15 +173,14 @@
     inset: calc(-1 * var(--space-12)) 0;
   }
   .time {
+    position: relative;
+    z-index: 2; /* can be used while a tap anywhere else skips the first playback */
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: end;
     gap: var(--space-8);
     margin-top: var(--space-8);
     font: var(--text-14);
-  }
-  .first {
-    visibility: hidden;
   }
   .name {
     display: flex;
