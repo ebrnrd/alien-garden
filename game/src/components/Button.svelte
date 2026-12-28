@@ -1,5 +1,5 @@
 <!-- A button with words.
-     solid: the normal one, with its dashed shadow. outline: small steps like "back", on top of pictures. text: the quieter choice beside a solid one. -->
+     solid: the normal one, with its dashed shadow (not if it is only an icon). outline: small steps like "back", on top of pictures. text: the quieter choice beside a solid one. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
@@ -22,7 +22,7 @@
 <button type="button" {...rest} class={[look, size, { wide }]}>
   {#if icon}<Icon name={icon} size={look === 'outline' ? 'small' : 'normal'} />{/if}
   {#if children}<span>{@render children()}</span>{/if}
-  {#if look === 'solid' && !rest.disabled}<Shadow />{/if}
+  {#if look === 'solid' && children && !rest.disabled}<Shadow />{/if}
 </button>
 
 <style>

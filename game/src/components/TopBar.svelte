@@ -15,10 +15,10 @@
 </script>
 
 <header>
-  <SquareButton icon="seeds" label="Seeds" badge={seeds} flat onclick={onseeds} />
+  <SquareButton icon="seeds" label="Seeds" badge={seeds} onclick={onseeds} />
   <div>{@render children?.()}</div>
   {@render aside?.()}
-  <SquareButton icon="player" label="Player" flat onclick={onplayer} />
+  <SquareButton icon="player" label="Player" onclick={onplayer} />
 </header>
 
 <style>

@@ -16,7 +16,7 @@ A layer only uses the ones above it, and the game through its few open doors. So
 1. **No numbers by hand.** Components and pages use names (`var(--space-8)`), never `8px` or `#000`. A new value first gets a name in `tokens.css`, or the design is asked whether an existing one will do. `npm run check:design` finds every exception.
 2. **Every component is in the gallery**, in all its states. The same check finds missing ones.
 3. **A component draws with `--ink` on `--paper`**, never with "black" or "warm grey". The page puts it on a surface (`on-grey`, `on-black`, `on-white`), and it turns around by itself.
-4. **A dashed edge under something means: this is a button** (user). It is the button's shadow. Not every button has one: seeds and player in the top bar go without (user).
+4. **A dashed edge under something means: this is a button** (user). It is the button's shadow. Buttons that are only an icon don't have it (user).
 5. **Never colour alone.** Whatever matters also differs in shape, line, brightness or words: the user is colourblind.
 6. **Easy to hit.** What a finger presses reaches about 44 px, even if it looks smaller.
 7. **Built for any width.** Sizes come from the space there is, not from a 360 px drawing.
@@ -50,7 +50,7 @@ All **suggested**; motion is best judged in the gallery.
 |---|---|---|
 | Icon | An icon in the colour of the text, three sizes | yes; the cross was added |
 | Button | Solid with its shadow, outline, or text; normal or large | yes; the disabled look is suggested |
-| SquareButton | An icon in a square, with a number if needed | yes; flat in the top bar (user), with its shadow elsewhere |
+| SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user) |
 | Shadow | The dashed shadow, only used inside buttons | yes |
 | Tag | Filled: a measured number. Outlined: a property in words | yes |
 | ProgressBar | Thick for done, thin for left | yes |
