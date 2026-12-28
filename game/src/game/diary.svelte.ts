@@ -23,6 +23,8 @@ export interface Entry {
 }
 export interface Chapter {
   title: string;
+  /** The plants that are in their cases */
+  now?: boolean;
   entries: Entry[];
 }
 
@@ -47,7 +49,7 @@ export function chapters(): Chapter[] {
   // Once somebody has grown it, it is no longer unknown, only perhaps without a name
   for (const star of stars.values()) for (const entry of star.values()) entry.name = nameOf({ key: entry.species, unknown: !isKnown(entry.species) });
   return [
-    ...(growing.length ? [{ title: NOW, entries: growing }] : []),
+    ...(growing.length ? [{ title: NOW, now: true, entries: growing }] : []),
     ...[...stars].sort(([a], [b]) => b - a).map(([n, entries]) => ({ title: starOf(n).name, entries: [...entries.values()] })),
   ];
 }
@@ -57,7 +59,7 @@ export function search(all: Chapter[], words: string): Chapter[] {
   const wanted = ' ' + words.trim().toLowerCase();
   if (wanted === ' ') return all;
   const fits = (text: string) => ` ${text.toLowerCase()}`.includes(wanted);
-  return all.map((c) => (c.title !== NOW && fits(c.title) ? c : { ...c, entries: c.entries.filter((x) => fits(x.name)) })).filter((c) => c.entries.length);
+  return all.map((c) => (!c.now && fits(c.title) ? c : { ...c, entries: c.entries.filter((x) => fits(x.name)) })).filter((c) => c.entries.length);
 }
 
 /** The best try stands for all of them */

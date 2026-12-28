@@ -91,7 +91,7 @@
     <div class="list" tabindex="0" role="region" aria-label="Your plants" inert={!!entry} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
       {#each found as chapter (chapter.title)}
         <section>
-          <SectionLabel>{chapter.title}</SectionLabel>
+          <SectionLabel filled={chapter.now}>{chapter.title}</SectionLabel>
           <div class="rows">
             <Grid size="large">
               {#each chapter.entries as x (x.id)}
@@ -151,7 +151,7 @@
   }
   .list {
     height: 100%;
-    padding-top: var(--space-12);
+    scroll-padding-top: var(--space-24); /* what is brought into view doesn't hide under the label */
     overflow: hidden auto;
     overscroll-behavior: contain;
   }
@@ -159,8 +159,10 @@
     outline-offset: calc(-1 * var(--line));
   }
   .rows {
-    border: solid var(--ink);
-    border-width: var(--line) 0;
+    border-bottom: var(--line) solid var(--ink);
+  }
+  section:first-child {
+    margin-top: var(--space-12);
   }
   /* The grid draws the line below an entry */
   .entry > :global(article:last-child),

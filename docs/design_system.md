@@ -57,7 +57,7 @@ All **suggested**; motion is best judged in the gallery.
 | ProgressBar | Thick for done, thin for left | yes |
 | Slider | A setting to drag | yes |
 | SettingTile | A setting at a glance; can be held down, like water | yes; turning around while held is suggested |
-| SectionLabel | The heading of a part of a list | yes |
+| SectionLabel | The heading of a part of a list, from side to side. It stays below the top bar until the next one pushes it away. Black only for "Growing now" | changed by the user after the drawing |
 | SearchField | A search in the top bar | yes; 16 px text instead of 12, or iPhones zoom in |
 | Fold | A bar that opens a panel | yes |
 | TopBar, BottomBar | The bars of every page | yes; the mark for news is suggested |
@@ -168,7 +168,7 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 | DaySettings | The settings of one day. One that was changed opens and lists when |
 | Rings (in `components/`) | One ring for each day, thicker the better it went. Drawn as in the wireframe, uneven like a tree |
 
-**Drawn in Figma:** the list, closed and with tries. **Suggested**, with the wireframe's behaviour: a plant's page, the wide layout, all motion.
+**Drawn in Figma:** the list, closed and with tries. Changed by the user since: the labels go from side to side, only "Growing now" is black, and they stay below the top bar. **Suggested**, with the wireframe's behaviour: a plant's page, the wide layout, all motion.
 
 **While a plant is in its case nothing tells how it is doing:** its rings are all alike, and there is no letter, also when it is fully grown or dead. That comes when it leaves the case.
 

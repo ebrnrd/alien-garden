@@ -129,7 +129,7 @@
       </div>
     </Example>
 
-    <Example name="SectionLabel" about="The heading of a part of a list." full><SectionLabel>Growing now</SectionLabel></Example>
+    <Example name="SectionLabel" about="The heading of a part of a list. It stays at the top while its part is scrolled. Black: what is happening now." full><SectionLabel filled>Growing now</SectionLabel><SectionLabel>Star name</SectionLabel></Example>
 
     <Example name="SearchField" about="A search in the top bar."><SearchField label="Search the diary" bind:value={words} /></Example>
 

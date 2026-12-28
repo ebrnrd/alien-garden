@@ -68,7 +68,7 @@
       </div>
     </section>
     <div class="day">
-      <Rings days={one.plant.days.map((d) => d.care)} seed={one.plant.id} at={day >= one.length ? undefined : at} letter={one.here ? undefined : one.plant.result?.letter} growing={one.here ? one.length : undefined} />
+      <Rings large days={one.plant.days.map((d) => d.care)} seed={one.plant.id} at={day >= one.length ? undefined : at} letter={one.here ? undefined : one.plant.result?.letter} growing={one.here ? one.length : undefined} />
       {#key index}<DaySettings day={one.plant.days[index]} />{/key}
     </div>
   </div>

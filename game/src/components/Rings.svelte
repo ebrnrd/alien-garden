@@ -1,5 +1,5 @@
 <!-- A plant's life as rings, uneven like in a tree: one ring for each day, the first one inside. The thicker, the better the day went.
-     In the middle its letter, or the day. As wide as the room it gets. -->
+     In the middle its letter, or the day. As wide as the room it gets. large: bigger words, for a plant's own page. -->
 <script lang="ts">
   interface Props {
     /** How well each day went, 0 to 1 */
@@ -11,8 +11,9 @@
     at?: number;
     /** Still growing, and for so many days. All rings are alike then, and the last one fills up */
     growing?: number;
+    large?: boolean;
   }
-  let { days, seed, letter, at, growing }: Props = $props();
+  let { days, seed, letter, at, growing, large = false }: Props = $props();
 
   const INNER = 33; // the middle stays free for the letter. All of it in a field of 192 x 192
   const OUTER = 95;
@@ -62,7 +63,7 @@
   <svg viewBox="0 0 192 192" aria-hidden="true">
     {#each rings as { path, strong }}<path class={{ strong }} d={path} />{/each}
   </svg>
-  <p aria-hidden="true">{#if shown}<b>{shown}</b>{:else}<span>Day</span><i>{day}</i>{/if}</p>
+  <p class={{ large }} aria-hidden="true">{#if shown}<b>{shown}</b>{:else}<span>Day</span><i>{day}</i>{/if}</p>
 </div>
 
 <style>
@@ -97,5 +98,11 @@
   }
   i {
     font: var(--text-14);
+  }
+  .large span {
+    font: var(--text-14);
+  }
+  .large i {
+    font: var(--text-20);
   }
 </style>
