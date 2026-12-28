@@ -1,5 +1,5 @@
 <!-- The bar at the top of every page: seeds at the left, the player at the right, and in the middle whatever the page needs.
-     aside: one more button beside the player. -->
+     aside: one more square button beside the player. The middle stays in the middle of the screen. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import SquareButton from './SquareButton.svelte';
@@ -16,7 +16,7 @@
 
 <header>
   <SquareButton icon="seeds" label="Seeds" badge={seeds} onclick={onseeds} />
-  <div>{@render children?.()}</div>
+  <div class={{ balanced: aside }}>{@render children?.()}</div>
   {@render aside?.()}
   <SquareButton icon="player" label="Player" onclick={onplayer} />
 </header>
@@ -34,5 +34,9 @@
     min-width: 0;
     display: flex;
     justify-content: center;
+  }
+  /* As much room on the left as the button on the right takes */
+  .balanced {
+    margin-left: calc(var(--square-button) + var(--space-16));
   }
 </style>

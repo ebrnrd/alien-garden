@@ -46,6 +46,7 @@ All **suggested**; motion is best judged in the gallery.
 - **What replaces something dissolves in over it**, so there is never an empty moment.
 - **One page dissolves into the next** in 0.28 s (user). The old one waits below, and meanwhile nothing on either page moves by itself (`turnPage` and `dither` in `design/motion.ts`). The bottom bar changes at once.
 - What follows a finger follows it at once.
+- **Touching a plant: tap and hold** (user), everywhere a plant can be touched: laboratory, garden, diary, catalogue. After 0.3 s the phone buzzes briefly and what lies under the finger shivers; from then on the finger touches the plant until it is lifted. Everything quicker is a swipe, a scroll or a tap, also on the plant (`design/hold.ts`). iPhones can't buzz from a web page, so there only the shiver shows it. A mouse touches by passing over the plant.
 - Whoever asks their device for less motion gets none: all times become 0 and everything still works.
 
 # Components
@@ -53,7 +54,7 @@ All **suggested**; motion is best judged in the gallery.
 |---|---|---|
 | Icon | An icon in the colour of the text, three sizes | yes; the cross was added |
 | Button | Solid with its shadow, outline (2 px, like all lines around buttons), or text; normal or large | yes; the disabled look is suggested |
-| SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user). `plain`: without its outline, for the cross that closes the guide (user) |
+| SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user). `plain`: without its outline, for the cross that closes the guide (user). `solid`: filled, for the guide on a low screen (user) |
 | Rings | A plant's life, a ring for each day | the list yes; at one of its days suggested |
 | Shadow | The dashed shadow, only used inside buttons | yes |
 | Tag | Filled: a measured number. Outlined: a property in words | yes |
@@ -90,13 +91,13 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | SmallCase | The small picture of a case at the top |
 | PlantTray | Facts about the planet, and removing the plant |
 
-**Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button keeps only its icon. On a computer all three cases stand side by side.
+**Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button becomes a black square, as large as the ones beside it; the small cases stay in the middle of the screen (user). Their outlines are 2 px, solid for the one in front and dashed for the others (user). On a computer all three cases stand side by side.
 
 **What moves.** Drawn in Figma: nothing yet, so all of this is **suggested**.
 
 | Moment | Motion |
 |---|---|
-| Changing case | The cases glide; while swiping they follow the finger |
+| Changing case | The cases glide; while swiping they follow the finger. Swiping works everywhere, also on the plant (user) |
 | Opening a setting | Its slider takes the place of the five settings |
 | Changing the light | The sky changes with the slider, dot by dot |
 | Watering | Drops fall as long as the button is held, and the soil darkens |
@@ -124,11 +125,13 @@ In `game/src/app/system/`.
 
 **Buttons say why.** If there is no seed to get, the button says so instead: all discovered, three seeds in hand, or none left to take.
 
+**Made in advance** (user). The star and its planets are drawn in the background soon after the game opens, for exactly the size they will have, and the finer pictures of planets up close once the map is there (`prepare` in `engine/heavens.ts`). The next star is prepared during the journey.
+
 **Fitting the screen.** On a low screen all moves closer together. Between one planet with its facts and the next there are always at least 24 px; if they don't fit, the planets can be scrolled and pass behind the star. From 720 px on, the planets stand side by side with their facts below (**suggested**).
 
 | Moment | Motion (all **suggested**) |
 |---|---|
-| Always | Planets turn and stars glow, slowly, about 14 pictures per second |
+| Always | Planets turn and stars glow, slowly, about 14 pictures per second. The dashed orbits turn slowly too (user), the outer ones slower (**suggested**) |
 | Tapping a planet | It grows and comes to the middle, the star moves up, the others go to the edges |
 | Next planet | Planets and their facts follow the finger, then glide |
 | Getting a seed | It flies from the planet into the seed button. Whoever came from an empty case then returns there, with the seed ready |
@@ -198,15 +201,15 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 | Part | What it does |
 |---|---|
-| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`) |
+| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then one button: into the garden. The same page as in the diary (`TryPage`) |
 | Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once |
 | NamingScreen | The same without "New Discovery!", opened by the pencil |
 
 **The day and the line to move through the life** are there from the start and can be used at once (user). A tap anywhere else skips to the end.
 
-**While the life plays, the page fills the whole height** (user's choice). When the buttons come up, they push everything up, and the plant shrinks to the room that is left. If a screen is too low for all of it, the sky is cut off, never the rings. On a wide page the buttons come below the words and nothing moves.
+**While the life plays, the page fills the whole height** (user's choice). When the button comes up, it pushes everything up, and the plant shrinks to the room that is left. If a screen is too low for all of it, the sky is cut off, never the rings. On a wide page the button comes below the words and nothing moves.
 
-**The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. If it goes into the garden, the garden opens at its place afterwards; whoever leaves before choosing finds it there too.
+**The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. The garden opens at its place afterwards; whoever leaves before finds it there too.
 
 **A pencil** stands beside each name the player can still vote on: in the diary, on a plant's page there, in the catalogue and on a species' page. It goes away when the name is final.
 
@@ -215,7 +218,7 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | Moment | Motion |
 |---|---|
 | Complete | The page appears dot by dot over the laboratory, with the seed in the soil (user: nothing more than that). Then the plant lives its life, about a second for each day |
-| The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge, pushing the page up at the same pace (`rise` and `push` in `design/motion.ts`). Until then nothing shows that they will come (user) |
+| The end, or a tap | The letter appears dot by dot inside the rings, and the button slides in from the bottom edge, pushing the page up at the same pace (`rise` and `push` in `design/motion.ts`). Until then nothing shows that it will come (user) |
 | A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
 | Less motion wanted | The end is there at once |
 
@@ -231,9 +234,9 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 
 **The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands below. A dashed line, from the ground up, marks where the next star begins (user). It is not a button, although dashes otherwise mean one. Everything under the ground is black down to the bottom bar, so the button is warm grey (user).
 
-**With a finger,** a swipe always walks, a tap passes through the plant, and staying on it for a moment and then moving brushes it. **With a mouse,** passing over the plant brushes it, dragging or the wheel walks. The arrow keys walk too. Tapping another plant walks there.
+**With a finger,** a swipe always walks, and holding the plant touches it (see Motion). **With a mouse,** passing over the plant brushes it, dragging or the wheel walks. The arrow keys walk too. Tapping another plant walks there.
 
-**The diary decides what stands in it:** a completed plant's page has "Take out of the garden" or "Add to the garden" at the top right.
+**Every completed plant stands in it, for good** (user, 2026-12-29). There is no way to take one out, or to keep one only in the diary.
 
 **Kept light:** the plants are pictures, only those nearby are loaded, and only the one in the middle comes alive. Pictures nobody waits for any more are left out, so walking far doesn't have to wait for everything on the way (`engine/pictures.ts`).
 

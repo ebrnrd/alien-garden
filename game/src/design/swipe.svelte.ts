@@ -1,6 +1,7 @@
 // Going from one thing to the next with a finger: it follows the finger, and glides on or back when let go.
 //   const swipe = new Swipe({ ... });  put press, move, release (also for cancel) and click (capture) on the element that is swiped
-//   swipe.drag: how far it is dragged right now, in pixels;  swipe.dragging: whether it is;  swipe.keep(): this touch is used for something else
+//   swipe.drag: how far it is dragged right now, in pixels;  swipe.dragging: whether it is
+import { isHeld } from './hold.ts';
 
 const MOVED = 8; // pixels, before a touch counts as a swipe
 const FLICK = 0.35; // pixels per millisecond
@@ -29,6 +30,8 @@ export class Swipe {
 
   press = (event: PointerEvent) => {
     this.#slid = false;
+    // Two fingers are no swipe
+    if (!event.isPrimary && !this.dragging) this.#touch = undefined;
     if (!event.isPrimary || this.#options.isOff?.()) return;
     this.#touch = { id: event.pointerId, from: event.clientX, last: event.clientX, at: performance.now(), speed: 0 };
   };
@@ -37,6 +40,7 @@ export class Swipe {
     if (!touch || event.pointerId !== touch.id) return;
     const x = event.clientX;
     if (!this.dragging) {
+      if (isHeld()) return void (this.#touch = undefined);
       if (Math.abs(x - touch.from) < MOVED) return;
       touch.from += Math.sign(x - touch.from) * MOVED;
       this.#slid = this.dragging = true;
@@ -67,8 +71,5 @@ export class Swipe {
   click = (event: Event) => {
     if (this.#slid) event.stopPropagation();
     this.#slid = false;
-  };
-  keep = () => {
-    if (!this.dragging) this.#touch = undefined;
   };
 }

@@ -9,13 +9,14 @@
   import TopBar from '../../components/TopBar.svelte';
   import { dissolve, isCalm, time } from '../../design/motion.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
+  import { planetJob, prepare } from '../../engine/heavens.ts';
   import { clock, game, save, takeSeed } from '../../game/game.svelte.ts';
   import { discovered, leavesAt, isTravelling, stage, starHere } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
   import FlyingSeed from '../FlyingSeed.svelte';
   import Countdown from './Countdown.svelte';
   import Journey from './Journey.svelte';
-  import { closeUp, DISC, LOWER, planOf } from './plan.ts';
+  import { closeUp, DISC, LOWER, planOf, starIn } from './plan.ts';
   import PlanetPanel from './PlanetPanel.svelte';
   import PlanetSummary from './PlanetSummary.svelte';
   import Welcome from './Welcome.svelte';
@@ -118,6 +119,13 @@
     return () => clearTimeout(wait);
   });
 
+  // The finer pictures are made in advance, once all planets are there
+  let ready = $state(0);
+  const finer = $derived(scene === 'map' && ready >= star.planets.length ? JSON.stringify(star.planets.map(({ kind }, i) => planetJob(shown, i, kind, close[i].size))) : '');
+  $effect(() => {
+    if (finer) prepare(JSON.parse(finer));
+  });
+
   const edgeOf = $derived(scene === 'arrive' ? shown + 1 : shown);
   const starPlace = $derived(scene === 'welcome' || scene === 'arrive' ? 0 : -LOWER - (focus === undefined ? 0 : plan.edge - plan.near));
 
@@ -163,7 +171,7 @@
       {#if scene === 'map'}<div style:height="{plan.length}px"></div>{/if} <!-- keeps its place while a planet is up close -->
       {#if scene === 'map' && focus === undefined}
         <svg class="orbits" {width} height={plan.length} aria-hidden="true" in:dissolve out:dissolve={{ time: 'quick' }}>
-          {#each plan.orbits as r}<circle cx={plan.middle.x} cy={plan.middle.y} {r} />{/each}
+          {#each plan.orbits as r, i}<circle style:--slower={1 + i / 2} cx={plan.middle.x} cy={plan.middle.y} {r} />{/each}
         </svg>
       {/if}
       {#if scene === 'map'}
@@ -182,7 +190,7 @@
           {const { x, y, scale } = $derived(placeOf(i))}
           {const { size } = $derived(plan.planets[i])}
           <div class={['planet', { gliding: !swipe.dragging && settled }]} style:width="{size}px" style:height="{size}px" style:transform="translate({x - size / 2}px, {y - size / 2}px) scale({scale})">
-            <PlanetPicture star={shown} planet={i} kind={planet.kind} {size} />
+            <PlanetPicture star={shown} planet={i} kind={planet.kind} {size} onready={() => ready++} />
             {#if fine === i && focus !== undefined}<div class="fine" out:dissolve={{ time: 'quick' }}><PlanetPicture star={shown} planet={i} kind={planet.kind} size={close[i].size} /></div>{/if}
           </div>
         {/each}
@@ -208,7 +216,7 @@
     </div>
     <!-- During the short moments of the journey it already waits underneath -->
     {#if scene !== 'travel'}<div class="star" style:transform="translateY({starPlace}px)">
-      <StarPicture star={edgeOf} hue={starOf(edgeOf).hue} {width} height={Math.round(plan.edge + LOWER + 2.1 * plan.unit)} x={width / 2} y={plan.edge + LOWER - plan.radius} radius={plan.radius} unit={plan.unit} />
+      <StarPicture star={edgeOf} hue={starOf(edgeOf).hue} {...starIn(plan)} />
     </div>{/if}
     {#if scene === 'map'}
       {#if focus !== undefined}
@@ -312,6 +320,15 @@
     stroke: var(--ink);
     stroke-width: var(--line-thin);
     stroke-dasharray: var(--space-8);
+  }
+  /* They turn around the star, the outer ones slower. In small steps, so the phone has less to draw */
+  .orbits circle {
+    animation: turn calc(var(--time-orbit) * var(--slower)) steps(24) infinite;
+  }
+  @keyframes turn {
+    to {
+      stroke-dashoffset: calc(-2 * var(--space-8));
+    }
   }
   .planet {
     pointer-events: none;

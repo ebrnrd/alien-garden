@@ -1,9 +1,10 @@
 // The star and the planets, alive: drawn and moved in the background (heavens.worker.ts), so the page never stands still for them.
 //   {@attach heaven(() => job, ready)}: on a canvas, fills it for as long as it is on the page. ready is called with the first picture.
 //   Another job needs another canvas: put it in a {#key}
+//   prepare(jobs): makes them before they are needed, so they are there at once. Whatever is on the page goes first
 import { untrack } from 'svelte';
 import { isCalm } from '../design/motion.ts';
-import type { PlanetKind } from './pictures.ts';
+import { dots, type PlanetKind } from './pictures.ts';
 
 export type StarHue = 'white' | 'yellow' | 'orange' | 'red' | 'blue';
 /** All sizes in dots */
@@ -11,7 +12,24 @@ export type HeavenJob =
   | { what: 'planet'; star: number; planet: number; kind: PlanetKind; size: number }
   /** x, y: where its middle is, also outside the picture. unit: how large its pattern and border are at most */
   | { what: 'star'; star: number; hue: StarHue; width: number; height: number; x: number; y: number; radius: number; unit: number };
-export type HeavenMessage = { do: 'add'; id: number; job: HeavenJob; canvas: OffscreenCanvas } | { do: 'remove'; id: number } | { do: 'mood'; calm: boolean; hidden: boolean };
+export type HeavenMessage =
+  | { do: 'prepare'; jobs: HeavenJob[] }
+  | { do: 'add'; id: number; job: HeavenJob; canvas: OffscreenCanvas } | { do: 'remove'; id: number } | { do: 'mood'; calm: boolean; hidden: boolean };
+
+/** Sizes in pixels of the page. Pictures and preparing have to ask for exactly the same */
+export const planetJob = (star: number, planet: number, kind: PlanetKind, size: number): HeavenJob => ({ what: 'planet', star, planet, kind, size: dots(size).across });
+export interface StarPlace {
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+  radius: number;
+  unit: number;
+}
+export function starJob(star: number, hue: StarHue, { width, height, x, y, radius, unit }: StarPlace) {
+  const dot = dots(width).size;
+  return { what: 'star' as const, star, hue, width: Math.round(width / dot), height: Math.round(height / dot), x: x / dot, y: y / dot, radius: radius / dot, unit: unit / dot };
+}
 
 const waiting = new Map<number, () => void>();
 let worker: Worker | undefined;
@@ -28,6 +46,11 @@ function start() {
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', mood);
   mood();
   return w;
+}
+
+export function prepare(jobs: HeavenJob[]) {
+  worker ??= start();
+  worker.postMessage({ do: 'prepare', jobs } satisfies HeavenMessage);
 }
 
 export const heaven = (what: () => HeavenJob, ready: () => void) => (canvas: HTMLCanvasElement) => {

@@ -1,8 +1,8 @@
 <!-- A living planet: it turns and its clouds drift. Drawn at exactly the size it gets, and appears dot by dot once it is ready. -->
 <script lang="ts">
   import { appear } from '../design/motion.ts';
-  import { heaven } from '../engine/heavens.ts';
-  import { dots, type PlanetKind } from '../engine/pictures.ts';
+  import { heaven, planetJob } from '../engine/heavens.ts';
+  import type { PlanetKind } from '../engine/pictures.ts';
 
   interface Props {
     /** Its star and its place there. The same ones always give the same planet */
@@ -15,14 +15,14 @@
   }
   let { star, planet, kind, size, onready }: Props = $props();
   let canvas: HTMLCanvasElement = $state()!;
-  const across = $derived(dots(size).across);
+  const job = $derived(planetJob(star, planet, kind, size));
 </script>
 
-{#key `${star}/${planet}/${kind}/${across}`}
+{#key JSON.stringify(job)}
   <canvas
     bind:this={canvas}
     {@attach heaven(
-      () => ({ what: 'planet', star, planet, kind, size: across }),
+      () => job,
       () => (appear(canvas), onready?.()),
     )}
     aria-hidden="true"

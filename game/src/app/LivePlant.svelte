@@ -1,10 +1,11 @@
-<!-- A plant whose life is over, large and alive: a finger moving sideways or a tap passes through it, moving up and down still scrolls the page.
+<!-- A plant whose life is over, large and alive: a finger that holds it touches it (design/hold.ts), a mouse by passing over it.
      First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
      day: shows it at that moment of its life instead of at the end.
      bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
 <script lang="ts">
   import { Kinds, LeafRender, Past, PlantView, type View } from 'virtual:engine';
   import { untrack } from 'svelte';
+  import { hold } from '../design/hold.ts';
   import { appear, isCalm, time } from '../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, dots, picture } from '../engine/pictures.ts';
   import type { Look } from '../game/catalogue.svelte.ts';
@@ -16,8 +17,6 @@
     side?: number;
     /** In days. Infinity: the end, but it can be moved */
     day?: number;
-    /** A finger moving sideways does something else here: only a tap touches the plant */
-    swiped?: boolean;
     /** Comes alive later than others, in milliseconds */
     wait?: number;
     /** What was seen of it before, shown until its picture is ready */
@@ -28,7 +27,7 @@
     /** It is alive now */
     onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, swiped = false, wait = 0, first, resting = false, bare = false, onready }: Props = $props();
+  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -106,16 +105,14 @@
     else PlantView.wake(view);
   });
 
-  const TAP = 8; // pixels
-  let from: { x: number; y: number } | undefined;
-  const far = (event: PointerEvent) => (from ? Math.hypot(event.clientX - from.x, event.clientY - from.y) : 0);
-  const move = (event: PointerEvent) => {
-    if (view && !isCalm() && (event.pointerType === 'mouse' || (far(event) > TAP && !swiped))) brush(view, event);
-  };
-  const lift = (event: PointerEvent) => {
-    if (view && !isCalm() && from && far(event) <= TAP) nudge(view, event);
-    else letGo();
-    from = undefined;
+  const touch = hold({
+    isOn: () => !!view && !isCalm() && !bare,
+    start: (point) => view && nudge(view, point),
+    move: (point) => view && brush(view, point),
+    end: letGo,
+  });
+  const pass = (event: PointerEvent) => {
+    if (view && !isCalm() && event.pointerType === 'mouse') brush(view, event);
   };
 </script>
 
@@ -123,11 +120,9 @@
   class={{ bare }}
   bind:this={place}
   role="presentation"
-  onpointerdown={(event) => (from = { x: event.clientX, y: event.clientY })}
-  onpointermove={move}
-  onpointerup={lift}
-  onpointercancel={() => ((from = undefined), letGo())}
-  onpointerleave={() => ((from = undefined), letGo())}
+  {@attach touch}
+  onpointermove={pass}
+  onpointerleave={letGo}
 >
   <canvas class="still" bind:this={still} aria-hidden="true" style:left="{-beside * size}px" style:width="{(across + 2 * beside) * size}px" style:height="{rows * size}px"></canvas>
 </div>

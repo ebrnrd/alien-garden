@@ -32,7 +32,7 @@
     align-items: center;
     gap: var(--space-16);
     width: 100%;
-    padding: var(--space-8) var(--space-12);
+    padding: var(--space-8) var(--space-12) var(--space-12);
   }
   button:focus-visible {
     outline-offset: calc(-3 * var(--line));

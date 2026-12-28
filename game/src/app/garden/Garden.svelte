@@ -3,7 +3,6 @@
      to: where to go. Another object walks there, without a plant to the beginning. -->
 <script lang="ts">
   import { GROUND, type View } from 'virtual:engine';
-  import { on } from 'svelte/events';
   import { untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Icon from '../../components/Icon.svelte';
@@ -11,6 +10,7 @@
   import PlantPicture from '../../components/PlantPicture.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import TopBar from '../../components/TopBar.svelte';
+  import { hold } from '../../design/hold.ts';
   import { isCalm } from '../../design/motion.ts';
   import { CASE_HEIGHT } from '../../engine/pictures.ts';
   import { game } from '../../game/game.svelte.ts';
@@ -147,10 +147,9 @@
   }
   $effect(() => () => clearTimeout(settled));
 
-  /** A tap on the middle plant passes through it, a tap on another walks there */
+  /** A tap on another plant walks there */
   function tap(event: MouseEvent) {
-    if (moved || held) return void (moved = false);
-    if (isOnPlant(event)) return void (view && nudge(view, event));
+    if (moved) return void (moved = false);
     const i = nearest(walk!.scrollLeft + event.clientX - walk!.getBoundingClientRect().left);
     if (i !== at) go(i);
   }
@@ -167,42 +166,13 @@
     go(next);
   }
 
-  // ---- finger: a swipe always walks. Staying on the plant for a moment and then moving brushes it
-  const HOLD = 260;
-  let held = false;
-  const finger = (node: HTMLElement) => {
-    let start: { x: number; y: number } | undefined;
-    let hold: ReturnType<typeof setTimeout>;
-    const end = () => {
-      clearTimeout(hold);
-      start = undefined;
-      letGo();
-      setTimeout(() => (held = false)); // after the tap that may follow
-    };
-    const off = [
-      on(node, 'touchstart', ({ touches }) => {
-        clearTimeout(hold);
-        held = false;
-        if (touches.length > 1 || !isOnPlant(touches[0])) return void (start = undefined);
-        start = { x: touches[0].clientX, y: touches[0].clientY };
-        hold = setTimeout(() => (held = !!view), HOLD);
-      }, { passive: true }),
-      // It has to be able to stop the browser from scrolling
-      on(node, 'touchmove', (event) => {
-        const { clientX, clientY } = event.touches[0];
-        if (held) {
-          if (event.cancelable) event.preventDefault();
-          if (view) brush(view, { clientX, clientY });
-        } else if (start && Math.hypot(clientX - start.x, clientY - start.y) > MOVED) clearTimeout(hold);
-      }, { passive: false }),
-      on(node, 'touchend', end),
-      on(node, 'touchcancel', end),
-    ];
-    return () => {
-      clearTimeout(hold);
-      off.forEach((stop) => stop());
-    };
-  };
+  // ---- finger: a swipe always walks. Holding the plant touches it
+  const finger = hold({
+    isOn: (point) => !!view && !isCalm() && isOnPlant(point),
+    start: (point) => view && nudge(view, point),
+    move: (point) => view && brush(view, point),
+    end: letGo,
+  });
 
   // ---- finding
   let searching = $state(false);

@@ -1,16 +1,17 @@
 <!-- The glass of a case: sky, soil and the living plant.
-     A finger or the mouse brushes the plant. A double tap or two fingers moving apart look closer; then a drag moves the view, and the plant can't be touched.
-     A drag on the soil is left to the laboratory, which changes the case with it. -->
+     A finger that holds the plant touches it (design/hold.ts), the mouse by passing over it. A double tap or two fingers moving apart look closer;
+     then a drag moves the view, and the plant can't be touched. Any other drag is left to the laboratory, which changes the case with it. -->
 <script lang="ts">
   import { GROUND, PlantView, type View } from 'virtual:engine';
   import { untrack } from 'svelte';
   import { Tween } from 'svelte/motion';
   import SquareButton from '../../components/SquareButton.svelte';
+  import { hold, isHeld } from '../../design/hold.ts';
   import { dissolve, isCalm, stay, time } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { paintSky } from '../../engine/sky.ts';
   import { isHollow, type PlantCase } from '../../game/game.svelte.ts';
-  import { brush, closer, letGo, living } from '../../game/life.svelte.ts';
+  import { brush, closer, letGo, living, nudge } from '../../game/life.svelte.ts';
   import Drops from './Drops.svelte';
   import Soil from './Soil.svelte';
 
@@ -24,10 +25,8 @@
     /** False while another case is in front, or this one is being swiped away */
     active: boolean;
     pouring: boolean;
-    /** A finger is used for the plant: the laboratory should not swipe with it */
-    onkeep: () => void;
   }
-  let { box, index, width, height, picture, active, pouring, onkeep }: Props = $props();
+  let { box, index, width, height, picture, active, pouring }: Props = $props();
 
   const id = $derived(box.plant?.id);
   const alive = $derived(id === undefined ? undefined : living.get(id));
@@ -119,7 +118,7 @@
   const MOVED = 8; // pixels, before a touch counts as a drag
   const fingers = new Map<number, { x: number; y: number }>();
   let glass: HTMLElement;
-  let down: { x: number; y: number; fromX: number; fromY: number; far: number; onSoil: boolean } | undefined;
+  let down: { x: number; y: number; fromX: number; fromY: number; far: number } | undefined;
   let lastTap: { at: number; x: number; y: number } | undefined;
   let gap = 0;
 
@@ -138,17 +137,16 @@
     if (!active || isHollow(box) || (event.target as Element).closest('button')) return;
     const { x, y } = at(event);
     fingers.set(event.pointerId, { x, y });
-    const onSoil = !zoomed && fingers.size === 1 && spot({ x, y })[1] > GROUND;
-    if (!onSoil) {
+    // This one moves the view
+    if (zoomed) {
       event.stopPropagation();
-      onkeep();
       glass.setPointerCapture(event.pointerId);
     }
     if (fingers.size === 2) {
       gap = apart();
       down = lastTap = undefined;
       letGo();
-    } else down = { x, y, fromX: x, fromY: y, far: 0, onSoil };
+    } else down = { x, y, fromX: x, fromY: y, far: 0 };
   }
   function move(event: PointerEvent) {
     const { x, y } = at(event);
@@ -172,15 +170,27 @@
     }
     const [dx, dy] = [x - down.x, y - down.y];
     Object.assign(down, { x, y, far: down.far + Math.abs(dx) + Math.abs(dy) });
-    if (down.far < MOVED) return;
-    if (zoomed) look(goal[0] - dx / unit / goal[2], goal[1] - dy / unit / goal[2], goal[2], true);
-    else if (!down.onSoil && alive && !isCalm()) brush(alive.view, event);
+    if (down.far >= MOVED && zoomed) look(goal[0] - dx / unit / goal[2], goal[1] - dy / unit / goal[2], goal[2], true);
+  }
+  const touch = hold({
+    // The roots don't react
+    isOn: ({ clientX, clientY }) => active && !zoomed && !!alive && !isCalm() && spot({ x: clientX, y: clientY })[1] < GROUND,
+    start: (point) => alive && nudge(alive.view, point),
+    move: (point) => alive && brush(alive.view, point),
+    end: letGo,
+  });
+  /** Without a drag of its own, the mouse can be let go somewhere else */
+  function leave(event: PointerEvent) {
+    letGo();
+    if (event.pointerType !== 'mouse' || zoomed) return;
+    fingers.delete(event.pointerId);
+    down = undefined;
   }
   function lift(event: PointerEvent) {
     letGo();
     fingers.delete(event.pointerId);
     if (!fingers.size) gap = 0;
-    const tap = event.type === 'pointerup' && down && down.far < MOVED ? { at: performance.now(), x: down.fromX, y: down.fromY } : undefined;
+    const tap = event.type === 'pointerup' && !isHeld() && down && down.far < MOVED ? { at: performance.now(), x: down.fromX, y: down.fromY } : undefined;
     down = undefined;
     if (tap && lastTap && tap.at - lastTap.at < 320 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 30) {
       lastTap = undefined;
@@ -190,7 +200,7 @@
   }
 </script>
 
-<div class="glass" bind:this={glass} style:height="{height}px" role="presentation" onpointerdown={press} onpointermove={move} onpointerup={lift} onpointercancel={lift} onpointerleave={letGo}>
+<div class="glass" bind:this={glass} style:height="{height}px" role="presentation" onpointerdown={press} onpointermove={move} onpointerup={lift} onpointercancel={lift} onpointerleave={leave} {@attach touch}>
   <canvas class="sky" {@attach sky} aria-hidden="true"></canvas>
   <div class="picture" bind:this={place} style:width="{picture}px" style:height="{tall}px" style:left="{side}px" style:top="{Math.round(height - tall)}px">
     {#if !alive}

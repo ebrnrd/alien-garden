@@ -1,8 +1,9 @@
-<!-- The laboratory: three cases side by side. On a phone one fills the screen; swiping anywhere but on the plant, or the small cases on top, bring the next.
+<!-- The laboratory: three cases side by side. On a phone one fills the screen; swiping, or the small cases on top, bring the next.
      On a wide screen all three are there at once. -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
+  import SquareButton from '../../components/SquareButton.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { size } from '../../design/measure.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
@@ -81,11 +82,9 @@
 {/snippet}
 
 <div class="page">
-  <TopBar seeds={game.seeds.length} {onseeds} {onplayer}>
+  {#snippet guide()}<SquareButton look="solid" icon="guide" label="Plants Care Guide" onclick={onguide} />{/snippet}
+  <TopBar seeds={game.seeds.length} {onseeds} {onplayer} aside={plan.tight ? guide : undefined}>
     {#if plan.tight}{@render small()}{:else}<Button icon="guide" onclick={onguide}>Plants Care Guide</Button>{/if}
-    {#snippet aside()}
-      {#if plan.tight}<Button icon="guide" aria-label="Plants Care Guide" onclick={onguide} />{/if}
-    {/snippet}
   </TopBar>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
@@ -104,7 +103,7 @@
         {#each game.cases as box, i}
           {const inFront = $derived(plan.wide || i === game.at)}
           <div class="unit" inert={!inFront} onpointerdowncapture={() => plan.wide && (game.at = i)}>
-            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onkeep={swipe.keep} onseeds={() => ((game.at = i), onseeds())} {onplanet} onmore={() => (about = box)} oncomplete={() => oncomplete(box)} />
+            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onseeds={() => ((game.at = i), onseeds())} {onplanet} onmore={() => (about = box)} oncomplete={() => oncomplete(box)} />
           </div>
         {/each}
       </div>

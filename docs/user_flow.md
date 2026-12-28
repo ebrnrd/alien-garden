@@ -223,7 +223,8 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
    - From the user (2026-12-27): a play button at the right of the slider replays the growth. At the end it starts again from the seed, so a button to go back to the beginning isn't needed (suggested).
    - From the user (2026-12-27): a setting that was changed on that day can be tapped. It opens in place and lists every edit with its time ("13:05, 24° → 33°"); for water, every watering. The closed row shows the value at the start and at the end of the day. Decided (user, 2026-12-27): a long list scrolls in its place, with the last visible row cut in half to show that there is more. Changes to one setting within a few minutes are stored as one edit, because the plant has no time to react to brief adjustments.
 4. **The discovery,** only for those who planted it while undiscovered: "Discovered by you and 3 others", choose the two words of the name, or decide later.
-5. **The garden is a choice** (user, 2026-12-27: some want theirs to be perfect). When the life has played, two buttons replace "Continue": "Add to the garden", filled and on the right, and "Only keep it in the diary", quiet like "Throw away" (user). For a discovery, the name comes after that, with "New Discovery!" above the plant (user, 2026-12-27); not when voting again later. Nothing is lost: the plant's page in the diary has "Add to the garden" or "Take out of the garden", at any time. The garden never shows letters. Whoever leaves before choosing finds the plant in the garden (Claude's choice).
+5. **Changed on 2026-12-29 (user): every finished plant goes into the garden and stays there.** One button, "Add to the garden"; nothing takes a plant out again. Before that:
+   **The garden is a choice** (user, 2026-12-27: some want theirs to be perfect). When the life has played, two buttons replace "Continue": "Add to the garden", filled and on the right, and "Only keep it in the diary", quiet like "Throw away" (user). For a discovery, the name comes after that, with "New Discovery!" above the plant (user, 2026-12-27); not when voting again later. Nothing is lost: the plant's page in the diary has "Add to the garden" or "Take out of the garden", at any time. The garden never shows letters. Whoever leaves before choosing finds the plant in the garden (Claude's choice).
    Added to the garden, the plant moves straight to its place in the real garden. A screen in between ("Plant something new" or "Stay in the garden") was dropped: it had no purpose (user, 2026-12-27).
 
 # The diary on a phone
@@ -260,6 +261,7 @@ Done for the wireframe (user, 2026-12-27).
 
 **Suggested,** sketched in the chat
 - Newest star first, and within a star the newest plant first. A plant from an earlier star that is finished late stands with its own star, as the newest one there (user, 2026-12-27). Dead plants stay in the diary. No letters, rings or numbers.
+- **Changed on 2026-12-29 (user): tap and hold touches a plant, everywhere,** after a brief vibration. Before that:
 - Touching the middle plant on a phone without a switch: a swipe always walks, a tap nudges the plant, and pressing for a moment and then moving brushes it. With a mouse, passing over it brushes it and dragging walks.
 - The name on top changes exactly when the dashed line passes the middle of the screen.
 - The star's name on top changes along the way and opens one panel: the search field, and below it the star systems to jump to while nothing is typed.
@@ -320,7 +322,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 
 **Found while testing on a phone** (user, from 2026-12-27)
 - Changing the case needed an animation: it was hard to tell whether a swipe was registered. The cases now follow the finger and the next one slides in. The small cases on top use the same movement.
-- **Swiping on the ground changes the case too,** because roots don't react to touch. Only the plant above the ground is brushed. A double tap on the roots still zooms in, and while zoomed a drag moves the view everywhere.
+- **Swiping on the ground changes the case too,** because roots don't react to touch. Only the plant above the ground is brushed. **Since 2026-12-29 (user) swiping works on the plant too,** and tap and hold touches it. A double tap on the roots still zooms in, and while zoomed a drag moves the view everywhere.
 - Swiping between planets did nothing on a phone, because the browser took the movement for scrolling. Fixed; the planets now follow the finger as well.
 - **The back arrow on a plant's page always leads to the diary list,** with that plant in view and marked for a moment, also when the page was opened from the laboratory, the garden or the catalogue.
 - **The diary has a search bar** in place of its title. It filters the list by the start of any word in a name, or by star ("star 2"). The search stays when you open a result and come back.

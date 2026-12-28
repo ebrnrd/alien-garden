@@ -59,6 +59,9 @@ export function planOf(width: number, height: number, count: number, facts: numb
 }
 export type Plan = ReturnType<typeof planOf>;
 
+/** The star's picture: its lower edge, and below that room for its rays */
+export const starIn = ({ width, edge, radius, unit }: Plan) => ({ width, height: Math.round(edge + LOWER + 2.1 * unit), x: width / 2, y: edge + LOWER - radius, radius, unit });
+
 /** One planet up close: as large as fits between the star and its panel, which starts at top. FULL is the DISC of the planets that fill their picture most */
 const FULL = 0.42;
 export function closeUp({ width, near }: Plan, top: number) {

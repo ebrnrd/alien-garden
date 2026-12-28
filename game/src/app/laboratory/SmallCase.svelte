@@ -1,4 +1,4 @@
-<!-- A case in small, to go there. The one in front has a strong line. A mark says that a plant is fully grown or dead. -->
+<!-- A case in small, to go there. The one in front has a solid line, the others a dashed one. A mark says that a plant is fully grown or dead. -->
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
   import { colour, size } from '../../design/measure.ts';
@@ -39,10 +39,10 @@
     position: relative;
     width: var(--small-case-width);
     height: var(--small-case-height);
-    border: var(--line-thin) dashed var(--ink);
+    border: var(--line) dashed var(--ink);
   }
   .current {
-    border: var(--line) solid var(--ink);
+    border-style: solid;
   }
   button::before {
     content: '';

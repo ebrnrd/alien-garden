@@ -108,7 +108,7 @@
     </Example>
 
     <Example name="SquareButton" about="Only an icon, with or without a number. Without words there is no dashed shadow." both>
-      <div class="line"><SquareButton icon="seeds" label="Seeds" badge={2} /><SquareButton icon="player" label="Player" /><SquareButton icon="out" label="See the whole plant" /><SquareButton plain icon="cross" label="Close" /></div>
+      <div class="line"><SquareButton icon="seeds" label="Seeds" badge={2} /><SquareButton icon="player" label="Player" /><SquareButton icon="out" label="See the whole plant" /><SquareButton look="solid" icon="guide" label="Guide" /><SquareButton look="plain" icon="cross" label="Close" /></div>
     </Example>
 
     <Example name="Tag" about="Filled for measured numbers, outlined for properties in words. Three sizes." both>

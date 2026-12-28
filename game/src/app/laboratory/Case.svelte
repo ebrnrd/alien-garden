@@ -16,14 +16,13 @@
     glass: number;
     picture: number;
     active: boolean;
-    onkeep: () => void;
     onseeds: () => void;
     onplanet: (species: string) => void;
     onmore: () => void;
     /** The player completes a fully grown plant */
     oncomplete: () => void;
   }
-  let { box, index, width, glass, picture, active, onkeep, onseeds, onplanet, onmore, oncomplete }: Props = $props();
+  let { box, index, width, glass, picture, active, onseeds, onplanet, onmore, oncomplete }: Props = $props();
 
   // ---- water runs as long as the finger is down
   let pouring = $state(false);
@@ -51,7 +50,7 @@
 </script>
 
 <section aria-label="Case {index + 1}" style:width="{width}px">
-  <Glass {box} {index} {width} height={glass} {picture} {active} {pouring} {onkeep} />
+  <Glass {box} {index} {width} height={glass} {picture} {active} {pouring} />
   {#if box.stage === 'empty' || box.stage === 'ready'}
     <div class="start" in:dissolve out:dissolve={{ time: 'quick' }}>
       {#if box.stage === 'empty'}<Button size="large" onclick={onseeds}>Choose a seed</Button>

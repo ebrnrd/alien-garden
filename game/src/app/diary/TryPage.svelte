@@ -75,7 +75,7 @@
 <div class={['try', { wide }]} style:width="{width}px" inert={!active}>
   <div class="cover" style:height="{wide ? height : isLarge ? heightOf(large) : tall}px">
     <div class={['picture', { waits: isLarge }]} bind:this={place} style:width="{picture}px" style:height="{tall}px" transition:grow|global={{ from: () => from(id) }}>
-      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} day={isLarge ? Infinity : day} resting={isLarge} swiped={several} wait={active ? 0 : 400} onready={isLarge ? undefined : onready} />
+      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} day={isLarge ? Infinity : day} resting={isLarge} wait={active ? 0 : 400} onready={isLarge ? undefined : onready} />
     </div>
     {#if isLarge}
       <div class="picture large" style:width="{large}px" style:height="{heightOf(large)}px" in:dissolve|global><LivePlant look={one.look} width={large} side={(column - large) / 2} {day} wait={80} {onready} /></div>

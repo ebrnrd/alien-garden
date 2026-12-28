@@ -2,11 +2,11 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
-  import Message from '../components/Message.svelte';
-  import { dither, stay, turnPage } from '../design/motion.ts';
+  import { dither, stay, time, turnPage } from '../design/motion.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
-  import { stage, starHere } from '../game/journey.ts';
-  import { speciesOf } from '../game/planets.ts';
+  import { planetJob, prepare, starJob } from '../engine/heavens.ts';
+  import { isTravelling, stage, starHere } from '../game/journey.ts';
+  import { speciesOf, starOf } from '../game/planets.ts';
   import Catalogue, { type Where } from './catalogue/Catalogue.svelte';
   import Diary, { START, type Where as Page } from './diary/Diary.svelte';
   import Finish from './finish/Finish.svelte';
@@ -15,12 +15,12 @@
   import Guide from './guide/Guide.svelte';
   import Laboratory from './laboratory/Laboratory.svelte';
   import SeedTray from './SeedTray.svelte';
+  import { planOf, starIn } from './system/plan.ts';
   import System from './system/System.svelte';
   import TestTray from './TestTray.svelte';
 
   let place: Place = $state('plants');
   let tray: 'seeds' | 'test' | undefined = $state();
-  let message: string | undefined = $state();
   /** The planet that is seen up close on the system page */
   let planet: number | undefined = $state();
   /** What is open in the catalogue */
@@ -100,14 +100,25 @@
     finished = clear(box);
   }
   /** In the garden the player finds it at its place. The page changes at once, still covered, and only then comes into view */
-  async function completed(garden: boolean) {
-    if (garden) {
-      spot = { plant: finished };
-      open('garden');
-      await tick();
-    } else message = 'Kept in the diary';
+  async function completed() {
+    spot = { plant: finished };
+    open('garden');
+    await tick();
     finished = undefined;
   }
+
+  // The star and its planets take a while to draw. They are made in the background once the first page stands, for the size they will have
+  let width = $state(0);
+  let height = $state(0);
+  const nextStar = $derived(game.cases.length ? starHere() + (isTravelling() ? 1 : 0) : undefined);
+  $effect(() => {
+    if (!width || !height || nextStar === undefined) return;
+    const { hue, planets } = starOf(nextStar);
+    const plan = planOf(width, height, planets.length, []);
+    const jobs = [starJob(nextStar, hue, starIn(plan)), ...planets.map(({ kind }, i) => planetJob(nextStar, i, kind, plan.planets[i].size))];
+    const soon = setTimeout(() => prepare(jobs), 4 * time('move'));
+    return () => clearTimeout(soon);
+  });
 
   onMount(() => {
     const stop = start();
@@ -117,7 +128,7 @@
 </script>
 
 <div class="app">
-  <main>
+  <main bind:clientWidth={width} bind:clientHeight={height}>
     {#each [place] as here (here)}
       <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
         {#if here === 'plants'}
@@ -145,7 +156,6 @@
 {#if guide}<Guide onclose={() => (guide = false)} />{/if}
 {#if finished !== undefined}<Finish plant={finished} onend={completed} />{/if}
 {#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
-<Message text={message} onend={() => (message = undefined)} />
 
 <style>
   .app {

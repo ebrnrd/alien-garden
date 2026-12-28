@@ -4,7 +4,7 @@ import type { HeavenJob, HeavenMessage } from './heavens.ts';
 
 const EVERY = 1000 / 14; // the small dots of the dither look calmer at a few pictures per second
 const STILL = 20; // the moment that is shown when less motion is wanted
-const KEPT = 12; // finished ones that are remembered, for coming back to the page
+const KEPT = 16; // finished ones that are remembered: for coming back to the page, and those prepared for it
 
 const scope = self as unknown as { onmessage: (event: MessageEvent<HeavenMessage>) => void; postMessage(message: number): void };
 interface Body {
@@ -15,6 +15,7 @@ interface Body {
 }
 const bodies = new Map<number, Body>();
 const views = new Map<string, Moving>();
+let early: HeavenJob[] = []; // to be prepared when nothing else has to be done
 let calm = false;
 let hidden = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -53,18 +54,20 @@ function work() {
   const from = performance.now();
   const time = calm ? STILL : from / 1000;
   const next = [...bodies.values()].find((body) => !body.view);
-  if (!hidden && !calm) for (const body of bodies.values()) if (body.view) draw(body, time);
-  // Preparing one takes a while, so only one at a time
+  if (!next && !hidden && !calm) for (const body of bodies.values()) if (body.view) draw(body, time);
+  // Preparing one takes a while, so only one at a time, and nothing moves until all are there
   if (next) {
     next.view = make(next.job);
     draw(next, time);
     scope.postMessage(next.id);
   }
-  if (next || (!calm && !hidden && bodies.size)) timer = setTimeout(work, next ? 0 : Math.max(0, EVERY - (performance.now() - from)));
+  else if (early.length) make(early.shift()!).draw(time); // the first drawing takes the longest
+  if (next || early.length || (!calm && !hidden && bodies.size)) timer = setTimeout(work, next || early.length ? 0 : Math.max(0, EVERY - (performance.now() - from)));
 }
 
 scope.onmessage = ({ data }) => {
   if (data.do === 'add') bodies.set(data.id, { id: data.id, job: data.job, canvas: data.canvas });
+  else if (data.do === 'prepare') early = data.jobs;
   else if (data.do === 'remove') bodies.delete(data.id);
   else ({ calm, hidden } = data);
   timer ??= setTimeout(work, 0);
