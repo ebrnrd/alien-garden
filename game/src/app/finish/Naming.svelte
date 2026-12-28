@@ -52,7 +52,6 @@
   const same = $derived(rows.find((x) => x.name === built));
   const title = $derived(!building || !open ? nameOf({ key: species, unknown: false }) : (built ?? (first ? `${first} …` : second ? `… ${second}` : rows.length ? 'Choose two words' : 'This plant needs a name')));
   const note = $derived.by(() => {
-    if (!building || !open) return `Discovered by ${discoveredBy(species).replace('You', 'you')}`;
     if (other) return `Already used: ${speciesOf(other).code}, ${speciesOf(other).star.name}`;
     return same ? `Already proposed, ${same.n} ${same.n === 1 ? 'vote' : 'votes'}` : '';
   });
@@ -71,7 +70,8 @@
   const wide = $derived(width >= WIDE);
   const HEAD = size('space-24') + 31;
   const column = $derived(wide ? width / 2 : width);
-  const room = $derived(wide ? Math.min(height - (discovery ? HEAD : 0), (column * CASE_HEIGHT) / CASE_WIDTH) : Math.max(110, Math.min(0.32 * height, height - 440 - (discovery ? HEAD : 0))));
+  const room = $derived(wide ? Math.min(height - (discovery ? HEAD : 0), (column * CASE_HEIGHT) / CASE_WIDTH) : Math.max(110, Math.min(0.32 * height, height - 440 - (discovery ? HEAD : 0))) + (order.length ? 4 : 20));
+  // Without the line about its discoverers the plant gets 16 px more. It keeps that size, also once a name is proposed
   const picture = $derived(Math.round((room * CASE_WIDTH) / CASE_HEIGHT));
   const tall = $derived(Math.floor((picture * CASE_HEIGHT) / CASE_WIDTH)); // no gap below the soil
 </script>
@@ -86,7 +86,7 @@
   <div class="words on-grey" in:dissolve|global={{ time: 'moment' }} out:dissolve|global>
     <section class="on-black">
       <div class="line"><h1>{title}</h1><span>{code}</span></div>
-      <p>{note}</p>
+      {#if !building || !open}<p>Discovered by {discoveredBy(species).replace('You', 'you')}</p>{/if}
     </section>
     {#if !open}
       <p class="final">Its name is final</p>
@@ -96,7 +96,8 @@
         {#if !building}<h2>Vote for its name</h2>
         {:else if rows.length}<button type="button" onclick={() => (building = false)}><Icon name="back" size="small" />All proposals</button>
         {:else}<h2>Choose two words</h2>{/if}
-        <span>{timeLeft(species)}</span>
+        <!-- not below the title: there it would push the lists down while somebody chooses -->
+        <span class="note" role="status">{(building && note) || timeLeft(species)}</span>
       </div>
       {#if building}
         <div class="build" in:dissolve={{ time: 'quick' }}>
@@ -161,11 +162,8 @@
     border-left: var(--line) solid var(--ink);
   }
   section {
-    padding: var(--space-8) var(--space-16) var(--space-12);
+    padding: var(--space-8) var(--space-16);
     font: var(--text-12);
-  }
-  section p {
-    min-height: var(--space-16);
   }
   .line {
     display: flex;
@@ -182,8 +180,13 @@
     padding: 0 var(--space-16);
     border-bottom: var(--line) solid var(--ink);
   }
+  .note {
+    text-align: right;
+    text-wrap: balance;
+  }
   h2,
   .head button {
+    flex: none;
     display: flex;
     align-items: center;
     gap: var(--space-8);

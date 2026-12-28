@@ -208,7 +208,7 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 **A pencil** stands beside each name the player can still vote on: in the diary, on a plant's page there, in the catalogue and on a species' page. It goes away when the name is final.
 
-**While somebody votes, the rows stay where they are.** Only the numbers change; the order is made anew at the next visit. A used name says which plant has it.
+**While somebody votes, the rows stay where they are.** Only the numbers change; the order is made anew at the next visit. A used name says which plant has it, at the right above the lists, so nothing moves while somebody chooses. The title stands 8 px above the lower edge of its black part (user).
 
 | Moment | Motion |
 |---|---|
