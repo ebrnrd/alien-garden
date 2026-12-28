@@ -1,5 +1,5 @@
 // Draws the examples of the guide: a real plant that shows one sign, or the same plant in good health, seen from close by. Runs in the painter.
-// Four plants stand for all others, chosen because they show the signs clearly (as in the guide of the slow test, prototype/home/guide.js).
+// Three plants stand for all others, chosen because they show the signs clearly (as in the guide of the slow test, prototype/home/guide.js).
 import { Care, Case, CH, FlowerPlan, Life, PlantView, pose, Signs, type GuideView, type Shape } from 'virtual:engine';
 
 const PLANTS = { leafy: 'sign458', broad: 'sign335', cactus: 'sign199' };

@@ -61,6 +61,7 @@ All **suggested**; motion is best judged in the gallery.
 | Slider | A setting to drag | yes |
 | SettingTile | A setting at a glance; can be held down, like water | yes; turning around while held is suggested |
 | SectionLabel | The heading of a part of a list, from side to side. It stays below the top bar until the next one pushes it away. Black only for "Growing now" | changed by the user after the drawing |
+| Tabs | A few parts of one page, one of them open and filled | no, **suggested** |
 | SearchField | A search in the top bar | yes; 16 px text instead of 12, or iPhones zoom in |
 | Fold | A bar that opens a panel | yes |
 | TopBar, BottomBar | The bars of every page | yes; the mark for news is suggested |
@@ -241,6 +242,23 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 | Walking | The browser's own scrolling, which stops at a plant |
 | Choosing a star or plant | The path moves there |
 | After completing a plant | The garden is already behind the screen when that dissolves, with the plant in the middle |
+
+# The care guide
+In `game/src/app/guide/`, opened by the button in the laboratory. What it says comes from `game/src/game/guide.ts`. Not drawn; the behaviour is the one agreed for the wireframe (`docs/user_flow.md`), the look is **suggested**.
+
+| Part | What it does |
+|---|---|
+| Guide | "What do you see?", five parts as tabs, up to six pictures each. Swiping or the arrow keys bring the next part. Always opens on the leaves |
+| SignPage | A healthy plant beside the same plant with the sign, and everything it could be. It never says which one is right |
+| SignPicture | One picture, drawn once it is needed |
+
+- **It covers everything,** the bottom bar too, and never shows the player's own plant. The cross leads back to the same case; Escape goes back one step.
+- **Real plants, not drawings.** The painter grows a plant, gives it one sign and looks at it from close by (`game/src/engine/guide.ts`). Three plants stand for all others, taken from the slow test's guide.
+- **The healthy one is the same plant at the same place,** so only the sign differs.
+- **The causes of a sign come from the engine** (`Signs.causes`), so the guide can't disagree with the game. Only the causes of growth marks and of a dying plant are written by hand, as in the slow test.
+- **Name of the sign: light on black,** healthy: dark on grey. So the two differ without colour.
+- The pictures never scroll. The list of causes does, only on very low screens.
+- On a wide page three pictures stand beside each other instead of two.
 
 # When a new screen comes
 1. Look which components it already has. Build only what is missing, with its states in the gallery.
