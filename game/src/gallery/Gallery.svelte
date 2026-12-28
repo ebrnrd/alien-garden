@@ -9,6 +9,7 @@
   import Icon from '../components/Icon.svelte';
   import Message from '../components/Message.svelte';
   import PlantCell from '../components/PlantCell.svelte';
+  import PlanetPicture from '../components/PlanetPicture.svelte';
   import PlantRow from '../components/PlantRow.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
   import SearchField from '../components/SearchField.svelte';
@@ -16,6 +17,7 @@
   import SettingTile from '../components/SettingTile.svelte';
   import Slider from '../components/Slider.svelte';
   import SquareButton from '../components/SquareButton.svelte';
+  import StarPicture from '../components/StarPicture.svelte';
   import Tag from '../components/Tag.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Tray from '../components/Tray.svelte';
@@ -154,6 +156,16 @@
       <BottomBar current={place} news={['diary']} ongo={(next) => (place = next)} />
     </Example>
 
+    <Example name="PlanetPicture" about="A living planet, one of each kind so far. It turns, and its clouds drift." full>
+      <div class="planets on-black">
+        {#each [0, 1, 2, 3] as const as kind}<div><PlanetPicture star={3} planet={kind} {kind} size={160} /></div>{/each}
+      </div>
+    </Example>
+    <Example name="StarPicture" about="A living star. The system page only shows the edge of a huge one." full>
+      <div class="planets on-black">
+        {#each ['white', 'yellow', 'orange', 'red'] as const as hue, i}<StarPicture star={3 + i} {hue} width={160} height={160} x={80} y={80} radius={50} />{/each}
+      </div>
+    </Example>
     <Example name="PlantCell" about="A plant in a grid. Two columns on a phone, more on a wide page." full>
       <Grid>
         {#each plants as { species, planet }, i}
@@ -181,6 +193,16 @@
 <Message text={message} onend={() => (message = undefined)} />
 
 <style>
+  .planets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-16);
+    padding: var(--space-16);
+  }
+  .planets > div {
+    aspect-ratio: 1;
+    width: calc(var(--column) - var(--space-16));
+  }
   main {
     padding: var(--space-16);
   }

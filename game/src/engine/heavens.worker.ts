@@ -1,0 +1,71 @@
+// Draws the star and the planets away from the page, and keeps them moving. All of them share one clock, so a planet looks the same in every size.
+import { Planet, PlanetRules, Star, type Moving } from 'virtual:heavens';
+import type { HeavenJob, HeavenMessage } from './heavens.ts';
+
+const EVERY = 1000 / 14; // the small dots of the dither look calmer at a few pictures per second
+const STILL = 20; // the moment that is shown when less motion is wanted
+const KEPT = 12; // finished ones that are remembered, for coming back to the page
+
+const scope = self as unknown as { onmessage: (event: MessageEvent<HeavenMessage>) => void; postMessage(message: number): void };
+interface Body {
+  id: number;
+  job: HeavenJob;
+  canvas: OffscreenCanvas;
+  view?: Moving;
+}
+const bodies = new Map<number, Body>();
+const views = new Map<string, Moving>();
+let calm = false;
+let hidden = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+// What the planets of each kind are like, in the words of the generator. Labels it doesn't know, or that contradict each other there, are left to its climate
+const KINDS: { climate: Record<'temp' | 'water' | 'hum' | 'light', string>; labels: string[]; fixed?: Record<string, unknown> }[] = [
+  { climate: { temp: 'hot', water: 'waterlogged', hum: 'saturated', light: 'bright' }, labels: ['rain'] },
+  { climate: { temp: 'mild', water: 'moderate', hum: 'humid', light: 'partial' }, labels: ['fog', 'flares'], fixed: { shade: 'wide' } },
+  { climate: { temp: 'mild', water: 'dry', hum: 'moderate', light: 'bright' }, labels: ['light', 'winds'] },
+  { climate: { temp: 'cold', water: 'moderate', hum: 'humid', light: 'deep shade' }, labels: ['locked', 'winds', 'fog'] },
+];
+/** The star the user drew with */
+const DRAWN = { seed: 7, surface: 'grains', border: 'rings', reach: 'medium' };
+
+function make(job: HeavenJob): Moving {
+  const key = JSON.stringify(job);
+  let view = views.get(key);
+  if (!view) {
+    if (job.what === 'planet') view = Planet.view(PlanetRules.propose({ ...KINDS[job.kind], colour: 'hint' }, job.star * 13 + job.planet * 5, 1)[0].spec, job.size, 512);
+    else view = Star.view({ ...(job.star === 3 ? DRAWN : Star.random(job.star * 7 + 1)), hue: job.hue }, job.width, job.height, job.x, job.y, job.radius, job.unit);
+  }
+  // The latest one goes to the end, the oldest one is forgotten
+  views.delete(key);
+  views.set(key, view);
+  if (views.size > KEPT) views.delete(views.keys().next().value!);
+  return view;
+}
+function draw({ view, canvas }: Body, time: number) {
+  view!.draw(time);
+  const context = canvas.getContext('2d')!;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(view!.canvas, 0, 0);
+}
+function work() {
+  timer = undefined;
+  const from = performance.now();
+  const time = calm ? STILL : from / 1000;
+  const next = [...bodies.values()].find((body) => !body.view);
+  if (!hidden && !calm) for (const body of bodies.values()) if (body.view) draw(body, time);
+  // Preparing one takes a while, so only one at a time
+  if (next) {
+    next.view = make(next.job);
+    draw(next, time);
+    scope.postMessage(next.id);
+  }
+  if (next || (!calm && !hidden && bodies.size)) timer = setTimeout(work, next ? 0 : Math.max(0, EVERY - (performance.now() - from)));
+}
+
+scope.onmessage = ({ data }) => {
+  if (data.do === 'add') bodies.set(data.id, { id: data.id, job: data.job, canvas: data.canvas });
+  else if (data.do === 'remove') bodies.delete(data.id);
+  else ({ calm, hidden } = data);
+  timer ??= setTimeout(work, 0);
+};

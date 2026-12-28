@@ -128,10 +128,29 @@ declare module 'virtual:engine' {
     act(time: number, what: 'grew', key: string, planted: number, quality: number): boolean;
     days(key: string): number;
     starAt(time: number): number;
+    leaveAt(star: number): number;
+    arriveAt(star: number): number;
+    /** How many players travel along */
+    aboard(): number;
+    /** How many plants a planet has */
+    count(star: number, planet: number): number;
     known(star: number, planet: number): string[];
     undiscovered(star: number, planet: number): string[];
     unknown(star: number, planet: number, held: string[]): string | undefined;
     since(key: string): number;
     name(key: string): string;
   };
+}
+
+/** Stars and planets, from ../prototype/planet-style */
+declare module 'virtual:heavens' {
+  /** A picture that moves: draw() brings it to a moment, in seconds */
+  export interface Moving {
+    canvas: HTMLCanvasElement;
+    draw(seconds: number): void;
+  }
+  type Spec = Record<string, unknown>;
+  export const Planet: { view(spec: Spec, size: number, fine?: number): Moving };
+  export const PlanetRules: { propose(planet: { climate: Record<string, string>; labels: string[]; colour?: 'chance' | 'hint' | 'clear'; fixed?: Spec }, seed: number, count: number): { spec: Spec }[] };
+  export const Star: { random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
 }

@@ -5,6 +5,7 @@
   import Button from '../../components/Button.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { size } from '../../design/measure.ts';
+  import { Swipe } from '../../design/swipe.svelte.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { game, save, sync, type PlantCase } from '../../game/game.svelte.ts';
   import { fit } from '../../game/life.svelte.ts';
@@ -46,62 +47,25 @@
 
   $effect(() => {
     if (!width || !height) return;
-    fit(plan.picture, () => !!swipe?.on || pressed);
+    fit(plan.picture, () => swipe.dragging || pressed);
     untrack(sync);
   });
 
   // ---- changing the case
-  const MOVED = 8; // pixels, before a touch counts as a swipe
-  const ENOUGH = 110; // pixels, or a quick flick
-  let swipe: { id: number; from: number; last: number; at: number; speed: number; on: boolean } | undefined;
   let pressed = false;
-  let drag = $state(0);
-  let dragging = $state(false);
   let gliding = $state(false);
-  let slid = false;
-
+  const swipe = new Swipe({
+    step: () => step,
+    has: (by) => !!game.cases[game.at + by],
+    ongo: (by) => go(game.at + by),
+    isOff: () => plan.wide,
+  });
   function go(i: number) {
     gliding = true;
-    dragging = false;
-    drag = 0;
     if (i === game.at || !game.cases[i]) return;
     game.at = i;
     save();
   }
-  function press(event: PointerEvent) {
-    slid = false;
-    if (!event.isPrimary || plan.wide) return;
-    swipe = { id: event.pointerId, from: event.clientX, last: event.clientX, at: performance.now(), speed: 0, on: false };
-  }
-  function move(event: PointerEvent) {
-    if (!swipe || event.pointerId !== swipe.id) return;
-    const x = event.clientX;
-    if (!swipe.on) {
-      if (Math.abs(x - swipe.from) < MOVED) return;
-      swipe.from += Math.sign(x - swipe.from) * MOVED;
-      swipe.on = slid = dragging = true;
-      gliding = false;
-      (event.currentTarget as Element).setPointerCapture(event.pointerId);
-    }
-    const time = performance.now();
-    swipe.speed = 0.6 * swipe.speed + (0.4 * (x - swipe.last)) / Math.max(4, time - swipe.at);
-    swipe.last = x;
-    swipe.at = time;
-    const far = x - swipe.from;
-    const atEnd = far > 0 ? game.at === 0 : game.at === game.cases.length - 1;
-    drag = atEnd ? far / 4 : Math.max(-step, Math.min(step, far));
-  }
-  function release(event: PointerEvent) {
-    if (!swipe || event.pointerId !== swipe.id) return;
-    const { on, from, at, speed: v } = swipe;
-    swipe = undefined;
-    if (!on) return;
-    const far = event.clientX - from;
-    const speed = performance.now() - at < 80 ? v : 0;
-    const enough = event.type === 'pointerup' && (Math.abs(far) > ENOUGH || (Math.abs(speed) > 0.35 && speed * far > 0));
-    go(enough ? Math.max(0, Math.min(game.cases.length - 1, game.at + (far < 0 ? 1 : -1))) : game.at);
-  }
-  const keep = () => (swipe = undefined);
 
   let about: PlantCase | undefined = $state();
 </script>
@@ -126,23 +90,19 @@
     class="room"
     bind:clientWidth={width}
     bind:clientHeight={height}
-    onpointerdown={press}
-    onpointermove={move}
-    onpointerup={release}
-    onpointercancel={release}
-    onclickcapture={(event) => {
-      // The end of a swipe is not a tap on what lies under the finger
-      if (slid) event.stopPropagation();
-      slid = false;
-    }}
+    onpointerdown={swipe.press}
+    onpointermove={swipe.move}
+    onpointerup={swipe.release}
+    onpointercancel={swipe.release}
+    onclickcapture={swipe.click}
   >
     {#if width}
       {#if !plan.wide && !plan.tight}{@render small()}{/if}
-      <div class={['track', { gliding }]} style:gap="{gap}px" style:transform="translateX({Math.round(width / 2 - plan.width / 2 - middle * step + drag)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
+      <div class={['track', { gliding: gliding && !swipe.dragging }]} style:gap="{gap}px" style:transform="translateX({Math.round(width / 2 - plan.width / 2 - middle * step + swipe.drag)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
         {#each game.cases as box, i}
           {const inFront = $derived(plan.wide || i === game.at)}
           <div class="unit" inert={!inFront} onpointerdowncapture={() => plan.wide && (game.at = i)}>
-            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !dragging} onkeep={keep} onseeds={() => ((game.at = i), onseeds())} {onplanet} onmore={() => (about = box)} />
+            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onkeep={swipe.keep} onseeds={() => ((game.at = i), onseeds())} {onplanet} onmore={() => (about = box)} />
           </div>
         {/each}
       </div>

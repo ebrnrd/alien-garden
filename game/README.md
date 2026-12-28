@@ -21,20 +21,20 @@ Needs [Node](https://nodejs.org). In this folder:
 | `src/design/` | Variables, basic styles, icons, motion |
 | `src/components/` | The parts all pages are made of |
 | `src/gallery/` | One page with every part in all its states |
-| `src/app/` | The game's pages. So far the laboratory (`laboratory/`) and the trays |
-| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets |
-| `src/engine/` | The door to the code that draws the plants |
+| `src/app/` | The game's pages. So far the laboratory (`laboratory/`), the system (`system/`) and the trays |
+| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets, the ship's journey (`journey.ts`) |
+| `src/engine/` | The door to the code that draws plants, stars and planets |
 | `scripts/` | Tools for building and checking |
 
 ## The plants
-The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.
+The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them. It does the same with the stars and planets from `../prototype/planet-style`. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.
 
-Pictures are drawn in the background (`src/engine/painter.worker.ts`), so the page never stands still for them.
+Pictures are drawn in the background (`src/engine/painter.worker.ts`, and `heavens.worker.ts` for stars and planets), so the page never stands still for them.
 
 How a plant lives follows the wireframe's `grow.js`. On 2026-12-28 sixteen lives (four species, four kinds of care) came out exactly the same in both.
 
 ## Trying it out
-The button with the person, top right, opens a tray for testing: let 6 hours or a day pass, get a seed, start again. It goes away when signing in is built. The game is saved in the browser, apart from the wireframe's.
+The button with the person, top right, opens a tray for testing: let 6 hours or a day pass, jump to 5 seconds before the ship leaves or arrives, get a seed, start again. It goes away when signing in is built. The game is saved in the browser, apart from the wireframe's.
 
 ## Next
-Page by page, first the system, the catalogue and the diary: the user draws, Claude builds, the user comments. Before friends play: the server and signing in (`docs/before_the_prototype.md`).
+Page by page, now the catalogue, then the diary: the user draws, Claude builds, the user comments. Before friends play: the server and signing in (`docs/before_the_prototype.md`).

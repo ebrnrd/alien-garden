@@ -1,5 +1,6 @@
 // The code that draws and grows the plants still lives in ../prototype, because the slow test runs on it.
-// It is made of plain scripts that see each other's names. This plugin joins them, in order, into one module that the game can import as 'virtual:engine'.
+// It is made of plain scripts that see each other's names. This plugin joins them, in order, into modules that the game can import:
+// 'virtual:engine' for the plants and the world, 'virtual:heavens' for stars and planets.
 // Nothing in ../prototype is changed. Once the slow test is over, these files can move in here and become modules of their own.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,10 @@ const FILES = [...shared.split(' ').map((name) => `shared/${name}.js`), 'planets
 // What the game may use. Everything else stays hidden inside
 const NAMES = ['Kinds', 'Past', 'PlantView', 'Case', 'Grade', 'Life', 'Signs', 'Ground', 'LeafRender', 'LeafDeco', 'World', 'Words', 'pose', 'CW', 'CH', 'GROUND'];
 
-const ID = 'virtual:engine';
+const MODULES: Record<string, { files: string[]; names: string[] }> = {
+  'virtual:engine': { files: FILES, names: NAMES },
+  'virtual:heavens': { files: ['planet', 'star', 'rules'].map((name) => `planet-style/${name}.js`), names: ['Planet', 'Star', 'PlanetRules'] },
+};
 
 /** The scripts can also run in Node, one by one, for their tests. Those parts only get in the way here */
 const withoutNode = (code: string) =>
@@ -23,16 +27,17 @@ const withoutNode = (code: string) =>
 export function engine(): Plugin {
   return {
     name: 'cosmic-garden-engine',
-    resolveId: (id) => (id === ID ? '\0' + ID : undefined),
+    resolveId: (id) => (id in MODULES ? '\0' + id : undefined),
     load(id) {
-      if (id !== '\0' + ID) return;
-      const parts = FILES.map((file) => {
+      const module = id.startsWith('\0') && MODULES[id.slice(1)];
+      if (!module) return;
+      const parts = module.files.map((file) => {
         this.addWatchFile(PROTOTYPE + file);
         return `// ---- ${file}\n${withoutNode(readFileSync(PROTOTYPE + file, 'utf8'))}`;
       });
       // In a worker there is no page. All the drawing code wants from one is a canvas
       const page = `if (typeof document === 'undefined') globalThis.document = { createElement: () => new OffscreenCanvas(1, 1) };`;
-      return `${page}\n${parts.join('\n')}\nexport { ${NAMES.join(', ')} };`;
+      return `${page}\n${parts.join('\n')}\nexport { ${module.names.join(', ')} };`;
     },
   };
 }

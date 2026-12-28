@@ -4,6 +4,7 @@
 //   moments    a discovery, the jump to a new star         --time-moment
 // Things don't fade: they appear and vanish dot by dot, in the dither the plants are drawn with.
 //   dissolve: for Svelte, <div transition:dissolve> or in:dissolve={{ time: 'moment' }}
+//   appear(node): the same for a picture that is finished later than the page
 //   rise: a tray comes up from the bottom edge
 //   stay: what is being replaced waits underneath until the new thing has dissolved in
 //   time('move'): a time from tokens.css in milliseconds, for motion that is worked out in code. 0 when less motion is wanted
@@ -27,7 +28,7 @@ function mask(level: number): string {
   })());
 }
 
-export function dissolve(node: HTMLElement, { time: name = 'move', delay = 0 }: { time?: Time; delay?: number } = {}) {
+export function dissolve(node: HTMLElement | SVGElement, { time: name = 'move', delay = 0 }: { time?: Time; delay?: number } = {}) {
   return {
     delay,
     duration: time(name),
@@ -37,6 +38,19 @@ export function dissolve(node: HTMLElement, { time: name = 'move', delay = 0 }: 
       node.style.maskSize = level < 16 ? '4px 4px' : '';
     },
   };
+}
+
+/** The same for something that is already on the page but invisible, such as a picture that has just been finished */
+export function appear(node: HTMLElement, { time: name = 'move' }: { time?: Time } = {}) {
+  const { duration, tick } = dissolve(node, { time: name });
+  const from = performance.now();
+  const step = () => {
+    const t = duration ? Math.min(1, (performance.now() - from) / duration) : 1;
+    tick(t);
+    if (t < 1 && node.isConnected) requestAnimationFrame(step);
+  };
+  step();
+  node.style.visibility = 'visible';
 }
 
 /** Whoever asks their device for less motion */

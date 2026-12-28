@@ -7,8 +7,8 @@ The look itself comes from the user's Figma file ("Elia Drafts", section "Protot
 |---|---|---|
 | Variables | `game/src/design/tokens.css` | Every colour, text size, distance, line and speed, each with a name |
 | Components | `game/src/components/` | Buttons, sliders, tags... Each file holds its structure, look and behaviour |
-| Pages | `game/src/app/` | Put together from components. So far the laboratory and its trays |
-| The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of the plants. Knows nothing about the pages |
+| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system and the trays |
+| The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of plants, stars and planets. Knows nothing about the pages |
 
 A layer only uses the ones above it, and the game through its few open doors. So a colour changes in one place, and a server can later take the place of the simulated players.
 
@@ -63,11 +63,10 @@ All **suggested**; motion is best judged in the gallery.
 | Grid, PlantCell | Plants side by side | yes; the dark edge around the letters is suggested, for light roots |
 | PlantRow | A plant in a list | yes |
 | PlantPicture | A real plant, drawn at exactly the size it gets | |
+| PlanetPicture, StarPicture | A living planet or star: turning, with moving clouds and flames. Appears dot by dot once it is drawn | yes, as still pictures |
 | Tray | Comes up from the bottom over the page, for a choice or details. Closes with the cross, a tap outside or Escape | no, suggested |
 | Fact | A line with a name and its value | no, suggested |
 | Message | A short note that goes away by itself | no, suggested |
-
-**Not built yet**, because they belong to a page that comes later: planets and their picker, the rings, the time until departure.
 
 # The laboratory
 In `game/src/app/laboratory/`. Its parts are only used there, so they are not in the gallery.
@@ -96,6 +95,40 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | Completing, clearing, removing | The plant dissolves and leaves bare soil |
 | Looking closer | Glides to twice the size around the finger |
 | Trays | Come up from the bottom, the page behind gets covered with dots |
+
+# The system
+In `game/src/app/system/`.
+
+| Part | What it does |
+|---|---|
+| System | The star, its planets and the way between them; decides which of the scenes below is shown |
+| plan.ts | Where everything stands, for any size of screen |
+| PlanetSummary | What is discovered, the numbers and the labels; small on the map, large up close |
+| PlanetPanel | Below a planet up close: the summary and the two ways to get a seed |
+| Welcome | The facts about a new star, before its system is seen |
+| Journey | The hour between two stars, with the two short moments around it |
+| Countdown | The time until departure or arrival |
+
+**Scenes.** Map, planet up close, travelling, welcome. Drawn in Figma: the map and the planet up close. The rest is **suggested**, in the same look, and behaves as in the wireframe.
+
+**Planets and stars.** They come from the generator in `prototype/planet-style`: a planet's look follows its climate and labels, a star's colour its kind. Star 3 is the star from the drawing. Which look belongs to which planet is **suggested**.
+
+**Buttons say why.** If there is no seed to get, the button says so instead: all discovered, three seeds in hand, or none left to take.
+
+**Fitting the screen.** On a low screen all moves closer together, and facts beside the planets make room for each other. From 720 px on, the planets stand side by side with their facts below (**suggested**).
+
+| Moment | Motion (all **suggested**) |
+|---|---|
+| Always | Planets turn and stars glow, slowly, about 14 pictures per second |
+| Tapping a planet | It grows and comes to the middle, the star moves up, the others go to the edges |
+| Next planet | Planets and their facts follow the finger, then glide |
+| Getting a seed | It flies from the planet into the seed button. Whoever came from an empty case then returns there, with the seed ready |
+| Departure, if somebody watches | The star shrinks into the distance (2.4 s) |
+| Travelling | The old star gets smaller and the new one larger during the whole hour |
+| Arrival, if somebody watches | The stars around stretch into lines, a moment of darkness, and the new star is there, shaking for a moment |
+| Entering the system | The star moves up, the planets appear dot by dot |
+
+With less motion, planets and stars stand still and the two short moments are left out.
 
 # When a new screen comes
 1. Look which components it already has. Build only what is missing, with its states in the gallery.

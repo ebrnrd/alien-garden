@@ -70,10 +70,12 @@ interface Game {
   at: number;
   /** Plants that left their case, newest first. how: grown, dead, or removed by the player */
   past: (Plant & { how: 'grown' | 'dead' | 'removed' })[];
+  /** Where the ship was when the player last looked (journey.ts) */
+  seen: string;
 }
 
 const SAVE = 'cosmic-garden-1';
-export const game: Game = $state({ skipped: 0, world: { seed: 0, size: 0, t0: 0 }, next: 1, seeds: [], cases: [], at: 0, past: [] });
+export const game: Game = $state({ skipped: 0, world: { seed: 0, size: 0, t0: 0 }, next: 1, seeds: [], cases: [], at: 0, past: [], seen: '' });
 /** What the player did in the shared world. World adds to this list itself, so it stays a plain one */
 let log: unknown[] = [];
 /** The time as the pages see it. It moves on twice a second */
@@ -101,16 +103,18 @@ function addSeed(key: string, unknown: boolean) {
   game.seeds.push({ id: game.next++, key, unknown });
   World.act(now(), 'take', key);
 }
-/** Takes an undiscovered seed from any planet of this star. Later the player chooses it on the system page */
-export function takeSeed(): boolean {
-  if (game.seeds.length >= MOST_SEEDS) return false;
+/** Takes an undiscovered seed from a planet of this star, or from any of them */
+export function takeSeed(planet?: number): boolean {
   const star = World.starAt(now());
-  const keys = [0, 1, 2].flatMap((p) => World.unknown(star, p, held()) ?? []);
+  if (game.seeds.length >= MOST_SEEDS || now() >= World.leaveAt(star)) return false;
+  const keys = (planet === undefined ? [0, 1, 2] : [planet]).flatMap((p) => World.unknown(star, p, held()) ?? []);
   if (!keys.length) return false;
   addSeed(keys[Math.floor(Math.random() * keys.length)], true);
   save();
   return true;
 }
+/** Is there one the player doesn't have yet? */
+export const canTake = (planet: number) => (void clock.now, !!World.unknown(World.starAt(clock.now), planet, held()));
 function takeOut(seed: Seed) {
   for (const c of game.cases) if (c.seed === seed.id) Object.assign(c, { stage: 'empty', seed: undefined });
 }
@@ -231,7 +235,7 @@ export function startAgain(size = 50) {
   life.forgetAll();
   const t = Date.now();
   const leaves = t + 6 * DAY + 4 * HOUR;
-  Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - STAY - (FIRST - 1) * (STAY + HOUR) }, next: 1, seeds: [], at: 0, past: [], cases: [emptyCase(), emptyCase(), emptyCase()] });
+  Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - STAY - (FIRST - 1) * (STAY + HOUR) }, next: 1, seeds: [], at: 0, past: [], seen: `${FIRST}`, cases: [emptyCase(), emptyCase(), emptyCase()] });
   openWorld([]);
   World.to(t);
   const left = [0, 1, 2].flatMap((p) => World.undiscovered(FIRST, p));
@@ -273,7 +277,7 @@ export function start(): () => void {
   }
   if (saved?.cases?.length) {
     const { log: done = [], ...rest } = saved;
-    Object.assign(game, rest);
+    Object.assign(game, { seen: '' }, rest);
     openWorld(done);
     sync();
   } else startAgain();

@@ -5,12 +5,14 @@
   interface Props {
     filled?: boolean;
     size?: 'small' | 'normal' | 'large';
+    /** Goes on in a second line where there is no room */
+    wrap?: boolean;
     children: Snippet;
   }
-  let { filled = false, size = 'small', children }: Props = $props();
+  let { filled = false, size = 'small', wrap = false, children }: Props = $props();
 </script>
 
-<span class={[size, { filled }]}>{@render children()}</span>
+<span class={[size, { filled, wrap }]}>{@render children()}</span>
 
 <style>
   span {
@@ -19,6 +21,9 @@
     border: var(--line-thin) solid var(--ink);
     background: var(--paper);
     white-space: nowrap;
+  }
+  .wrap {
+    white-space: normal;
   }
   .filled {
     background: var(--ink);
