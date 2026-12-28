@@ -36,7 +36,7 @@ How a plant lives follows the wireframe's `grow.js`. On 2026-12-28 sixteen lives
 ## Trying it out
 The button with the person, top right, opens a tray for testing: let 6 hours or a day pass, jump to 5 seconds before the ship leaves or arrives, get a seed, start again. It goes away when signing in is built. The game is saved in the browser, apart from the wireframe's.
 
-**Online:** `npm run build:online` makes the version for a page of its own, in `dist/online`. Claude puts it online as a private artifact to open on a phone: https://claude.ai/artifact/HQw77a6j9FgywzKMYkALBv. It is a copy: it changes only when it is put there again. Each browser has its own game.
+**Online:** `npm run build:online` makes the version for a page of its own, in `dist/online`. Claude puts it online as an artifact to open on a phone (public since 2026-12-28, so Claude asks before changing it): https://claude.ai/artifact/HQw77a6j9FgywzKMYkALBv. It is a copy: it changes only when it is put there again. Each browser has its own game.
 
 ## Next
 All four drawn pages are there. Not there yet: completing a plant with its name and the vote on it, the guide, the garden. For each page: the user draws, Claude builds, the user comments. Before friends play: the server and signing in (`docs/before_the_prototype.md`).
