@@ -47,6 +47,8 @@ export interface Plant {
   /** Until then it was watered perfectly: the examples of a new game */
   example?: number;
   result?: { letter: string; quality: number };
+  /** Not in the garden, as its owner wished */
+  out?: boolean;
   /** Planted before anybody had discovered it */
   first?: boolean;
   life?: PackedLife;
@@ -169,6 +171,12 @@ export function clear(c: PlantCase): number | undefined {
   Object.assign(c, emptyCase(), { plant: undefined, seed: undefined });
   save();
   return id;
+}
+/** A completed plant stands in the garden, unless its owner only keeps it in the diary. Chosen once, when it is completed */
+export function keepOut(id: number, out: boolean) {
+  const plant = game.past.find((x) => x.id === id);
+  if (plant) plant.out = out || undefined;
+  save();
 }
 
 // ---- settings and water

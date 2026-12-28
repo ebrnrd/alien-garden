@@ -201,15 +201,15 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 | Part | What it does |
 |---|---|
-| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then one button: into the garden. The same page as in the diary (`TryPage`) |
+| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`) |
 | Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once |
 | NamingScreen | The same without "New Discovery!", opened by the pencil |
 
 **The day and the line to move through the life** are there from the start and can be used at once (user). A tap anywhere else skips to the end.
 
-**While the life plays, the page fills the whole height** (user's choice). When the button comes up, it pushes everything up, and the plant shrinks to the room that is left. If a screen is too low for all of it, the sky is cut off, never the rings. On a wide page the button comes below the words and nothing moves.
+**While the life plays, the page fills the whole height** (user's choice). When the buttons come up, they push everything up, and the plant shrinks to the room that is left. If a screen is too low for all of it, the sky is cut off, never the rings. On a wide page the buttons come below the words and nothing moves.
 
-**The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. The garden opens at its place afterwards; whoever leaves before finds it there too.
+**The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. If it goes into the garden, the garden opens at its place afterwards; whoever leaves before choosing finds it there too.
 
 **A pencil** stands beside each name the player can still vote on: in the diary, on a plant's page there, in the catalogue and on a species' page. It goes away when the name is final.
 
@@ -218,7 +218,7 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | Moment | Motion |
 |---|---|
 | Complete | The page appears dot by dot over the laboratory, with the seed in the soil (user: nothing more than that). Then the plant lives its life, about a second for each day |
-| The end, or a tap | The letter appears dot by dot inside the rings, and the button slides in from the bottom edge, pushing the page up at the same pace (`rise` and `push` in `design/motion.ts`). Until then nothing shows that it will come (user) |
+| The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge, pushing the page up at the same pace (`rise` and `push` in `design/motion.ts`). Until then nothing shows that they will come (user) |
 | A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
 | Less motion wanted | The end is there at once |
 
@@ -236,7 +236,7 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 
 **With a finger,** a swipe always walks, and holding the plant touches it (see Motion). **With a mouse,** passing over the plant brushes it, dragging or the wheel walks. The arrow keys walk too. Tapping another plant walks there.
 
-**Every completed plant stands in it, for good** (user, 2026-12-29). There is no way to take one out, or to keep one only in the diary.
+**What stands in it is chosen once,** when a plant is completed: "Add to the garden" or "Only keep it in the diary". After that there is no button to take it out or put it in (user, 2026-12-29).
 
 **Kept light:** the plants are pictures, only those nearby are loaded, and only the one in the middle comes alive. Pictures nobody waits for any more are left out, so walking far doesn't have to wait for everything on the way (`engine/pictures.ts`).
 

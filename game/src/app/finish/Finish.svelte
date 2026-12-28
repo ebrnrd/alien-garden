@@ -1,5 +1,6 @@
 <!-- A plant is completed: its whole life plays, one ring after the other, until its letter appears. A tap skips that.
-     Then the button slides in that brings it into the garden, and for a discovery its name follows first (Naming.svelte). -->
+     Then the buttons slide in, and the player chooses whether it goes into the garden, and for a discovery its name follows (Naming.svelte).
+     onend: whether it goes into the garden. -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
@@ -9,12 +10,12 @@
   import { snapshot } from '../../engine/pictures.ts';
   import { own } from '../../game/catalogue.svelte.ts';
   import type { Entry } from '../../game/diary.svelte.ts';
-  import { game, nameOf } from '../../game/game.svelte.ts';
+  import { game, keepOut, nameOf } from '../../game/game.svelte.ts';
   import { Playback } from '../diary/playback.svelte.ts';
   import TryPage from '../diary/TryPage.svelte';
   import Naming from './Naming.svelte';
 
-  let { plant: id, onend }: { plant: number; onend: () => void } = $props();
+  let { plant: id, onend }: { plant: number; onend: (garden: boolean) => void } = $props();
 
   // Its life is over, so nothing about it changes any more, except its name
   const plant = untrack(() => game.past.find((x) => x.id === id)!);
@@ -26,11 +27,11 @@
 
   let width = $state(0);
   let height = $state(0);
-  const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line');
+  const FOOTER = 2 * size('button-large') + 2 * size('space-12') + size('space-16') + size('line');
   const wide = $derived(width >= 720);
   const beside = $derived(wide && height - FOOTER >= 372);
-  // On a phone the page is as high as the screen while the life plays. Then the button pushes it up, and the plant gets smaller.
-  // On a wide page nothing has to move: the button comes below the words, if those still fit, or has its room from the start
+  // On a phone the page is as high as the screen while the life plays. Then the buttons push it up, and the plant gets smaller.
+  // On a wide page nothing has to move: the buttons come below the words, if those still fit, or have their room from the start
   const end = $derived(beside ? height : height - FOOTER);
   const room = $derived(wide || part === 'over' ? end : height);
 
@@ -50,7 +51,7 @@
     part = 'over';
     if (!wide && time('move')) scroll?.animate([{ transform: `translateY(${FOOTER}px)` }, { transform: 'none' }], push());
   }
-  // The line and its button work from the start. The other button only comes once the end is reached
+  // The line and its button work from the start. The buttons only come once the end is reached
   function move(day: number) {
     if (part === 'before') part = 'plays';
     if (day === Infinity && part === 'plays') finish();
@@ -69,14 +70,15 @@
     };
   });
 
-  // ---- for a discovery its name, then the garden
+  // ---- garden or diary, then the name
   let cover: HTMLElement | undefined = $state();
-  let naming: { from?: Small; image?: HTMLCanvasElement } | undefined = $state.raw();
-  function next() {
+  let naming: { from?: Small; image?: HTMLCanvasElement; garden: boolean } | undefined = $state.raw();
+  function choose(out: boolean) {
     life.stop();
-    if (!plant.first) return onend();
+    keepOut(plant.id, out);
+    if (!plant.first) return onend(!out);
     const place = cover?.querySelector('canvas:not(.still)')?.getBoundingClientRect();
-    naming = { from: place && { getBoundingClientRect: () => place }, image: place && snapshot(cover!, place) };
+    naming = { from: place && { getBoundingClientRect: () => place }, image: place && snapshot(cover!, place), garden: !out };
   }
 </script>
 
@@ -90,13 +92,16 @@
         </div>
         {#if part === 'over'}
           <footer class={['on-grey', { beside }]} in:rise out:dissolve|global>
-            <div><Button size="large" wide onclick={next}>Add to the garden</Button></div>
+            <div>
+              <Button size="large" wide onclick={() => choose(false)}>Add to the garden</Button>
+              <Button size="large" look="text" wide onclick={() => choose(true)}>Only keep it in the diary</Button>
+            </div>
           </footer>
         {/if}
         {#if part !== 'over'}<button type="button" class="skip" aria-label="Skip to the end" onclick={finish}></button>{/if}
       </div>
     {:else if naming}
-      <Naming species={plant.key} look={one.look} discovery from={naming.from} image={naming.image} {width} {height} {onend} />
+      <Naming species={plant.key} look={one.look} discovery from={naming.from} image={naming.image} {width} {height} onend={() => onend(naming!.garden)} />
     {/if}
   </div>
 </Screen>
@@ -126,7 +131,7 @@
     position: absolute;
     inset: auto 0 0;
     box-sizing: border-box;
-    height: calc(var(--button-large) + var(--space-12) + var(--space-16) + var(--line));
+    height: calc(2 * var(--button-large) + 2 * var(--space-12) + var(--space-16) + var(--line));
     padding: var(--space-12) var(--space-16) var(--space-16);
     border-top: var(--line) solid var(--ink);
   }
@@ -135,6 +140,9 @@
     border-left: var(--line) solid var(--ink);
   }
   footer div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
     max-width: var(--tray);
     margin: 0 auto;
   }

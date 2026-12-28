@@ -2,6 +2,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
+  import Message from '../components/Message.svelte';
   import { dither, stay, time, turnPage } from '../design/motion.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
   import { planetJob, prepare, starJob } from '../engine/heavens.ts';
@@ -21,6 +22,7 @@
 
   let place: Place = $state('plants');
   let tray: 'seeds' | 'test' | undefined = $state();
+  let message: string | undefined = $state();
   /** The planet that is seen up close on the system page */
   let planet: number | undefined = $state();
   /** What is open in the catalogue */
@@ -100,10 +102,12 @@
     finished = clear(box);
   }
   /** In the garden the player finds it at its place. The page changes at once, still covered, and only then comes into view */
-  async function completed() {
-    spot = { plant: finished };
-    open('garden');
-    await tick();
+  async function completed(garden: boolean) {
+    if (garden) {
+      spot = { plant: finished };
+      open('garden');
+      await tick();
+    } else message = 'Kept in the diary';
     finished = undefined;
   }
 
@@ -156,6 +160,7 @@
 {#if guide}<Guide onclose={() => (guide = false)} />{/if}
 {#if finished !== undefined}<Finish plant={finished} onend={completed} />{/if}
 {#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
+<Message text={message} onend={() => (message = undefined)} />
 
 <style>
   .app {
