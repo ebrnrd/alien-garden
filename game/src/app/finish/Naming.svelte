@@ -52,7 +52,8 @@
   const same = $derived(rows.find((x) => x.name === built));
   const title = $derived(!building || !open ? nameOf({ key: species, unknown: false }) : (built ?? (first ? `${first} …` : second ? `… ${second}` : rows.length ? 'Choose two words' : 'This plant needs a name')));
   const note = $derived.by(() => {
-    if (other) return `Already used: ${speciesOf(other).code}, ${speciesOf(other).star.name}`;
+    // the sign after the dash keeps the number in one line
+    if (other) return `Already used: ${speciesOf(other).code.replace('-', '-\u2060')}, ${speciesOf(other).star.name}`;
     return same ? `Already proposed, ${same.n} ${same.n === 1 ? 'vote' : 'votes'}` : '';
   });
   let list: HTMLElement | undefined = $state();
