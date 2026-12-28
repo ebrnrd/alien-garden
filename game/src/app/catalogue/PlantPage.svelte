@@ -25,8 +25,10 @@
     onplanet: () => void;
     /** A seed was taken. from: where the plant is on the screen */
     ontake: (from: DOMRect) => void;
+    /** Opens one of the player's own plants in the diary */
+    ondiary: (plant: number) => void;
   }
-  let { species, width, height, from, onback, onplanet, ontake }: Props = $props();
+  let { species, width, height, from, onback, onplanet, ontake, ondiary }: Props = $props();
 
   const { planet, code } = $derived(speciesOf(species));
   const name = $derived(nameOf({ key: species, unknown: false }));
@@ -87,7 +89,7 @@
           {#each all as { who, look } (`${who}/${look.sibling}`)}
             <figure>
               <PlantPicture {...look} />
-              <figcaption class="on-black">{who}</figcaption>
+              <figcaption class="on-black">{#if who === 'You'}<button type="button" aria-label="Your plant, open in the diary" onclick={() => ondiary(+look.sibling)}>{who}</button>{:else}{who}{/if}</figcaption>
             </figure>
           {/each}
         </Grid>
@@ -214,7 +216,18 @@
     border-bottom: var(--line) solid var(--ink);
     font: var(--text-14);
   }
+  /* the whole picture can be pressed */
+  figcaption button {
+    text-decoration: underline;
+    text-underline-offset: var(--space-4);
+  }
+  figcaption button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
   figure {
+    position: relative;
     margin: 0;
     min-width: 0;
   }

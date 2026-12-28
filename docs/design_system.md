@@ -7,7 +7,7 @@ The look itself comes from the user's Figma file ("Elia Drafts", section "Protot
 |---|---|---|
 | Variables | `game/src/design/tokens.css` | Every colour, text size, distance, line and speed, each with a name |
 | Components | `game/src/components/` | Buttons, sliders, tags... Each file holds its structure, look and behaviour |
-| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue and the trays |
+| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue, the diary and the trays |
 | The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of plants, stars and planets. Knows nothing about the pages |
 
 A layer only uses the ones above it, and the game through its few open doors. So a colour changes in one place, and a server can later take the place of the simulated players.
@@ -51,6 +51,7 @@ All **suggested**; motion is best judged in the gallery.
 | Icon | An icon in the colour of the text, three sizes | yes; the cross was added |
 | Button | Solid with its shadow, outline, or text; normal or large | yes; the disabled look is suggested |
 | SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user) |
+| Rings | A plant's life, a ring for each day | the list yes; at one of its days suggested |
 | Shadow | The dashed shadow, only used inside buttons | yes |
 | Tag | Filled: a measured number. Outlined: a property in words | yes |
 | ProgressBar | Thick for done, thin for left | yes |
@@ -139,7 +140,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | PlanetChoice | The planets side by side, in the bar that opens |
 | StarTray | Choosing a star: the current one and all that were left |
 | PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |
-| LivePlant (in `app/`) | A finished plant, large and alive. The diary will use it too |
+| LivePlant (in `app/`) | A finished plant, large and alive. The diary uses it too, at any moment of its life |
 
 **Drawn in Figma:** the grid, the planet choice and the rows. **Suggested**, with the wireframe's behaviour: the choice of a star, the end of the list with the codes still missing, and a plant's own page.
 
@@ -155,6 +156,34 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | Its page | After a moment the plant is alive: a finger moving sideways or a tap passes through it |
 | Another planet or star | The new list appears dot by dot |
 | Getting a seed | It flies from the plant into the seed button |
+
+# The diary
+In `game/src/app/diary/`. Which plants there are, and their tries, comes from `game/src/game/diary.svelte.ts`.
+
+| Part | What it does |
+|---|---|
+| Diary | The list: plants in their cases first, then star by star. A plant with several tries unfolds them. The search finds the start of any word in a name, or a star |
+| DiaryPage | One plant: swiping sideways brings its other tries |
+| TryPage | One try: the plant, the line to move through its life, its rings, the settings of the day |
+| DaySettings | The settings of one day. One that was changed opens and lists when |
+| Rings (in `components/`) | One ring for each day, thicker the better it went. Drawn as in the wireframe, uneven like a tree |
+
+**Drawn in Figma:** the list, closed and with tries. **Suggested**, with the wireframe's behaviour: a plant's page, the wide layout, all motion.
+
+**While a plant is in its case nothing tells how it is doing:** its rings are all alike, and there is no letter, also when it is fully grown or dead. That comes when it leaves the case.
+
+**Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. The small squares at the top right show how many there are.
+
+**Ways in:** the bar, "Open in the diary" behind the three dots in the laboratory, and your own plants on a species' page in the catalogue. **Ways out:** the planet's name and "Open in the catalogue".
+
+**A new game starts with invented plants in the diary** (`game/src/game/example.ts`), only for the prototype.
+
+| Moment | Motion (all **suggested**) |
+|---|---|
+| Opening a plant | Its picture grows out of the list, and back into the try that was looked at last |
+| Unfolding tries | They appear dot by dot |
+| Playing its life | About one second for each day |
+| Another try | Follows the finger and glides on, as the cases do |
 
 # When a new screen comes
 1. Look which components it already has. Build only what is missing, with its states in the gallery.

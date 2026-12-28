@@ -1,4 +1,4 @@
-// The icons of the design, taken from Figma (Material Symbols); "cross" and "out" are drawn here. Shown by components/Icon.svelte.
+// The icons of the design, taken from Figma (Material Symbols); "cross", "play", "pause" and "out" are drawn here. Shown by components/Icon.svelte.
 // Each one: the size it is drawn at, and its shapes as [x, y, path].
 
 type Shape = [x: number, y: number, path: string];
@@ -24,6 +24,8 @@ export const ICONS = {
   search: [24, [[3, 3, 'M 16.6 18 L 10.3 11.7 C 9.8 12.1 9.22 12.42 8.57 12.65 C 7.92 12.88 7.23 13 6.5 13 C 4.68 13 3.15 12.37 1.89 11.11 C 0.63 9.85 0 8.32 0 6.5 C 0 4.68 0.63 3.15 1.89 1.89 C 3.15 0.63 4.68 0 6.5 0 C 8.32 0 9.85 0.63 11.11 1.89 C 12.37 3.15 13 4.68 13 6.5 C 13 7.23 12.88 7.92 12.65 8.57 C 12.42 9.22 12.1 9.8 11.7 10.3 L 18 16.6 L 16.6 18 Z M 6.5 11 C 7.75 11 8.81 10.56 9.69 9.69 C 10.56 8.81 11 7.75 11 6.5 C 11 5.25 10.56 4.19 9.69 3.31 C 8.81 2.44 7.75 2 6.5 2 C 5.25 2 4.19 2.44 3.31 3.31 C 2.44 4.19 2 5.25 2 6.5 C 2 7.75 2.44 8.81 3.31 9.69 C 4.19 10.56 5.25 11 6.5 11 Z']]],
   back: [16, [[2.67, 2.67, 'M 2.55 6 L 6.28 9.73 L 5.33 10.67 L 0 5.33 L 5.33 0 L 6.28 0.93 L 2.55 4.67 L 10.67 4.67 L 10.67 6 L 2.55 6 Z']]],
   cross: [32, [[0, 0, 'M7 9L9 7L25 23L23 25ZM23 7L25 9L9 25L7 23Z']]],
+  play: [24, [[0, 0, 'M7 5L19 12L7 19Z']]],
+  pause: [24, [[0, 0, 'M7 5H11V19H7ZM13 5H17V19H13Z']]],
   out: [24, [[0, 0, 'M4 14H10V20H8V16H4ZM14 4H16V8H20V10H14Z']]],
 } satisfies Record<string, [size: number, shapes: Shape[]]>;
 

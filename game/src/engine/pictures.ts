@@ -16,6 +16,10 @@ export interface PlantLife {
   care?: unknown;
   /** How many days it takes to grow */
   full?: number;
+  /** How long it has lived, if its last day isn't over */
+  len?: number;
+  /** Why it stopped before it was grown */
+  end?: string;
 }
 
 export interface PictureJob {
@@ -27,6 +31,8 @@ export interface PictureJob {
   rec: PlantLife;
   /** Dots of the dither per plant pixel */
   px: number;
+  /** At which moment of its life, in days. Without it: at the end */
+  x?: number;
   /** So many dots of soil go on to each side */
   side?: number;
 }

@@ -17,6 +17,11 @@
   let { species, planet, sibling = 0, life, label }: Props = $props();
 
   const PERFECT = { days: [{ c: 1 }] };
+  // Pages look twice a second whether something changed. Only another plant is drawn again
+  const key = $derived(species);
+  const art = $derived(planet);
+  const v = $derived(sibling);
+  const rec = $derived(life ?? PERFECT);
   let canvas: HTMLCanvasElement;
   let width = $state(0);
   let near = $state(false);
@@ -34,7 +39,7 @@
     const { across } = dots(width);
     let current = true;
     failed = false;
-    picture({ key: species, art: planet, v: sibling, rec: life ?? PERFECT, px: across / CASE_WIDTH }).then(
+    picture({ key, art, v, rec, px: across / CASE_WIDTH }).then(
       (image) => {
         if (!current) return;
         canvas.width = image.width;

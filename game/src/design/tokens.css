@@ -43,6 +43,7 @@
   --bottom-bar: 61px;
   --column: 180px; /* the narrowest a column of plants gets: two on a phone, more on a computer */
 
+  --rings: 105px; /* the rings of a plant in a list */
   --tray: 480px; /* the widest a tray gets */
 
   /* ---- a case: glass, then its base with the label and the settings */

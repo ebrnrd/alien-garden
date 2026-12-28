@@ -18,8 +18,9 @@
     onplayer: () => void;
     onguide: () => void;
     onplanet: (species: string) => void;
+    ondiary: (plant: number) => void;
   }
-  let { onseeds, onplayer, onguide, onplanet }: Props = $props();
+  let { onseeds, onplayer, onguide, onplanet, ondiary }: Props = $props();
 
   // ---- how large everything is. The plant's picture always keeps its shape; where the glass is wider, sky and soil go on
   let width = $state(0);
@@ -110,7 +111,7 @@
   </div>
 </div>
 
-{#if about}<PlantTray box={about} onclose={() => (about = undefined)} />{/if}
+{#if about}<PlantTray box={about} {ondiary} onclose={() => (about = undefined)} />{/if}
 
 <style>
   .page {

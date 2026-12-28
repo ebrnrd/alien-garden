@@ -12,6 +12,7 @@
   import PlanetPicture from '../components/PlanetPicture.svelte';
   import PlantRow from '../components/PlantRow.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
+  import Rings from '../components/Rings.svelte';
   import SearchField from '../components/SearchField.svelte';
   import SectionLabel from '../components/SectionLabel.svelte';
   import SettingTile from '../components/SettingTile.svelte';
@@ -166,6 +167,14 @@
         {#each ['white', 'yellow', 'orange', 'red'] as const as hue, i}<StarPicture star={3 + i} {hue} width={160} height={160} x={80} y={80} radius={50} />{/each}
       </div>
     </Example>
+    <Example name="Rings" about="A plant's life, a ring for each day. Thick: a good day. Finished, at one of its days, and still growing." both>
+      <div class="line">
+        <div class="rings"><Rings days={[1, 0.9, 0.6, 0.35, 0.8]} seed={2} letter="B" /></div>
+        <div class="rings"><Rings days={[1, 0.9, 0.6, 0.35, 0.8]} seed={2} letter="B" at={2.5} /></div>
+        <div class="rings"><Rings days={[1, 1, 1]} seed={5} growing={2.6} /></div>
+      </div>
+    </Example>
+
     <Example name="PlantCell" about="A plant in a grid. Two columns on a phone, more on a wide page. The sprout: the player has grown it." full>
       <Grid>
         {#each plants as { species, planet }, i}
@@ -174,10 +183,11 @@
       </Grid>
     </Example>
 
-    <Example name="PlantRow" about="A plant in a list. Tries that belong to it have a black edge." full>
+    <Example name="PlantRow" about="A plant in a list. Tries that belong to it have a black edge, growing plants are dark." full>
+      <PlantRow name="Growing" {...plants[1]} dark><span>Code</span><span>Day 5</span></PlantRow>
       <PlantRow name="Plant name on two lines" {...plants[0]}>
         <span>Code</span><span>5 days</span>
-        {#snippet side()}Side{/snippet}
+        {#snippet side()}<div class="rings"><Rings days={[1, 0.9, 0.6, 0.35, 0.8]} seed={2} letter="B" /></div>{/snippet}
       </PlantRow>
       <PlantRow name="Try 2" {...plants[0]} sibling={1} inset><span>4 days</span></PlantRow>
       <PlantRow name="Half" {...plants[1]} size="half"><span>5 days</span><Button>Button</Button></PlantRow>
@@ -193,6 +203,9 @@
 <Message text={message} onend={() => (message = undefined)} />
 
 <style>
+  .rings {
+    width: var(--rings);
+  }
   .planets {
     display: flex;
     flex-wrap: wrap;

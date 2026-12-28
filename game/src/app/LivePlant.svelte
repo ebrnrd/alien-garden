@@ -1,13 +1,28 @@
 <!-- A plant whose life is over, large and alive: a finger moving sideways or a tap passes through it, moving up and down still scrolls the page.
-     First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case. -->
+     First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
+     day: shows it at that moment of its life instead of at the end. -->
 <script lang="ts">
   import { Kinds, LeafRender, Past, PlantView, type View } from 'virtual:engine';
+  import { untrack } from 'svelte';
   import { appear, isCalm, time } from '../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, dots, picture } from '../engine/pictures.ts';
   import type { Look } from '../game/catalogue.svelte.ts';
   import { brush, letGo, nudge } from '../game/life.svelte.ts';
 
-  let { look, width, side = 0 }: { look: Look; width: number; side?: number } = $props();
+  interface Props {
+    look: Look;
+    width: number;
+    side?: number;
+    /** In days. Infinity: the end, but it can be moved */
+    day?: number;
+    /** A finger moving sideways does something else here: only a tap touches the plant */
+    swiped?: boolean;
+    /** Comes alive later than others, in milliseconds */
+    wait?: number;
+  }
+  let { look, width, side = 0, day, swiped = false, wait = 0 }: Props = $props();
+  // Pages look twice a second whether something changed. Only another plant counts here
+  const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
   const { size, across } = $derived(dots(width));
   const repeat = LeafRender.SCREENS.dither.n; // whole repeats of the dither, so it goes on without a seam
@@ -17,15 +32,17 @@
 
   let still: HTMLCanvasElement;
   let place: HTMLElement;
-  let view: View | undefined = $state.raw();
+  let player: ReturnType<typeof Past.player> | undefined = $state.raw();
+  const view = $derived(player?.v);
 
   $effect(() => {
-    const { species, planet, sibling, life = PERFECT } = look;
+    const { species, planet, sibling, life = PERFECT } = what;
     const [scale, more] = [px, beside];
+    const [moment, playable, later] = untrack(() => [day, day !== undefined, wait]);
     let current = true;
     let timer: ReturnType<typeof setTimeout>;
     let own: View | undefined;
-    picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(more ? { side: more } : {}) }).then(
+    picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
       (image) => {
         if (!current || own) return;
         [still.width, still.height] = [image.width, image.height];
@@ -39,18 +56,18 @@
       const shape = Kinds.sibling(species, planet, sibling);
       timer = setTimeout(() => {
         const canvas = document.createElement('canvas');
-        const player = Past.player(canvas, shape, life, scale, more > 0);
-        player.show(player.len);
-        own = player.v;
-        own.live = true;
+        const made = Past.player(canvas, shape, life, scale, more > 0);
+        made.show(Math.min(untrack(() => day) ?? made.len, made.len));
+        own = made.v;
+        own.live = !isCalm();
         if (more) Past.around(still, { surface: own.surface, W: own.W, H: own.H, PX: own.PX, wet_: 0.5 }, more);
         else still.getContext('2d')!.clearRect(0, 0, still.width, still.height);
         still.style.visibility = 'visible';
         place.append(canvas);
-        view = own;
+        player = made;
       }, 20);
     };
-    if (!isCalm()) timer = setTimeout(wake, 2 * time('move'));
+    if (playable || !isCalm()) timer = setTimeout(wake, 2 * time('move') + later);
     return () => {
       current = false;
       clearTimeout(timer);
@@ -58,16 +75,19 @@
         PlantView.awake.delete(own);
         own.canvas.remove();
       }
-      view = undefined;
+      player = undefined;
       letGo();
     };
+  });
+  $effect(() => {
+    if (player && day !== undefined) player.show(Math.min(day, player.len));
   });
 
   const TAP = 8; // pixels
   let from: { x: number; y: number } | undefined;
   const far = (event: PointerEvent) => (from ? Math.hypot(event.clientX - from.x, event.clientY - from.y) : 0);
   const move = (event: PointerEvent) => {
-    if (view && !isCalm() && (event.pointerType === 'mouse' || far(event) > TAP)) brush(view, event);
+    if (view && !isCalm() && (event.pointerType === 'mouse' || (far(event) > TAP && !swiped))) brush(view, event);
   };
   const lift = (event: PointerEvent) => {
     if (view && !isCalm() && from && far(event) <= TAP) nudge(view, event);

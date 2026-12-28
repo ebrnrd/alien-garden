@@ -20,12 +20,15 @@ function look(species: string, sibling: number | string, version: string, life: 
   return result;
 }
 const others = (species: string, { v, q }: { v: number; q: number }) => look(species, `p${v}`, q.toFixed(3), () => ({ days: [{ c: +q.toFixed(3) }] }));
-/** A plant of the player whose life is over */
-const own = (plant: Plant) =>
-  look(plant.key, plant.id, String(plant.last), () => {
+/** A plant of the player. so far: how many days it has lived, if it is still growing; its picture then follows once an hour. early: it isn't fully grown */
+export const own = (plant: Plant, soFar?: number, early = false) => {
+  // Both are written together, whenever the game is saved
+  const whole = !!plant.life && plant.days.every((d) => d.mark);
+  return look(plant.key, plant.id, soFar === undefined ? String(plant.last) : `${Math.floor(plant.hours)}/${plant.days.length}/${whole}`, () => {
     const { life, days, key } = $state.snapshot(plant) as Plant;
-    return { care: life?.care, days: days.map(({ care, mark }) => ({ c: +care.toFixed(3), m: mark })), full: speciesOf(key).days };
+    return { care: whole ? life!.care : undefined, days: days.map(({ care, mark }) => ({ c: +care.toFixed(3), m: whole ? mark : undefined })), full: speciesOf(key).days, len: soFar, end: early ? 'dead' : undefined };
   });
+};
 
 /** Discovered plants of one planet, or of all: then the newest first */
 export function plantsOf(star: number, planet?: number): string[] {

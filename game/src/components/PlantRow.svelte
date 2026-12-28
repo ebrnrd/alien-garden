@@ -1,5 +1,6 @@
 <!-- A plant in a list: picture at the left, words beside it, and room for something at the right (the rings in the diary).
-     size: how wide the picture is. inset: a try that belongs to the plant above. Rows draw the line below themselves. -->
+     size: how wide the picture is. inset: a try that belongs to the plant above. dark: words on black, for plants that are still growing.
+     expanded: if the row opens something below itself, whether it is open. Rows draw the line below themselves. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { PlanetKind, PlantLife } from '../engine/pictures.ts';
@@ -13,17 +14,19 @@
     life?: PlantLife;
     size?: 'normal' | 'half';
     inset?: boolean;
+    dark?: boolean;
+    expanded?: boolean;
     onclick?: (event: MouseEvent) => void;
     children?: Snippet;
     side?: Snippet;
   }
-  let { name, species, planet, sibling, life, size = 'normal', inset = false, onclick, children, side }: Props = $props();
+  let { name, species, planet, sibling, life, size = 'normal', inset = false, dark = false, expanded, onclick, children, side }: Props = $props();
 </script>
 
-<article class={[size, { inset }]}>
+<article class={[size, { inset, dark }]}>
   <div class="picture"><PlantPicture {species} {planet} {sibling} {life} /></div>
-  <div class="words">
-    <h3><button type="button" {onclick}>{name}</button></h3>
+  <div class={['words', { 'on-black': dark }]}>
+    <h3><button type="button" aria-expanded={expanded} {onclick}>{name}</button></h3>
     {@render children?.()}
   </div>
   {#if side}<div class="side">{@render side()}</div>{/if}
@@ -48,6 +51,10 @@
   /* The black edge takes its room from the picture, so all names stay in one line */
   .inset .picture {
     border-left: var(--space-16) solid var(--ink);
+  }
+  .dark,
+  .dark .picture {
+    border-color: var(--paper);
   }
   .words {
     flex: 1;
@@ -82,5 +89,8 @@
     display: grid;
     place-items: center;
     padding: 0 var(--space-8);
+  }
+  .side:empty {
+    display: none;
   }
 </style>

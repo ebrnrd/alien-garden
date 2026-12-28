@@ -3,6 +3,7 @@
 import { Words, World, type Mark, type PackedLife, type Values } from 'virtual:engine';
 import { SETTINGS, wetness, type Setting, type Settings } from './settings.ts';
 import { speciesOf, starOf } from './planets.ts';
+import { examples } from './example.ts';
 import * as life from './life.svelte.ts';
 
 export const HOUR = 36e5;
@@ -239,7 +240,7 @@ export function skip(hours: number) {
 const openWorld = (done: unknown[]) => {
   log = World.open({ ...$state.snapshot(game.world), hard: (n, p) => starOf(n).planets[p].hard, words: Words }, done);
 };
-/** The same start as in the wireframe: a growing plant, a fully grown one, an empty case and two seeds */
+/** The same start as in the wireframe: a growing plant, a fully grown one, an empty case, two seeds, and some plants in the diary */
 export function startAgain(size = 50) {
   life.forgetAll();
   const t = Date.now();
@@ -264,6 +265,7 @@ export function startAgain(size = 50) {
   if (other) addSeed(other, true);
   const known = [0, 1, 2].flatMap((p) => World.known(FIRST, p))[0];
   if (known) addSeed(known, false);
+  game.past = examples((star) => [0, 1, 2].flatMap((p) => World.known(star, p)), t, () => game.next++);
   sync();
   save();
 }

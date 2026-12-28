@@ -38,8 +38,10 @@
     onplayer: () => void;
     /** A seed was taken, and has arrived in the player's hand */
     ontaken: () => void;
+    /** Opens one of the player's own plants in the diary */
+    ondiary: (plant: number) => void;
   }
-  let { where = $bindable(), onseeds, onplayer, ontaken }: Props = $props();
+  let { where = $bindable(), onseeds, onplayer, ontaken, ondiary }: Props = $props();
 
   const star = $derived(starOf(where.star));
   const planet = $derived(where.planet === undefined ? undefined : star.planets[where.planet]);
@@ -169,7 +171,7 @@
       </div>
     </div>
     {#if where.plant && width}
-      <PlantPage species={where.plant} {width} {height} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} />
+      <PlantPage species={where.plant} {width} {height} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} {ondiary} />
     {/if}
   </div>
   {#if flying}<FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />{/if}
