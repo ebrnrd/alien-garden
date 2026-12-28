@@ -21,8 +21,6 @@
     /** Plant and words side by side */
     wide: boolean;
     height: number;
-    /** The plant is never lower than that. If there is no room for it, the page scrolls */
-    least?: number;
     /** The moment that is shown, in days. Infinity: the end */
     day: number;
     playing: boolean;
@@ -31,14 +29,11 @@
     from: (plant: number) => Small | undefined;
     onday: (day: number) => void;
     onplay: () => void;
-    onplanet?: () => void;
-    /** Its life is being played for the first time, and so many days have passed. Until it is over there is nothing to press */
-    played?: number;
-    onready?: () => void;
+    onplanet: () => void;
     /** Opens the vote on its name */
     onname?: () => void;
   }
-  let { entry, one, number, width, wide, height, least = 200, day, playing, active, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
+  let { entry, one, number, width, wide, height, day, playing, active, from, onday, onplay, onplanet, onname }: Props = $props();
 
   const id = untrack(() => one.plant.id);
   const { planet, code } = $derived(speciesOf(entry.species));
@@ -48,15 +43,16 @@
 
   // ---- the picture is as large as fits above the rest. On a wide page the words stand beside it
   const WORDS = 332; // what the rest needs
+  const LEAST = 200;
   const column = $derived(wide ? width / 2 : width);
-  const picture = $derived(Math.round(Math.min(column, (Math.max(least, wide ? height : height - WORDS) * CASE_WIDTH) / CASE_HEIGHT)));
+  const picture = $derived(Math.round(Math.min(column, (Math.max(LEAST, wide ? height : height - WORDS) * CASE_WIDTH) / CASE_HEIGHT)));
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
 </script>
 
 <div class={['try', { wide }]} style:width="{width}px" inert={!active}>
   <div class="cover" style:height="{wide ? height : tall}px">
     <div class="picture" style:width="{picture}px" style:height="{tall}px" transition:grow|global={{ from: () => from(id) }}>
-      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} {day} swiped={several} wait={active ? 0 : 400} {onready} />
+      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} {day} swiped={several} wait={active ? 0 : 400} />
     </div>
   </div>
   <div class="words" transition:dissolve|global>
@@ -66,17 +62,16 @@
         <span>{code}</span>
       </div>
       <div class="line">
-        {#if onplanet}<button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
-        {:else}<span class="planet"><Icon name="planet" size="small" /><span>{planet.name}</span></span>{/if}
+        <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
         <span>{several ? `Try ${number}, ${describe(one).toLowerCase()}` : describe(one)}</span>
       </div>
-      <div class={['time', { first: played !== undefined }]}>
+      <div class="time">
         <Slider label="Day {index + 1}" min={0.03} max={one.length} step={0.01} text="Day {index + 1}" bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
         <button type="button" class="play" aria-label={playing ? 'Pause' : 'Play'} onclick={onplay}><Icon name={playing ? 'pause' : 'play'} /></button>
       </div>
     </section>
     <div class="day">
-      <Rings large {played} days={one.plant.days.map((d) => d.care)} seed={one.plant.id} at={day >= one.length ? undefined : at} letter={one.here ? undefined : one.plant.result?.letter} growing={one.here ? one.length : undefined} />
+      <Rings large days={one.plant.days.map((d) => d.care)} seed={one.plant.id} at={day >= one.length ? undefined : at} letter={one.here ? undefined : one.plant.result?.letter} growing={one.here ? one.length : undefined} />
       {#key index}<DaySettings day={one.plant.days[index]} />{/key}
     </div>
   </div>
@@ -131,8 +126,6 @@
     align-items: center;
     gap: var(--space-4);
     font: var(--text-14);
-  }
-  button.planet {
     text-decoration: underline;
     text-underline-offset: var(--space-4);
   }
@@ -148,9 +141,6 @@
     gap: var(--space-8);
     margin-top: var(--space-8);
     font: var(--text-14);
-  }
-  .first {
-    visibility: hidden;
   }
   .name {
     display: flex;
