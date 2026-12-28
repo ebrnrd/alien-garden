@@ -17,6 +17,8 @@
   let sign: Sign | undefined = $state.raw();
   let width = $state(0);
   const wide = $derived(width >= 720);
+  /** Too narrow for the title in its normal size on one line */
+  const narrow = $derived(width < 380);
   let gliding = $state(false);
   const swipe = new Swipe({ step: () => width, has: (by) => !!PARTS[at + by], ongo: (by) => go(at + by) });
   function go(i: number) {
@@ -35,9 +37,8 @@
 <Screen label="Plants Care Guide" oncancel={() => (sign ? (sign = undefined) : onclose())}>
   <div class="guide" transition:dissolve|global>
     <header>
-      <div class="side">{#if sign}<Button look="outline" icon="back" onclick={() => (sign = undefined)}>Signs</Button>{/if}</div>
-      <h1 aria-live="polite">{sign ? '' : 'What do you see?'}</h1>
-      <div class="side end"><SquareButton icon="cross" label="Close the guide" onclick={onclose} /></div>
+      {#if sign}<Button look="outline" icon="back" onclick={() => (sign = undefined)}>Signs</Button>{:else}<h1 class={{ narrow }}>What's wrong with my plant?</h1>{/if}
+      <SquareButton plain icon="cross" label="Close the guide" onclick={onclose} />
     </header>
     <div class="body">
       <div class="wall" inert={!!sign}>
@@ -79,18 +80,16 @@
   header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     height: var(--top-bar);
     padding: 0 var(--space-8);
   }
-  .side {
-    flex: 1;
-    display: flex;
-  }
-  .end {
-    justify-content: flex-end;
-  }
   h1 {
+    padding-left: var(--space-8);
     font: var(--text-20);
+  }
+  .narrow {
+    font: var(--text-16);
   }
   .body {
     position: relative;

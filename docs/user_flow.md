@@ -365,7 +365,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 
 **The guide** (user, 2026-12-27; `prototype/wireframe/guide.js`)
 - **The player's own plant is never shown in it.** A first sketch kept it on top, beside the pictures; the user removed it: the player has to remember what they saw. So the guide covers the whole screen, bottom bar too.
-- "What do you see?", then five parts: leaves, stem, roots, whole plant, growth. Up to six pictures each, nothing scrolls. The signs and causes are those of the slow test.
+- "What's wrong with my plant?" (user, 2026-12-29; it was "What do you see?"), then five parts: leaves, stem, roots, whole plant, growth. Up to six pictures each, nothing scrolls. The signs and causes are those of the slow test.
 - **Swiping sideways goes to the next part,** following the finger as the cases do. Tapping a part slides there too.
 - **A sign's page:** a healthy example beside one with the sign, and "It could be" with all causes. It never says which one is right. No swiping between signs (user): back to the pictures, then choose another.
 - It always opens on the leaves, so every visit starts with the question (Claude's suggestion). The cross leads back to the same case.

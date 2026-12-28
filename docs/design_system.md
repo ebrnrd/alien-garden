@@ -53,7 +53,7 @@ All **suggested**; motion is best judged in the gallery.
 |---|---|---|
 | Icon | An icon in the colour of the text, three sizes | yes; the cross was added |
 | Button | Solid with its shadow, outline (2 px, like all lines around buttons), or text; normal or large | yes; the disabled look is suggested |
-| SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user) |
+| SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user). `plain`: without its outline, for the cross that closes the guide (user) |
 | Rings | A plant's life, a ring for each day | the list yes; at one of its days suggested |
 | Shadow | The dashed shadow, only used inside buttons | yes |
 | Tag | Filled: a measured number. Outlined: a property in words | yes |
@@ -248,7 +248,7 @@ In `game/src/app/guide/`, opened by the button in the laboratory. What it says c
 
 | Part | What it does |
 |---|---|
-| Guide | "What do you see?", five parts as tabs, up to six pictures each. Swiping or the arrow keys bring the next part. Always opens on the leaves |
+| Guide | "What's wrong with my plant?" (user), at the left, one size smaller on very narrow screens. Five parts as tabs, up to six pictures each. Swiping or the arrow keys bring the next part. Always opens on the leaves |
 | SignPage | A healthy plant beside the same plant with the sign, and everything it could be. It never says which one is right |
 | SignPicture | One picture, drawn once it is needed |
 

@@ -1,5 +1,5 @@
 <!-- A button that is only an icon in a square, such as seeds and player in the top bar. badge: a number at its corner.
-     Only an icon, so no dashed shadow. -->
+     Only an icon, so no dashed shadow. plain: without its outline, such as the cross that closes a page. -->
 <script lang="ts">
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import type { IconName } from '../design/icons.ts';
@@ -10,11 +10,12 @@
     /** What it does, for screen readers */
     label: string;
     badge?: number;
+    plain?: boolean;
   }
-  let { icon, label, badge, ...rest }: Props = $props();
+  let { icon, label, badge, plain = false, ...rest }: Props = $props();
 </script>
 
-<button type="button" {...rest} aria-label={badge === undefined ? label : `${label}: ${badge}`}>
+<button type="button" class={{ plain }} {...rest} aria-label={badge === undefined ? label : `${label}: ${badge}`}>
   <Icon name={icon} />
   {#if badge !== undefined}<span class="badge">{badge}</span>{/if}
 </button>
@@ -37,6 +38,9 @@
   }
   button:active {
     translate: 0 var(--line);
+  }
+  .plain {
+    border-color: transparent;
   }
   .badge {
     position: absolute;
