@@ -4,6 +4,7 @@
 //   moments    a discovery, the jump to a new star         --time-moment
 // Things don't fade: they appear and vanish dot by dot, in the dither the plants are drawn with.
 //   dissolve: for Svelte, <div transition:dissolve> or in:dissolve={{ time: 'moment' }}
+//     It only plays if the {#if} or {#each} directly around it comes or goes, not one further out
 //   appear(node): the same for a picture that is finished later than the page
 //   uncover(node): the opposite, for a cover over something new
 //   grow: a picture grows out of a smaller one on the page, and back into it
@@ -31,6 +32,9 @@ function mask(level: number): string {
 }
 
 export function dissolve(node: HTMLElement | SVGElement, { time: name = 'move', delay = 0 }: { time?: Time; delay?: number } = {}) {
+  // The dots of all things stand in one field, so what lies on top of each other opens at the same places
+  const { left, top } = node.getBoundingClientRect();
+  const place = `${-left % 4}px ${-top % 4}px`;
   return {
     delay,
     duration: time(name),
@@ -38,6 +42,7 @@ export function dissolve(node: HTMLElement | SVGElement, { time: name = 'move', 
       const level = Math.round(t * 16);
       node.style.maskImage = level < 16 ? mask(level) : '';
       node.style.maskSize = level < 16 ? '4px 4px' : '';
+      node.style.maskPosition = level < 16 ? place : '';
     },
   };
 }
@@ -83,7 +88,7 @@ export function grow(node: HTMLElement, { from }: { from: () => Element | undefi
   return {
     duration: 1.5 * time('move'),
     easing: glide,
-    css: (t: number) => `transform-origin: 0 0; transform: translate(${(1 - t) * (small.left - large.left)}px, ${(1 - t) * (small.bottom - large.top - large.height * k)}px) scale(${k + (1 - k) * t})`,
+    css: (t: number) => `transform-origin: 0 0; transform: translate(${(1 - t) * (small.left - large.left)}px, ${(1 - t) * (small.bottom - large.top - large.height * k)}px) scale(${k + (1 - k) * t}); clip-path: inset(0 ${-100 * t ** 3}%)`, // what hangs out at the sides comes last
   };
 }
 

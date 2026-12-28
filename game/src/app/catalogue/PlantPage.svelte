@@ -1,12 +1,13 @@
 <!-- One species: the best plant anybody has grown, large and alive, who found it, everybody's own plants of it, and its seed.
-     Lies over the list. from: the small picture it grows out of. -->
+     Lies over the list. from: the small picture it grows out of.
+     All its parts stand directly in here, without an {#if} around them: otherwise they would vanish at once on the way back. -->
 <script lang="ts">
   import Button from '../../components/Button.svelte';
   import Grid from '../../components/Grid.svelte';
   import Icon from '../../components/Icon.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
-  import SectionLabel from '../../components/SectionLabel.svelte';
   import Tray from '../../components/Tray.svelte';
+  import { size } from '../../design/measure.ts';
   import { dissolve, grow } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { best, discoveredBy, everyone, findersOf, grownBy } from '../../game/catalogue.svelte.ts';
@@ -16,13 +17,16 @@
 
   interface Props {
     species: string;
+    /** The room there is, in pixels */
+    width: number;
+    height: number;
     from: () => Element | undefined;
     onback: () => void;
     onplanet: () => void;
     /** A seed was taken. from: where the plant is on the screen */
     ontake: (from: DOMRect) => void;
   }
-  let { species, from, onback, onplanet, ontake }: Props = $props();
+  let { species, width, height, from, onback, onplanet, ontake }: Props = $props();
 
   const { planet, code } = $derived(speciesOf(species));
   const name = $derived(nameOf({ key: species, unknown: false }));
@@ -35,11 +39,12 @@
   // ---- the picture is as large as fits, with the name still in view below. On a wide page the words stand beside it
   const WIDE = 720;
   const WORDS = 130;
-  let width = $state(0);
-  let height = $state(0);
+  const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line-thin');
+  const offered = $derived(isOffered(species));
+  const room = $derived(height - (offered ? FOOTER : 0));
   const wide = $derived(width >= WIDE);
   const column = $derived(wide ? width / 2 : width);
-  const picture = $derived(Math.round(Math.max(120, Math.min(column, ((height - (wide ? 0 : WORDS)) * CASE_WIDTH) / CASE_HEIGHT))));
+  const picture = $derived(Math.round(Math.max(120, Math.min(column, ((room - (wide ? 0 : WORDS)) * CASE_WIDTH) / CASE_HEIGHT))));
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
   let cover: HTMLElement | undefined = $state();
 
@@ -51,51 +56,47 @@
 <div class="page">
   <div class="back on-grey" transition:dissolve></div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class={['scroll', { wide }]} tabindex="0" role="region" aria-label={name} bind:clientWidth={width} bind:clientHeight={height}>
-    {#if width}
-      <div class="cover" style:height="{wide ? height : tall}px">
-        <div class="picture" bind:this={cover} style:width="{picture}px" style:height="{tall}px" transition:grow|global={{ from }}>
-          <LivePlant {look} width={picture} side={(column - picture) / 2} />
-        </div>
+  <div class={['scroll', { wide }]} tabindex="0" role="region" aria-label={name}>
+    <div class="cover" style:height="{wide ? room : tall}px">
+      <div class="picture" bind:this={cover} style:width="{picture}px" style:height="{tall}px" transition:grow={{ from }}>
+        <LivePlant {look} width={picture} side={(column - picture) / 2} />
       </div>
-      <div class="words" transition:dissolve|global>
-        <section class="on-black">
-          <div class="line">
-            <h1>{name}</h1>
-            <span>{code}</span>
-          </div>
-          <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
-          <div class="credits">
-            <div>
-              <p class="quiet">Discovered by</p>
-              {#if finders.length > 1}<button type="button" class="people" aria-haspopup="dialog" onclick={() => (people = true)}>{discoveredBy(species)}</button>
-              {:else}<p>{discoveredBy(species)}</p>{/if}
-            </div>
-            <div>
-              <p class="quiet">This one grown by</p>
-              <p>{who}</p>
-            </div>
-          </div>
-        </section>
-        <div class="versions">
-          <SectionLabel>Grown by {grownBy(species).replace('You', 'you').replace('Only', 'only')}</SectionLabel>
-          <Grid size="small">
-            {#each all as { who, look } (`${who}/${look.sibling}`)}
-              <figure>
-                <PlantPicture {...look} />
-                <figcaption class="on-black">{who}</figcaption>
-              </figure>
-            {/each}
-          </Grid>
+    </div>
+    <div class="words" transition:dissolve>
+      <section class="on-black">
+        <div class="line">
+          <h1>{name}</h1>
+          <span>{code}</span>
         </div>
+        <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
+        <div class="credits">
+          <div>
+            <p class="quiet">Discovered by</p>
+            {#if finders.length > 1}<button type="button" class="people" aria-haspopup="dialog" onclick={() => (people = true)}>{discoveredBy(species)}</button>
+            {:else}<p>{discoveredBy(species)}</p>{/if}
+          </div>
+          <div>
+            <p class="quiet">This one grown by</p>
+            <p>{who}</p>
+          </div>
+        </div>
+      </section>
+      <div class="versions">
+        <h2>Grown by {grownBy(species).replace('You', 'you').replace('Only', 'only')}</h2>
+        <Grid size="small">
+          {#each all as { who, look } (`${who}/${look.sibling}`)}
+            <figure>
+              <PlantPicture {...look} />
+              <figcaption class="on-black">{who}</figcaption>
+            </figure>
+          {/each}
+        </Grid>
       </div>
-    {/if}
+    </div>
   </div>
-  {#if isOffered(species)}
-    <footer class="on-black" transition:dissolve|global>
-      <div><Button size="large" wide disabled={full} onclick={take}>{full ? `You hold ${MOST_SEEDS} seeds` : 'Get a seed'}</Button></div>
-    </footer>
-  {/if}
+  <footer class="on-black" hidden={!offered} transition:dissolve>
+    <div><Button size="large" wide disabled={full} onclick={take}>{full ? `You hold ${MOST_SEEDS} seeds` : 'Get a seed'}</Button></div>
+  </footer>
   <div class="return" transition:dissolve><Button look="outline" icon="back" onclick={onback}>Plants</Button></div>
 </div>
 
@@ -121,6 +122,7 @@
   }
   .scroll {
     position: relative;
+    isolation: isolate; /* the plant lies over the words, but under the way back */
     flex: 1;
     min-height: 0;
     overflow: hidden auto;
@@ -135,7 +137,10 @@
     justify-content: center;
   }
   .picture {
+    position: relative;
+    z-index: 1;
     flex: none;
+    background: var(--paper);
   }
   .wide {
     display: grid;
@@ -202,19 +207,23 @@
     text-underline-offset: var(--space-4);
   }
   .versions {
-    padding: var(--space-16) 0 var(--space-24);
+    padding-bottom: var(--space-24);
+  }
+  h2 {
+    padding: var(--space-12) var(--space-16);
+    border-bottom: var(--line) solid var(--ink);
+    font: var(--text-14);
   }
   figure {
     margin: 0;
     min-width: 0;
   }
   figcaption {
-    padding: 0 var(--space-4) var(--space-4);
+    padding: 0 var(--space-8) var(--space-8);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font: var(--text-10);
-    text-align: center;
+    font: var(--text-12);
   }
   footer {
     position: relative;

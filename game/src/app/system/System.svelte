@@ -160,13 +160,15 @@
     </div>{/if}
     {#if scene === 'map'}
       {#if focus === undefined}
-        {#each star.planets as planet, i (planet.name)}
-          {const { info } = $derived(plan.planets[i])}
-          {const { found, all } = $derived(discovered(shown, i))}
-          <div class={['info', { wide: plan.wide }]} style:left="{info.x}px" bind:clientHeight={facts[i]} style:top="{plan.wide ? info.y : centres[i]}px" style:width="{info.width}px" in:dissolve out:dissolve={{ time: 'quick' }}>
-            <PlanetSummary {planet} {found} {all} />
-          </div>
-        {/each}
+        <div class="facts" in:dissolve out:dissolve={{ time: 'quick' }}>
+          {#each star.planets as planet, i (planet.name)}
+            {const { info } = $derived(plan.planets[i])}
+            {const { found, all } = $derived(discovered(shown, i))}
+            <div class={['info', { wide: plan.wide }]} style:left="{info.x}px" bind:clientHeight={facts[i]} style:top="{plan.wide ? info.y : centres[i]}px" style:width="{info.width}px">
+              <PlanetSummary {planet} {found} {all} />
+            </div>
+          {/each}
+        </div>
       {/if}
       {#each star.planets as planet, i (planet.name)}
         {const { x, y, scale } = $derived(placeOf(i))}
@@ -284,6 +286,10 @@
     transition: transform calc(2 * var(--time-move)) var(--pace-glide);
   }
   .fine {
+    position: absolute;
+    inset: 0;
+  }
+  .facts {
     position: absolute;
     inset: 0;
   }

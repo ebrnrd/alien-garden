@@ -49,6 +49,8 @@
   const plants = $derived(keys ? keys.split(',') : []);
   const missing = $derived(where.planet === undefined ? [] : missingOf(where.star, where.planet).map((key) => speciesOf(key).code));
 
+  let width = $state(0);
+  let height = $state(0);
   let open = $state(false);
   let choosing = $state(false);
   let list: HTMLElement;
@@ -111,7 +113,7 @@
       <Icon name="down" />
     </button>
   </TopBar>
-  <div class="body">
+  <div class="body" bind:clientWidth={width} bind:clientHeight={height}>
     <div class="under" inert={!!where.plant}>
       <Fold bind:open>
         {#snippet summary()}
@@ -166,10 +168,8 @@
         <div class="cover" bind:this={cover}></div>
       </div>
     </div>
-    {#if where.plant}
-      {#key where.plant}
-        <PlantPage species={where.plant} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} />
-      {/key}
+    {#if where.plant && width}
+      <PlantPage species={where.plant} {width} {height} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} />
     {/if}
   </div>
   {#if flying}<FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />{/if}

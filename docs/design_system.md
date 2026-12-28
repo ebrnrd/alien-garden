@@ -151,7 +151,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 
 | Moment | Motion (all **suggested**) |
 |---|---|
-| Opening a plant | Its picture grows out of the list to its large place, and back into the list afterwards |
+| Opening a plant | Its picture grows out of the list to its large place, and back into the list afterwards. Meanwhile the page and the list dissolve into each other |
 | Its page | After a moment the plant is alive: a finger moving sideways or a tap passes through it |
 | Another planet or star | The new list appears dot by dot |
 | Getting a seed | It flies from the plant into the seed button |
