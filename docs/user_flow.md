@@ -139,6 +139,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 | Button in the bottom right corner | Not there | Zooms out |
 
 - **A zoomed plant can't be touched:** the player is observing it, not playing with it, and it would be heavy to draw.
+- **Also on a plant's page in the catalogue and the diary** (user, 2026-12-29), with the same gestures.
 - No switch between two modes.
 - **There are only two sizes,** normal and double, because the plant is drawn again in finer detail for each. A pinch only triggers the jump, it never sets a size in between.
 - Suggested: a pinch zooms in between the two fingers, as soon as they have clearly moved. On a computer: moving the mouse brushes, a double click zooms, dragging moves the view.

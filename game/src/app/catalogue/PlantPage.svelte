@@ -64,7 +64,7 @@
   <div class={['scroll', { wide }]} tabindex="0" role="region" aria-label={name}>
     <div class="cover" style:height="{wide ? room : tall}px">
       <div class="picture" bind:this={cover} style:width="{picture}px" style:height="{tall}px" transition:grow={{ from }}>
-        <LivePlant {look} width={picture} side={(column - picture) / 2} />
+        <LivePlant {look} width={picture} side={(column - picture) / 2} zoomable high={wide ? room : tall} />
       </div>
     </div>
     <div class="words" transition:dissolve>

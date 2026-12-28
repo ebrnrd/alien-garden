@@ -86,7 +86,7 @@
     <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
       {#each entry.tries as x, i (x.plant.id)}
         {#if Math.abs(i - at) < 2}
-          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} from={small} onday={life.set} onplay={life.toggle} {onplanet} onname={x.here ? undefined : onname} />
+          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} zoomable from={small} onday={life.set} onplay={life.toggle} {onplanet} onname={x.here ? undefined : onname} />
         {:else}<div style:flex="none" style:width="{width}px"></div>{/if}
       {/each}
     </div>

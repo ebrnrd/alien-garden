@@ -1,15 +1,18 @@
 <!-- A plant whose life is over, large and alive: a finger that holds it touches it (design/hold.ts), a mouse by passing over it.
      First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
      day: shows it at that moment of its life instead of at the end.
+     zoomable: a double tap or two fingers look closer (closer.svelte.ts).
      bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
 <script lang="ts">
   import { Kinds, LeafRender, Past, PlantView, type View } from 'virtual:engine';
   import { untrack } from 'svelte';
+  import SquareButton from '../components/SquareButton.svelte';
   import { hold } from '../design/hold.ts';
-  import { appear, isCalm, time } from '../design/motion.ts';
+  import { appear, dissolve, isCalm, time } from '../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, dots, picture } from '../engine/pictures.ts';
   import type { Look } from '../game/catalogue.svelte.ts';
   import { brush, letGo, nudge } from '../game/life.svelte.ts';
+  import { Closer, TIMES } from './closer.svelte.ts';
 
   interface Props {
     look: Look;
@@ -24,10 +27,13 @@
     /** Not seen yet: it is made, but doesn't move */
     resting?: boolean;
     bare?: boolean;
+    zoomable?: boolean;
+    /** How high the plant is seen when it is zoomed. More than its own height: there is sky above it */
+    high?: number;
     /** It is alive now */
     onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, onready }: Props = $props();
+  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, zoomable = false, high, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -105,30 +111,87 @@
     else PlantView.wake(view);
   });
 
+  // ---- looking closer. The same plant with twice as many dots lies over this one, as soon as it stands still
+  const tall = $derived((width * CASE_HEIGHT) / CASE_WIDTH);
+  const zoom = new Closer({ size: () => ({ width: width + 2 * side, height: high ?? tall, picture: width }), isOff: () => !zoomable });
+  $effect(() => {
+    void [width, side, high, what, zoomable];
+    untrack(() => zoom.reset());
+  });
+  let sharp = $state(false);
+  let finer: ReturnType<typeof Past.player> | undefined;
+  const fine = (node: HTMLElement) => {
+    const { species, planet, sibling, life = PERFECT } = untrack(() => what);
+    const [scale, more] = untrack(() => [TIMES * px, TIMES * beside]);
+    const canvas = document.createElement('canvas');
+    finer = Past.player(canvas, Kinds.sibling(species, planet, sibling), life, scale, more > 0);
+    finer.v.signs.S.still = true;
+    if (more) {
+      const soil = document.createElement('canvas');
+      Past.around(soil, { surface: finer.v.surface, W: finer.v.W, H: finer.v.H, PX: finer.v.PX, wet_: 0.5 }, more);
+      soil.style.cssText = still.style.cssText;
+      soil.style.visibility = 'inherit';
+      node.append(soil);
+    }
+    node.append(canvas);
+    return () => {
+      finer = undefined;
+      sharp = false;
+    };
+  };
+  // While its life plays, the usual picture is enough
+  $effect(() => {
+    void day;
+    if (!zoom.fine) return;
+    sharp = false;
+    const soon = setTimeout(() => {
+      if (!finer) return;
+      finer.show(Math.min(untrack(() => day) ?? finer.len, finer.len));
+      PlantView.awake.delete(finer.v);
+      sharp = true;
+    }, 150);
+    return () => clearTimeout(soon);
+  });
+
+  // ---- touch
+  const isFree = () => !!view && !isCalm() && !bare && !zoom.zoomed;
   const touch = hold({
-    isOn: () => !!view && !isCalm() && !bare,
+    isOn: isFree,
     start: (point) => view && nudge(view, point),
     move: (point) => view && brush(view, point),
     end: letGo,
   });
   const pass = (event: PointerEvent) => {
-    if (view && !isCalm() && event.pointerType === 'mouse') brush(view, event);
+    if (event.pointerType === 'mouse' && isFree()) brush(view!, event);
+    zoom.move(event);
   };
 </script>
 
 <div
-  class={{ bare }}
-  bind:this={place}
+  class={['plant', { bare, zoomed: zoom.zoomed }]}
   role="presentation"
   {@attach touch}
+  onpointerdown={zoom.press}
   onpointermove={pass}
-  onpointerleave={letGo}
+  onpointerup={zoom.lift}
+  onpointercancel={zoom.lift}
+  onpointerleave={zoom.leave}
 >
-  <canvas class="still" bind:this={still} aria-hidden="true" style:left="{-beside * size}px" style:width="{(across + 2 * beside) * size}px" style:height="{rows * size}px"></canvas>
+  <div class="window" {@attach zoom.window} style:left="{-side}px" style:width="{width + 2 * side}px" style:height="{high ?? tall}px">
+    <div class="place" {@attach zoom.place} style:left="{side}px" style:width="{width}px" style:height="{tall}px">
+      <div class={['usual', { hidden: sharp }]} bind:this={place}>
+        <canvas class="still" bind:this={still} aria-hidden="true" style:left="{-beside * size}px" style:width="{(across + 2 * beside) * size}px" style:height="{rows * size}px"></canvas>
+      </div>
+      {#if zoom.fine}<div class={{ hidden: !sharp }} {@attach fine}></div>{/if}
+    </div>
+    {#if zoom.zoomed}
+      <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
+    {/if}
+  </div>
 </div>
 
 <style>
-  div {
+  .plant {
     position: relative;
     width: 100%;
     height: 100%;
@@ -136,13 +199,38 @@
     user-select: none;
     -webkit-user-select: none;
   }
-  div > :global(canvas) {
+  .zoomed {
+    touch-action: none;
+  }
+  .window {
+    position: absolute;
+    bottom: 0;
+    overflow: hidden;
+  }
+  .place {
+    position: absolute;
+    bottom: 0;
+    transform-origin: 0 0;
+  }
+  .place > div {
+    position: absolute;
+    inset: 0;
+  }
+  .place :global(canvas) {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
+  }
+  .place > .hidden {
+    display: none;
+  }
+  .out {
+    position: absolute;
+    right: var(--space-12);
+    bottom: var(--space-12);
   }
   .bare {
     pointer-events: none;

@@ -30,6 +30,8 @@
     day: number;
     playing: boolean;
     active: boolean;
+    /** The plant can be looked at from closer */
+    zoomable?: boolean;
     /** The small picture of a plant in the list */
     from: (plant: number) => Small | undefined;
     onday: (day: number) => void;
@@ -41,7 +43,7 @@
     /** Opens the vote on its name */
     onname?: () => void;
   }
-  let { entry, one, number, width, wide, height, least = 200, end, day, playing, active, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
+  let { entry, one, number, width, wide, height, least = 200, end, day, playing, active, zoomable = false, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
 
   const id = untrack(() => one.plant.id);
   const { planet, code } = $derived(speciesOf(entry.species));
@@ -75,7 +77,7 @@
 <div class={['try', { wide }]} style:width="{width}px" inert={!active}>
   <div class="cover" style:height="{wide ? height : isLarge ? heightOf(large) : tall}px">
     <div class={['picture', { waits: isLarge }]} bind:this={place} style:width="{picture}px" style:height="{tall}px" transition:grow|global={{ from: () => from(id) }}>
-      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} day={isLarge ? Infinity : day} resting={isLarge} wait={active ? 0 : 400} onready={isLarge ? undefined : onready} />
+      <LivePlant look={one.look} width={picture} side={(column - picture) / 2} day={isLarge ? Infinity : day} resting={isLarge} zoomable={zoomable && active} high={wide ? height : tall} wait={active ? 0 : 400} onready={isLarge ? undefined : onready} />
     </div>
     {#if isLarge}
       <div class="picture large" style:width="{large}px" style:height="{heightOf(large)}px" in:dissolve|global><LivePlant look={one.look} width={large} side={(column - large) / 2} {day} wait={80} {onready} /></div>

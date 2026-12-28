@@ -47,6 +47,7 @@ All **suggested**; motion is best judged in the gallery.
 - **One page dissolves into the next** in 0.28 s (user). The old one waits below, and meanwhile nothing on either page moves by itself (`turnPage` and `dither` in `design/motion.ts`). The bottom bar changes at once.
 - What follows a finger follows it at once.
 - **Touching a plant: tap and hold** (user), everywhere a plant can be touched: laboratory, garden, diary, catalogue. After 0.3 s the phone buzzes briefly and what lies under the finger shivers; from then on the finger touches the plant until it is lifted. Everything quicker is a swipe, a scroll or a tap, also on the plant (`design/hold.ts`). iPhones can't buzz from a web page, so there only the shiver shows it. A mouse touches by passing over the plant.
+- **Looking closer** (laboratory, and since 2026-12-29 a plant's page in the catalogue and diary, user): a double tap or two fingers moving apart show the plant twice as large, drawn again with twice as many dots. A drag moves the view; the button in the corner, another double tap or two fingers coming together lead back. Meanwhile the plant can't be touched and nothing is swiped (`app/closer.svelte.ts`). In the diary the days can still be played; the finer picture comes back when the plant stands still.
 - Whoever asks their device for less motion gets none: all times become 0 and everything still works.
 
 # Components
@@ -151,7 +152,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | PlanetChoice | The planets side by side, in the bar that opens |
 | StarTray | Choosing a star: the current one and all that were left |
 | PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |
-| LivePlant (in `app/`) | A finished plant, large and alive. The diary uses it too, at any moment of its life |
+| LivePlant (in `app/`) | A finished plant, large and alive. The diary uses it too, at any moment of its life. On a plant's page in both it can be looked at from closer |
 
 **Drawn in Figma:** the grid, the planet choice and the rows. **Suggested**, with the wireframe's behaviour: the choice of a star, the end of the list with the codes still missing, and a plant's own page.
 
