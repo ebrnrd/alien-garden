@@ -15,7 +15,7 @@
   import FlyingSeed from '../FlyingSeed.svelte';
   import Countdown from './Countdown.svelte';
   import Journey from './Journey.svelte';
-  import { besides, closeUp, DISC, LOWER, planOf } from './plan.ts';
+  import { closeUp, DISC, LOWER, planOf } from './plan.ts';
   import PlanetPanel from './PlanetPanel.svelte';
   import PlanetSummary from './PlanetSummary.svelte';
   import Welcome from './Welcome.svelte';
@@ -72,11 +72,20 @@
   let width = $state(0);
   let height = $state(0);
   const star = $derived(starOf(shown));
-  const plan = $derived(planOf(width, height, star.planets.length));
+  const facts: number[] = $state([]); // how high each planet's facts are on the map
+  const plan = $derived(planOf(width, height, star.planets.length, facts));
   const panels: number[] = $state([]); // how high each planet's panel is
   const close = $derived(star.planets.map((_, i) => closeUp(plan, height - (panels[i] ?? 0))));
-  const facts: number[] = $state([]); // and its facts on the map
-  const centres = $derived(besides(plan, facts));
+  // On a low screen the planets can be scrolled, and pass behind the star
+  let gone = $state(0);
+  const scrolls = $derived(focus === undefined && plan.length > height);
+  // At first the planets only find their places. From then on they glide
+  let settled = $state(false);
+  $effect(() => {
+    if (settled || (focus === undefined && star.planets.some((_, i) => !facts[i]))) return;
+    const soon = setTimeout(() => (settled = true), 100);
+    return () => clearTimeout(soon);
+  });
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
   const swipe = new Swipe({
@@ -97,7 +106,7 @@
     const [a, b] = [Math.max(0, Math.floor(at)), Math.min(close.length - 1, Math.ceil(at))];
     return {
       x: width / 2 + Math.sign(away) * (Math.min(n, 1) * plan.apart + Math.max(0, n - 1) * 200),
-      y: mix(close[a].y, close[b].y, Math.max(0, at - a)),
+      y: gone + mix(close[a].y, close[b].y, Math.max(0, at - a)),
       scale: mix(close[i].size / planet.size, 1, Math.min(1, n)),
     };
   }
@@ -149,52 +158,60 @@
   onclickcapture={swipe.click}
 >
   {#if width}
-    {#if scene === 'map' && focus === undefined}
-      <svg class="orbits" {width} {height} aria-hidden="true" in:dissolve out:dissolve={{ time: 'quick' }}>
-        {#each plan.orbits as r}<circle cx={plan.middle.x} cy={plan.middle.y} {r} />{/each}
-      </svg>
-    {/if}
+    <!-- Star over planets when they can be scrolled, planets over star when one comes close -->
+    <div class={['map', { front: scene === 'map' && !scrolls, scrolls }]} onscroll={(event) => (gone = event.currentTarget.scrollTop)}>
+      {#if scene === 'map'}<div style:height="{plan.length}px"></div>{/if} <!-- keeps its place while a planet is up close -->
+      {#if scene === 'map' && focus === undefined}
+        <svg class="orbits" {width} height={plan.length} aria-hidden="true" in:dissolve out:dissolve={{ time: 'quick' }}>
+          {#each plan.orbits as r}<circle cx={plan.middle.x} cy={plan.middle.y} {r} />{/each}
+        </svg>
+      {/if}
+      {#if scene === 'map'}
+        {#if focus === undefined}
+          <div class="facts" style:height="{plan.length}px" in:dissolve out:dissolve={{ time: 'quick' }}>
+            {#each star.planets as planet, i (planet.name)}
+              {const { info } = $derived(plan.planets[i])}
+              {const { found, all } = $derived(discovered(shown, i))}
+              <div class={['info', { wide: plan.wide }]} style:left="{info.x}px" bind:clientHeight={facts[i]} style:top="{info.y}px" style:width="{info.width}px">
+                <PlanetSummary {planet} {found} {all} />
+              </div>
+            {/each}
+          </div>
+        {/if}
+        {#each star.planets as planet, i (planet.name)}
+          {const { x, y, scale } = $derived(placeOf(i))}
+          {const { size } = $derived(plan.planets[i])}
+          <div class={['planet', { gliding: !swipe.dragging && settled }]} style:width="{size}px" style:height="{size}px" style:transform="translate({x - size / 2}px, {y - size / 2}px) scale({scale})">
+            <PlanetPicture star={shown} planet={i} kind={planet.kind} {size} />
+            {#if fine === i && focus !== undefined}<div class="fine" out:dissolve={{ time: 'quick' }}><PlanetPicture star={shown} planet={i} kind={planet.kind} size={close[i].size} /></div>{/if}
+          </div>
+        {/each}
+        {#if focus === undefined}
+          {#each star.planets as planet, i (planet.name)}
+            {const spot = $derived(plan.planets[i])}
+            {const from = $derived(plan.wide || !i ? plan.edge : (plan.planets[i - 1].y + spot.y) / 2)}
+            {const to = $derived(plan.wide || i === star.planets.length - 1 ? plan.length : (spot.y + plan.planets[i + 1].y) / 2)}
+            {const broad = $derived(plan.wide ? spot.info.width + 40 : width)}
+            <button
+              type="button"
+              class="hit"
+              aria-label="{planet.name}, {discovered(shown, i).found} of {discovered(shown, i).all} discovered"
+              style:left="{plan.wide ? spot.x - broad / 2 : 0}px"
+              style:top="{from}px"
+              style:width="{broad}px"
+              style:height="{to - from}px"
+              onclick={() => (focus = i)}
+            ></button>
+          {/each}
+        {/if}
+      {/if}
+    </div>
     <!-- During the short moments of the journey it already waits underneath -->
     {#if scene !== 'travel'}<div class="star" style:transform="translateY({starPlace}px)">
       <StarPicture star={edgeOf} hue={starOf(edgeOf).hue} {width} height={Math.round(plan.edge + LOWER + 2.1 * plan.unit)} x={width / 2} y={plan.edge + LOWER - plan.radius} radius={plan.radius} unit={plan.unit} />
     </div>{/if}
     {#if scene === 'map'}
-      {#if focus === undefined}
-        <div class="facts" in:dissolve out:dissolve={{ time: 'quick' }}>
-          {#each star.planets as planet, i (planet.name)}
-            {const { info } = $derived(plan.planets[i])}
-            {const { found, all } = $derived(discovered(shown, i))}
-            <div class={['info', { wide: plan.wide }]} style:left="{info.x}px" bind:clientHeight={facts[i]} style:top="{plan.wide ? info.y : centres[i]}px" style:width="{info.width}px">
-              <PlanetSummary {planet} {found} {all} />
-            </div>
-          {/each}
-        </div>
-      {/if}
-      {#each star.planets as planet, i (planet.name)}
-        {const { x, y, scale } = $derived(placeOf(i))}
-        {const { size } = $derived(plan.planets[i])}
-        <div class={['planet', { gliding: !swipe.dragging }]} style:width="{size}px" style:height="{size}px" style:transform="translate({x - size / 2}px, {y - size / 2}px) scale({scale})">
-          <PlanetPicture star={shown} planet={i} kind={planet.kind} {size} />
-          {#if fine === i && focus !== undefined}<div class="fine" out:dissolve={{ time: 'quick' }}><PlanetPicture star={shown} planet={i} kind={planet.kind} size={close[i].size} /></div>{/if}
-        </div>
-      {/each}
-      {#if focus === undefined}
-        {#each star.planets as planet, i (planet.name)}
-          {const spot = $derived(plan.planets[i])}
-          {const high = $derived(plan.wide ? height - plan.edge : (height - plan.edge) / star.planets.length)}
-          {const broad = $derived(plan.wide ? spot.info.width + 40 : width)}
-          <button
-            type="button"
-            class="hit"
-            aria-label="{planet.name}, {discovered(shown, i).found} of {discovered(shown, i).all} discovered"
-            style:left="{plan.wide ? spot.x - broad / 2 : 0}px"
-            style:top="{plan.wide ? plan.edge : spot.y - high / 2}px"
-            style:width="{broad}px"
-            style:height="{high}px"
-            onclick={() => (focus = i)}
-          ></button>
-        {/each}
-      {:else}
+      {#if focus !== undefined}
         {const here = $derived(close[focus])}
         {const disc = $derived(here.size * DISC)}
         {#each [-1, 1] as by}
@@ -252,6 +269,7 @@
     user-select: none;
     -webkit-user-select: none;
   }
+  .map,
   .star,
   .planet,
   .orbits,
@@ -269,6 +287,22 @@
   .over {
     left: 0;
     top: 0;
+  }
+  .map {
+    inset: 0;
+    overflow: hidden;
+    scrollbar-width: none;
+  }
+  .map.scrolls {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .map.front,
+  .page > .hit,
+  .panel,
+  .back,
+  .over {
+    z-index: 1;
   }
   .star {
     transition: transform calc(2 * var(--time-move)) var(--pace-glide);
@@ -291,7 +325,7 @@
   }
   .facts {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
   }
   .info {
     translate: 0 -50%;

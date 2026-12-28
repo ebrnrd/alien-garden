@@ -1,5 +1,5 @@
 // Where everything stands on the system page, for any size of screen. On a phone as drawn in Figma at 360 x 800 (the page is 739 high without the bar);
-// on a lower screen all moves closer together, on a wide one the planets stand side by side. All in pixels.
+// on a lower screen all moves closer together, but never closer than GAP: then the planets can be scrolled. On a wide one they stand side by side. All in pixels.
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const limit = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -10,8 +10,11 @@ export const DISC = 0.345;
 export const LOWER = 94;
 const SIZES = [162, 200, 181]; // of the planets' pictures
 const WIDE = 720;
+const GAP = 24; // between one planet with its facts and the next
+const BELOW = 16; // the last one
 
-export function planOf(width: number, height: number, count: number) {
+/** facts: how high the facts of each planet are, once that is known */
+export function planOf(width: number, height: number, count: number, facts: number[]) {
   const room = limit((height - 580) / (739 - 580)); // 0 on a low screen, 1 where all is as drawn
   const edge = mix(112, 142, room); // lowest point of the star
   const unit = mix(46, 63, room);
@@ -32,23 +35,29 @@ export function planOf(width: number, height: number, count: number) {
     const y = edge + free * (0.27 + 0.542 * i * between);
     return { x: left + 57.5, y, size, info: { x: left + 161, y, width: column - 161 - 16 } };
   });
+  const length = Math.max(height, makeRoom());
   // The orbits go through the planets
   const middle = { x: width / 2, y: wide ? edge - radius : -130 };
   const orbits = planets.map(({ x, y }) => Math.hypot(x - middle.x, y - middle.y));
 
-  return { width, height, wide, edge, unit, radius, planets, middle, orbits, near: mix(74, 87, room), apart: Math.min(0.6 * width, 380) };
+  /** Moves the planets apart where they are too close. Returns how much height all of it needs */
+  function makeRoom() {
+    if (wide) return Math.max(0, ...planets.map(({ info }, i) => info.y + (facts[i] ?? 0) + BELOW));
+    const half = planets.map(({ size }, i) => Math.max(size * DISC, (facts[i] ?? 0) / 2));
+    const apart = (i: number) => half[i - 1] + GAP + half[i]; // from the middle of one to the middle of the next
+    const set = (i: number, y: number) => (planets[i].y = planets[i].info.y = y);
+    // From the last one up they make room below, then from the first one down again. The first stays clear of the star
+    for (let i = count - 1; i >= 0; i--) set(i, Math.min(planets[i].y, i === count - 1 ? height - BELOW - half[i] : planets[i + 1].y - apart(i + 1)));
+    for (let i = 0; i < count; i++) set(i, Math.max(planets[i].y, i ? planets[i - 1].y + apart(i) : edge + 0.6 * unit + half[0]));
+    const end = () => (count ? planets[count - 1].y + half[count - 1] + BELOW : 0);
+    // If it has to be scrolled anyway, the star's rays don't need to reach the first one
+    if (end() > height) for (let i = 0; i < count; i++) set(i, planets[i].y + unit);
+    return end();
+  }
+
+  return { width, height, length, wide, edge, unit, radius, planets, middle, orbits, near: mix(74, 87, room), apart: Math.min(0.6 * width, 380) };
 }
 export type Plan = ReturnType<typeof planOf>;
-
-/** The facts beside the planets, as centres: each at its planet, unless they would run into each other or off the page. heights: how high they are */
-export function besides({ planets, height }: Plan, heights: number[]) {
-  const GAP = 10;
-  const tops = planets.map(({ info }, i) => info.y - (heights[i] ?? 0) / 2);
-  // From the bottom up they make room, and once more down again in case the top one was pushed too far
-  for (let i = tops.length - 1; i >= 0; i--) tops[i] = Math.min(tops[i], (i === tops.length - 1 ? height : tops[i + 1]) - GAP - (heights[i] ?? 0));
-  for (let i = 1; i < tops.length; i++) tops[i] = Math.max(tops[i], tops[i - 1] + (heights[i - 1] ?? 0) + GAP);
-  return tops.map((top, i) => top + (heights[i] ?? 0) / 2);
-}
 
 /** One planet up close: as large as fits between the star and its panel, which starts at top. FULL is the DISC of the planets that fill their picture most */
 const FULL = 0.42;

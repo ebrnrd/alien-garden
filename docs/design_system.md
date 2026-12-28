@@ -27,6 +27,8 @@ A layer only uses the ones above it, and the game through its few open doors. So
 
 **Text.** DM Mono, one weight, six sizes: 10, 12, 14, 16, 20, 24. The font is part of the game, nothing is loaded from Google.
 
+**Text keeps its size.** A phone set to larger text enlarges only the letters, not boxes and gaps, which crams every page (seen on a Galaxy A53, 15 %). So `game/src/design/text.ts` measures how much letters are enlarged and takes it back, before anything is shown. Some people need larger text: a choice in the player's menu that enlarges everything together is still to come.
+
 **Space.** 2, 4, 8, 12, 16, 24.
 
 **Lines and corners.** 2 px, thin ones 1 px. Everything is square except a case (16 px).
@@ -116,7 +118,7 @@ In `game/src/app/system/`.
 
 **Buttons say why.** If there is no seed to get, the button says so instead: all discovered, three seeds in hand, or none left to take.
 
-**Fitting the screen.** On a low screen all moves closer together, and facts beside the planets make room for each other. From 720 px on, the planets stand side by side with their facts below (**suggested**).
+**Fitting the screen.** On a low screen all moves closer together. Between one planet with its facts and the next there are always at least 24 px; if they don't fit, the planets can be scrolled and pass behind the star. From 720 px on, the planets stand side by side with their facts below (**suggested**).
 
 | Moment | Motion (all **suggested**) |
 |---|---|
