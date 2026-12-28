@@ -13,6 +13,9 @@ declare module 'virtual:engine' {
     gen: { tol: Values };
     uplan: { none?: boolean };
     kin?: Shape;
+    plan?: unknown;
+    fplan?: unknown;
+    flower?: unknown;
     wants?: Values;
     days?: { grow: number; fruit: number; fade: number };
   }
@@ -75,8 +78,11 @@ declare module 'virtual:engine' {
     trouble(c: CaseLife, shape: Shape, hours: number): void;
     pack(life: Life): PackedLife;
     unpack(life: PackedLife): Life;
+    /** Everything a plant is made of, from any words. The slow test and the guide use it */
+    plant(seed: string): Shape;
   };
   export const Life: {
+    make(): { s: number };
     LIMIT: number;
     DAYS: { herb: { fade: number } };
     times(gen: Shape['gen'], seed: string): { fade: number };
@@ -88,6 +94,11 @@ declare module 'virtual:engine' {
   export const Signs: {
     follow(view: View, signs: Life['signs'], atOnce?: boolean): void;
     restless(view: View): boolean;
+    /** Which problems can cause a sign, on any plant */
+    causes(sign: string): string[];
+    attach(view: GuideView): void;
+    /** Shows just these signs, whatever the problems are */
+    alone(view: GuideView, signs: Record<string, number>): void;
   };
   export const Kinds: {
     sibling(key: string, art: number, sibling: number | string): Shape;
@@ -96,7 +107,19 @@ declare module 'virtual:engine' {
     /** How bright each kind of planet is, on the scale of the light setting */
     LIGHT: number[];
   };
+  /** What the guide has to know to find the right place on a plant. ps: where its stems are, by number */
+  export interface GuideView extends View {
+    p: Shape & { cx: number };
+    SOIL: number;
+    ps: Record<'ax' | 'ay' | 'ex' | 'ey', number[]>;
+    list: { X: number; Y: number; A: number; k: number; age?: number; front: boolean; shed?: boolean; coat: unknown; map: { reach: number } }[];
+    fallen: unknown[];
+    signs: { S: { still?: boolean; spores: { x: number; y: number; l?: unknown }[]; anchors: { seg: number; up: number }[] } };
+  }
+  export const Care: { make(): unknown; set(care: unknown, setting: string, value: number, from: number, whole: boolean): void };
+  export const FlowerPlan: { attach(view: View, plan: unknown, flower: unknown, options: { fruit: unknown }): void };
   export const PlantView: {
+    create(canvas: OffscreenCanvas, shape: Shape, plan: unknown, options: Record<string, unknown>): GuideView;
     paint(view: View): void;
     wake(view: View): void;
     hangs(view: View): number;
@@ -104,7 +127,7 @@ declare module 'virtual:engine' {
     brush: { C: View | null; path: [number, number][] };
     onframe: ((seconds: number) => void) | null;
   };
-  export function pose(shape: Shape, t: number, moving: boolean): unknown;
+  export function pose(shape: Shape, t: number, moving: boolean): GuideView['ps'];
 
   export const Past: {
     mark(life: Life): Mark;

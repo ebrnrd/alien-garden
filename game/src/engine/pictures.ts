@@ -2,6 +2,8 @@
 //   picture(job, signal): the finished picture. The same job is only drawn once. If the signal says that nobody waits for it any more, it is left out
 //   dots(width): how many dots of the dither fit into that width, and how large one is
 
+import type { GuideJob } from './guide.ts';
+
 /** A case is 160 x 216 plant pixels */
 export const CASE_WIDTH = 160;
 export const CASE_HEIGHT = 216;
@@ -70,7 +72,7 @@ export function snapshot(node: Element, place: DOMRect): HTMLCanvasElement {
 const pictures = new Map<string, Promise<ImageBitmap>>();
 interface Order {
   name: string;
-  job: PictureJob | SoilJob;
+  job: PictureJob | SoilJob | GuideJob;
   /** How many wait for it */
   wanted: number;
   done: (picture: ImageBitmap) => void;
@@ -96,7 +98,7 @@ function start() {
   return w;
 }
 
-export function picture(job: PictureJob | SoilJob, signal?: AbortSignal): Promise<ImageBitmap> {
+export function picture(job: PictureJob | SoilJob | GuideJob, signal?: AbortSignal): Promise<ImageBitmap> {
   const name = JSON.stringify(job);
   let result = pictures.get(name);
   if (!result) {

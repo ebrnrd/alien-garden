@@ -12,6 +12,7 @@
   import Finish from './finish/Finish.svelte';
   import NamingScreen from './finish/NamingScreen.svelte';
   import Garden from './garden/Garden.svelte';
+  import Guide from './guide/Guide.svelte';
   import Laboratory from './laboratory/Laboratory.svelte';
   import SeedTray from './SeedTray.svelte';
   import System from './system/System.svelte';
@@ -38,7 +39,7 @@
   /** On the way from an empty case to a seed for it */
   let wanted = $state(false);
   const close = () => (tray = undefined);
-  const missing = () => (message = 'Not built yet');
+  let guide = $state(false);
   const seeds = () => (tray = 'seeds');
   const player = () => (tray = 'test');
 
@@ -120,7 +121,7 @@
     {#each [place] as here (here)}
       <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
         {#if here === 'plants'}
-          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={(species) => find(species, false)} ondiary={read} oncomplete={complete} />{/if}
+          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={() => (guide = true)} onplanet={(species) => find(species, false)} ondiary={read} oncomplete={complete} />{/if}
         {:else if here === 'system'}
           {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
         {:else if here === 'catalogue' && where}
@@ -141,6 +142,7 @@
 {:else if tray === 'test'}
   <TestTray onclose={close} />
 {/if}
+{#if guide}<Guide onclose={() => (guide = false)} />{/if}
 {#if finished !== undefined}<Finish plant={finished} onend={completed} />{/if}
 {#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
 <Message text={message} onend={() => (message = undefined)} />

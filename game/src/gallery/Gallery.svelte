@@ -22,6 +22,7 @@
   import Slider from '../components/Slider.svelte';
   import SquareButton from '../components/SquareButton.svelte';
   import StarPicture from '../components/StarPicture.svelte';
+  import Tabs from '../components/Tabs.svelte';
   import Tag from '../components/Tag.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Tray from '../components/Tray.svelte';
@@ -49,6 +50,7 @@
   let open = $state(true);
   let place: Place = $state('plants');
   let words = $state('');
+  let tab = $state(0);
   let tray = $state(false);
   let screen = $state(false);
   let vote = $state('Name one');
@@ -137,6 +139,8 @@
     </Example>
 
     <Example name="SectionLabel" about="The heading of a part of a list. It stays at the top while its part is scrolled. Black: what is happening now." full><SectionLabel filled>Growing now</SectionLabel><SectionLabel>Star name</SectionLabel></Example>
+
+    <Example name="Tabs" about="Parts of one page, one of them open." full><Tabs label="Parts" names={['One', 'Two', 'Three parts']} at={tab} onchoose={(i) => (tab = i)} /></Example>
 
     <Example name="SearchField" about="A search in the top bar."><SearchField label="Search the diary" bind:value={words} /></Example>
 
