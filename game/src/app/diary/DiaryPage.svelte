@@ -7,6 +7,7 @@
   import { dissolve } from '../../design/motion.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
   import { isKnown, type Entry } from '../../game/diary.svelte.ts';
+  import { Playback } from './playback.svelte.ts';
   import TryPage from './TryPage.svelte';
 
   interface Props {
@@ -21,8 +22,10 @@
     ontry: (plant: number) => void;
     onplanet: () => void;
     oncatalogue: () => void;
+    /** Opens the vote on its name, as long as there is one */
+    onname?: () => void;
   }
-  let { entry, plant, width, height, from, onback, ontry, onplanet, oncatalogue }: Props = $props();
+  let { entry, plant, width, height, from, onback, ontry, onplanet, oncatalogue, onname }: Props = $props();
 
   const at = $derived(Math.max(0, entry.tries.findIndex((x) => x.plant.id === plant)));
   const one = $derived(entry.tries[at]);
@@ -34,32 +37,8 @@
   const room = $derived(height - (known ? FOOTER : 0));
 
   // ---- its life. All tries show the same day
-  const PACE = 1100; // milliseconds a day lasts while its life plays
-  let day = $state(Infinity);
-  let playing = $state(false);
-  let frame = 0;
-  function stop() {
-    cancelAnimationFrame(frame);
-    playing = false;
-  }
-  function play() {
-    if (playing) return stop();
-    let x = day >= one.length - 0.01 ? 0 : day;
-    let last = 0;
-    const step = (time: number) => {
-      if (last) x += (time - last) / PACE;
-      last = time;
-      if (x >= one.length) {
-        day = Infinity;
-        return stop();
-      }
-      day = Math.max(0.03, x);
-      frame = requestAnimationFrame(step);
-    };
-    playing = true;
-    frame = requestAnimationFrame(step);
-  }
-  $effect(() => () => cancelAnimationFrame(frame));
+  const life = new Playback(() => one.length);
+  $effect(() => life.stop);
 
   // ---- the other tries
   let gliding = $state(false);
@@ -73,7 +52,7 @@
     gliding = true;
     const next = entry.tries[at + by];
     if (!by || !next) return;
-    stop();
+    life.stop();
     ontry(next.plant.id);
   }
   function key(event: KeyboardEvent) {
@@ -107,7 +86,7 @@
     <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
       {#each entry.tries as x, i (x.plant.id)}
         {#if Math.abs(i - at) < 2}
-          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} {day} {playing} active={i === at} from={small} onday={(value) => (stop(), (day = value))} onplay={play} {onplanet} />
+          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} from={small} onday={life.set} onplay={life.toggle} {onplanet} onname={x.here ? undefined : onname} />
         {:else}<div style:flex="none" style:width="{width}px"></div>{/if}
       {/each}
     </div>

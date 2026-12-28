@@ -5,6 +5,7 @@
   import Button from '../../components/Button.svelte';
   import Grid from '../../components/Grid.svelte';
   import Icon from '../../components/Icon.svelte';
+  import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
   import Tray from '../../components/Tray.svelte';
   import { size } from '../../design/measure.ts';
@@ -27,8 +28,10 @@
     ontake: (from: DOMRect) => void;
     /** Opens one of the player's own plants in the diary */
     ondiary: (plant: number) => void;
+    /** Opens the vote on its name, as long as there is one */
+    onname?: () => void;
   }
-  let { species, width, height, from, onback, onplanet, ontake, ondiary }: Props = $props();
+  let { species, width, height, from, onback, onplanet, ontake, ondiary, onname }: Props = $props();
 
   const { planet, code } = $derived(speciesOf(species));
   const name = $derived(nameOf({ key: species, unknown: false }));
@@ -67,7 +70,7 @@
     <div class="words" transition:dissolve>
       <section class="on-black">
         <div class="line">
-          <h1>{name}</h1>
+          <div class="name"><h1>{name}</h1>{#if onname}<Pencil onclick={onname} />{/if}</div>
           <span>{code}</span>
         </div>
         <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
@@ -173,6 +176,11 @@
     justify-content: space-between;
     gap: var(--space-16);
     font: var(--text-12);
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
   }
   h1 {
     font: var(--text-20);

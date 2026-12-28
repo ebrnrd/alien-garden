@@ -44,6 +44,21 @@ export function dots(width: number) {
   return { size, across: Math.max(16, Math.round(width / size)) };
 }
 
+/** What the canvases inside node show at a place of the screen, without the sky: shown again there until the next picture is ready */
+export function snapshot(node: Element, place: DOMRect): HTMLCanvasElement {
+  const { size, across } = dots(place.width);
+  const result = document.createElement('canvas');
+  [result.width, result.height] = [across, Math.round(place.height / size)];
+  const context = result.getContext('2d')!;
+  context.imageSmoothingEnabled = false;
+  for (const canvas of node.querySelectorAll('canvas:not(.sky)') as NodeListOf<HTMLCanvasElement>) {
+    if (!canvas.width || !canvas.height) continue;
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    context.drawImage(canvas, (left - place.left) / size, (top - place.top) / size, width / size, height / size);
+  }
+  return result;
+}
+
 const pictures = new Map<string, Promise<ImageBitmap>>();
 const waiting = new Map<number, { done: (picture: ImageBitmap) => void; failed: (reason: Error) => void }>();
 let worker: Worker | undefined;

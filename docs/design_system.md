@@ -7,7 +7,7 @@ The look itself comes from the user's Figma file ("Elia Drafts", section "Protot
 |---|---|---|
 | Variables | `game/src/design/tokens.css` | Every colour, text size, distance, line and speed, each with a name |
 | Components | `game/src/components/` | Buttons, sliders, tags... Each file holds its structure, look and behaviour |
-| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue, the diary and the trays |
+| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue, the diary, completing a plant with its name, and the trays |
 | The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of plants, stars and planets. Knows nothing about the pages |
 
 A layer only uses the ones above it, and the game through its few open doors. So a colour changes in one place, and a server can later take the place of the simulated players.
@@ -68,6 +68,10 @@ All **suggested**; motion is best judged in the gallery.
 | PlantPicture | A real plant, drawn at exactly the size it gets | |
 | PlanetPicture, StarPicture | A living planet or star: turning, with moving clouds and flames. Appears dot by dot once it is drawn | yes, as still pictures |
 | Tray | Comes up from the bottom over the page, for a choice or details. Closes with the cross, a tap outside or Escape | no, suggested |
+| Screen | Covers everything, bars too, for a moment that wants all the attention | no, suggested |
+| Proposal | A name to vote for, with its share of the votes | no, suggested |
+| WordList | Words to choose one from | no, suggested |
+| Pencil | Beside a plant's name: it can still be voted on | no, suggested |
 | Fact | A line with a name and its value | no, suggested |
 | Message | A short note that goes away by itself | no, suggested |
 
@@ -186,6 +190,28 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 | Unfolding tries | They appear dot by dot |
 | Playing its life | About one second for each day |
 | Another try | Follows the finger and glides on, as the cases do |
+
+# Completing a plant and naming it
+In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/names.svelte.ts`. Nothing of it is drawn: all looks and motion are **suggested**, the behaviour is the wireframe's.
+
+| Part | What it does |
+|---|---|
+| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`) |
+| Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once |
+| NamingScreen | The same without "New Discovery!", opened by the pencil |
+
+**The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. The garden isn't built yet; the choice is remembered for it (`out` of a plant).
+
+**A pencil** stands beside each name the player can still vote on: in the diary, on a plant's page there, in the catalogue and on a species' page. It goes away when the name is final.
+
+**While somebody votes, the rows stay where they are.** Only the numbers change; the order is made anew at the next visit. A used name says which plant has it.
+
+| Moment | Motion |
+|---|---|
+| Complete | The plant grows out of its case, runs back to its seed (0.9 s), then lives its life, about a second for each day |
+| The end | The letter appears dot by dot inside the rings, and the buttons below |
+| A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
+| Less motion wanted | The end is there at once |
 
 # When a new screen comes
 1. Look which components it already has. Build only what is missing, with its states in the gallery.

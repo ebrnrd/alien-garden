@@ -127,6 +127,8 @@ declare module 'virtual:engine' {
     open(settings: { seed: number; size: number; t0: number; hard(star: number, planet: number): number; words: typeof Words }, log: unknown[]): unknown[];
     to(time: number): void;
     act(time: number, what: 'take' | 'drop', key: string): boolean;
+    act(time: number, what: 'vote' | 'propose', key: string, name: string): boolean;
+    act(time: number, what: 'tidy', key: string): boolean;
     act(time: number, what: 'grew', key: string, planted: number, quality: number): boolean;
     days(key: string): number;
     starAt(time: number): number;
@@ -147,6 +149,14 @@ declare module 'virtual:engine' {
     /** Who has grown it, the best first. q: how well, 0 to 1. v: which sibling theirs is */
     growers(key: string): { who: string; q: number; v: number }[];
     name(key: string): string;
+    /** The names proposed for it, the leading one first */
+    rows(key: string): { name: string; by: string; n: number }[];
+    /** What the player votes for, and what they proposed */
+    yours(key: string): { vote?: string; own?: string };
+    /** All names in use or proposed, and for which plant */
+    taken(): Map<string, string>;
+    /** When its name is final. Infinity as long as nobody has proposed one */
+    lastVote(key: string): number;
   };
 }
 

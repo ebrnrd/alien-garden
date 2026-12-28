@@ -79,8 +79,10 @@ export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 const glide = (t: number) => 1 - (1 - t) ** 3;
 
+/** A picture on the page, or the place where one was */
+export type Small = Pick<Element, 'getBoundingClientRect'>;
 /** from: the smaller picture of the same shape, asked again on the way back */
-export function grow(node: HTMLElement, { from }: { from: () => Element | undefined }) {
+export function grow(node: HTMLElement, { from }: { from: () => Small | undefined }) {
   const small = from()?.getBoundingClientRect();
   if (!small?.width) return dissolve(node);
   const large = node.getBoundingClientRect();

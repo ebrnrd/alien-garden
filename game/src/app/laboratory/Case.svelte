@@ -3,7 +3,7 @@
   import { GROUND } from 'virtual:engine';
   import Button from '../../components/Button.svelte';
   import { dissolve } from '../../design/motion.ts';
-  import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
+  import { CASE_HEIGHT, CASE_WIDTH, snapshot } from '../../engine/pictures.ts';
   import { plant, pour, poured, type PlantCase } from '../../game/game.svelte.ts';
   import CaseLabel from './CaseLabel.svelte';
   import CaseSettings from './CaseSettings.svelte';
@@ -20,8 +20,10 @@
     onseeds: () => void;
     onplanet: (species: string) => void;
     onmore: () => void;
+    /** A fully grown plant is completed. from: where it stands on the screen, image: how it looks */
+    oncomplete: (from: DOMRect, image: HTMLCanvasElement) => void;
   }
-  let { box, index, width, glass, picture, active, onkeep, onseeds, onplanet, onmore }: Props = $props();
+  let { box, index, width, glass, picture, active, onkeep, onseeds, onplanet, onmore, oncomplete }: Props = $props();
 
   // ---- water runs as long as the finger is down
   let pouring = $state(false);
@@ -39,6 +41,14 @@
     }, 40);
   }
 
+  let place: HTMLElement;
+  function complete() {
+    const { left, top } = place.getBoundingClientRect();
+    const tall = (picture * CASE_HEIGHT) / CASE_WIDTH;
+    const from = new DOMRect(left + (width - picture) / 2, top + glass - tall, picture, tall);
+    oncomplete(from, snapshot(place, from));
+  }
+
   // ---- the seed falls from the button into the soil
   let falling = $state(false);
   const soil = $derived(glass - ((CASE_HEIGHT - GROUND) * picture) / CASE_WIDTH);
@@ -48,7 +58,7 @@
   }
 </script>
 
-<section aria-label="Case {index + 1}" style:width="{width}px">
+<section bind:this={place} aria-label="Case {index + 1}" style:width="{width}px">
   <Glass {box} {index} {width} height={glass} {picture} {active} {pouring} {onkeep} />
   {#if box.stage === 'empty' || box.stage === 'ready'}
     <div class="start" in:dissolve out:dissolve={{ time: 'quick' }}>
@@ -59,7 +69,7 @@
   {#if falling}<span class="seed" style:--soil="{soil}px" onanimationend={() => (falling = false)}></span>{/if}
   <div class="base on-black">
     <CaseLabel {box} {onplanet} {onmore} />
-    <CaseSettings {box} {active} onpour={hold} />
+    <CaseSettings {box} {active} onpour={hold} oncomplete={complete} />
   </div>
 </section>
 

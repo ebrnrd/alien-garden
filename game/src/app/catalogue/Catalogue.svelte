@@ -24,6 +24,7 @@
   import TopBar from '../../components/TopBar.svelte';
   import { isCalm, uncover } from '../../design/motion.ts';
   import { best, discoveredBy, grownBy, isYours, missingOf, plantsOf } from '../../game/catalogue.svelte.ts';
+  import { isOpen } from '../../game/names.svelte.ts';
   import { game, nameOf } from '../../game/game.svelte.ts';
   import { discovered, discoveredAll, isTravelling, starHere } from '../../game/journey.ts';
   import { distanceOf, rangeOf, speciesOf, starOf } from '../../game/planets.ts';
@@ -40,8 +41,10 @@
     ontaken: () => void;
     /** Opens one of the player's own plants in the diary */
     ondiary: (plant: number) => void;
+    /** Opens the vote on a name */
+    onname: (species: string) => void;
   }
-  let { where = $bindable(), onseeds, onplayer, ontaken, ondiary }: Props = $props();
+  let { where = $bindable(), onseeds, onplayer, ontaken, ondiary, onname }: Props = $props();
 
   const star = $derived(starOf(where.star));
   const planet = $derived(where.planet === undefined ? undefined : star.planets[where.planet]);
@@ -138,7 +141,7 @@
           {#if planet}
             <Grid size="large">
               {#each plants as key (key)}
-                <PlantRow name={nameOf({ key, unknown: false })} {...best(key).look} size="half" onclick={(event) => show(key, event)}>
+                <PlantRow name={nameOf({ key, unknown: false })} {...best(key).look} size="half" onclick={(event) => show(key, event)} onname={isOpen(key) ? () => onname(key) : undefined}>
                   <p class="code">{speciesOf(key).code}</p>
                   <p><span class="quiet">Discovered by</span><br />{discoveredBy(key)}</p>
                   <p><span class="quiet">Grown by</span><br />{grownBy(key)}</p>
@@ -156,6 +159,7 @@
                   mine={isYours(key)}
                   onclick={(event) => show(key, event)}
                   onplanet={() => choose(where.star, p)}
+                  onname={isOpen(key) ? () => onname(key) : undefined}
                 />
               {/each}
             </Grid>
@@ -171,7 +175,7 @@
       </div>
     </div>
     {#if where.plant && width}
-      <PlantPage species={where.plant} {width} {height} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} {ondiary} />
+      <PlantPage species={where.plant} {width} {height} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} {ondiary} onname={isOpen(where.plant) ? () => onname(where.plant!) : undefined} />
     {/if}
   </div>
   {#if flying}<FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />{/if}

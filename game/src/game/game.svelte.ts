@@ -47,6 +47,8 @@ export interface Plant {
   /** Until then it was watered perfectly: the examples of a new game */
   example?: number;
   result?: { letter: string; quality: number };
+  /** Not in the garden, as its owner wished */
+  out?: boolean;
   /** Planted before anybody had discovered it */
   first?: boolean;
   life?: PackedLife;
@@ -158,14 +160,22 @@ export function plant(c: PlantCase) {
   sync();
   save();
 }
-/** The plant leaves its case: complete, dead, or removed */
-export function clear(c: PlantCase) {
+/** The plant leaves its case: complete, dead, or removed. Returns its number */
+export function clear(c: PlantCase): number | undefined {
   if (!c.plant) return;
+  const { id } = c.plant;
   const how = c.stage === 'growing' ? 'removed' : (c.stage as 'grown' | 'dead');
   life.keep(c);
   game.past.unshift({ ...$state.snapshot(c.plant), how });
   life.forget(c.plant);
   Object.assign(c, emptyCase(), { plant: undefined, seed: undefined });
+  save();
+  return id;
+}
+/** A completed plant stands in the garden, unless its owner only keeps it in the diary */
+export function keepOut(id: number, out: boolean) {
+  const plant = game.past.find((x) => x.id === id);
+  if (plant) plant.out = out || undefined;
   save();
 }
 

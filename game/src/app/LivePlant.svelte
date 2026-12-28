@@ -19,8 +19,12 @@
     swiped?: boolean;
     /** Comes alive later than others, in milliseconds */
     wait?: number;
+    /** What was seen of it before, shown until its picture is ready */
+    first?: HTMLCanvasElement;
+    /** It is alive now */
+    onready?: () => void;
   }
-  let { look, width, side = 0, day, swiped = false, wait = 0 }: Props = $props();
+  let { look, width, side = 0, day, swiped = false, wait = 0, first, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -40,6 +44,14 @@
     const [scale, more] = [px, beside];
     const [moment, playable, later] = untrack(() => [day, day !== undefined, wait]);
     let current = true;
+    const before = untrack(() => first);
+    if (before) {
+      [still.width, still.height] = [across + 2 * more, rows];
+      const context = still.getContext('2d')!;
+      context.imageSmoothingEnabled = false;
+      context.drawImage(before, more, 0, across, rows);
+      still.style.visibility = 'visible';
+    }
     let timer: ReturnType<typeof setTimeout>;
     let own: View | undefined;
     picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
@@ -47,7 +59,7 @@
         if (!current || own) return;
         [still.width, still.height] = [image.width, image.height];
         still.getContext('2d')!.drawImage(image, 0, 0);
-        appear(still, { time: 'quick' });
+        if (!before) appear(still, { time: 'quick' });
       },
       (error) => console.error(`The picture of ${species} failed:`, error),
     );
@@ -65,6 +77,7 @@
         still.style.visibility = 'visible';
         place.append(canvas);
         player = made;
+        onready?.();
       }, 20);
     };
     if (playable || !isCalm()) timer = setTimeout(wake, 2 * time('move') + later);

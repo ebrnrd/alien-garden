@@ -4,11 +4,13 @@
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
   import Message from '../components/Message.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { game, isHollow, lay, start } from '../game/game.svelte.ts';
+  import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
   import { stage, starHere } from '../game/journey.ts';
   import { speciesOf } from '../game/planets.ts';
   import Catalogue, { type Where } from './catalogue/Catalogue.svelte';
   import Diary, { START, type Where as Page } from './diary/Diary.svelte';
+  import Finish from './finish/Finish.svelte';
+  import NamingScreen from './finish/NamingScreen.svelte';
   import Laboratory from './laboratory/Laboratory.svelte';
   import SeedTray from './SeedTray.svelte';
   import System from './system/System.svelte';
@@ -76,19 +78,28 @@
     place = 'plants';
   }
 
+  /** The plant that is just being completed, and the species whose name is voted on */
+  let finished: { plant: number; from: DOMRect; image: HTMLCanvasElement } | undefined = $state.raw();
+  let named: string | undefined = $state();
+  function complete(box: PlantCase, from: DOMRect, image: HTMLCanvasElement) {
+    // It leaves its case at once, so it is in the diary whatever happens next
+    const plant = clear(box);
+    if (plant !== undefined) finished = { plant, from, image };
+  }
+
   onMount(start);
 </script>
 
 <div class="app">
   <main>
     {#if place === 'plants'}
-      {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={(species) => find(species, false)} ondiary={read} />{/if}
+      {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={missing} onplanet={(species) => find(species, false)} ondiary={read} oncomplete={complete} />{/if}
     {:else if place === 'system'}
       {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
     {:else if place === 'catalogue' && where}
-      <Catalogue bind:where onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} />
+      <Catalogue bind:where onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} onname={(species) => (named = species)} />
     {:else if place === 'diary'}
-      <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} />
+      <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
     {:else}
       <TopBar seeds={game.seeds.length} onseeds={seeds} onplayer={player} />
       <p>Not built yet</p>
@@ -102,6 +113,8 @@
 {:else if tray === 'test'}
   <TestTray onclose={close} />
 {/if}
+{#if finished}<Finish plant={finished.plant} from={{ getBoundingClientRect: () => finished!.from }} image={finished.image} onend={(words) => ((finished = undefined), (message = words))} />{/if}
+{#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
 <Message text={message} onend={() => (message = undefined)} />
 
 <style>

@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { PlanetKind, PlantLife } from '../engine/pictures.ts';
   import Icon from './Icon.svelte';
+  import Pencil from './Pencil.svelte';
   import PlantPicture from './PlantPicture.svelte';
 
   interface Props {
@@ -15,15 +16,17 @@
     mine?: boolean;
     onclick?: (event: MouseEvent) => void;
     onplanet?: () => void;
+    /** Its name can still be voted on: a pencil beside it */
+    onname?: () => void;
   }
-  let { name, species, planet, planetName, sibling, life, mine = false, onclick, onplanet }: Props = $props();
+  let { name, species, planet, planetName, sibling, life, mine = false, onclick, onplanet, onname }: Props = $props();
 </script>
 
 <article>
   <PlantPicture {species} {planet} {sibling} {life} />
   {#if mine}<span class="mine on-black"><Icon name="seeds" size="small" label="You grew this" /></span>{/if}
   <div class="words on-black">
-    <h3><button type="button" class="open" {onclick}>{name}</button></h3>
+    <h3><button type="button" class="open" {onclick}>{name}</button>{#if onname}<span class="pencil"><Pencil onclick={onname} /></span>{/if}</h3>
     <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planetName}</span></button>
   </div>
 </article>
@@ -59,6 +62,12 @@
   }
   h3 {
     text-wrap: balance;
+  }
+  .pencil {
+    position: relative;
+    display: inline-block;
+    margin-left: var(--space-8);
+    vertical-align: middle;
   }
   /* The whole picture opens the plant. Only the planet's name lies above it */
   .open::before {

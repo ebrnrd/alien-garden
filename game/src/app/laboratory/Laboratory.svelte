@@ -19,8 +19,9 @@
     onguide: () => void;
     onplanet: (species: string) => void;
     ondiary: (plant: number) => void;
+    oncomplete: (box: PlantCase, from: DOMRect, image: HTMLCanvasElement) => void;
   }
-  let { onseeds, onplayer, onguide, onplanet, ondiary }: Props = $props();
+  let { onseeds, onplayer, onguide, onplanet, ondiary, oncomplete }: Props = $props();
 
   // ---- how large everything is. The plant's picture always keeps its shape; where the glass is wider, sky and soil go on
   let width = $state(0);
@@ -103,7 +104,7 @@
         {#each game.cases as box, i}
           {const inFront = $derived(plan.wide || i === game.at)}
           <div class="unit" inert={!inFront} onpointerdowncapture={() => plan.wide && (game.at = i)}>
-            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onkeep={swipe.keep} onseeds={() => ((game.at = i), onseeds())} {onplanet} onmore={() => (about = box)} />
+            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onkeep={swipe.keep} onseeds={() => ((game.at = i), onseeds())} {onplanet} onmore={() => (about = box)} oncomplete={(from, image) => oncomplete(box, from, image)} />
           </div>
         {/each}
       </div>

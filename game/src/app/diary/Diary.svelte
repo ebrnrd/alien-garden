@@ -24,6 +24,7 @@
   import SectionLabel from '../../components/SectionLabel.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { dissolve } from '../../design/motion.ts';
+  import { isOpen } from '../../game/names.svelte.ts';
   import { bestOf, chapters, describe, search, type Entry, type Try } from '../../game/diary.svelte.ts';
   import { dayOf, game } from '../../game/game.svelte.ts';
   import { speciesOf } from '../../game/planets.ts';
@@ -35,8 +36,10 @@
     onplayer: () => void;
     /** Shows its planet in the catalogue, or with whole also the species' own page */
     oncatalogue: (species: string, whole: boolean) => void;
+    /** Opens the vote on a name */
+    onname: (species: string) => void;
   }
-  let { where = $bindable(), onseeds, onplayer, oncatalogue }: Props = $props();
+  let { where = $bindable(), onseeds, onplayer, oncatalogue, onname }: Props = $props();
 
   const all = $derived(chapters());
   const found = $derived(search(all, where.words));
@@ -99,7 +102,7 @@
                 {const best = $derived(bestOf(x))}
                 {const unfolded = $derived(several && where.unfolded.includes(x.id))}
                 <div class={['entry', { here: best.here }]} data-plant={several ? undefined : best.plant.id}>
-                  <PlantRow name={x.name} {...best.look} dark={best.here} expanded={several ? unfolded : undefined} onclick={() => (several ? unfold(x) : (where.plant = best.plant.id))}>
+                  <PlantRow name={x.name} {...best.look} dark={best.here} expanded={several ? unfolded : undefined} onclick={() => (several ? unfold(x) : (where.plant = best.plant.id))} onname={isOpen(x.species) ? () => onname(x.species) : undefined}>
                     <p class="code">{speciesOf(x.species).code}</p>
                     {#if several}<p class={['count', { unfolded }]}><span>{x.tries.length} tries</span><Icon name="down" size="small" /></p>
                     {:else}<p>{describe(best)}</p>{/if}
@@ -128,7 +131,7 @@
       {/each}
     </div>
     {#if entry && width}
-      <DiaryPage {entry} plant={where.plant!} {width} {height} {from} onback={back} ontry={(id) => (where.plant = id)} onplanet={() => oncatalogue(entry.species, false)} oncatalogue={() => oncatalogue(entry.species, true)} />
+      <DiaryPage {entry} plant={where.plant!} {width} {height} {from} onback={back} ontry={(id) => (where.plant = id)} onplanet={() => oncatalogue(entry.species, false)} oncatalogue={() => oncatalogue(entry.species, true)} onname={isOpen(entry.species) ? () => onname(entry.species) : undefined} />
     {/if}
   </div>
 </div>

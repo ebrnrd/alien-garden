@@ -13,8 +13,10 @@
     /** False while another case is in front: then an open setting closes */
     active: boolean;
     onpour: (down: boolean) => void;
+    /** The player completes a fully grown plant */
+    oncomplete: () => void;
   }
-  let { box, active, onpour }: Props = $props();
+  let { box, active, onpour, oncomplete }: Props = $props();
 
   let open: Setting | undefined = $state();
   let before = 0;
@@ -39,7 +41,7 @@
 <div class="row">
   {#if isOver(box)}
     <div class="end" in:dissolve>
-      <Button size="large" wide onclick={() => clear(box)}>{box.stage === 'dead' ? 'Clear the case' : 'Complete'}</Button>
+      <Button size="large" wide onclick={() => (box.stage === 'dead' ? clear(box) : oncomplete())}>{box.stage === 'dead' ? 'Clear the case' : 'Complete'}</Button>
     </div>
   {:else if open}
     {const setting = $derived(open)}

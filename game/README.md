@@ -21,8 +21,8 @@ Needs [Node](https://nodejs.org). In this folder:
 | `src/design/` | Variables, basic styles, icons, motion |
 | `src/components/` | The parts all pages are made of |
 | `src/gallery/` | One page with every part in all its states |
-| `src/app/` | The game's pages. So far the laboratory (`laboratory/`), the system (`system/`), the catalogue (`catalogue/`), the diary (`diary/`) and the trays |
-| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets, the ship's journey (`journey.ts`), what everybody knows about the plants (`catalogue.svelte.ts`), the player's own plants (`diary.svelte.ts`) |
+| `src/app/` | The game's pages. So far the laboratory (`laboratory/`), the system (`system/`), the catalogue (`catalogue/`), the diary (`diary/`), completing a plant with its name (`finish/`) and the trays |
+| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets, the ship's journey (`journey.ts`), what everybody knows about the plants (`catalogue.svelte.ts`), the player's own plants (`diary.svelte.ts`), names and votes (`names.svelte.ts`) |
 | `src/engine/` | The door to the code that draws plants, stars and planets |
 | `scripts/` | Tools for building and checking |
 
@@ -39,4 +39,4 @@ The button with the person, top right, opens a tray for testing: let 6 hours or 
 **Online:** `npm run build:online` makes the version for a page of its own, in `dist/online`. Claude puts it online as an artifact to open on a phone (public since 2026-12-28, so Claude asks before changing it): https://claude.ai/artifact/HQw77a6j9FgywzKMYkALBv. It is a copy: it changes only when it is put there again. Each browser has its own game.
 
 ## Next
-All four drawn pages are there. Not there yet: completing a plant with its name and the vote on it, the guide, the garden. For each page: the user draws, Claude builds, the user comments. Before friends play: the server and signing in (`docs/before_the_prototype.md`).
+All four drawn pages are there, and a first version of completing and naming a plant, built without a drawing. Then: a round of feedback from the phone, the garden, the care guide, a bigger round of fixes. Before friends play: the server and signing in (`docs/before_the_prototype.md`).

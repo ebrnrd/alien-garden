@@ -8,11 +8,14 @@
   import Grid from '../components/Grid.svelte';
   import Icon from '../components/Icon.svelte';
   import Message from '../components/Message.svelte';
+  import Pencil from '../components/Pencil.svelte';
   import PlantCell from '../components/PlantCell.svelte';
   import PlanetPicture from '../components/PlanetPicture.svelte';
   import PlantRow from '../components/PlantRow.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
+  import Proposal from '../components/Proposal.svelte';
   import Rings from '../components/Rings.svelte';
+  import Screen from '../components/Screen.svelte';
   import SearchField from '../components/SearchField.svelte';
   import SectionLabel from '../components/SectionLabel.svelte';
   import SettingTile from '../components/SettingTile.svelte';
@@ -22,6 +25,7 @@
   import Tag from '../components/Tag.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Tray from '../components/Tray.svelte';
+  import WordList from '../components/WordList.svelte';
   import { ICON_NAMES } from '../design/icons.ts';
   import { dissolve, type Time } from '../design/motion.ts';
   import type { PlanetKind } from '../engine/pictures.ts';
@@ -46,6 +50,9 @@
   let place: Place = $state('plants');
   let words = $state('');
   let tray = $state(false);
+  let screen = $state(false);
+  let vote = $state('Name one');
+  let word = $state('Second');
   let message: string | undefined = $state();
   let shown = $state({ quick: true, move: true, moment: true, press: true });
 
@@ -147,6 +154,18 @@
       <Button onclick={() => (tray = true)}>Open</Button>
     </Example>
 
+    <Example name="Screen" about="Covers everything, bars too, for a moment that wants all the attention."><Button onclick={() => (screen = true)}>Open</Button></Example>
+
+    <Example name="Proposal" about="A name to vote for. The check and the filled box: the player's vote. The bar: its share of all votes." full>
+      {#each ['Name one', 'Name two'] as name, i}<Proposal {name} by="Player" votes={3 - i} all={5} mine={vote === name} onclick={() => (vote = name)} />{/each}
+    </Example>
+
+    <Example name="WordList" about="Words to choose one from. Struck through: together with the other word, that name is used already.">
+      <div class="stretch list"><WordList label="Words" words={['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth']} chosen={word} isUsed={(x) => x === 'Third'} onchoose={(x) => (word = x)} /></div>
+    </Example>
+
+    <Example name="Pencil" about="Beside a plant's name: it can still be voted on." both><div class="line">Plant name <Pencil /></div></Example>
+
     <Example name="Fact" about="One line of facts in a tray."><div class="stretch"><Fact name="Temperature" value="4 to 26 °C" /><Fact name="Star" value="2.40 L☉" /></div></Example>
 
     <Example name="Message" about="Something short to know. It goes by itself."><Button onclick={() => (message = 'A short message')}>Show</Button></Example>
@@ -185,7 +204,7 @@
 
     <Example name="PlantRow" about="A plant in a list. Tries that belong to it have a black edge, growing plants are dark." full>
       <PlantRow name="Growing" {...plants[1]} dark><span>Code</span><span>Day 5</span></PlantRow>
-      <PlantRow name="Plant name on two lines" {...plants[0]}>
+      <PlantRow name="Plant name on two lines" {...plants[0]} onname={() => {}}>
         <span>Code</span><span>5 days</span>
         {#snippet side()}<div class="rings"><Rings days={[1, 0.9, 0.6, 0.35, 0.8]} seed={2} letter="B" /></div>{/snippet}
       </PlantRow>
@@ -194,6 +213,9 @@
     </Example>
   </div>
 </main>
+{#if screen}
+  <Screen label="Example" oncancel={() => (screen = false)}><div class="middle" transition:dissolve|global><Button onclick={() => (screen = false)}>Close</Button></div></Screen>
+{/if}
 {#if tray}
   <Tray title="Title" onclose={() => (tray = false)}>
     Whatever is needed here.
@@ -294,5 +316,14 @@
   }
   .gap {
     height: var(--space-24);
+  }
+  .list {
+    height: calc(4 * var(--touch));
+  }
+  .middle {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
   }
 </style>

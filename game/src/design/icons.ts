@@ -1,4 +1,4 @@
-// The icons of the design, taken from Figma (Material Symbols); "cross", "play", "pause" and "out" are drawn here. Shown by components/Icon.svelte.
+// The icons of the design, taken from Figma (Material Symbols); "cross", "play", "pause", "out", "plus" and "pencil" are drawn here. Shown by components/Icon.svelte.
 // Each one: the size it is drawn at, and its shapes as [x, y, path].
 
 type Shape = [x: number, y: number, path: string];
@@ -27,6 +27,8 @@ export const ICONS = {
   play: [24, [[0, 0, 'M7 5L19 12L7 19Z']]],
   pause: [24, [[0, 0, 'M7 5H11V19H7ZM13 5H17V19H13Z']]],
   out: [24, [[0, 0, 'M4 14H10V20H8V16H4ZM14 4H16V8H20V10H14Z']]],
+  plus: [24, [[0, 0, 'M11 5H13V11H19V13H13V19H11V13H5V11H11Z']]],
+  pencil: [16, [[0, 0, 'M1.5 11.5L9.5 3.5L12.5 6.5L4.5 14.5H1.5ZM10.5 2.5L12 1L15 4L13.5 5.5Z']]],
 } satisfies Record<string, [size: number, shapes: Shape[]]>;
 
 export type IconName = keyof typeof ICONS;

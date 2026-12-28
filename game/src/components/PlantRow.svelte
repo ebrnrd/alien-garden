@@ -4,6 +4,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { PlanetKind, PlantLife } from '../engine/pictures.ts';
+  import Pencil from './Pencil.svelte';
   import PlantPicture from './PlantPicture.svelte';
 
   interface Props {
@@ -17,16 +18,18 @@
     dark?: boolean;
     expanded?: boolean;
     onclick?: (event: MouseEvent) => void;
+    /** Its name can still be voted on: a pencil beside it */
+    onname?: () => void;
     children?: Snippet;
     side?: Snippet;
   }
-  let { name, species, planet, sibling, life, size = 'normal', inset = false, dark = false, expanded, onclick, children, side }: Props = $props();
+  let { name, species, planet, sibling, life, size = 'normal', inset = false, dark = false, expanded, onclick, onname, children, side }: Props = $props();
 </script>
 
 <article class={[size, { inset, dark }]}>
   <div class="picture"><PlantPicture {species} {planet} {sibling} {life} /></div>
   <div class={['words', { 'on-black': dark }]}>
-    <h3><button type="button" aria-expanded={expanded} {onclick}>{name}</button></h3>
+    <h3><button type="button" aria-expanded={expanded} {onclick}>{name}</button>{#if onname}<span class="pencil"><Pencil onclick={onname} /></span>{/if}</h3>
     {@render children?.()}
   </div>
   {#if side}<div class="side">{@render side()}</div>{/if}
@@ -68,15 +71,15 @@
   h3 {
     font: var(--text-16);
   }
-  h3 button::before {
+  h3 > button::before {
     content: '';
     position: absolute;
     inset: 0;
   }
-  h3 button:focus-visible {
+  h3 > button:focus-visible {
     outline: 0;
   }
-  h3 button:focus-visible::before {
+  h3 > button:focus-visible::before {
     outline: var(--line) solid var(--ink);
     outline-offset: calc(-3 * var(--line));
   }
@@ -84,6 +87,12 @@
   .words :global(> :not(h3) button),
   .side :global(button) {
     position: relative;
+  }
+  .pencil {
+    position: relative;
+    display: inline-block;
+    margin-left: var(--space-8);
+    vertical-align: middle;
   }
   .side {
     display: grid;

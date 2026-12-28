@@ -1,6 +1,7 @@
 <!-- A plant's life as rings, uneven like in a tree: one ring for each day, the first one inside. The thicker, the better the day went.
      In the middle its letter, or the day. As wide as the room it gets. large: bigger words, for a plant's own page. -->
 <script lang="ts">
+  import { dissolve } from '../design/motion.ts';
   interface Props {
     /** How well each day went, 0 to 1 */
     days: number[];
@@ -12,8 +13,10 @@
     /** Still growing, and for so many days. All rings are alike then, and the last one fills up */
     growing?: number;
     large?: boolean;
+    /** Its life is being played for the first time, and so many days have passed: the rings are drawn one after the other */
+    played?: number;
   }
-  let { days, seed, letter, at, growing, large = false }: Props = $props();
+  let { days, seed, letter, at, growing, large = false, played }: Props = $props();
 
   const INNER = 33; // the middle stays free for the letter. All of it in a field of 192 x 192
   const OUTER = 95;
@@ -39,11 +42,12 @@
 
   const dayAt = (x: number) => Math.max(1, Math.ceil(x - 1e-6));
   const end = $derived(growing ?? days.length);
-  const day = $derived(dayAt(Math.min(at ?? end, end)));
+  const day = $derived(dayAt(Math.min(played ?? at ?? end, end)));
   const rings = $derived.by(() => {
     if (growing === undefined) {
       const room = (OUTER - INNER) / days.length;
-      return days.map((care, i) => ({ path: ring(INNER + room * (i + 0.5), Math.max(2.5, care * (room - GAP))), strong: at === undefined || i === day - 1 }));
+      const seen = Math.min(played ?? end, end);
+      return days.slice(0, dayAt(seen)).map((care, i) => ({ path: ring(INNER + room * (i + 0.5), Math.max(2.5, care * (room - GAP)), Math.max(0.005, Math.min(1, seen - i))), strong: at === undefined || i === day - 1 }));
     }
     // Each new day starts outside and pushes the others together
     const now = Math.min(at ?? growing, growing);
@@ -56,14 +60,15 @@
       return { path: ring(r, Math.min(9, apart - GAP), i === day - 1 ? Math.max(0.01, part) : 1), strong: at === undefined || i === day - 1 };
     });
   });
-  const shown = $derived(at === undefined || at >= end - 0.01 ? letter : undefined);
+  const moment = $derived(played ?? at);
+  const shown = $derived(moment === undefined || moment >= end - 0.01 ? letter : undefined);
 </script>
 
 <div role="img" aria-label={shown ? `Result ${shown}, ${days.length} days` : `Day ${day}`}>
   <svg viewBox="0 0 192 192" aria-hidden="true">
     {#each rings as { path, strong }}<path class={{ strong }} d={path} />{/each}
   </svg>
-  <p class={{ large }} aria-hidden="true">{#if shown}<b>{shown}</b>{:else}<span>Day</span><i>{day}</i>{/if}</p>
+  <p class={{ large }} aria-hidden="true">{#if shown}<b in:dissolve>{shown}</b>{:else}<span>Day</span><i>{day}</i>{/if}</p>
 </div>
 
 <style>
