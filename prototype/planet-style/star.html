@@ -42,7 +42,14 @@ const text = el('div', 'name'); text.style.top = '42px'; text.style.zIndex = 2; 
 function big() {
   large.forEach(s => s.canvas.remove()); const a = Star.view(spec, PW, at(260), PW / 2, at(142 - 900), at(900)), n = at(470), b = Star.view(spec, n, n, n / 2, n / 2, n * 0.31); large = [a, b]; large.forEach(s => { fit(s.canvas); s.draw(time); }); a.canvas.style.left = a.canvas.style.top = 0; phone.prepend(a.canvas); $('whole').append(b.canvas);
   $('panel').replaceChildren(...[['Surface', 'surface', Star.SURFACES], ['Border', 'border', Star.BORDERS], ['Length of the border', 'reach', Star.REACH], ['Colour', 'hue', Star.HUES]].map(([name, key, all]) => el('div', 'set', el('span', '', name), el('div', '', ...Object.entries(all).map(([k, v]) => { const x = el('button', '', v); x.setAttribute('aria-pressed', spec[key] === k); x.onclick = () => set({ [key]: k }); return x; })))),
-    el('div', 'set', el('span', '', 'Test'), el('div', '', Object.assign(el('button', '', 'Random star'), { onclick: () => set(Star.random(Math.random() * 1e6 | 0)) }), Object.assign(el('button', '', 'Same, other pattern'), { onclick: () => set({ seed: Math.random() * 1e6 | 0 }) }), Object.assign(el('button', '', moving ? 'Pause' : 'Move'), { onclick: () => { moving = !moving; big(); } }))));
+    el('div', 'set', el('span', '', 'Test'), el('div', '', Object.assign(el('button', '', 'Random star'), { onclick: () => set(Star.random(Math.random() * 1e6 | 0)) }), Object.assign(el('button', '', 'Same, other pattern'), { onclick: () => set({ seed: Math.random() * 1e6 | 0 }) }), Object.assign(el('button', '', moving ? 'Pause' : 'Move'), { onclick: () => { moving = !moving; big(); } }))),
+    el('div', 'set', el('span', '', 'Save the whole star as a transparent PNG'), el('div', '', ...SIZES.map(n => Object.assign(el('button', '', `${n} × ${n}`), { onclick: () => save([n]) })), Object.assign(el('button', '', 'All four'), { onclick: () => save(SIZES) }))));
+}
+// each size is drawn anew and not scaled, so the dots stay sharp; all show the star as it is at this moment
+const SIZES = [64, 128, 256, 512], picture = (n, t) => { const v = Star.view(spec, n, n, n / 2, n / 2, n * 0.31); v.draw(t); return new Promise(done => v.canvas.toBlob(done, 'image/png')); };
+async function save(sizes) {
+  const t = time, name = `star-${spec.surface}-${spec.border}-${spec.reach}-${spec.hue}-${spec.seed}`;
+  for (const n of sizes) { const url = URL.createObjectURL(await picture(n, t)), a = el('a'); a.href = url; a.download = `${name}-${n}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); await new Promise(ok => setTimeout(ok, 250)); }
 }
 function tile(box, s, name, on) { const n = at(180), v = Star.view(s, n, n, n / 2, n / 2, n * 0.31), b = el('button', '', fit(v.canvas), name); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = () => { set(s); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }; v.draw(time); v.on = false; small.set(b, v); seen.observe(b); box.append(b); }
 function clear(box) { for (const b of box.children) { small.delete(b); seen.unobserve(b); } box.replaceChildren(); }
