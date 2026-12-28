@@ -41,9 +41,9 @@ Build it so that these are easy to switch, then try them with simulated players.
 | Supporter purchase | Nothing to sell before people play |
 
 # Technology
-**Suggested:** stay with the web, but rebuild the frame around the plants.
+**Decided 2026-12-28 (user):** the real front end is built fresh in `game/`, with Svelte, not on top of the wireframe. TypeScript and Vite came along with it. How it is organized: [[design_system]] and `game/README.md`. The server is still a suggestion.
 
-| Part | Now | Later |
+| Part | In the prototype | In the game |
 |---|---|---|
 | Plants, planets, rules | Own code, drawn on a canvas | The same code, moved into modules |
 | Language | JavaScript | TypeScript: the same language, but it catches mistakes before the page runs |

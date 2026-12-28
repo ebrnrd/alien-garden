@@ -1,0 +1,95 @@
+/* The variables of the design: every colour, size and speed of the game has its name here.
+   Components only use these names, never numbers of their own (npm run check:design makes sure).
+   The values come from the Figma file "Elia Drafts", section "Prototype". Explained in docs/design_system.md. */
+
+:root {
+  /* ---- colours */
+  --black: #000;
+  --warm-grey: #dbcfcf;
+  --white: #fff;
+  --dusk: #7f7575; /* the sky of a case without light */
+
+  /* ---- text: size and line height. One font, one weight */
+  --font: 'DM Mono', ui-monospace, Consolas, monospace;
+  --text-10: 500 10px/13px var(--font); /* tags in lists, small notes */
+  --text-12: 500 12px/16px var(--font); /* labels, details */
+  --text-14: 500 14px/18px var(--font); /* small buttons, section labels */
+  --text-16: 500 16px/21px var(--font); /* names, values, large buttons */
+  --text-20: 500 20px/26px var(--font); /* titles */
+  --text-24: 500 24px/31px var(--font); /* the star's name, letters */
+
+  /* ---- space, between things and inside them */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+
+  /* ---- lines and corners. Everything is square except a case */
+  --line: 2px;
+  --line-thin: 1px;
+  --dash: 4px; /* length of a dash, and of the gap after it */
+  --corner-case: 16px;
+
+  /* ---- sizes that several parts share */
+  --icon-small: 16px;
+  --icon: 24px;
+  --icon-large: 32px;
+  --square-button: 34px;
+  --button-large: 45px;
+  --touch: 44px; /* what a finger needs. Smaller things are easier to hit than they look */
+  --top-bar: 52px;
+  --bottom-bar: 61px;
+  --column: 180px; /* the narrowest a column of plants gets: two on a phone, more on a computer */
+
+  /* ---- a plant's picture always has the shape of a case */
+  --case-shape: 160 / 216;
+
+  /* ---- motion. Explained in design/motion.ts */
+  --time-press: 0ms; /* a button follows the finger at once */
+  --time-quick: 120ms; /* small changes: a panel, a row */
+  --time-move: 280ms; /* from one place to the next */
+  --time-moment: 900ms; /* a discovery, the jump to a new star */
+  --pace-steps: steps(4, end); /* small things move in a few steps */
+  --pace-glide: cubic-bezier(0.2, 0.7, 0.2, 1); /* large things that follow a finger glide to their place */
+
+  /* ---- what lies over what */
+  --layer-bars: 10;
+  --layer-panel: 20;
+  --layer-message: 30;
+}
+
+/* Whoever asks their device for less motion gets none. The moments themselves still happen, only without the way there */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --time-quick: 0ms;
+    --time-move: 0ms;
+    --time-moment: 0ms;
+  }
+}
+
+/* ---- surfaces: what a component stands on.
+   Every component draws with --ink on --paper. Put it on the other surface and it turns around by itself */
+:root,
+.on-grey {
+  --ink: var(--black);
+  --paper: var(--warm-grey);
+}
+.on-black {
+  --ink: var(--warm-grey);
+  --paper: var(--black);
+}
+.on-white {
+  --ink: var(--black);
+  --paper: var(--white);
+}
+:root,
+.on-grey,
+.on-black,
+.on-white {
+  --quiet: color-mix(in srgb, var(--ink) 62%, var(--paper)); /* less important text. Still easy to read: contrast above 4.5 */
+  --faint: color-mix(in srgb, var(--ink) 40%, var(--paper)); /* the empty part of a slider. Never for text */
+  background-color: var(--paper);
+  color: var(--ink);
+}

@@ -1,0 +1,38 @@
+// Motion. Three kinds, each with its own time in tokens.css:
+//   feedback   a button goes down onto its shadow          --time-press, --time-quick, in steps
+//   moving     from one case or planet to the next         --time-move, gliding
+//   moments    a discovery, the jump to a new star         --time-moment
+// Things don't fade: they appear and vanish dot by dot, in the dither the plants are drawn with.
+//   dissolve: for Svelte, <div transition:dissolve> or in:dissolve={{ time: 'moment' }}
+//   time('move'): a time from tokens.css in milliseconds, for motion that is worked out in code. 0 when less motion is wanted
+
+export type Time = 'press' | 'quick' | 'move' | 'moment';
+
+export function time(name: Time): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(`--time-${name}`).trim();
+  return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) || 0;
+}
+
+// The order in which the dots of a 4 x 4 field appear (Bayer), the same as in the plants
+const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const masks: string[] = [];
+
+/** A mask that lets through this many of 16 dots */
+function mask(level: number): string {
+  return (masks[level] ??= (() => {
+    const dots = ORDER.map((order, i) => (order < level ? `<path d='M${i % 4} ${Math.floor(i / 4)}h1v1h-1z'/>` : '')).join('');
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'>${dots}</svg>`)}")`;
+  })());
+}
+
+export function dissolve(node: HTMLElement, { time: name = 'move', delay = 0 }: { time?: Time; delay?: number } = {}) {
+  return {
+    delay,
+    duration: time(name),
+    tick(t: number) {
+      const level = Math.round(t * 16);
+      node.style.maskImage = level < 16 ? mask(level) : '';
+      node.style.maskSize = level < 16 ? '4px 4px' : '';
+    },
+  };
+}

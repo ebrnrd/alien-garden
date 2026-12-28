@@ -1,0 +1,243 @@
+<!-- Every variable and component of the design in all its states, to compare with Figma. Not part of the game.
+     The names and numbers in here are placeholders. -->
+<script lang="ts">
+  import BottomBar, { type Place } from '../components/BottomBar.svelte';
+  import Button from '../components/Button.svelte';
+  import Fold from '../components/Fold.svelte';
+  import Grid from '../components/Grid.svelte';
+  import Icon from '../components/Icon.svelte';
+  import PlantCell from '../components/PlantCell.svelte';
+  import PlantRow from '../components/PlantRow.svelte';
+  import ProgressBar from '../components/ProgressBar.svelte';
+  import SearchField from '../components/SearchField.svelte';
+  import SectionLabel from '../components/SectionLabel.svelte';
+  import SettingTile from '../components/SettingTile.svelte';
+  import Slider from '../components/Slider.svelte';
+  import SquareButton from '../components/SquareButton.svelte';
+  import Tag from '../components/Tag.svelte';
+  import TopBar from '../components/TopBar.svelte';
+  import { ICON_NAMES } from '../design/icons.ts';
+  import { dissolve, type Time } from '../design/motion.ts';
+  import type { PlanetKind } from '../engine/pictures.ts';
+  import Example from './Example.svelte';
+
+  const colours = ['black', 'warm-grey', 'white', 'dusk', 'quiet', 'faint'];
+  const texts = [10, 12, 14, 16, 20, 24];
+  const spaces = [2, 4, 8, 12, 16, 24];
+  const times: Time[] = ['quick', 'move', 'moment'];
+  const plants: { species: string; planet: PlanetKind }[] = [
+    { species: '1-0-1', planet: 0 },
+    { species: '1-1-1', planet: 1 },
+    { species: '1-2-1', planet: 2 },
+    { species: '1-0-2', planet: 0 },
+  ];
+
+  let light = $state(70);
+  let settled = $state(70);
+  let water = $state(30);
+  let pouring = $state(false);
+  let open = $state(true);
+  let place: Place = $state('plants');
+  let words = $state('');
+  let shown = $state({ quick: true, move: true, moment: true, press: true });
+
+  $effect(() => {
+    if (!pouring) return;
+    const timer = setInterval(() => (water = Math.min(100, water + 1)), 60);
+    return () => clearInterval(timer);
+  });
+</script>
+
+<main>
+  <h1>Components</h1>
+
+  <div class="examples">
+    <Example name="Colours" about="Two colours carry everything. White and dusk are only for the sky of a case.">
+      <ul class="swatches">
+        {#each colours as name}<li><span style:background="var(--{name})"></span>{name}</li>{/each}
+      </ul>
+    </Example>
+
+    <Example name="Text" about="DM Mono, one weight, six sizes.">
+      {#each texts as size}<span style:font="var(--text-{size})">Text {size}</span>{/each}
+    </Example>
+
+    <Example name="Space" about="Distances between things and inside them.">
+      {#each spaces as size}<span class="space"><i style:width="var(--space-{size})"></i>{size}</span>{/each}
+    </Example>
+
+    <Example name="Motion" about="Things appear and vanish dot by dot. Tap one to see its time.">
+      {#each times as name}
+        <div class="motion">
+          <Button onclick={() => (shown[name] = !shown[name])}>{name}</Button>
+          <div class="box">{#if shown[name]}<div class="block" transition:dissolve={{ time: name }}></div>{/if}</div>
+        </div>
+      {/each}
+    </Example>
+
+    <Example name="Icon" about="From Figma, in the colour of the text around it. Three sizes." both>
+      <div class="line">{#each ICON_NAMES as name}<Icon {name} label={name} />{/each}</div>
+      <div class="line"><Icon name="water" size="small" /><Icon name="water" /><Icon name="water" size="large" /></div>
+    </Example>
+
+    <Example name="Button" about="The dashed shadow means: this can be pressed. Pressed, it goes down onto it." both>
+      <Button>Solid</Button>
+      <Button icon="guide">With icon</Button>
+      <Button disabled>Disabled</Button>
+      <Button look="outline" icon="back">Outline</Button>
+      <Button look="text">Text</Button>
+      <Button size="large" wide>Large and wide</Button>
+      <Button size="large" look="text" wide>Large text</Button>
+    </Example>
+
+    <Example name="SquareButton" about="Only an icon, with or without a number." both>
+      <div class="line"><SquareButton icon="seeds" label="Seeds" badge={2} /><SquareButton icon="player" label="Player" /></div>
+    </Example>
+
+    <Example name="Tag" about="Filled for measured numbers, outlined for properties in words. Three sizes." both>
+      {#each ['small', 'normal', 'large'] as const as size}
+        <div class="line tight"><Tag filled {size}>4–10°C</Tag><Tag filled {size}>1.39AU</Tag><Tag {size}>Low gravity</Tag></div>
+      {/each}
+    </Example>
+
+    <Example name="ProgressBar" about="Thick for what is discovered, thin for what is left." both>
+      {#each [0, 5, 12, 15] as value}
+        <div class="stretch"><ProgressBar {value} max={15} label="Plants discovered" /></div>
+      {/each}
+    </Example>
+
+    <Example name="Slider" about="Follows the finger. The game hears about it once, when the finger lets go." both>
+      <div class="stretch"><Slider label="Light" bind:value={light} text="{light}%" onsettle={(value) => (settled = value)} /></div>
+      <span>{light}%, settled at {settled}%</span>
+    </Example>
+
+    <Example name="SettingTile" about="A setting at a glance. Hold the water to pour." both>
+      <div class="tiles">
+        <SettingTile icon="temperature" value="23°" label="Temperature" />
+        <SettingTile icon="light" value="{light}%" label="Light" />
+        <SettingTile icon="water" value="{water}%" label="Water" onhold={(down) => (pouring = down)} />
+        <SettingTile icon="humidity" value="50%" label="Humidity" />
+        <SettingTile icon="soil" value="Loam" label="Soil" />
+      </div>
+    </Example>
+
+    <Example name="SectionLabel" about="The heading of a part of a list." full><SectionLabel>Growing now</SectionLabel></Example>
+
+    <Example name="SearchField" about="A search in the top bar."><SearchField label="Search the diary" bind:value={words} /></Example>
+
+    <Example name="Fold" about="A bar that opens a panel below it." full>
+      <Fold bind:open>
+        {#snippet summary()}
+          Planet A<br /><span class="small">12 of 15 plants discovered</span>
+          <ProgressBar value={12} max={15} label="Plants discovered" />
+        {/snippet}
+        <p class="panel">Whatever the page puts in here.</p>
+      </Fold>
+    </Example>
+
+    <Example name="Bars" about="At the top and bottom of every page. The small square marks a place where something happened." full>
+      <TopBar seeds={2}>Title</TopBar>
+      <div class="gap"></div>
+      <BottomBar current={place} news={['diary']} ongo={(next) => (place = next)} />
+    </Example>
+
+    <Example name="PlantCell" about="A plant in a grid. Two columns on a phone, more on a wide page." full>
+      <Grid>
+        {#each plants as { species, planet }, i}
+          <PlantCell name={i === 1 ? 'A plant name on two lines' : 'Plant name'} {species} {planet} planetName="Planet name" />
+        {/each}
+      </Grid>
+    </Example>
+
+    <Example name="PlantRow" about="A plant in a list. Tries that belong to it have a black edge." full>
+      <PlantRow name="Plant name on two lines" {...plants[0]}>
+        <span>Code</span><span>5 days</span>
+        {#snippet side()}Side{/snippet}
+      </PlantRow>
+      <PlantRow name="Try 2" {...plants[0]} sibling={1} inset><span>4 days</span></PlantRow>
+      <PlantRow name="Half" {...plants[1]} size="half"><span>5 days</span><Button>Button</Button></PlantRow>
+    </Example>
+  </div>
+</main>
+
+<style>
+  main {
+    padding: var(--space-16);
+  }
+  h1 {
+    font: var(--text-24);
+    margin-bottom: var(--space-16);
+  }
+  /* A phone's width for every example, side by side on a computer */
+  .examples {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(2 * var(--column))), 1fr));
+    gap: 0 var(--space-24);
+    align-items: start;
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-12);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--text-12);
+  }
+  .swatches span {
+    display: block;
+    height: var(--touch);
+    border: var(--line-thin) solid var(--ink);
+  }
+  .space {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    font: var(--text-12);
+  }
+  .space i {
+    height: var(--space-16);
+    background: var(--ink);
+  }
+  .motion {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+  }
+  .box {
+    width: var(--column);
+    height: var(--touch);
+  }
+  .block {
+    height: 100%;
+    background: var(--ink);
+  }
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-16);
+  }
+  .tight {
+    gap: var(--space-4);
+  }
+  .stretch {
+    width: 100%;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: 100%;
+  }
+  .small {
+    font: var(--text-12);
+  }
+  .panel {
+    padding: var(--space-12);
+    font: var(--text-12);
+  }
+  .gap {
+    height: var(--space-24);
+  }
+</style>

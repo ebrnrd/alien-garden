@@ -1,0 +1,34 @@
+# Cosmic Garden: the real game
+
+Started 2026-12-28 to replace `prototype/wireframe`, which stays as the reference for how everything behaves. The look is explained in `docs/design_system.md`.
+
+Built with [Svelte](https://svelte.dev) (components), TypeScript (JavaScript that finds mistakes before the page runs) and Vite (puts the files together).
+
+## Start it
+Needs [Node](https://nodejs.org). In this folder:
+
+| Command | What it does |
+|---|---|
+| `npm install` | Once, and again whenever `package.json` changed: gets the tools |
+| `npm run dev` | Starts the game at http://localhost:5173. The gallery is at http://localhost:5173/gallery.html. Changes show at once |
+| `npm run check:types` | Looks for mistakes in the code |
+| `npm run check:design` | Looks for colours, sizes and times that don't come from the design, and for components missing in the gallery |
+| `npm run build` | Makes the finished files, in `dist/`. `npm run preview` shows them |
+
+## Where things are
+| Folder | |
+|---|---|
+| `src/design/` | Variables, basic styles, icons, motion |
+| `src/components/` | The parts all pages are made of |
+| `src/gallery/` | One page with every part in all its states |
+| `src/app/` | The game's pages. So far only the two bars |
+| `src/engine/` | The door to the code that draws the plants |
+| `scripts/` | Tools for building and checking |
+
+## The plants
+The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.
+
+Pictures are drawn in the background (`src/engine/painter.worker.ts`), so the page never stands still for them.
+
+## Next
+The laboratory, completely, with its motion. Then page by page: the user draws, Claude builds, the user comments. Before friends play: the server and signing in (`docs/before_the_prototype.md`).
