@@ -228,7 +228,7 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 | Soil | One piece of soil per star, under all its plants |
 | Finder | Behind the star's name at the top: the stars to go to, or plants by name while something is typed |
 
-**The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands below. A dashed line, from the ground up, marks where the next star begins (user). It is not a button, although dashes otherwise mean one.
+**The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands below. A dashed line, from the ground up, marks where the next star begins (user). It is not a button, although dashes otherwise mean one. Everything under the ground is black down to the bottom bar, so the button is warm grey (user).
 
 **With a finger,** a swipe always walks, a tap passes through the plant, and staying on it for a moment and then moving brushes it. **With a mouse,** passing over the plant brushes it, dragging or the wheel walks. The arrow keys walk too. Tapping another plant walks there.
 

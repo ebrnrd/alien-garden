@@ -295,7 +295,7 @@
           <button type="button" class="planet" onclick={() => oncatalogue(one.species, false)}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
         </div>
       </section>
-      <footer inert={searching}>
+      <footer class="on-black" inert={searching}>
         <div><Button size="large" wide onclick={() => oncatalogue(one.species, true)}>Open in the catalogue</Button></div>
       </footer>
     {/if}
