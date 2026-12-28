@@ -58,7 +58,7 @@ All **suggested**; motion is best judged in the gallery.
 | Tag | Filled: a measured number. Outlined: a property in words | yes |
 | ProgressBar | Thick for done, thin for left | yes |
 | Slider | A setting to drag | yes |
-| SettingTile | A setting at a glance; can be held down, like water | yes; turning around while held is suggested. It can also only show a value |
+| SettingTile | A setting at a glance; can be held down, like water | yes; turning around while held is suggested |
 | SectionLabel | The heading of a part of a list, from side to side. It stays below the top bar until the next one pushes it away. Black only for "Growing now" | changed by the user after the drawing |
 | SearchField | A search in the top bar | yes; 16 px text instead of 12, or iPhones zoom in |
 | Fold | A bar that opens a panel | yes |
@@ -196,11 +196,9 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 | Part | What it does |
 |---|---|
-| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary |
+| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`) |
 | Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once |
 | NamingScreen | The same without "New Discovery!", opened by the pencil |
-
-**The screen** has four parts: the plant, its name, the rings alone in the middle, and the settings of the day along the bottom edge, as in the laboratory. At the end the two buttons cover the settings, which have the same height, so nothing is ever empty and nothing jumps. The rings get a quarter of the height and the plant the rest, so it fits without scrolling from 500 px on. On a wide page the plant stands at the left. There is no line to move through the life here; the diary has it.
 
 **The plant leaves its case at the moment "Complete" is pressed**, so it is safe in the diary whatever happens afterwards. The garden isn't built yet; the choice is remembered for it (`out` of a plant).
 
@@ -211,7 +209,7 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | Moment | Motion |
 |---|---|
 | Complete | The page appears dot by dot over the laboratory, with the seed in the soil (user: nothing more than that). Then the plant lives its life, about a second for each day |
-| The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge, over the settings. Until then nothing shows that they will come (user) |
+| The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge. Until then nothing shows that they will come (user) |
 | A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
 | Less motion wanted | The end is there at once |
 

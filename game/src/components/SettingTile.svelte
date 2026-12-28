@@ -1,4 +1,4 @@
-<!-- One setting of a case at a glance: its icon and its value. A tap opens it. Without onclick and onhold it only shows them.
+<!-- One setting of a case at a glance: its icon and its value. A tap opens it.
      With onhold it is for holding down instead, like water: onhold(true) when a finger is down, onhold(false) when it lets go. Meanwhile it turns around. -->
 <script lang="ts">
   import type { IconName } from '../design/icons.ts';
@@ -25,43 +25,35 @@
   $effect(() => () => hold(false));
 </script>
 
-{#snippet content()}
+<button
+  type="button"
+  class={{ down, holds: onhold }}
+  aria-label="{label}: {value}"
+  {onclick}
+  onpointerdown={(event) => {
+    if (!onhold) return;
+    event.stopPropagation(); // holding is not the start of a swipe
+    event.currentTarget.setPointerCapture(event.pointerId);
+    hold(true);
+  }}
+  onpointerup={() => hold(false)}
+  onpointercancel={() => hold(false)}
+  onblur={() => hold(false)}
+  onkeydown={(event) => {
+    if (onhold && isPress(event)) {
+      event.preventDefault();
+      hold(true);
+    }
+  }}
+  onkeyup={(event) => isPress(event) && hold(false)}
+  oncontextmenu={(event) => onhold && event.preventDefault()}
+>
   <Icon name={icon} size="large" />
   <span>{value}</span>
-{/snippet}
-
-{#if !onclick && !onhold}
-  <div class="tile" role="group" aria-label="{label}: {value}">{@render content()}</div>
-{:else}
-  <button
-    type="button"
-    class={['tile', { down, holds: onhold }]}
-    aria-label="{label}: {value}"
-    {onclick}
-    onpointerdown={(event) => {
-      if (!onhold) return;
-      event.stopPropagation(); // holding is not the start of a swipe
-      event.currentTarget.setPointerCapture(event.pointerId);
-      hold(true);
-    }}
-    onpointerup={() => hold(false)}
-    onpointercancel={() => hold(false)}
-    onblur={() => hold(false)}
-    onkeydown={(event) => {
-      if (onhold && isPress(event)) {
-        event.preventDefault();
-        hold(true);
-      }
-    }}
-    onkeyup={(event) => isPress(event) && hold(false)}
-    oncontextmenu={(event) => onhold && event.preventDefault()}
-  >
-    {@render content()}
-  </button>
-{/if}
+</button>
 
 <style>
-  .tile {
+  button {
     display: flex;
     flex-direction: column;
     align-items: center;
