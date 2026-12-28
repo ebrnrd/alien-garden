@@ -97,8 +97,8 @@
       <Button size="large" look="text" wide>Large text</Button>
     </Example>
 
-    <Example name="SquareButton" about="Only an icon, with or without a number." both>
-      <div class="line"><SquareButton icon="seeds" label="Seeds" badge={2} /><SquareButton icon="player" label="Player" /></div>
+    <Example name="SquareButton" about="Only an icon, with or without a number. Flat, without the shadow, in the top bar." both>
+      <div class="line"><SquareButton icon="seeds" label="Seeds" badge={2} flat /><SquareButton icon="player" label="Player" flat /><SquareButton icon="out" label="See the whole plant" /></div>
     </Example>
 
     <Example name="Tag" about="Filled for measured numbers, outlined for properties in words. Three sizes." both>

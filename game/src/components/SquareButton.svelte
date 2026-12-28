@@ -1,4 +1,5 @@
-<!-- A button that is only an icon in a square, such as seeds and player in the top bar. badge: a number at its corner. -->
+<!-- A button that is only an icon in a square, such as seeds and player in the top bar. badge: a number at its corner.
+     flat: without the dashed shadow, as in the top bar. -->
 <script lang="ts">
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import type { IconName } from '../design/icons.ts';
@@ -10,13 +11,14 @@
     /** What it does, for screen readers */
     label: string;
     badge?: number;
+    flat?: boolean;
   }
-  let { icon, label, badge, ...rest }: Props = $props();
+  let { icon, label, badge, flat = false, ...rest }: Props = $props();
 </script>
 
 <button type="button" {...rest} aria-label={badge === undefined ? label : `${label}: ${badge}`}>
   <Icon name={icon} />
-  <Shadow />
+  {#if !flat}<Shadow />{/if}
   {#if badge !== undefined}<span class="badge">{badge}</span>{/if}
 </button>
 

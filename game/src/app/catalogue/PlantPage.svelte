@@ -39,7 +39,7 @@
   // ---- the picture is as large as fits, with the name still in view below. On a wide page the words stand beside it
   const WIDE = 720;
   const WORDS = 130;
-  const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line-thin');
+  const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line');
   const offered = $derived(isOffered(species));
   const room = $derived(height - (offered ? FOOTER : 0));
   const wide = $derived(width >= WIDE);
@@ -94,7 +94,7 @@
       </div>
     </div>
   </div>
-  <footer class="on-black" hidden={!offered} transition:dissolve>
+  <footer class="on-grey" hidden={!offered} transition:dissolve>
     <div><Button size="large" wide disabled={full} onclick={take}>{full ? `You hold ${MOST_SEEDS} seeds` : 'Get a seed'}</Button></div>
   </footer>
   <div class="return" transition:dissolve><Button look="outline" icon="back" onclick={onback}>Plants</Button></div>
@@ -228,7 +228,7 @@
   footer {
     position: relative;
     padding: var(--space-12) var(--space-16) var(--space-16);
-    border-top: var(--line-thin) solid var(--faint);
+    border-top: var(--line) solid var(--ink);
   }
   footer div {
     max-width: var(--tray);
