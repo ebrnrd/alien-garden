@@ -27,7 +27,7 @@
     <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Distance ' : ''}{distance}</Tag>
   </div>
   <div class="tags">
-    {#each planet.labels as label}<Tag wrap size={large ? 'large' : 'small'}>{label}</Tag>{/each}
+    {#each planet.labels as label}<Tag wrap size={large ? 'large' : 'normal'}>{label}</Tag>{/each}
   </div>
 </div>
 

@@ -70,6 +70,7 @@
   }
   .first {
     gap: var(--space-8);
+    margin-bottom: var(--space-4);
   }
   .labels {
     flex-wrap: wrap;

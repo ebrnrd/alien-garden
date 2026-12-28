@@ -27,10 +27,10 @@ export function planOf(width: number, height: number, count: number) {
     if (wide) {
       const x = width / 2 + (i - (count - 1) / 2) * Math.min(width / count, 400);
       const y = edge + free * (0.25 + 0.24 * i * between);
-      return { x, y, size, info: { x: x - 110, y: y + size * DISC + 20, width: 220 } };
+      return { x, y, size, info: { x: x - 110, y: y + size * DISC + 24, width: 220 } };
     }
     const y = edge + free * (0.27 + 0.542 * i * between);
-    return { x: left + 57.5, y, size, info: { x: left + 157, y, width: column - 157 - 16 } };
+    return { x: left + 57.5, y, size, info: { x: left + 161, y, width: column - 161 - 16 } };
   });
   // The orbits go through the planets
   const middle = { x: width / 2, y: wide ? edge - radius : -130 };
