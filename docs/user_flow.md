@@ -393,6 +393,16 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - Label and controls together are 98 high, which leaves exactly the height a case needs at full width. This needs a screen of 390 × 748. On a shorter one (a phone's browser with its bars) the whole wireframe shrinks, with a margin at both sides.
 - This is structure, not style: how the case looks is the user's to design (Figma).
 
+**The laboratory in the final look** (2026-12-28, awaits verdict; `look.css`, `look-icons.css`)
+- Built from the user's Figma design (section "Prototype"): the top and bottom bar on every page, and the laboratory. The other pages still have the wireframe's look.
+- **The sky of a case is warm grey** (user). The light setting makes it white from the top left, or darker from the bottom right, in the same dither as the plants. In the middle (50 %) it is plain. It follows the slider at once.
+- **A dashed edge means "button"** (user): it is the button's shadow. Pressed, the button goes down onto it. Suggested: the square buttons at the top have it too.
+- The case is as wide as the screen at real size, no longer scaled as a whole. Where it is too high for that, the plant's picture gets a little smaller and only sky and ground go on to the edges.
+- Suggested, for short screens (a phone's browser with its bars): the small cases move up into the top bar, and the guide's button shows only its icon. Without this the plant would lose about a third of its width.
+- Suggested: a line of 2 px around the case, because a warm grey sky would melt into the warm grey page.
+- Tapping the planet's name opens its plants in the catalogue (Claude's reading of the underline).
+- The star's brightness should also be on the system page; the user wants to leave that for later.
+
 **Still missing:** signing in, what changed while you were away, the computer layout.
 
 # From here to the prototype

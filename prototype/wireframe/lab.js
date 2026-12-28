@@ -1,28 +1,29 @@
 // The laboratory: one large case, as wide as the screen, and three small ones to switch. A case is one object: glass, soil, and a base with its label, settings and water. All of it slides when the case changes. The plants are drawn by real.js.
+const mi = n => `<i class="mi mi-${n}" aria-hidden="true"></i>`; // an icon of the new look (look-icons.css)
 const Lab = (() => {
-  const root = $('lab'), K = [['t', 'Temperature', 'temperature', 0, 40, v => v + '°'], ['l', 'Light', 'sun', 0, 100, v => v + ' %'], ['h', 'Humidity', 'cloud', 0, 100, v => v + ' %'], ['so', 'Soil', 'shovel', 0, 4, v => SOIL[v]]];
-  root.innerHTML = `<div id="mini"></div><div id="stage"><div id="track"><div class="peek" id="pl" inert></div><div id="case"><div id="cpic"></div><div id="cbtn"></div><button id="zb" class="ic" hidden aria-label="Zoom out">${icon('zoom-out')}</button></div><div class="base"><div id="row" class="lb"></div><div id="tiles" class="tl"></div></div><div class="peek" id="pr" inert></div></div></div>`;
-  let open = null, sig = '', view = [80, 108, 1], goal = view, cam = 0, near = 0;
+  const root = $('lab'), K = [['t', 'Temperature', 'temperature', 0, 40, v => v + '°'], ['l', 'Light', 'light', 0, 100, v => v + '%'], ['h', 'Humidity', 'humidity', 0, 100, v => v + '%'], ['so', 'Soil', 'soil', 0, 4, v => SOIL[v]]];
+  root.innerHTML = `<div id="mini"></div><div id="stage"><div id="track"><div class="unit" id="pl" inert></div><div class="unit"><div id="case"><div id="cpic"></div><div id="cbtn"></div><button id="zb" class="sq" hidden aria-label="Zoom out">${icon('zoom-out')}</button></div><div class="base"><div id="row" class="lb"></div><div id="tiles" class="tl"></div></div></div><div class="unit" id="pr" inert></div></div></div>`;
+  let open = null, sig = '', view = null, goal = null, cam = 0, near = 0;
   const C = () => S.cases[S.at], hollow = c => c.s === 'empty' || c.s === 'ready', seedOf = c => S.seeds.find(p => p.id === c.holds);
   const title = c => secret(c) || c.un && !World.name(c.key) ? 'Unknown' : nameOf(c.key);
 
   function mini() {
-    $('mini').innerHTML = S.cases.map((c, i) => `<button aria-pressed="${i === S.at}" aria-label="Case ${i + 1}${hollow(c) ? ', empty' : c.s === 'done' ? ', fully grown' : c.s === 'dead' ? ', dead' : ''}">${hollow(c) ? icon('plus', 18) : '<canvas width="132" height="156" aria-hidden="true"></canvas>'}${c.s === 'done' ? `<span class="flag">${icon('check')}</span>` : c.s === 'dead' ? `<span class="flag">${icon('x')}</span>` : ''}</button>`).join('');
+    $('mini').innerHTML = S.cases.map((c, i) => `<button aria-pressed="${i === S.at}" aria-label="Case ${i + 1}${hollow(c) ? ', empty' : c.s === 'done' ? ', fully grown' : c.s === 'dead' ? ', dead' : ''}">${hollow(c) ? '' : '<canvas width="124" height="156" aria-hidden="true"></canvas>'}${c.s === 'done' ? `<span class="flag">${mi('check')}</span>` : c.s === 'dead' ? `<span class="flag">${mi('cross')}</span>` : ''}</button>`).join('');
     many($('mini'), 'button').forEach((b, i) => { b.onclick = () => to(i); const e = one(b, 'canvas'); if (e) Real.tiny(i, e); });
   }
   // Changing the case: the track with the cases slides sideways. The neighbours wait outside the screen, 8 apart.
-  const WIDE = 390, HIGH = WIDE * 216 / 160, STEP = WIDE + 8; let busy = 0, land = null;
+  const step = () => geo.W + 8, U = () => geo.w / 160, home = () => [80, 216 - geo.G / 2 / U(), 1]; let busy = 0, land = null; // home: the part of the picture in the middle of the glass when not zoomed in
   const shift = (x, ms) => { $('track').style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.2,1)` : 'none'; $('track').style.transform = x ? `translateX(${x}px)` : ''; };
-  const button = c => c.s === 'empty' ? '<button class="bt">Choose a seed</button>' : c.s === 'ready' ? '<button class="bt go">Plant the seed</button>' : '';
-  const put = (e, i) => { const x = Real.at(i); if (x.parentNode !== e) { x.style.transform = ''; e.replaceChildren(x); } }; // each picture is in one place at a time
+  const button = c => c.s === 'empty' ? '<button class="btn">Choose a seed</button>' : c.s === 'ready' ? '<button class="btn">Plant the seed</button>' : '';
+  const put = (e, i) => { const x = Real.at(i); x.style.left = (geo.W - geo.w) / 2 + 'px'; x.style.top = Math.round(geo.G - geo.h) + 'px'; if (x.parentNode !== e) { x.style.transform = ''; e.replaceChildren(Real.sky(i), x); } }; // each picture is in one place at a time
   const beside = (e, i) => { const c = S.cases[i]; e.innerHTML = c ? `<div class="glass"><span class="full"></span><span class="cb">${button(c)}</span></div><div class="base"><div class="lb">${label(c)}</div><div class="tl">${ended(c) ? end(c) : knobs(c)}</div></div>`.replace(/ id="\w+"/g, '') : ''; if (c) put(one(e, '.full'), i); };
   function finish() { if (busy) { clearTimeout(busy); busy = 0; land(); } }
   function to(i) {
     finish(); if (i < 0 || i > 2 || i === S.at) return shift(0, 200);
-    const next = i > S.at; zoom(80, 108, 1, true); beside($(next ? 'pr' : 'pl'), i);
+    const next = i > S.at; zoom(0, 0, 1, true); beside($(next ? 'pr' : 'pl'), i);
     many($('mini'), 'button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
     land = () => { S.at = i; open = null; shift(0); draw(); save(); };
-    shift(next ? -STEP : STEP, calm ? 1 : 280); busy = setTimeout(finish, calm ? 1 : 290);
+    shift(next ? -step() : step(), calm ? 1 : 280); busy = setTimeout(finish, calm ? 1 : 290);
   }
   function stage() {
     const c = C(); put($('cpic'), S.at); show();
@@ -36,25 +37,19 @@ const Lab = (() => {
     S.seeds = S.seeds.filter(x => x !== p);
     open = null; save(); draw(); Shell.top();
   }
-  const facts = key => { const q = spec(key).planet; return `${q.name}, ${degrees(q)}, ${sysOf(spec(key).n).lum}, ${q.d}`; };
+  // The planet's numbers, short: 4–26°C, 0.30L, 1.39AU
+  const facts = q => [`${String(q.t[0]).replace('-', '−')}–${q.t[1]}°C`, sysOf(q.n ?? S.sys).lum.replace(' L☉', 'L'), q.d.replace(' ', '')].map(x => `<span class="tag">${x}</span>`).join('');
+  const where = key => { const q = spec(key).planet; return `<button class="pl" data-key="${key}">${mi('planet')}<span>${q.name}</span></button>${facts({ ...q, n: spec(key).n })}`; };
   function row() {
-    const c = C(), r = $('row');
-    if (open) {
-      const k = K.find(k => k[0] === open);
-      r.innerHTML = `<label for="sl" style="width:84px;flex:none">${k[1]}</label><input id="sl" type="range" min="${k[3]}" max="${k[4]}" step="1" value="${c[open]}" style="flex:1;min-width:0"><button class="ic in" aria-label="Close">${icon('check')}</button>`;
-      let from = k[5](c[open]);
-      $('sl').oninput = e => { c[k[0]] = +e.target.value; tiles(); };
-      $('sl').onchange = () => { const v = k[5](c[k[0]]); if (v !== from) note(c, { so: 's' }[k[0]] || k[0], v, from); from = v; sync(); save(); };
-      one(r, '.ic').onclick = () => { open = null; row(); tiles(); }; return;
-    }
-    r.innerHTML = label(c); if ($('more')) $('more').onclick = more;
+    const r = $('row'); r.innerHTML = label(C()); if ($('more')) $('more').onclick = more;
+    const p = one(r, '.pl'); if (p) p.onclick = () => { const x = spec(p.dataset.key); Cat.open(null, x.n, x.p); };
   }
   function label(c) {
-    if (c.s === 'empty') return '<div style="color:var(--soft)">Empty case</div>';
-    if (c.s === 'ready') { const q = spec(seedOf(c).key).planet; return `<div style="flex:1;line-height:1.4;font-size:12px"><div style="font-weight:500">${facts(seedOf(c).key)}</div><div style="color:var(--soft)">${q.l.join(' · ')}</div></div>`; }
-    // The planet's numbers stay in view: they are needed to set the values. Its labels are behind the dots.
-    const state = c.s === 'done' ? 'Fully grown' : c.s === 'dead' ? 'Dead' : '';
-    return `<div style="flex:1;min-width:0;white-space:nowrap;line-height:17px"><div style="display:flex;align-items:baseline;gap:8px;font-size:12px"><span style="font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis">${esc(title(c))}</span><span style="color:var(--soft)">Day ${dayAt(len(tryOf(c))) + 1}</span>${state ? `<b style="font-weight:600">${state}</b>` : ''}</div><div style="font-size:12px">${facts(c.key)}</div></div><button class="ic in" id="more" aria-label="More about this plant">${icon('dots')}</button>`;
+    if (c.s === 'empty') return '<div class="who1"><span class="nm1 dim">Empty case</span></div>';
+    if (c.s === 'ready') { const k = seedOf(c).key; return `<div class="who1 tightly"><div class="l2">${where(k)}</div><div class="l3">${spec(k).planet.l.map(x => `<span class="tag line">${x}</span>`).join('')}</div></div>`; }
+    // The planet's numbers stay in view: they are needed to set the values. Its labels are behind the dots. The day gives way to a long name once the plant has ended.
+    const state = c.s === 'done' ? 'Fully grown' : c.s === 'dead' ? 'Dead' : '', t = title(c);
+    return `<div class="who1"><div class="l1"><span class="nm1">${esc(t)}</span>${state && t.length > 16 ? '' : `<span class="dim">Day ${dayAt(len(tryOf(c))) + 1}</span>`}${state ? `<span>${state}</span>` : ''}</div><div class="l2">${where(c.key)}</div></div>${state ? '' : `<button id="more" aria-label="More about this plant">${mi('more')}</button>`}`;
   }
   // The plant leaves its case: it moves into the diary, and into the garden if it lived.
   function harvest(end) {
@@ -71,65 +66,77 @@ const Lab = (() => {
     if ($('yes')) $('yes').onclick = () => { harvest('gone'); Shell.shut(); draw(); };
   }
   let pour = 0;
-  const ended = c => c.s === 'done' || c.s === 'dead', end = c => `<button id="end" class="end${c.s === 'done' ? ' go' : ''}">${c.s === 'dead' ? 'Clear the case' : 'Complete'}</button>`, part = (k, c) => (c[k[0]] - k[3]) / (k[4] - k[3]) * 100 + '%';
-  const knobs = c => K.map(k => `<button data-k="${k[0]}">${icon(k[2])}<b>${k[5](c[k[0]])}</b><div class="bar"><span style="width:${part(k, c)}"></span></div></button>`).join('') + `<button id="wat" class="wat" aria-label="Water, hold to pour">${icon('droplet')}<b>Water</b><span id="wf" class="wf">${feel(c.wet)}</span></button>`;
+  const ended = c => c.s === 'done' || c.s === 'dead', end = c => `<button id="end" class="btn">${c.s === 'dead' ? 'Clear the case' : 'Complete'}</button>`;
+  const knob = (k, c) => `<button data-k="${k[0]}">${mi(k[2])}<b>${k[5](c[k[0]])}</b></button>`, water = c => `<button id="wat" class="wat" aria-label="Water, hold to pour">${mi('water')}<b id="wf">${feel(c.wet)}</b></button>`;
+  const knobs = c => knob(K[0], c) + knob(K[1], c) + water(c) + knob(K[2], c) + knob(K[3], c);
+  // The bottom row shows all settings, or the one that is being changed, or one button when nothing is left to set. shown: which of these is on the page
+  let shown = '';
   function tiles() {
-    const c = C(), box = $('tiles');
-    // Nothing is left to set: one button takes the place of the controls
-    if (ended(c)) {
-      box.innerHTML = end(c);
-      $('end').onclick = c.s === 'done' ? () => Finish.start(harvest()) : () => { harvest(); draw(); }; return;
+    const c = C(), box = $('tiles'), what = S.at + (ended(c) ? c.s : open || 'all');
+    if (what !== shown || !box.firstChild) {
+      shown = what; box.className = 'tl' + (open && !ended(c) ? ' set' : '');
+      if (ended(c)) { box.innerHTML = end(c); $('end').onclick = c.s === 'done' ? () => Finish.start(harvest()) : () => { harvest(); draw(); }; return; }
+      if (open) slider(c, box, K.find(k => k[0] === open)); else all(c, box);
     }
-    if (!one(box, '#wat')) {
-      box.innerHTML = knobs(c);
-      many(box, '[data-k]').forEach(b => b.onclick = () => { open = open === b.dataset.k ? null : b.dataset.k; row(); tiles(); });
-      const w = $('wat'), stop = () => { if (!pour) return; clearInterval(pour); pour = 0; note(C(), 'w', 'Watered'); sync(); mini(); save(); };
-      const go = () => { const c = C(); if (pour || c.s === 'done' || c.s === 'dead') return; let was = performance.now(); pour = setInterval(() => { const t = performance.now(); Grow.pour(c, 9 * (t - was) / 1000); was = t; $("wf").textContent = feel(c.wet); Real.sync(); }, 40); };
-      w.onpointerdown = e => { w.setPointerCapture(e.pointerId); go(); }; w.onpointerup = w.onpointercancel = w.onblur = stop; w.oncontextmenu = e => e.preventDefault();
-      w.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); go(); } }; w.onkeyup = stop;
-    }
-    K.forEach(k => { const b = one(box, `[data-k="${k[0]}"]`); b.setAttribute('aria-pressed', open === k[0]); b.setAttribute('aria-label', `${k[1]} ${k[5](c[k[0]])}`); one(b, 'b').textContent = k[5](c[k[0]]); one(b, '.bar span').style.width = part(k, c); });
-    $("wf").textContent = feel(c.wet);
+    if (ended(c)) return;
+    many(box, '[data-k]').forEach(b => { const k = K.find(k => k[0] === b.dataset.k); b.setAttribute('aria-label', `${k[1]} ${k[5](c[k[0]])}`); one(b, 'b').textContent = k[5](c[k[0]]); });
+    if ($('wf')) $('wf').textContent = feel(c.wet);
+  }
+  const choose_ = k => { open = k; tiles(); };
+  function slider(c, box, k) {
+    box.innerHTML = `${knob(k, c)}<div class="sl1"><label for="sl">${k[1]}</label><input id="sl" type="range" min="${k[3]}" max="${k[4]}" step="1" value="${c[open]}"></div><button class="ok" aria-label="Done">${mi('check')}</button>`;
+    const sl = $('sl'), fill = () => sl.style.setProperty('--at', (sl.value - k[3]) / (k[4] - k[3])); let from = k[5](c[open]); fill();
+    sl.oninput = () => { c[k[0]] = +sl.value; fill(); tiles(); if (k[0] === 'l') { Real.sync(); mini(); } };
+    sl.onchange = () => { const v = k[5](c[k[0]]); if (v !== from) note(c, { so: 's' }[k[0]] || k[0], v, from); from = v; sync(); save(); };
+    one(box, '[data-k]').onclick = one(box, '.ok').onclick = () => choose_(null);
+  }
+  function all(c, box) {
+    box.innerHTML = knobs(c); many(box, '[data-k]').forEach(b => b.onclick = () => choose_(b.dataset.k));
+    const w = $('wat'), stop = () => { w.classList.remove('on'); if (!pour) return; clearInterval(pour); pour = 0; note(C(), 'w', 'Watered'); sync(); mini(); save(); };
+    const go = () => { const c = C(); if (pour || ended(c)) return; w.classList.add('on'); let was = performance.now(); pour = setInterval(() => { const t = performance.now(); Grow.pour(c, 9 * (t - was) / 1000); was = t; if ($('wf')) $('wf').textContent = feel(c.wet); Real.sync(); }, 40); };
+    w.onpointerdown = e => { w.setPointerCapture(e.pointerId); go(); }; w.onpointerup = w.onpointercancel = w.onblur = stop; w.oncontextmenu = e => e.preventDefault();
+    w.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); go(); } }; w.onkeyup = stop;
   }
   function draw() { sig = mark(); Real.sync(); mini(); stage(); row(); tiles(); }
   const mark = () => S.cases.map(c => hollow(c) ? c.s + c.holds : `${c.s}${c.key}${c.days.length}${Math.round(age(c) * 40)}${Math.round(c.days.at(-1).c * 25)}`).join() + S.at;
-  function tick() { if (!d && !busy && !sw) Real.sync(); if (mark() === sig || pour || d || busy || sw) return; if (C().s !== 'grow' && !hollow(C())) open = null; if (open) { sig = mark(); Real.sync(); mini(); stage(); } else draw(); }
+  function tick() { if (!d && !busy && !sw) Real.sync(); if (mark() === sig || pour || d || busy || sw) return; if (C().s !== 'grow' && !hollow(C())) open = null; draw(); }
 
   // ---------- touching: a drag brushes, a double tap or a pinch zooms; zoomed in, a drag moves the view ----------
-  const box = $('case'), lim = (q, h, z) => Math.max(h / 2 / z, Math.min(h - h / 2 / z, q)), big = () => goal[2] > 1, fingers = new Map();
+  // The view is a point of the picture (160 x 216) that stands in the middle of the glass, and how many times enlarged
+  const box = $('case'), lim = (q, all, half) => Math.max(half, Math.min(all - half, q)), big = () => goal[2] > 1, fingers = new Map(); goal = view = home();
   let d = null, last = null, gap = 0;
-  function show() { const [x, y, z] = view, u = WIDE / 160 * z; Real.at(S.at).style.transform = z === 1 ? '' : `translate(${(WIDE / 2 - x * u).toFixed(2)}px,${(HIGH / 2 - y * u).toFixed(2)}px) scale(${z.toFixed(3)})`; }
+  function show() { const [x, y, z] = view, u = U() * z; Real.at(S.at).style.transform = !cam && z === 1 ? '' : `translate(${(geo.w / 2 - x * u).toFixed(2)}px,${(geo.h - geo.G / 2 - y * u).toFixed(2)}px) scale(${z.toFixed(3)})`; }
   function glide() { let far = 0; view = view.map((q, i) => { const e = goal[i] - q; far += Math.abs(e); return q + e * .2; }); if (far < .02) { view = goal.slice(); cam = 0; } else cam = requestAnimationFrame(glide); show(); }
-  function zoom(x, y, z, now) { goal = [lim(x, 160, z), lim(y, 216, z), z]; $('zb').hidden = z === 1; if (z > 1) { Real.rest(); near ||= setTimeout(() => { if (big()) Real.closer(S.at); }, calm ? 0 : 450); } else { clearTimeout(near); near = 0; Real.away(S.at); } if (now || calm) { view = goal.slice(); show(); } else if (!cam) cam = requestAnimationFrame(glide); }
-  const spot = e => { const r = box.getBoundingClientRect(), k = 160 / WIDE / view[2] / scale; return [view[0] - 80 / view[2] + (e.clientX - r.left) * k, view[1] - 108 / view[2] + (e.clientY - r.top) * k]; };
+  function zoom(x, y, z, now) { goal = z === 1 ? home() : [lim(x, 160, geo.W / 2 / U() / z), lim(y, 216, geo.G / 2 / U() / z), z]; $('zb').hidden = z === 1; if (z > 1) { Real.rest(); near ||= setTimeout(() => { if (big()) Real.closer(S.at); }, calm ? 0 : 450); } else { clearTimeout(near); near = 0; Real.away(S.at); } if (now || calm) { view = goal.slice(); show(); } else if (!cam) cam = requestAnimationFrame(glide); }
+  const spot = e => { const r = box.getBoundingClientRect(), k = 1 / U() / view[2]; return [view[0] + (e.clientX - r.left - geo.W / 2) * k, view[1] + (e.clientY - r.top - geo.G / 2) * k]; };
   const ground = e => !big() && spot(e)[1] > 144; // roots don't react to touch, so a drag there changes the case
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
   box.onpointerdown = e => { if (e.target.closest('button') || hollow(C())) return; box.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); if (fingers.size === 2) { gap = apart(); d = last = sw = null; shift(0); return; } d = { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, at: spot(e), far: 0, ground: ground(e) }; };
   box.onpointermove = e => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
-    if (fingers.size === 2 && gap) { const a = apart(); if (a - gap > 40 && !big()) { const [p, q] = [...fingers.values()].map(spot); zoom((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2); gap = 0; } else if (gap - a > 40 && big()) { zoom(80, 108, 1); gap = 0; } return; }
+    if (fingers.size === 2 && gap) { const a = apart(); if (a - gap > 40 && !big()) { const [p, q] = [...fingers.values()].map(spot); zoom((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2); gap = 0; } else if (gap - a > 40 && big()) { zoom(0, 0, 1); gap = 0; } return; }
     if (!d) { if (e.pointerType === 'mouse' && !e.buttons && !big() && !hollow(C())) Real.brush(S.at, e); return; } const dx = e.clientX - d.x, dy = e.clientY - d.y; d.far += Math.abs(dx) + Math.abs(dy); d.x = e.clientX; d.y = e.clientY; if (d.far < 8) return;
-    if (big()) { const k = 160 / WIDE / goal[2] / scale; zoom(goal[0] - dx * k, goal[1] - dy * k, goal[2], true); } else if (!d.ground) Real.brush(S.at, e);
+    if (big()) { const k = 1 / U() / goal[2]; zoom(goal[0] - dx * k, goal[1] - dy * k, goal[2], true); } else if (!d.ground) Real.brush(S.at, e);
   };
   const lift = e => { Real.rest(); fingers.delete(e.pointerId); if (!fingers.size) gap = 0; };
-  box.onpointerup = e => { lift(e); if (d && d.far < 8) { const t = performance.now(); if (last && t - last.t < 320 && Math.hypot(d.px - last.x, d.py - last.y) < 30) { last = null; big() ? zoom(80, 108, 1) : zoom(d.at[0], d.at[1], 2); } else last = { t, x: d.px, y: d.py }; } else last = null; d = null; };
+  box.onpointerup = e => { lift(e); if (d && d.far < 8) { const t = performance.now(); if (last && t - last.t < 320 && Math.hypot(d.px - last.x, d.py - last.y) < 30) { last = null; big() ? zoom(0, 0, 1) : zoom(d.at[0], d.at[1], 2); } else last = { t, x: d.px, y: d.py }; } else last = null; d = null; };
   box.onpointercancel = e => { lift(e); d = last = null; };
   box.onpointerleave = Real.rest;
-  $('zb').onclick = () => zoom(80, 108, 1);
+  $('zb').onclick = () => zoom(0, 0, 1);
   // Swiping anywhere but on the plant above the ground, the slider and the water moves the cases with the finger.
   let sw = null, slid = false;
   root.addEventListener('pointerdown', e => { slid = false; if (!e.isPrimary || e.target.closest('input, #wat') || e.target.closest('#case') && !hollow(C()) && (fingers.size > 1 || !ground(e))) return; finish(); sw = { id: e.pointerId, x: e.clientX, l: e.clientX, t: performance.now(), v: 0, on: false }; });
   root.addEventListener('pointermove', e => {
-    if (!sw || e.pointerId !== sw.id) return; let dx = (e.clientX - sw.x) / scale; const t = performance.now();
-    if (!sw.on) { if (Math.abs(dx) < 8) return; sw.on = slid = true; d = last = null; fingers.clear(); sw.x += Math.sign(dx) * 8 * scale; dx -= Math.sign(dx) * 8; root.setPointerCapture(e.pointerId); zoom(80, 108, 1, true); }
-    sw.v = .6 * sw.v + .4 * (e.clientX - sw.l) / scale / Math.max(4, t - sw.t); sw.l = e.clientX; sw.t = t;
-    const end = dx > 0 ? S.at === 0 : S.at === 2; shift(end ? dx * .25 : Math.max(-STEP, Math.min(STEP, dx)));
+    if (!sw || e.pointerId !== sw.id) return; let dx = e.clientX - sw.x; const t = performance.now();
+    if (!sw.on) { if (Math.abs(dx) < 8) return; sw.on = slid = true; d = last = null; fingers.clear(); sw.x += Math.sign(dx) * 8; dx -= Math.sign(dx) * 8; root.setPointerCapture(e.pointerId); zoom(0, 0, 1, true); }
+    sw.v = .6 * sw.v + .4 * (e.clientX - sw.l) / Math.max(4, t - sw.t); sw.l = e.clientX; sw.t = t;
+    const end = dx > 0 ? S.at === 0 : S.at === 2; shift(end ? dx * .25 : Math.max(-step(), Math.min(step(), dx)));
   });
-  const release = e => { if (!sw || e.pointerId !== sw.id) return; const q = sw, dx = (e.clientX - q.x) / scale, v = performance.now() - q.t < 80 ? q.v : 0; sw = null; if (!q.on) return; const go = e.type === 'pointerup' && (Math.abs(dx) > 110 || Math.abs(v) > .35 && v * dx > 0); to(go ? S.at + (dx < 0 ? 1 : -1) : S.at); };
+  const release = e => { if (!sw || e.pointerId !== sw.id) return; const q = sw, dx = e.clientX - q.x, v = performance.now() - q.t < 80 ? q.v : 0; sw = null; if (!q.on) return; const go = e.type === 'pointerup' && (Math.abs(dx) > 110 || Math.abs(v) > .35 && v * dx > 0); to(go ? S.at + (dx < 0 ? 1 : -1) : S.at); };
   root.addEventListener('pointerup', release); root.addEventListener('pointercancel', release);
   root.addEventListener('click', e => { if (slid) { slid = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
-  Real.on(() => pour || d || busy || sw || cam, () => { mini(); show(); if (big()) Real.closer(S.at); }); addEventListener('resize', () => { if (root.classList.contains('on')) draw(); });
+  Real.on(() => pour || d || busy || sw || cam, () => { mini(); show(); if (big()) Real.closer(S.at); }); addEventListener('resize', () => { zoom(0, 0, 1, true); if (root.classList.contains('on')) draw(); });
 
   return {
     root, tick, show() { finish(); draw(); }, hide() { finish(); sw = null; shift(0); },

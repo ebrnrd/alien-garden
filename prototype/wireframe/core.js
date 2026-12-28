@@ -4,14 +4,21 @@ const $ = id => document.getElementById(id);
 const one = (r, s) => r.querySelector(s), many = (r, s) => [...r.querySelectorAll(s)];
 const F = x => x.toFixed(1), cl = x => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
 const two = v => String(v).padStart(2, '0');
-// How much the sketch is scaled: on a small screen it shrinks or grows until all of it (390 x 748) fits.
-let scale = 1;
+// The laboratory and the bars are laid out for the real size of the screen (geo). The other screens are still drawn for 390 x 748 and scaled as a whole (scale), below the same bars.
+//   geo: W, H the screen;  head: height above the case;  G the glass of a case;  w, h the picture of the plant in it, always 160 x 216 in shape;  tight: a short screen, where the small cases move up into the top bar
+const BASE = 135, NAV = 61, SHAPE = 'cosmic-garden-wireframe-shape', SHAPES = [[360, 640], [360, 800], [390, 844]];
+let scale = 1, geo = {};
+function measure(W, H) {
+  const at = head => { const G = H - head - BASE - NAV, w = W - 2 * Math.ceil(Math.max(0, W - G * 160 / 216) / 2); return { W, H, head, G, w, h: w * 216 / 160 }; }, a = at(108);
+  return a.w < W * .85 ? { ...at(58), tight: true } : { ...a, tight: false };
+}
 function fit() {
-  const small = Math.min(screen.width, innerWidth) < 600, a = document.activeElement;
+  const small = Math.min(screen.width, innerWidth) < 600, a = document.activeElement, ph = $('ph');
   if (small && a && a.tagName === 'INPUT' && a.type === 'text') return; // the keyboard is open
-  scale = small && innerHeight > 100 ? Math.min(innerWidth / 390, innerHeight / 748) : 1;
-  document.documentElement.classList.toggle('phone', small);
-  $('ph').style.transform = scale === 1 ? '' : `scale(${scale})`; $('ph').style.left = small ? (innerWidth - 390 * scale) / 2 + 'px' : '';
+  let [W, H] = small ? [innerWidth, Math.max(480, innerHeight)] : SHAPES[localStorage.getItem(SHAPE) ?? 1] || SHAPES[1];
+  geo = measure(W, H); scale = Math.min(W / 390, (H - NAV) / 686); document.documentElement.classList.toggle('phone', small);
+  ph.style.width = W + 'px'; ph.style.height = H + 'px'; ph.style.setProperty('--head', geo.head + 'px'); ph.classList.toggle('tight', geo.tight);
+  ph.style.setProperty('--fit', scale === 1 && W === 390 ? 'none' : `translateX(${(W - 390 * scale) / 2}px) scale(${scale})`);
 }
 fit(); addEventListener('resize', fit);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

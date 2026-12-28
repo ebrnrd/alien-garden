@@ -30,16 +30,16 @@ const Past = (() => {
   }
   const GLASS = 0xff030201, open_ = Ground.open; Ground.open = (d, g) => { open_(d, g); if (g.glass) for (let o = 0; o < d.length; o++) if (d[o] === GLASS) d[o] = 0; }; // a colour no plant has
   function clear(v) { const s = Ground.shape(v.base), g = Ground.make(v.W, v.H, v.PX, { ground: GROUND, surface: s, dim: Ground.dim, wet: .5 }); for (let o = 0; o < g.back.length; o++) if (g.back[o]) g.back[o] = GLASS; g.glass = true; Object.assign(v, { surface: s, ground: g, groundKey: Ground.dim + ':0.5', groundOf: v.p.roots }); } // as PlantView would keep it
-  function ground(canvas, parts, W, H, px, seed, at = 0) {
+  function ground(canvas, parts, W, H, px, seed, at = 0, wet = .5) {
     const rise = new Float32Array(Math.ceil(W / px) + 3), many = parts.length > 1, [full, none] = many ? [30, 51] : [80, 92], wild = i => Ground.wild(i + at / px, seed);
     for (let i = 0; i < rise.length; i++) {
       let best = null, d = 1e9; for (const q of parts) { const e = Math.abs(i - q.from / px - CW / 2); if (e < d) { d = e; best = q; } } let r = wild(i);
       if (d < none) { const u = Math.max(0, Math.min(CW - .001, i - best.from / px)), j = Math.floor(u), a = best.surface.rise; r = lerp(r, lerp(a[j], a[j + 1], u - j), d < full ? 1 : (none - d) / (none - full)); } rise[i] = r;
     }
-    canvas.width = W; canvas.height = H; const x = canvas.getContext('2d'), im = x.createImageData(W, H); Ground.lay(new Uint32Array(im.data.buffer), Ground.make(W, H, px, { ground: GROUND, surface: { rise, seed, wide: [] }, wet: .5 })); x.putImageData(im, 0, 0);
+    canvas.width = W; canvas.height = H; const x = canvas.getContext('2d'), im = x.createImageData(W, H); Ground.lay(new Uint32Array(im.data.buffer), Ground.make(W, H, px, { ground: GROUND, surface: { rise, seed, wide: [] }, wet })); x.putImageData(im, 0, 0);
   }
   // the soil of one plant, going on for side dots to the left and right
-  const around = (canvas, v, side) => ground(canvas, [{ surface: v.surface, from: side }], v.W + 2 * side, v.H, v.PX, v.surface.seed);
+  const around = (canvas, v, side) => ground(canvas, [{ surface: v.surface, from: side }], v.W + 2 * side, v.H, v.PX, v.surface.seed, 0, v.wet_);
   function player(canvas, p, rec, px, glass) {
     const o = open(rec, p), q = { t: 0, f: 0, care: o.care, life: Life.make(), signs: {} }, v = Kinds.draw(canvas, p, q, px), life = v.p.life.life; v.clear = true; v.wet = .5;
     if (glass) clear(v);

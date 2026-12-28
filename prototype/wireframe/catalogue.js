@@ -77,7 +77,7 @@ const Cat = (() => {
   }
   return {
     open(k, n, p) { s = k ? spec(k).n : n ?? S.sys; pl = k ? -1 : p ?? -1; top = 0; outside = !!k; sys = S.sys; shutPage(); away(); list(); $('cb').scrollTop = 0; if (k) page(k); Shell.go('cat'); },
-    root, show, found, hide() { sleep(); away(); fold(false); }, tick() { if (state() !== was) show(); },
+    root, show, found, tiny(k) { const { y, g } = finest(k); return y ? Pics.mine(y, 'list', true) : Pics.theirs(k, g, 'list', true); }, hide() { sleep(); away(); fold(false); }, tick() { if (state() !== was) show(); },
     home() { if (key) back(); else { fold(false); $('cb').scrollTop = 0; } }
   };
 })();
