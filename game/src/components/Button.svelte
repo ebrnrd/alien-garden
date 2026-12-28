@@ -57,7 +57,7 @@
     min-height: 0;
     padding: var(--space-2) var(--space-8) var(--space-2) var(--space-4);
     background: var(--paper);
-    border: var(--line-thin) solid var(--ink);
+    border: var(--line) solid var(--ink);
   }
   .text span {
     text-decoration: underline dotted;

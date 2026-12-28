@@ -49,7 +49,7 @@ All **suggested**; motion is best judged in the gallery.
 | Name | What it is | Drawn in Figma |
 |---|---|---|
 | Icon | An icon in the colour of the text, three sizes | yes; the cross was added |
-| Button | Solid with its shadow, outline, or text; normal or large | yes; the disabled look is suggested |
+| Button | Solid with its shadow, outline (2 px, like all lines around buttons), or text; normal or large | yes; the disabled look is suggested |
 | SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user) |
 | Rings | A plant's life, a ring for each day | the list yes; at one of its days suggested |
 | Shadow | The dashed shadow, only used inside buttons | yes |

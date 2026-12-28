@@ -121,8 +121,8 @@
         {#snippet summary()}
           <span class="title">{planet?.name ?? 'All planets'}</span>
           <span class="count">{found} of {all} plants discovered</span>
+          <ProgressBar value={found} max={all} label="Discovered on {planet?.name ?? 'all planets'}" />
           {#if planet}
-            <ProgressBar value={found} max={all} label="Discovered on {planet.name}" />
             <span class="tags">
               <Tag filled>{rangeOf(planet)}</Tag>
               <Tag filled>{distanceOf(planet)}</Tag>
@@ -219,14 +219,14 @@
     display: block;
   }
   .count {
-    padding-bottom: var(--space-2);
+    padding: var(--space-4) 0 calc(var(--space-2) + var(--space-4));
     font: var(--text-12);
   }
   .tags {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-4);
-    padding-top: var(--space-8);
+    padding-top: var(--space-12);
   }
   .view {
     position: relative;
