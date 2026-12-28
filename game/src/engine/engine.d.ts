@@ -4,11 +4,134 @@ declare module 'virtual:engine' {
   export const CW: number;
   export const CH: number;
   export const GROUND: number;
+
+  export type SettingKey = 'temp' | 'light' | 'hum' | 'water' | 'soil';
+  export type Values = Record<SettingKey, number>;
+
+  /** A plant as it was invented: its shape and what it is like. Always the same for the same species and sibling */
+  export interface Shape {
+    gen: { tol: Values };
+    uplan: { none?: boolean };
+    kin?: Shape;
+    wants?: Values;
+    days?: { grow: number; fruit: number; fade: number };
+  }
+  /** A plant's life so far, as the care rules keep it */
+  export interface Life {
+    hours: number;
+    /** How far it has grown, and its fruit, 0 to 1 */
+    t: number;
+    f: number;
+    life: { s: number; dead: boolean };
+    care: { v: number };
+    signs?: Record<string, number>;
+    log: unknown[];
+  }
+  /** The same as numbers and lists only, for saving */
+  export type PackedLife = Record<string, unknown>;
+  export interface CaseLife {
+    set: Values;
+    air: Values;
+    plant: Life;
+  }
+  /** How a plant was at the end of a day, for looking back at its life */
+  export type Mark = Record<string, unknown>;
+
+  /** The top of the soil: how far it rises above the ground line, for every plant pixel of width */
+  export interface Surface {
+    rise: Float32Array;
+    seed: number;
+  }
+  export const Ground: { wild(x: number, seed: number): number };
+
+  /** A plant drawn on a canvas, which can move */
+  export interface View {
+    canvas: HTMLCanvasElement;
+    W: number;
+    H: number;
+    PX: number;
+    p: Shape;
+    t: number;
+    fruit: number;
+    wet: number;
+    hang: number;
+    clear: boolean;
+    live: boolean;
+    ps: unknown;
+    surface: Surface;
+    signs: { S: { still?: boolean } };
+  }
+
   export const Case: {
-    /** Soil dries and leaves fade at the pace of the slow test. Call it once, before anything is drawn */
+    SPEED: number;
+    /** Soil dries and leaves fade at the pace of the slow test. Call it once, before anything lives or is drawn */
     week(): void;
+    make(byHand: boolean): CaseLife;
+    sow(c: CaseLife, key: string, id: number): void;
+    live(c: CaseLife, shape: Shape, view: View, hours: number): void;
+    grown(life: Life, shape: Shape, view: View): boolean;
+    harm(c: CaseLife, shape: Shape): number;
+    sense(c: CaseLife, shape: Shape): void;
+    trouble(c: CaseLife, shape: Shape, hours: number): void;
+    pack(life: Life): PackedLife;
+    unpack(life: PackedLife): Life;
   };
+  export const Life: {
+    LIMIT: number;
+    DAYS: { herb: { fade: number } };
+    times(gen: Shape['gen'], seed: string): { fade: number };
+  };
+  export const Grade: {
+    of(life: Life, tolerance: Values): { all: string };
+    points(life: Life, tolerance: Values): { all: number };
+  };
+  export const Signs: {
+    follow(view: View, signs: Life['signs'], atOnce?: boolean): void;
+    restless(view: View): boolean;
+  };
+  export const Kinds: {
+    sibling(key: string, art: number, sibling: number | string): Shape;
+    wants(key: string, art: number, shape: Shape, range: [number, number]): Values;
+    draw(canvas: HTMLCanvasElement, shape: Shape, life: Life, px: number): View;
+    /** How bright each kind of planet is, on the scale of the light setting */
+    LIGHT: number[];
+  };
+  export const PlantView: {
+    paint(view: View): void;
+    wake(view: View): void;
+    hangs(view: View): number;
+    awake: Set<View>;
+    brush: { C: View | null; path: [number, number][] };
+    onframe: ((seconds: number) => void) | null;
+  };
+  export function pose(shape: Shape, t: number, moving: boolean): unknown;
+
   export const Past: {
+    mark(life: Life): Mark;
     picture(canvas: OffscreenCanvas | HTMLCanvasElement, job: import('./pictures.ts').PictureJob): void;
+    /** The soil of one plant, going on to both sides */
+    around(canvas: HTMLCanvasElement, soil: { surface: Surface; W: number; H: number; PX: number; wet_: number }, side: number): void;
+  };
+  export const LeafRender: {
+    SCREENS: { dither: { n: number; t: ArrayLike<number>[] } };
+    LEVELS: number;
+    ink(colour: string): number;
+  };
+  export const LeafDeco: { noise(x: number, y: number, seed: number): number };
+
+  export const Words: { first: string[]; second: string[] };
+  /** What all players share, and the simulated players. A server takes its place one day, behind the same functions */
+  export const World: {
+    open(settings: { seed: number; size: number; t0: number; hard(star: number, planet: number): number; words: typeof Words }, log: unknown[]): unknown[];
+    to(time: number): void;
+    act(time: number, what: 'take' | 'drop', key: string): boolean;
+    act(time: number, what: 'grew', key: string, planted: number, quality: number): boolean;
+    days(key: string): number;
+    starAt(time: number): number;
+    known(star: number, planet: number): string[];
+    undiscovered(star: number, planet: number): string[];
+    unknown(star: number, planet: number, held: string[]): string | undefined;
+    since(key: string): number;
+    name(key: string): string;
   };
 }

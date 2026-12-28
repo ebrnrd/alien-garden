@@ -32,6 +32,7 @@
   {onclick}
   onpointerdown={(event) => {
     if (!onhold) return;
+    event.stopPropagation(); // holding is not the start of a swipe
     event.currentTarget.setPointerCapture(event.pointerId);
     hold(true);
   }}

@@ -13,14 +13,15 @@
     icon?: IconName;
     /** Takes the whole width it can get */
     wide?: boolean;
-    children: Snippet;
+    /** Without words it needs an aria-label */
+    children?: Snippet;
   }
   let { look = 'solid', size = 'normal', icon, wide = false, children, ...rest }: Props = $props();
 </script>
 
 <button type="button" {...rest} class={[look, size, { wide }]}>
   {#if icon}<Icon name={icon} size={look === 'outline' ? 'small' : 'normal'} />{/if}
-  <span>{@render children()}</span>
+  {#if children}<span>{@render children()}</span>{/if}
   {#if look === 'solid' && !rest.disabled}<Shadow />{/if}
 </button>
 

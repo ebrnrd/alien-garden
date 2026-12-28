@@ -7,8 +7,8 @@ The look itself comes from the user's Figma file ("Elia Drafts", section "Protot
 |---|---|---|
 | Variables | `game/src/design/tokens.css` | Every colour, text size, distance, line and speed, each with a name |
 | Components | `game/src/components/` | Buttons, sliders, tags... Each file holds its structure, look and behaviour |
-| Pages | `game/src/app/` | Put together from components. Empty so far |
-| The game | `game/src/engine/` | Plants, later also the rules and players. Knows nothing about the pages |
+| Pages | `game/src/app/` | Put together from components. So far the laboratory and its trays |
+| The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of the plants. Knows nothing about the pages |
 
 A layer only uses the ones above it, and the game through its few open doors. So a colour changes in one place, and a server can later take the place of the simulated players.
 
@@ -41,6 +41,7 @@ All **suggested**; motion is best judged in the gallery.
 | Moments | A discovery, the jump to a new star | 0.9 s | Dot by dot |
 
 - **Nothing fades.** Things appear and vanish dot by dot, in the same dither as the plants (`dissolve` in `design/motion.ts`).
+- **What replaces something dissolves in over it**, so there is never an empty moment.
 - What follows a finger follows it at once.
 - Whoever asks their device for less motion gets none: all times become 0 and everything still works.
 
@@ -62,8 +63,39 @@ All **suggested**; motion is best judged in the gallery.
 | Grid, PlantCell | Plants side by side | yes; the dark edge around the letters is suggested, for light roots |
 | PlantRow | A plant in a list | yes |
 | PlantPicture | A real plant, drawn at exactly the size it gets | |
+| Tray | Comes up from the bottom over the page, for a choice or details. Closes with the cross, a tap outside or Escape | no, suggested |
+| Fact | A line with a name and its value | no, suggested |
+| Message | A short note that goes away by itself | no, suggested |
 
-**Not built yet**, because they belong to a page that comes later: the case with its living plant (laboratory), planets and their picker, the rings, the time until departure.
+**Not built yet**, because they belong to a page that comes later: planets and their picker, the rings, the time until departure.
+
+# The laboratory
+In `game/src/app/laboratory/`. Its parts are only used there, so they are not in the gallery.
+
+| Part | What it does |
+|---|---|
+| Laboratory | Places the three cases and lets you swipe between them |
+| Case | One case: the glass, and under it the name and settings or a button |
+| Glass | Sky, soil and the living plant; brushing it, looking closer |
+| Soil, Drops | Bare soil, and soil beside the plant; falling water |
+| CaseLabel, CaseSettings | Name, day and planet; the five settings, one of them open |
+| SmallCase | The small picture of a case at the top |
+| PlantTray | Facts about the planet, and removing the plant |
+
+**Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button keeps only its icon. On a computer all three cases stand side by side.
+
+**What moves.** Drawn in Figma: nothing yet, so all of this is **suggested**.
+
+| Moment | Motion |
+|---|---|
+| Changing case | The cases glide; while swiping they follow the finger |
+| Opening a setting | Its slider takes the place of the five settings |
+| Changing the light | The sky changes with the slider, dot by dot |
+| Watering | Drops fall as long as the button is held, and the soil darkens |
+| Planting | The seed falls from the button into the soil, the button dissolves |
+| Completing, clearing, removing | The plant dissolves and leaves bare soil |
+| Looking closer | Glides to twice the size around the finger |
+| Trays | Come up from the bottom, the page behind gets covered with dots |
 
 # When a new screen comes
 1. Look which components it already has. Build only what is missing, with its states in the gallery.

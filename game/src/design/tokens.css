@@ -43,6 +43,15 @@
   --bottom-bar: 61px;
   --column: 180px; /* the narrowest a column of plants gets: two on a phone, more on a computer */
 
+  --tray: 480px; /* the widest a tray gets */
+
+  /* ---- a case: glass, then its base with the label and the settings */
+  --case-label: 66px;
+  --case-settings: 69px;
+  --case-gap: 8px; /* between two cases */
+  --small-case-width: 33px;
+  --small-case-height: 41px;
+
   /* ---- a plant's picture always has the shape of a case */
   --case-shape: 160 / 216;
 
@@ -53,6 +62,9 @@
   --time-moment: 900ms; /* a discovery, the jump to a new star */
   --pace-steps: steps(4, end); /* small things move in a few steps */
   --pace-glide: cubic-bezier(0.2, 0.7, 0.2, 1); /* large things that follow a finger glide to their place */
+
+  /* ---- every second dot black: what lies behind a tray */
+  --veil: repeating-conic-gradient(var(--black) 0 25%, transparent 0 50%) 0 0 / 2px 2px;
 
   /* ---- what lies over what */
   --layer-bars: 10;

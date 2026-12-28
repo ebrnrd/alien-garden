@@ -1,4 +1,5 @@
-<!-- The bar at the top of every page: seeds at the left, the player at the right, and in the middle whatever the page needs. -->
+<!-- The bar at the top of every page: seeds at the left, the player at the right, and in the middle whatever the page needs.
+     aside: one more button beside the player. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import SquareButton from './SquareButton.svelte';
@@ -8,13 +9,15 @@
     onseeds?: () => void;
     onplayer?: () => void;
     children?: Snippet;
+    aside?: Snippet;
   }
-  let { seeds, onseeds, onplayer, children }: Props = $props();
+  let { seeds, onseeds, onplayer, children, aside }: Props = $props();
 </script>
 
 <header>
   <SquareButton icon="seeds" label="Seeds" badge={seeds} onclick={onseeds} />
   <div>{@render children?.()}</div>
+  {@render aside?.()}
   <SquareButton icon="player" label="Player" onclick={onplayer} />
 </header>
 

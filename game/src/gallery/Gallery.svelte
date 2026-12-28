@@ -3,9 +3,11 @@
 <script lang="ts">
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
   import Button from '../components/Button.svelte';
+  import Fact from '../components/Fact.svelte';
   import Fold from '../components/Fold.svelte';
   import Grid from '../components/Grid.svelte';
   import Icon from '../components/Icon.svelte';
+  import Message from '../components/Message.svelte';
   import PlantCell from '../components/PlantCell.svelte';
   import PlantRow from '../components/PlantRow.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
@@ -16,6 +18,7 @@
   import SquareButton from '../components/SquareButton.svelte';
   import Tag from '../components/Tag.svelte';
   import TopBar from '../components/TopBar.svelte';
+  import Tray from '../components/Tray.svelte';
   import { ICON_NAMES } from '../design/icons.ts';
   import { dissolve, type Time } from '../design/motion.ts';
   import type { PlanetKind } from '../engine/pictures.ts';
@@ -39,6 +42,8 @@
   let open = $state(true);
   let place: Place = $state('plants');
   let words = $state('');
+  let tray = $state(false);
+  let message: string | undefined = $state();
   let shown = $state({ quick: true, move: true, moment: true, press: true });
 
   $effect(() => {
@@ -135,6 +140,14 @@
       </Fold>
     </Example>
 
+    <Example name="Tray" about="Comes up from the bottom edge, over everything. Behind it every second dot is black.">
+      <Button onclick={() => (tray = true)}>Open</Button>
+    </Example>
+
+    <Example name="Fact" about="One line of facts in a tray."><div class="stretch"><Fact name="Temperature" value="4 to 26 °C" /><Fact name="Star" value="2.40 L☉" /></div></Example>
+
+    <Example name="Message" about="Something short to know. It goes by itself."><Button onclick={() => (message = 'A short message')}>Show</Button></Example>
+
     <Example name="Bars" about="At the top and bottom of every page. The small square marks a place where something happened." full>
       <TopBar seeds={2}>Title</TopBar>
       <div class="gap"></div>
@@ -159,6 +172,13 @@
     </Example>
   </div>
 </main>
+{#if tray}
+  <Tray title="Title" onclose={() => (tray = false)}>
+    Whatever is needed here.
+    {#snippet footer()}<Button size="large" wide onclick={() => (tray = false)}>Button</Button>{/snippet}
+  </Tray>
+{/if}
+<Message text={message} onend={() => (message = undefined)} />
 
 <style>
   main {

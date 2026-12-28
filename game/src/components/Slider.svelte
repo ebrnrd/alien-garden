@@ -17,7 +17,7 @@
 
 <div class="slider">
   <label for={id}>{label}</label>
-  <input {id} type="range" {min} {max} {step} bind:value aria-valuetext={text} style:--part={part} onchange={() => onsettle?.(value)} />
+  <input {id} type="range" {min} {max} {step} bind:value aria-valuetext={text} style:--part={part} onchange={() => onsettle?.(value)} onpointerdown={(event) => event.stopPropagation()} />
 </div>
 
 <style>

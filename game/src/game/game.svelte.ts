@@ -1,0 +1,292 @@
+// Everything the player has, and everything they can do. The pages only read `game` and call the functions here.
+// How plants grow is in life.svelte.ts. What all players share comes from World, where a server will stand one day.
+import { Words, World, type Mark, type PackedLife, type Values } from 'virtual:engine';
+import { SETTINGS, wetness, type Setting, type Settings } from './settings.ts';
+import { speciesOf, starOf } from './planets.ts';
+import * as life from './life.svelte.ts';
+
+export const HOUR = 36e5;
+export const DAY = 24 * HOUR;
+const STAY = 14 * DAY; // how long the ship stays at a star; the next one is an hour away
+const FIRST = 3; // a new game starts at this star, so there is something to find already
+export const MOST_SEEDS = 3;
+
+export interface Seed {
+  id: number;
+  key: string;
+  /** Taken as an undiscovered one */
+  unknown: boolean;
+}
+/** One edit of a setting: when, and what is written about it */
+interface Edit {
+  at: number;
+  text: string;
+  from?: string;
+}
+export interface Day {
+  before: Settings;
+  after: Settings;
+  water: string;
+  /** How well it went, 0 to 1, and over how many milliseconds that was measured */
+  care: number;
+  measured: number;
+  edits: Partial<Record<Setting | 'water', Edit[]>>;
+  mark?: Mark;
+}
+export interface Plant {
+  /** Its own number: makes it a sibling of its species, unlike any other */
+  id: number;
+  key: string;
+  unknown: boolean;
+  planted: number;
+  /** Until when it has lived */
+  last: number;
+  hours: number;
+  days: Day[];
+  /** Until then it was watered perfectly: the examples of a new game */
+  example?: number;
+  result?: { letter: string; quality: number };
+  /** Planted before anybody had discovered it */
+  first?: boolean;
+  life?: PackedLife;
+  air?: Values;
+}
+export interface PlantCase {
+  stage: 'empty' | 'ready' | 'growing' | 'grown' | 'dead';
+  settings: Settings;
+  water: number;
+  /** The seed lying ready */
+  seed?: number;
+  plant?: Plant;
+}
+interface Game {
+  /** How far the clock was put forward, for testing */
+  skipped: number;
+  world: { seed: number; size: number; t0: number };
+  next: number;
+  seeds: Seed[];
+  cases: PlantCase[];
+  /** The case in front */
+  at: number;
+  /** Plants that left their case, newest first. how: grown, dead, or removed by the player */
+  past: (Plant & { how: 'grown' | 'dead' | 'removed' })[];
+}
+
+const SAVE = 'cosmic-garden-1';
+export const game: Game = $state({ skipped: 0, world: { seed: 0, size: 0, t0: 0 }, next: 1, seeds: [], cases: [], at: 0, past: [] });
+/** What the player did in the shared world. World adds to this list itself, so it stays a plain one */
+let log: unknown[] = [];
+/** The time as the pages see it. It moves on twice a second */
+export const clock = $state({ now: 0 });
+export const now = () => Date.now() + game.skipped;
+
+const emptyCase = (): PlantCase => ({ stage: 'empty', settings: { temperature: 20, light: 50, humidity: 50, soil: 2 }, water: 0 });
+export const newDay = (c: PlantCase): Day => ({ before: { ...c.settings }, after: { ...c.settings }, water: wetness(c.water), care: 1, measured: 0, edits: {} });
+
+// ---- what is known about a plant or a seed. Read again as time passes, because others discover and name plants too
+/** Taken as an unknown one, and nobody has discovered it since */
+export const isSecret = (x: { key: string; unknown: boolean }) => (void clock.now, x.unknown && !World.since(x.key));
+export const nameOf = (x: { key: string; unknown: boolean }) => (void clock.now, isSecret(x) || (x.unknown && !World.name(x.key)) ? 'Unknown' : World.name(x.key) || 'Unnamed');
+export const isHere = (key: string) => speciesOf(key).n === World.starAt(clock.now);
+/** The day it is in, from 1. After its end: how many days it lived */
+export const dayOf = (plant: Plant) => Math.max(1, Math.ceil(plant.hours / 24 - 1e-6));
+
+export const isHollow = (c: PlantCase) => c.stage === 'empty' || c.stage === 'ready';
+export const isOver = (c: PlantCase) => c.stage === 'grown' || c.stage === 'dead';
+export const seedIn = (c: PlantCase) => game.seeds.find((seed) => seed.id === c.seed);
+
+// ---- seeds
+const held = () => [...game.seeds.map((s) => s.key), ...game.cases.flatMap((c) => c.plant?.key ?? [])];
+function addSeed(key: string, unknown: boolean) {
+  game.seeds.push({ id: game.next++, key, unknown });
+  World.act(now(), 'take', key);
+}
+/** Takes an undiscovered seed from any planet of this star. Later the player chooses it on the system page */
+export function takeSeed(): boolean {
+  if (game.seeds.length >= MOST_SEEDS) return false;
+  const star = World.starAt(now());
+  const keys = [0, 1, 2].flatMap((p) => World.unknown(star, p, held()) ?? []);
+  if (!keys.length) return false;
+  addSeed(keys[Math.floor(Math.random() * keys.length)], true);
+  save();
+  return true;
+}
+function takeOut(seed: Seed) {
+  for (const c of game.cases) if (c.seed === seed.id) Object.assign(c, { stage: 'empty', seed: undefined });
+}
+export function throwAway(seed: Seed) {
+  takeOut(seed);
+  game.seeds = game.seeds.filter((s) => s.id !== seed.id);
+  World.act(now(), 'drop', seed.key);
+  save();
+}
+/** Lays a seed into a case, where it waits until its settings are chosen. The case in front if it is free, else the first free one */
+export function lay(seed: Seed): boolean {
+  const free = [game.at, 0, 1, 2].find((i) => isHollow(game.cases[i]) && (i === game.at || game.cases[i].stage === 'empty'));
+  if (free === undefined) return false;
+  takeOut(seed);
+  Object.assign(game.cases[free], { stage: 'ready', seed: seed.id });
+  game.at = free;
+  save();
+  return true;
+}
+
+// ---- growing
+export function plant(c: PlantCase) {
+  const seed = seedIn(c);
+  if (c.stage !== 'ready' || !seed) return;
+  const t = now();
+  c.water = 0;
+  c.plant = { id: game.next++, key: seed.key, unknown: seed.unknown, planted: t, last: t, hours: 0, days: [newDay(c)] };
+  c.seed = undefined;
+  c.stage = 'growing';
+  game.seeds = game.seeds.filter((s) => s.id !== seed.id);
+  sync();
+  save();
+}
+/** The plant leaves its case: complete, dead, or removed */
+export function clear(c: PlantCase) {
+  if (!c.plant) return;
+  const how = c.stage === 'growing' ? 'removed' : (c.stage as 'grown' | 'dead');
+  life.keep(c);
+  game.past.unshift({ ...$state.snapshot(c.plant), how });
+  life.forget(c.plant);
+  Object.assign(c, emptyCase(), { plant: undefined, seed: undefined });
+  save();
+}
+
+// ---- settings and water
+/** Writes an edit into the diary of the day. Edits of one setting within five minutes count as one */
+function note(c: PlantCase, what: Setting | 'water', text: string, from?: string) {
+  const day = c.plant?.days.at(-1);
+  if (!day || c.stage !== 'growing') return;
+  day.edits[what] ??= [];
+  const edits = day.edits[what]; // read again: only what comes out of the game's data is watched and saved
+  const last = edits.at(-1);
+  const at = now();
+  if (last && at - last.at < 5 * 6e4) {
+    last.at = at;
+    last.text = text;
+    if (what !== 'water' && last.from === text) edits.pop();
+  } else edits.push({ at, text, from });
+  if (!edits.length) delete day.edits[what];
+}
+/** While the finger is on the slider the value only shows. This makes it count */
+export function settle(c: PlantCase, setting: Setting, from: number) {
+  const { show } = SETTINGS[setting];
+  if (from === c.settings[setting]) return;
+  note(c, setting, show(c.settings[setting]), show(from));
+  sync();
+  save();
+}
+const POUR = 9; // per second, of 100
+export function pour(c: PlantCase, seconds: number) {
+  c.water = Math.min(100, c.water + POUR * seconds);
+  if (c.stage === 'growing') life.feelWater(c);
+}
+export function poured(c: PlantCase) {
+  note(c, 'water', 'Watered');
+  sync();
+  save();
+}
+
+// ---- time
+/** Brings everything to this moment. A plant whose picture isn't ready waits, and everybody waits with it, so all happens in the right order */
+export function sync() {
+  const growing = game.cases.filter((c) => c.stage === 'growing');
+  life.prepare(game.cases, game.at);
+  const t = Math.min(now(), ...growing.filter((c) => !life.isReady(c)).map((c) => c.plant!.last));
+  const grown: PlantCase[] = [];
+  let changed = false;
+  for (const c of growing) {
+    if (!life.isReady(c) || t - c.plant!.last <= 1500) continue;
+    const days = c.plant!.days.length;
+    const end = life.pass(c, t);
+    if (end) c.stage = end;
+    if (end === 'grown') grown.push(c);
+    changed ||= !!end || c.plant!.days.length !== days;
+  }
+  // The others learn of each plant at the moment it was fully grown, also when that was while the page was closed
+  for (const { plant: p } of grown.sort((a, b) => a.plant!.last - b.plant!.last)) {
+    p!.result = life.result(p!);
+    p!.first = World.act(p!.last, 'grew', p!.key, p!.planted, p!.result.quality);
+  }
+  World.to(t);
+  clock.now = now();
+  life.show(game.cases);
+  if (changed) save();
+}
+export function skip(hours: number) {
+  game.skipped += hours * HOUR;
+  sync();
+  save();
+}
+
+// ---- a new game, saving
+const openWorld = (done: unknown[]) => {
+  log = World.open({ ...$state.snapshot(game.world), hard: (n, p) => starOf(n).planets[p].hard, words: Words }, done);
+};
+/** The same start as in the wireframe: a growing plant, a fully grown one, an empty case and two seeds */
+export function startAgain(size = 50) {
+  life.forgetAll();
+  const t = Date.now();
+  const leaves = t + 6 * DAY + 4 * HOUR;
+  Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - STAY - (FIRST - 1) * (STAY + HOUR) }, next: 1, seeds: [], at: 0, past: [], cases: [emptyCase(), emptyCase(), emptyCase()] });
+  openWorld([]);
+  World.to(t);
+  const left = [0, 1, 2].flatMap((p) => World.undiscovered(FIRST, p));
+  const take = (fits: (key: string) => boolean) => (left.some(fits) ? left.splice(left.findIndex(fits), 1)[0] : undefined);
+  const grow = (i: number, key: string | undefined, days: number) => {
+    if (!key) return;
+    const c = game.cases[i];
+    const planted = t - days * DAY;
+    c.stage = 'growing';
+    c.plant = { id: game.next++, key, unknown: true, planted, last: planted, hours: 0, days: [newDay(c)], example: t };
+    World.act(t, 'take', key);
+  };
+  const ripe = take((key) => World.days(key) < 8);
+  grow(0, take((key) => World.days(key) > 5) ?? take(() => true), 2.6);
+  grow(1, ripe, ripe ? World.days(ripe) + 0.5 : 0);
+  const other = take(() => true);
+  if (other) addSeed(other, true);
+  const known = [0, 1, 2].flatMap((p) => World.known(FIRST, p))[0];
+  if (known) addSeed(known, false);
+  sync();
+  save();
+}
+
+export function save() {
+  for (const c of game.cases) if (c.plant) life.keep(c);
+  try {
+    localStorage.setItem(SAVE, JSON.stringify({ ...game, log }));
+  } catch {
+    // Full or forbidden: the game goes on, it only isn't remembered
+  }
+}
+/** Starts the game and its clock. Returns how to stop it */
+export function start(): () => void {
+  let saved: (Game & { log?: unknown[] }) | null = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(SAVE) ?? 'null');
+  } catch {
+    // Not readable: a new game
+  }
+  if (saved?.cases?.length) {
+    const { log: done = [], ...rest } = saved;
+    Object.assign(game, rest);
+    openWorld(done);
+    sync();
+  } else startAgain();
+  const beat = setInterval(sync, 500);
+  const saving = setInterval(save, 1e4);
+  const leave = () => document.visibilityState === 'hidden' && save();
+  document.addEventListener('visibilitychange', leave);
+  addEventListener('pagehide', save);
+  return () => {
+    clearInterval(beat);
+    clearInterval(saving);
+    document.removeEventListener('visibilitychange', leave);
+    removeEventListener('pagehide', save);
+    save();
+  };
+}

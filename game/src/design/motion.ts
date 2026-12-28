@@ -4,6 +4,8 @@
 //   moments    a discovery, the jump to a new star         --time-moment
 // Things don't fade: they appear and vanish dot by dot, in the dither the plants are drawn with.
 //   dissolve: for Svelte, <div transition:dissolve> or in:dissolve={{ time: 'moment' }}
+//   rise: a tray comes up from the bottom edge
+//   stay: what is being replaced waits underneath until the new thing has dissolved in
 //   time('move'): a time from tokens.css in milliseconds, for motion that is worked out in code. 0 when less motion is wanted
 
 export type Time = 'press' | 'quick' | 'move' | 'moment';
@@ -36,3 +38,12 @@ export function dissolve(node: HTMLElement, { time: name = 'move', delay = 0 }: 
     },
   };
 }
+
+/** Whoever asks their device for less motion */
+export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const glide = (t: number) => 1 - (1 - t) ** 3;
+
+export const rise = (_: HTMLElement) => ({ duration: time('move'), easing: glide, css: (t: number) => `translate: 0 ${(1 - t) * 100}%` });
+
+export const stay = (_: HTMLElement, { time: name = 'move' }: { time?: Time } = {}) => ({ duration: time(name) });

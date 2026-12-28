@@ -15,6 +15,12 @@ const base = withoutComments(read(join(SRC, 'design/base.css')));
 const known = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 const problems = [];
 let used = tokens + base + read(join(SRC, 'design/motion.ts'));
+// Code asks for them as size('top-bar') and colour('dusk')
+const code = readdirSync(SRC, { recursive: true }).filter((f) => /\.(ts|svelte)$/.test(f)).map((f) => read(join(SRC, f))).join('\n');
+for (const [, inside] of code.matchAll(/\b(?:size|colour)\(([^)]*)\)/g)) for (const [, name] of inside.matchAll(/'([\w-]+)'/g)) {
+  if (!known.has(`--${name}`)) problems.push(`unknown name in code: ${name}`);
+  used += `var(--${name})`;
+}
 
 const RULES = [
   [/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/i, 'a colour written by hand'],
@@ -38,7 +44,7 @@ for (const file of files) {
 }
 
 // Already in the design, first used by the laboratory. Remove a name from here once something uses it
-const LATER = ['--corner-case', '--dusk'];
+const LATER = [];
 
 // In the gallery, sizes are put together: var(--text-{size})
 const families = [...used.matchAll(/var\((--[\w-]*)\{/g)].map((m) => m[1]).filter((f) => f.length > 2);

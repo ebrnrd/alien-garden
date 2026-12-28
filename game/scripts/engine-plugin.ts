@@ -9,10 +9,10 @@ const PROTOTYPE = fileURLToPath(new URL('../../prototype/', import.meta.url));
 
 // The order matters: each file only uses names from the ones before it (as in prototype/wireframe/index.html)
 const shared = 'stem-engine plant-gen leaf-render leaf-color leaf-deco leaf-shade leaf-move leaf-vary leaf-veins leaf-shape stem-render leaf-lean leaf-plan root-gen root-render root-plan ground leaf-grow rhythm care life plant-view signs flower-render flower-gen flower-habitat flower-move flower-plan fruit-render fruit-gen fruit-habitat fruit-move fruit-plan case grade';
-const FILES = [...shared.split(' ').map((name) => `shared/${name}.js`), 'planets/recipes.js', 'wireframe/kinds.js', 'wireframe/past.js'];
+const FILES = [...shared.split(' ').map((name) => `shared/${name}.js`), 'planets/recipes.js', 'wireframe/kinds.js', 'wireframe/past.js', 'wireframe/words.js', 'wireframe/world.js'];
 
 // What the game may use. Everything else stays hidden inside
-const NAMES = ['Kinds', 'Past', 'PlantView', 'Case', 'CW', 'CH', 'GROUND'];
+const NAMES = ['Kinds', 'Past', 'PlantView', 'Case', 'Grade', 'Life', 'Signs', 'Ground', 'LeafRender', 'LeafDeco', 'World', 'Words', 'pose', 'CW', 'CH', 'GROUND'];
 
 const ID = 'virtual:engine';
 
