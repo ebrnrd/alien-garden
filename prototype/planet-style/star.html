@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: Star test</title>
+<!-- Stars in the look of the planets (star.js), white enough for text. Works with a double-click, without a server. -->
+<style>
+  body { max-width:1240px; margin:0 auto; padding:16px 20px 60px; font:13px/1.45 system-ui, sans-serif; background:#15121a; color:#ddd; }
+  canvas { display:block; image-rendering:pixelated; } a { color:inherit; }
+  h1 { font-size:16px; margin:0 0 12px; color:#fff; } h2 { font-size:14px; margin:36px 0 10px; color:#fff; } .h { color:#aaa5b0; font-weight:400; font-size:13px; }
+  button { font:inherit; color:#ddd; background:none; border:1px solid #5d5866; border-radius:4px; padding:4px 10px; cursor:pointer; } button:hover { border-color:#fff; } button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  button[aria-pressed=true] { background:#fff; color:#000; border-color:#fff; }
+  .top { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; } #whole { max-width:100%; } #whole canvas { max-width:100%; height:auto !important; } #panel { flex:1 1 240px; max-width:420px; }
+  .phone { position:relative; overflow:hidden; background:#000; border-radius:16px; flex:none; max-width:100%; } .phone canvas { position:absolute; }
+  .name { position:absolute; left:0; right:0; text-align:center; color:#000; line-height:1.3; } .name b { display:block; font-weight:500; font-size:30px; } .name span { font-size:14px; font-variant-numeric:tabular-nums; } .name i { display:block; font-style:normal; font-size:12px; }
+  .set { margin:0 0 14px; } .set > span { display:block; margin-bottom:5px; color:#aaa5b0; } .set div { display:flex; flex-wrap:wrap; gap:5px; }
+  .grid { display:flex; flex-wrap:wrap; gap:14px; } .grid button { padding:0 0 6px; border-color:transparent; border-radius:0; } .grid button:hover { border-color:#777; } .grid button[aria-pressed=true] { background:none; color:#fff; border-color:#fff; } .grid canvas { margin-bottom:6px; }
+</style>
+</head>
+<body>
+<h1>Star test</h1>
+<div class="top"><div class="phone" id="phone"></div><div id="whole"></div><div id="panel"></div></div>
+<h2>The same star with every surface <span class="h">Click one to put it on the star above</span></h2><div class="grid" id="surface"></div>
+<h2>With every border</h2><div class="grid" id="border"></div>
+<h2>Random stars <button id="others">Twelve others</button> <span class="h">Click one to see it large</span></h2><div class="grid" id="random"></div>
+<p class="h">See also: <a href="index.html">planets</a>, <a href="rules.html">from properties to planets</a>.</p>
+<script src="planet.js"></script>
+<script src="star.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const zoom = Math.max(1, Math.round(devicePixelRatio)) / devicePixelRatio, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;      // whole screen pixels, or the dots come out uneven
+const fit = c => { c.style.width = c.width * zoom + 'px'; c.style.height = c.height * zoom + 'px'; return c; }, PW = Math.round(390 / zoom), PH = Math.round(560 / zoom), at = v => Math.round(v / zoom);
+let spec = { seed: 7, surface: 'grains', border: 'flames', reach: 'medium', hue: 'yellow' }, page = 1, moving = !calm, time = 20, last = 0, frame = 0, large = [], small = new Map();
+const seen = new IntersectionObserver(l => { for (const e of l) { const s = small.get(e.target); if (s) s.on = e.isIntersecting; } });
+
+const phone = $('phone'); phone.style.width = '390px'; phone.style.height = '560px';
+const worlds = [[84, 262, 116, 313527], [84, 440, 170, 313540]].map(([x, y, size, seed]) => { const p = Planet.view(Planet.random(seed), at(size)); fit(p.canvas); p.canvas.style.left = x - size / 2 + 'px'; p.canvas.style.top = y - size / 2 + 'px'; p.canvas.style.zIndex = 1; phone.append(p.canvas); return p; });
+const text = el('div', 'name'); text.style.top = '42px'; text.style.zIndex = 2; text.innerHTML = '<b>Star name</b><span>11:04:27:09</span><i>until departure</i>'; phone.append(text);
+
+function big() {
+  large.forEach(s => s.canvas.remove()); const a = Star.view(spec, PW, at(260), PW / 2, at(142 - 900), at(900)), n = at(470), b = Star.view(spec, n, n, n / 2, n / 2, n * 0.31); large = [a, b]; large.forEach(s => { fit(s.canvas); s.draw(time); }); a.canvas.style.left = a.canvas.style.top = 0; phone.prepend(a.canvas); $('whole').append(b.canvas);
+  $('panel').replaceChildren(...[['Surface', 'surface', Star.SURFACES], ['Border', 'border', Star.BORDERS], ['Length of the border', 'reach', Star.REACH], ['Colour', 'hue', Star.HUES]].map(([name, key, all]) => el('div', 'set', el('span', '', name), el('div', '', ...Object.entries(all).map(([k, v]) => { const x = el('button', '', v); x.setAttribute('aria-pressed', spec[key] === k); x.onclick = () => set({ [key]: k }); return x; })))),
+    el('div', 'set', el('span', '', 'Test'), el('div', '', Object.assign(el('button', '', 'Random star'), { onclick: () => set(Star.random(Math.random() * 1e6 | 0)) }), Object.assign(el('button', '', 'Same, other pattern'), { onclick: () => set({ seed: Math.random() * 1e6 | 0 }) }), Object.assign(el('button', '', moving ? 'Pause' : 'Move'), { onclick: () => { moving = !moving; big(); } }))));
+}
+function tile(box, s, name, on) { const n = at(180), v = Star.view(s, n, n, n / 2, n / 2, n * 0.31), b = el('button', '', fit(v.canvas), name); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = () => { set(s); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }; v.draw(time); v.on = false; small.set(b, v); seen.observe(b); box.append(b); }
+function clear(box) { for (const b of box.children) { small.delete(b); seen.unobserve(b); } box.replaceChildren(); }
+function lists() { for (const [key, all] of [['surface', Star.SURFACES], ['border', Star.BORDERS]]) { clear($(key)); for (const [k, v] of Object.entries(all)) tile($(key), { ...spec, [key]: k }, v, spec[key] === k); } }
+function others() { clear($('random')); for (let i = 0; i < 12; i++) { const s = Star.random(page * 100 + i); tile($('random'), s, `${Star.SURFACES[s.surface]}, ${Star.BORDERS[s.border].toLowerCase()}`); } }
+function set(more) { spec = { ...spec, ...more }; big(); lists(); }
+$('others').onclick = () => { page++; others(); };
+function loop(now) {      // the large ones in turn, and one small one at every frame
+  requestAnimationFrame(loop); const d = Math.min(0.1, (now - last) / 1000); last = now; if (!moving) return; time += d; frame++;
+  if (scrollY < 700) { large[frame & 1].draw(time); if (frame % 6 === 0) worlds[frame / 6 & 1].draw(time); } const l = [...small.values()].filter(s => s.on); if (l.length) l[frame % l.length].draw(time);
+}
+worlds.forEach(p => p.draw(time)); big(); lists(); others(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

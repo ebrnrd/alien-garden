@@ -364,6 +364,20 @@ Suggested, and how the page works:
 - Vegetation keeps away from the ground's colour, so it stays readable; its colour can be set to that of the planet's plants.
 - Extra signs, not asked for: the coast floods and dries (Extreme tides), frost on the night side (Boiling days and freezing nights), ice on the dark side (Tidally locked).
 
+**Stars** (`prototype/planet-style/star.html`, opens with a double-click). Built 2026-12-28, not judged yet.
+
+From the user:
+- The same art style as the planets, with a much simpler generator.
+- Mainly white, because text is printed on it.
+- What matters is the texture and decorations around the edge, like the classic sun flares and patterns.
+
+How it works:
+- Four choices: surface (quiet, grains, threads, spots, contours, marble), border (only glow, flames, loops, classic sun, fine rays, petals, beads, rings), length of the border, colour (white, yellow, orange, red, blue).
+- The surface has three pale tints and one stronger one, which is kept for the edge and a few small spots. The strong colours are outside the edge.
+- It can be drawn whole or as only an edge, as at the top of the solar system screen. A huge star gets more pattern, not a larger one.
+- Everything moves slowly: the surface turns and changes, flames lick, loops rise and tear.
+- Not in the wireframe yet. There, long borders come close to the first planet.
+
 # New features for the generator
 **Decided** 2026-12-24: the generator isn't changed for now. First the list of features has to be better defined (user).
 

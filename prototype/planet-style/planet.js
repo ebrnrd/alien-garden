@@ -342,6 +342,6 @@ const Planet = (() => {
     }
     return { canvas, draw, spec };
   }
-  return { random, ground, weather, moonscape, view, GIANTS, GROUNDS, CLOUDS, KIND, TINTS, SHADES, MOONS };
+  return { random, ground, weather, moonscape, view, GIANTS, GROUNDS, CLOUDS, KIND, TINTS, SHADES, MOONS, tools: { rng, noise, fbm, blueNoise, colour } };      // tools: for star.js
 })();
 if (typeof module !== 'undefined') module.exports = Planet;
