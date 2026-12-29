@@ -69,6 +69,8 @@ Built 2026-12-23, the starting guess for every seed, not judged by the user yet.
 - Dry soil turns pale from the top down, wet soil turns dark and glistens. All cases show it. A word beside the button says how it feels: bone dry, dry, damp, moist, soaked.
 
 ## Climate on the glass
+In the real front end since 2026-12-29, adapted: [[design_system]], "The laboratory".
+
 Built 2026-12-23, not judged by the user yet: `prototype/shared/climate.js`. Each case shows what its knobs are set to; in the middle of a knob nothing shows.
 
 | Knob | Low | High |

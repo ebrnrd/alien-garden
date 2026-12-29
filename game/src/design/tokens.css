@@ -8,6 +8,12 @@
   --warm-grey: #dbcfcf;
   --white: #fff;
   --dusk: #7f7575; /* the sky of a case without light */
+  /* the climate on the glass of a case. All of them also differ from the sky in brightness */
+  --frost: #5f8ba0;
+  --drop: #4f7488;
+  --dust: #7d6b4e;
+  --dust-far: #a3906f;
+  --dust-dark: #3f3220; /* before a dark sky */
 
   /* ---- text: size and line height. One font, one weight */
   --text-zoom: 1; /* how much the phone enlarges text. Set by design/text.ts, so that text keeps these sizes */

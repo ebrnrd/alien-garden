@@ -1,4 +1,4 @@
-<!-- The glass of a case: sky, soil and the living plant.
+<!-- The glass of a case: sky, soil, the living plant, and the climate the player has set (engine/climate.ts).
      A finger that holds the plant touches it (design/hold.ts), the mouse by passing over it. A double tap or two fingers moving apart look closer (closer.svelte.ts).
      Any other drag is left to the laboratory, which changes the case with it. -->
 <script lang="ts">
@@ -8,11 +8,12 @@
   import SquareButton from '../../components/SquareButton.svelte';
   import { hold } from '../../design/hold.ts';
   import { dissolve, isCalm, stay, time } from '../../design/motion.ts';
+  import { Climate } from '../../engine/climate.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { paintSky } from '../../engine/sky.ts';
   import { isHollow, type PlantCase } from '../../game/game.svelte.ts';
   import { brush, closer, letGo, living, nudge } from '../../game/life.svelte.ts';
-  import { Closer } from '../closer.svelte.ts';
+  import { Closer, TIMES } from '../closer.svelte.ts';
   import Drops from './Drops.svelte';
   import Soil from './Soil.svelte';
 
@@ -63,6 +64,13 @@
     fine = wanted ? untrack(() => closer(box)) : undefined;
   });
 
+  // ---- the climate lies in the plant's picture, so it gets larger with it
+  const climate = new Climate(untrack(() => index));
+  $effect(() => climate.fit({ width, height, picture, times: zoom.fine ? TIMES : 1 }));
+  $effect(() => climate.to({ ...box.settings }));
+  $effect(() => climate.show(fine ?? alive?.view));
+  $effect(() => climate.run(active));
+
   // ---- touch
   const isFree = () => active && !zoom.zoomed && !!alive && !isCalm();
   const touch = hold({
@@ -82,6 +90,7 @@
 <div class="glass" {@attach zoom.window} style:height="{height}px" role="presentation" onpointerdown={zoom.press} onpointermove={move} onpointerup={zoom.lift} onpointercancel={zoom.lift} onpointerleave={zoom.leave} {@attach touch}>
   <canvas class="sky" {@attach sky} aria-hidden="true"></canvas>
   <div class="picture" {@attach zoom.place} style:width="{picture}px" style:height="{tall}px" style:left="{side}px" style:top="{Math.round(height - tall)}px">
+    <canvas class="climate" {@attach climate.behind} style:left="{-side}px" aria-hidden="true"></canvas>
     {#if !alive}
       <div out:stay><Soil width={picture} {side} wet={Math.round(box.water / 2.5) / 40} seed={77 + index} /></div>
     {/if}
@@ -93,9 +102,12 @@
           {#if side}<Soil width={picture} {side} wet={shown.wet} seed={0} living={shown} />{/if}
           <div class="canvas" {@attach hang(shown.view)}></div>
           {#if fine}<div class="canvas" {@attach hang(fine, true)}></div>{/if}
+          <canvas class="lens" width="1" height="1" {@attach climate.lens} aria-hidden="true"></canvas>
         </div>
       </div>
     {/each}
+    <canvas class="climate" {@attach climate.glass} style:left="{-side}px" aria-hidden="true"></canvas>
+    <canvas class="climate" {@attach climate.air} style:left="{-side}px" aria-hidden="true"></canvas>
   </div>
   <Drops {width} height={height - tall + (tall * GROUND) / CASE_HEIGHT} on={pouring} />
   {#if zoom.zoomed}
@@ -133,6 +145,22 @@
   .canvas {
     position: absolute;
     inset: 0;
+    clip-path: inset(var(--covered, 0%) 0 0);
+  }
+  /* From the top of the glass down, which may be higher than the picture */
+  .climate {
+    position: absolute;
+    bottom: 0;
+    pointer-events: none;
+    image-rendering: pixelated;
+  }
+  .lens {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    image-rendering: pixelated;
   }
   .canvas > :global(canvas) {
     display: block;

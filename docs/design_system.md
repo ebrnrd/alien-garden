@@ -94,6 +94,20 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 
 **Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button becomes a black square, as large as the ones beside it; the small cases stay in the middle of the screen (user). Their outlines are 2 px, solid for the one in front and dashed for the others (user). On a computer all three cases stand side by side.
 
+**The climate on the glass** (`game/src/engine/climate.ts`), brought over from the first prototype on 2026-12-29 after the user missed it. It shows what is set, at once, never what the plant wants. In the middle of a setting nothing shows.
+
+| Setting | Low | High |
+|---|---|---|
+| Temperature | Below 11°: frost grows in from the edges, also over the soil | Above 29°: the plant shimmers, thin streaks rise behind it (the streaks are new and **suggested**: without a plant, heat couldn't be seen) |
+| Humidity | Below 40%: dust hangs in the air | Above 60%: drops on the glass, now and then one runs down |
+| Light | The sky gets darker | White spreads from the top left |
+| Water | Dry soil is pale | Wet soil is dark and glistens |
+| Soil | Nothing shows which soil it is. Never designed | |
+
+- Looking closer enlarges all of it, drawn again with finer dots. When it freezes, the drops go.
+- Its colours (`--frost`, `--drop`, `--dust`) also differ from the sky in brightness, not only in hue. Before a dark sky, dust is darker and the streaks are light.
+- Only the case in front moves. In a mild climate nothing runs. With less motion wanted, everything is there but stands still.
+
 **What moves.** Drawn in Figma: nothing yet, so all of this is **suggested**.
 
 | Moment | Motion |
