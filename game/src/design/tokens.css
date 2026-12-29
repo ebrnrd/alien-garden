@@ -19,7 +19,7 @@
   --text-20: 500 calc(20px / var(--text-zoom)) / calc(26px / var(--text-zoom)) var(--font); /* titles */
   --text-24: 500 calc(24px / var(--text-zoom)) / calc(31px / var(--text-zoom)) var(--font); /* the star's name, letters */
   /* The game's name on its title screen: two lines of six letters from edge to edge, or as high as the page allows. Its box is a container */
-  --text-title: 500 min(calc((100cqw - 2 * var(--space-16)) / 3.58), 31cqh) / 0.92 var(--font);
+  --text-title: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 3.58), 31cqh) / var(--text-zoom)) / 0.92 var(--font);
 
   /* ---- space, between things and inside them */
   --space-2: 2px;
