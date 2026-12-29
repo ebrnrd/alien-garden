@@ -1,6 +1,6 @@
 <!-- One piece of soil with all the plants that stand on it: it rises and falls as each of them needs. Until it is drawn, only its darkness is there. -->
 <script lang="ts">
-  import { CASE_WIDTH, picture, reach, type SoilJob } from '../../engine/pictures.ts';
+  import { CASE_WIDTH, picture, room, type SoilJob } from '../../engine/pictures.ts';
   import type { Look } from '../../game/catalogue.svelte.ts';
 
   interface Props {
@@ -12,13 +12,16 @@
     before: number;
     across: number;
     size: number;
+    /** Remember its picture for the next time */
+    keep?: boolean;
+    onready?: () => void;
   }
-  let { plants, length, rows, before, across, size }: Props = $props();
+  let { plants, length, rows, before, across, size, keep = true, onready }: Props = $props();
 
   // Pages look twice a second whether something changed. Only another soil is drawn again
   const name = $derived(
     JSON.stringify({
-      soil: plants.map(({ look, from }) => ({ key: look.species, art: look.planet, v: look.sibling, from: from - reach(across * size).before })),
+      soil: plants.map(({ look, from }) => ({ key: look.species, art: look.planet, v: look.sibling, from: from - room(across) })),
       W: length,
       H: rows,
       px: across / CASE_WIDTH,
@@ -29,12 +32,13 @@
   let drawn = $state(false);
   $effect(() => {
     const leave = new AbortController();
-    picture(JSON.parse(name), leave.signal).then(
+    picture(JSON.parse(name), leave.signal, keep).then(
       (image) => {
         if (leave.signal.aborted) return;
         [canvas.width, canvas.height] = [image.width, image.height];
         canvas.getContext('2d')!.drawImage(image, 0, 0);
         drawn = true;
+        onready?.();
       },
       (error) => console.error('The soil of the garden failed:', error),
     );

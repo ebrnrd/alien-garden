@@ -1,27 +1,32 @@
 <!-- The garden: all completed plants side by side on one long path, the newest star first. The player walks past them; the plants stand still.
      They are pictures. Only the one in the middle comes alive, once the player stays with it, and can then be touched.
+     A double tap or two fingers look closer (closer.svelte.ts): then the path gets larger around that plant, and its neighbours dissolve until the player looks at the whole again.
      to: where to go. Another object walks there, without a plant to the beginning. -->
 <script lang="ts">
   import { GROUND, type View } from 'virtual:engine';
   import { untrack } from 'svelte';
+  import { on } from 'svelte/events';
+  import { SvelteSet } from 'svelte/reactivity';
   import Button from '../../components/Button.svelte';
   import Icon from '../../components/Icon.svelte';
   import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
+  import SquareButton from '../../components/SquareButton.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { hold } from '../../design/hold.ts';
-  import { isCalm } from '../../design/motion.ts';
-  import { CASE_HEIGHT } from '../../engine/pictures.ts';
+  import { dissolve, isCalm } from '../../design/motion.ts';
+  import { CASE_HEIGHT, CASE_WIDTH, reach as reachOf, ROOM } from '../../engine/pictures.ts';
   import { game } from '../../game/game.svelte.ts';
   import { plants, standing } from '../../game/garden.svelte.ts';
   import { brush, letGo, nudge } from '../../game/life.svelte.ts';
   import { isOpen } from '../../game/names.svelte.ts';
   import { speciesOf, starOf } from '../../game/planets.ts';
   import { desktop } from '../../design/desktop.ts';
+  import { Closer, TIMES } from '../closer.svelte.ts';
   import LivePlant from '../LivePlant.svelte';
   import Finder from './Finder.svelte';
-  import { plan } from './plan.ts';
+  import { plan, type Land } from './plan.ts';
   import Soil from './Soil.svelte';
 
   interface Props {
@@ -52,12 +57,51 @@
     return to * path.size > middle * path.size - 1.5 * width && from * path.size < middle * path.size + 1.5 * width;
   };
 
+  // ---- looking closer at the plant in the middle. The view moves as far as its branches can reach, or to where the path ends
+  const picture = $derived(path.across * path.size);
+  const beside = (): [number, number] => {
+    const unit = path.across / CASE_WIDTH; // dots
+    const middle = path.middles[at] ?? 0;
+    return [Math.min(ROOM, middle / unit - CASE_WIDTH / 2), Math.min(ROOM, (path.length - middle) / unit - CASE_WIDTH / 2)];
+  };
+  const zoom = new Closer({
+    size: () => ({ width, height, picture }),
+    isOff: () => !walk || !one || Math.abs(walk.scrollLeft - placeOf(at)) > 4,
+    beside,
+  });
+  $effect(() => {
+    void [id, path];
+    untrack(() => zoom.reset());
+  });
+  /** The part of the path that can be seen meanwhile */
+  const seen = $derived.by(() => {
+    const middle = path.middles[at] ?? 0;
+    const far = Math.ceil(Math.max(((CASE_WIDTH / 2 + ROOM) * path.across) / CASE_WIDTH, width / path.size / TIMES / 2));
+    return { from: Math.max(0, middle - far), to: Math.min(path.length, middle + far) };
+  });
+  // The soil and the plant are drawn again with finer dots. Each takes the place of the usual one when it is ready
+  const sharp = new SvelteSet<string>();
+  $effect(() => {
+    if (!zoom.fine) sharp.clear();
+  });
+  const whole = $derived(reachOf(picture));
+  /** The part of a land that is seen. It begins a whole number of plant pixels later, so the ground rises and falls at the same places */
+  function part(land: Land) {
+    const step = path.across / 4;
+    const from = land.from + Math.max(0, Math.floor((seen.from - land.from) / step)) * step;
+    return { from, length: Math.min(seen.to, land.to) - from };
+  }
+  const standingOn = (land: Land, from: number, times = 1) => all.slice(land.first, land.last).map(({ look }, i) => ({ look, from: times * (path.middles[land.first + i] - path.across / 2 - from) }));
+  // The browser would scroll with two fingers
+  const pinch = (node: HTMLElement) => on(node, 'touchmove', (event) => void (event.touches.length > 1 && event.cancelable && event.preventDefault()), { passive: false });
+
   // ---- walking. The browser scrolls the path, so it feels like any other page
   let walk: HTMLElement | undefined = $state();
   let goal = 0;
   const placeOf = (i: number) => (path.middles[i] ?? 0) * path.size - width / 2;
   const nearest = (x: number) => path.middles.reduce((best, middle, i) => (Math.abs(middle * path.size - x) < Math.abs(path.middles[best] * path.size - x) ? i : best), 0);
   function go(i: number, atOnce = false) {
+    if (zoom.away) zoom.reset();
     goal = Math.max(0, Math.min(all.length - 1, i));
     walk?.scrollTo({ left: placeOf(goal), behavior: atOnce || isCalm() ? 'instant' : 'smooth' });
   }
@@ -100,7 +144,7 @@
   });
   /** Is this place of the screen on the middle plant, above the ground? */
   function isOnPlant({ clientX, clientY }: { clientX: number; clientY: number }) {
-    if (!walk || !one) return false;
+    if (!walk || !one || zoom.away) return false;
     const box = walk.getBoundingClientRect();
     const middle = path.middles[at] * path.size - walk.scrollLeft;
     const tall = path.rows * path.size;
@@ -114,13 +158,17 @@
   let drag: { x: number; left: number; last: number; at: number; speed: number } | undefined;
   let dragging = $state(false);
   let moved = false;
+  let closer = false;
   function press(event: PointerEvent) {
     moved = false;
-    if (event.pointerType !== 'mouse' || event.button || !walk) return;
+    closer = zoom.away;
+    zoom.press(event);
+    if (zoom.away || event.pointerType !== 'mouse' || event.button || !walk) return;
     drag = { x: event.clientX, left: walk.scrollLeft, last: event.clientX, at: performance.now(), speed: 0 };
   }
   function move(event: PointerEvent) {
-    if (event.pointerType !== 'mouse') return;
+    zoom.move(event);
+    if (zoom.away || event.pointerType !== 'mouse') return;
     if (!drag) {
       if (view && isOnPlant(event)) brush(view, event);
       else letGo();
@@ -136,7 +184,8 @@
     walk!.scrollLeft = drag.left - (event.clientX - drag.x);
   }
   let settled: ReturnType<typeof setTimeout>;
-  function release() {
+  function release(event: PointerEvent) {
+    zoom.lift(event);
     if (!drag) return;
     const speed = Math.max(-FASTEST, Math.min(FASTEST, drag.speed));
     const last = drag.at;
@@ -150,13 +199,14 @@
 
   /** A tap on another plant walks there */
   function tap(event: MouseEvent) {
+    if (closer || zoom.away) return;
     if (moved) return void (moved = false);
     const i = nearest(walk!.scrollLeft + event.clientX - walk!.getBoundingClientRect().left);
     if (i !== at) go(i);
   }
   let turned = 0;
   function wheel(event: WheelEvent) {
-    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || event.timeStamp - turned < 180) return;
+    if (zoom.away || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || event.timeStamp - turned < 180) return;
     turned = event.timeStamp;
     go((Math.abs(goal - at) > 3 ? at : goal) + Math.sign(event.deltaY));
   }
@@ -164,7 +214,7 @@
     const next = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: all.length - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    go(next);
+    if (!zoom.away) go(next);
   }
 
   // ---- finger: a swipe always walks. Holding the plant touches it
@@ -189,7 +239,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && searching && !document.querySelector('dialog') && found()} />
+<svelte:window onkeydown={(event) => event.key === 'Escape' && !document.querySelector('dialog') && (searching ? found() : zoom.zoomed && zoom.back())} />
 
 <div class="page">
   <!-- On a computer the seeds and the player are in the bar above; the star's name keeps its row -->
@@ -209,48 +259,71 @@
       {#if one && width}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
         <div
-          class={['walk', { dragging }]}
+          class={['walk', { dragging, closer: zoom.away }]}
           tabindex="0"
           role="region"
           aria-label="Your garden"
           bind:this={walk}
           {@attach finger}
+          {@attach pinch}
+          {@attach zoom.window}
           onscroll={look}
           onpointerdown={press}
           onpointermove={move}
           onpointerup={release}
           onpointercancel={release}
-          onpointerleave={() => !drag && letGo()}
+          onpointerleave={(event) => (drag || letGo(), zoom.leave(event))}
           onclick={tap}
           onwheel={wheel}
           onkeydown={key}
           oncontextmenu={(event) => event.preventDefault()}
         >
-          <div class="path" style:width="{path.length * path.size}px">
+          <div class="path" {@attach zoom.place} style:width="{path.length * path.size}px" style:transform-origin="{((path.middles[at] ?? 0) - path.across / 2) * path.size}px {height - (picture * CASE_HEIGHT) / CASE_WIDTH}px">
             {#each path.middles as middle (middle)}<div class="stop" style:left="{middle * path.size}px"></div>{/each}
-            {#each path.borders as border (border)}<div class="border" style:left="{border * path.size}px"></div>{/each}
+            {#each path.borders as border (border)}{#if !zoom.zoomed}<div class="border" transition:dissolve style:left="{border * path.size}px"></div>{/if}{/each}
             {#each path.lands as land (land.from)}
               {#if isNear(land.from, land.to)}
-                <Soil
-                  plants={all.slice(land.first, land.last).map(({ look }, i) => ({ look, from: path.middles[land.first + i] - path.across / 2 - land.from }))}
-                  length={land.to - land.from}
-                  before={land.from}
-                  rows={path.rows}
-                  across={path.across}
-                  size={path.size}
-                />
+                <div class={{ hidden: sharp.has(`soil ${land.from}`) }}>
+                  <Soil plants={standingOn(land, land.from)} length={land.to - land.from} before={land.from} rows={path.rows} across={path.across} size={path.size} />
+                </div>
+                {#if zoom.fine && land.from < seen.to && land.to > seen.from}
+                  {const { from, length } = $derived(part(land))}
+                  <div class={{ hidden: !sharp.has(`soil ${land.from}`) }}>
+                    <Soil
+                      plants={standingOn(land, from, TIMES)}
+                      length={TIMES * length}
+                      before={TIMES * from}
+                      rows={TIMES * path.rows}
+                      across={TIMES * path.across}
+                      size={path.size / TIMES}
+                      keep={false}
+                      onready={() => sharp.add(`soil ${land.from}`)}
+                    />
+                  </div>
+                {/if}
               {/if}
             {/each}
             {#each all as { id, look }, i (id)}
               {#if Math.abs(i - at) <= reach && path.middles[i] !== undefined}
-                <div class="plant" style:left="{(path.middles[i] - path.across / 2) * path.size}px" style:width="{path.across * path.size}px" style:height="{path.rows * path.size}px">
-                  <div class={['picture', { hidden: view && id === awake }]}><PlantPicture {...look} bare /></div>
-                  {#if id === awake}<LivePlant {look} width={path.across * path.size} bare onready={(made) => (view = made)} />{/if}
+                <div class="plant" style:left="{(path.middles[i] - path.across / 2) * path.size}px" style:width="{picture}px" style:height="{path.rows * path.size}px">
+                  {#if i === at || !zoom.zoomed}
+                    <!-- As wide as its branches can reach: what lies outside of it would be cut off while it dissolves -->
+                    <div class={['whole', { hidden: (i === at && sharp.has('plant')) || (view && id === awake) }]} transition:dissolve style:left="{whole.left}px" style:width="{whole.width}px">
+                      <div class="picture" style:left="{-whole.left}px" style:width="{picture}px"><PlantPicture {...look} bare /></div>
+                    </div>
+                  {/if}
+                  {#if id === awake}<div class={['picture', { hidden: sharp.has('plant') }]}><LivePlant {look} width={picture} bare resting={sharp.has('plant')} onready={(made) => (view = made)} /></div>{/if}
+                  {#if zoom.fine && i === at}
+                    <div class={['picture', { hidden: !sharp.has('plant') }]}><PlantPicture {...look} bare times={TIMES} onready={() => sharp.add('plant')} /></div>
+                  {/if}
                 </div>
               {/if}
             {/each}
           </div>
         </div>
+        {#if zoom.zoomed}
+          <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
+        {/if}
       {:else if width}
         <p>No plants yet</p>
         <Soil plants={[]} length={path.length} before={0} rows={path.rows} across={path.across} size={path.size} />
@@ -340,6 +413,17 @@
     scroll-snap-type: none;
     cursor: grabbing;
   }
+  /* The view is moved instead of the path */
+  .closer {
+    overflow: hidden;
+    scroll-snap-type: none;
+    touch-action: none;
+  }
+  .out {
+    position: absolute;
+    right: var(--space-12);
+    bottom: var(--space-12);
+  }
   .path {
     position: relative;
     height: 100%;
@@ -366,9 +450,12 @@
     bottom: 0;
     pointer-events: none;
   }
+  .whole,
   .picture {
     position: absolute;
-    inset: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
   }
   .hidden {
     visibility: hidden;

@@ -2,7 +2,7 @@
 // The same again, or two fingers coming together, lead back. While zoomed the plant can't be touched, and nothing can be swiped.
 //   const zoom = new Closer({ ... });  zoom.window on the element the plant is seen through, zoom.place on the one that holds its picture (at the bottom, in the middle).
 //   Put press, move, lift (also for cancel) and leave on the window or around it.
-//   zoom.zoomed: whether it is;  zoom.fine: it has arrived, now a picture with more dots is worth it;  zoom.back(): the whole plant
+//   zoom.zoomed: whether it is;  zoom.away: also on the way back, until everything stands as usual;  zoom.fine: it has arrived, now a picture with more dots is worth it;  zoom.back(): the whole plant
 import { isHeld } from '../design/hold.ts';
 import { isCalm } from '../design/motion.ts';
 import { CASE_HEIGHT, CASE_WIDTH } from '../engine/pictures.ts';
@@ -17,6 +17,8 @@ interface Options {
   /** Size of the window, and width of the plant's picture in it */
   size: () => { width: number; height: number; picture: number };
   isOff?: () => boolean;
+  /** How far the view may go to the left and right of the plant's case, in plant pixels. Usually as far as the window reaches */
+  beside?: () => [left: number, right: number];
 }
 interface Place {
   x: number;
@@ -25,6 +27,7 @@ interface Place {
 
 export class Closer {
   zoomed = $state(false);
+  away = $state(false);
   fine = $state(false);
   #options: Options;
   #window: HTMLElement | undefined;
@@ -80,7 +83,11 @@ export class Closer {
     this.#frame = far < 0.02 ? 0 : requestAnimationFrame(this.#glide);
     if (!this.#frame) this.#view = [...this.#goal];
     this.#show();
+    this.#arrive();
   };
+  #arrive() {
+    if (!this.#frame && !this.zoomed) this.away = false;
+  }
   #stop() {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
@@ -88,10 +95,12 @@ export class Closer {
   #look(x: number, y: number, z: number, atOnce = false) {
     const { width, height } = this.#options.size();
     const u = this.#unit;
-    const between = (v: number, from: number, to: number, half: number) => Math.max(from + half, Math.min(to - half, v));
-    const beside = Math.max(0, (width / u - CASE_WIDTH) / 2); // the window may be wider than the picture
-    this.#goal = z === 1 ? this.#home() : [between(x, -beside, CASE_WIDTH + beside, width / 2 / u / z), between(y, 0, CASE_HEIGHT, height / 2 / u / z), z];
+    const between = (v: number, from: number, to: number, half: number) => (to - from < 2 * half ? (from + to) / 2 : Math.max(from + half, Math.min(to - half, v)));
+    const free = Math.max(0, (width / u - CASE_WIDTH) / 2); // the window may be wider than the picture
+    const [left, right] = this.#options.beside?.() ?? [free, free];
+    this.#goal = z === 1 ? this.#home() : [between(x, -left, CASE_WIDTH + right, width / 2 / u / z), between(y, 0, CASE_HEIGHT, height / 2 / u / z), z];
     this.zoomed = z > 1;
+    if (this.zoomed) this.away = true;
     letGo();
     if (this.zoomed) this.#later ??= setTimeout(() => (this.fine = true), isCalm() ? 0 : ARRIVED);
     else {
@@ -103,6 +112,7 @@ export class Closer {
       this.#stop();
       this.#view = [...this.#goal];
       this.#show();
+      this.#arrive();
     } else this.#frame ||= requestAnimationFrame(this.#glide);
   }
   back = (atOnce = false) => this.#look(0, 0, 1, atOnce);

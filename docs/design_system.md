@@ -47,7 +47,7 @@ All **suggested**; motion is best judged in the gallery.
 - **One page dissolves into the next** in 0.28 s (user). The old one waits below, and meanwhile nothing on either page moves by itself (`turnPage` and `dither` in `design/motion.ts`). The bottom bar changes at once.
 - What follows a finger follows it at once.
 - **Touching a plant: tap and hold** (user), everywhere a plant can be touched: laboratory, garden, diary, catalogue. After 0.3 s the phone buzzes briefly and what lies under the finger shivers; from then on the finger touches the plant until it is lifted. Everything quicker is a swipe, a scroll or a tap, also on the plant (`design/hold.ts`). iPhones can't buzz from a web page, so there only the shiver shows it. A mouse touches by passing over the plant.
-- **Looking closer** (laboratory, and since 2026-12-29 a plant's page in the catalogue and diary, user): a double tap or two fingers moving apart show the plant twice as large, drawn again with twice as many dots. A drag moves the view; the button in the corner, another double tap or two fingers coming together lead back. Meanwhile the plant can't be touched and nothing is swiped (`app/closer.svelte.ts`). In the diary the days can still be played; the finer picture comes back when the plant stands still.
+- **Looking closer** (laboratory, and since 2026-12-29 a plant's page in the catalogue and diary, and the garden, user): a double tap or two fingers moving apart show the plant twice as large, drawn again with twice as many dots. A drag moves the view; the button in the corner, another double tap or two fingers coming together lead back. Meanwhile the plant can't be touched and nothing is swiped (`app/closer.svelte.ts`). In the diary the days can still be played; the finer picture comes back when the plant stands still.
 - Whoever asks their device for less motion gets none: all times become 0 and everything still works.
 
 # On a computer
@@ -287,6 +287,8 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 
 **With a finger,** a swipe always walks, and holding the plant touches it (see Motion). **With a mouse,** passing over the plant brushes it, dragging or the wheel walks. The arrow keys walk too. Tapping another plant walks there.
 
+**Looking closer** works as everywhere else (see Motion), and Escape leads back too. The plants around and the dashed lines dissolve, so only the one in the middle is left with its soil, and come back on the way out (user, 2026-12-29): with neighbours in view, it seemed as if one could drag on to them. The view moves as far as the plant's own branches can reach. Meanwhile nobody walks.
+
 **What stands in it is chosen once,** when a plant is completed: "Add to the garden" or "Only keep it in the diary". After that there is no button to take it out or put it in (user, 2026-12-29).
 
 **Kept light:** the plants are pictures, only those nearby are loaded, and only the one in the middle comes alive. Pictures nobody waits for any more are left out, so walking far doesn't have to wait for everything on the way (`engine/pictures.ts`).
@@ -295,6 +297,7 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 |---|---|
 | Walking | The browser's own scrolling, which stops at a plant |
 | Choosing a star or plant | The path moves there |
+| Looking closer | Glides to twice the size around the finger, while the neighbours dissolve |
 | After completing a plant | The garden is already behind the screen when that dissolves, with the plant in the middle |
 
 # Signing in

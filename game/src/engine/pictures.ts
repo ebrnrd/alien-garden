@@ -1,5 +1,6 @@
 // Pictures of real plants, drawn in the background so the page never stands still for them.
 //   picture(job, signal): the finished picture. The same job is only drawn once. If the signal says that nobody waits for it any more, it is left out
+//   With keep false it is not remembered, for large ones that are only seen for a moment
 //   dots(width): how many dots of the dither fit into that width, and how large one is
 
 import { CW } from 'virtual:engine';
@@ -9,7 +10,7 @@ import type { GuideJob } from './guide.ts';
 export const CASE_WIDTH = 160;
 export const CASE_HEIGHT = 216;
 /** A plant's canvas is wider: so much more on each side, for branches that reach over it */
-const ROOM = (CW - CASE_WIDTH) / 2;
+export const ROOM = (CW - CASE_WIDTH) / 2;
 
 /** The four kinds of planet that have plants so far */
 export type PlanetKind = 0 | 1 | 2 | 3;
@@ -59,12 +60,15 @@ export function dots(width: number) {
   return { size, across: Math.max(16, Math.round(width / size)) };
 }
 
+/** How many dots of a plant's canvas come before its case, which is across dots wide */
+export const room = (across: number) => Math.round((ROOM * across) / CASE_WIDTH);
+
 /** The whole canvas of a plant whose case is that wide: how many dots it has, how many of them come before the case, and where that is in pixels.
     more(side): how many dots of soil it still needs on each side to fill side pixels beside the case. Whole repeats of the dither, so it goes on without a seam */
 export function reach(width: number) {
   const { size, across } = dots(width);
   const px = across / CASE_WIDTH;
-  const before = Math.round(ROOM * px);
+  const before = room(across);
   const all = Math.round(CW * px);
   const more = (side: number, repeat: number) => Math.max(0, Math.ceil((side / size - before) / repeat) * repeat);
   return { size, across, px, before, all, left: -before * size, width: all * size, more };
@@ -114,7 +118,7 @@ function start() {
   return w;
 }
 
-export function picture(job: PictureJob | SoilJob | GuideJob, signal?: AbortSignal): Promise<ImageBitmap> {
+export function picture(job: PictureJob | SoilJob | GuideJob, signal?: AbortSignal, keep = true): Promise<ImageBitmap> {
   const name = JSON.stringify(job);
   let result = pictures.get(name);
   if (!result) {
@@ -125,6 +129,7 @@ export function picture(job: PictureJob | SoilJob | GuideJob, signal?: AbortSign
     });
     result.catch(() => pictures.delete(name)); // so it can be tried again
     pictures.set(name, result);
+    if (!keep) result.then(() => pictures.delete(name), () => {});
   }
   const order = orders.find((x) => x.name === name);
   if (order) {
