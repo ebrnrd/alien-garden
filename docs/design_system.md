@@ -7,7 +7,7 @@ The look itself comes from the user's Figma file ("Elia Drafts", section "Protot
 |---|---|---|
 | Variables | `game/src/design/tokens.css` | Every colour, text size, distance, line and speed, each with a name |
 | Components | `game/src/components/` | Buttons, sliders, tags... Each file holds its structure, look and behaviour |
-| Pages | `game/src/app/` | Put together from components. So far the laboratory, the system, the catalogue, the diary, the garden, completing a plant with its name, and the trays |
+| Pages | `game/src/app/` | Put together from components. The laboratory, the system, the catalogue, the diary, the garden, completing a plant with its name, signing in, the care guide, and the trays |
 | The game | `game/src/game/`, `game/src/engine/` | What the player has and the rules of care; the drawing of plants, stars and planets. Knows nothing about the pages |
 
 A layer only uses the ones above it, and the game through its few open doors. So a colour changes in one place, and a server can later take the place of the simulated players.
@@ -78,6 +78,8 @@ All **suggested**; motion is best judged in the gallery.
 | Pencil | Beside a plant's name: it can still be voted on | no, suggested |
 | Fact | A line with a name and its value | no, suggested |
 | Message | A short note that goes away by itself | no, suggested |
+| TextField | A line to type in, see "Signing in" | no, suggested |
+| Switch | Something to turn on or off | no, suggested |
 
 # The laboratory
 In `game/src/app/laboratory/`. Its parts are only used there, so they are not in the gallery.

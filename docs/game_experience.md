@@ -1,5 +1,7 @@
 How the whole game should feel, and the first version to live with. The design as a whole, with solar systems, seeds and the catalogue, is in [[game_design]]. Builds on [[plant_generation]]; replaces the loop, seeds and shop of [[cultivation]].
 
+The steps below describe the first prototype (`prototype/home`), where the slow test runs. The game itself is now built in `game/`: [[design_system]].
+
 # The feeling
 - **A slow conversation with a plant.** The player looks in about once a day, sees what changed, adjusts something, and leaves.
 - Keeping a plant alive is easy. Bringing it to its full potential is the puzzle, for those who want it.

@@ -5,7 +5,7 @@ How sure each point is:
 - **Suggested:** proposed in the discussion, not confirmed. Don't build on it without asking.
 - **Open:** a question without an answer yet.
 
-Solar systems, planets, seeds and the catalogue are a concept. None of it is in the game; three test pages try out parts of it (`prototype/systems/`, `prototype/planets/` and `prototype/catalogue/`).
+Solar systems, seeds, the catalogue and naming are built in the real front end (`game/`, 2026-12-28 and 29), with simulated players. The variety of stars and planets is still a placeholder there. What to do next: [[before_the_prototype]], "What is open now".
 
 # Pillars
 **Decided** 2026-12-24, from what the user felt while playing the prototype. New ideas are judged by these. They can still change: the slow test is running, and nothing with other players has been tried.
@@ -55,7 +55,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 4. They plant a seed in a case and set the knobs from what they know about the planet. That is a first guess, not the answer.
 5. They visit about once a day, see what changed, water, maybe turn a knob, and leave. Later stages of growth can change what the plant needs.
 6. The plant is fully grown. A letter tells how it went, never what it wanted. Whoever discovered it votes on its name.
-7. It moves to the garden for good and needs nothing any more.
+7. It moves to the garden for good and needs nothing any more, or stays only in the diary if the player prefers that.
 8. Again: the same plant, another one, or another planet.
 
 **The pace, decided** (user, 2026-12-26): it depends on the type of plant, but the types aren't far apart. The fastest take 3 to 4 real days, the slowest 6 to 7.
@@ -229,6 +229,8 @@ Three cases for now (user, 2026-12-26); the user isn't sure about the number yet
 - Packets can be taken and put back, three at most. Planting doesn't work. Players, discoveries, difficulty and all names are made up (the players' names too).
 
 # Look of the site
+**Settled since 2026-12-28:** the final look is the user's Figma design, built in `game/` and explained in [[design_system]]. What follows is history.
+
 **Suggested** A high-fidelity mock-up from 2026-12-25, built from the user's first draft in Figma ("visual identity"); `prototype/site/` (opens with a double-click). User, 2026-12-26: "just a silly experiment", the look of the platform is still open. The user designs it with their own tools; Claude gives feedback on flaws and user flow.
 - From the draft: DM Mono with DM Sans, black and white with dither, the title in large capitals with pale plants on black, the outlined control modules, the panel below the case or beside it.
 - Added in the mock-up: space is black and the player's own rooms are white. Soil is where white turns into black, so controls and labels stand in the earth. Only plants have colour, apart from the climate on the glass. Pages change between black and white through a dither.
@@ -505,7 +507,6 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 # Open questions
 - **How many plants per planet?** With three cases, two weeks and 3 to 7 days per plant, one player can finish about 6 to 12 plants per system.
 - **Few players:** is it still fun for five people, or alone?
-- **Siblings in the game itself:** seeds of one species would each grow a sibling, with the same needs. In the prototype the same seed still grows the same plant.
 - **The clear ending:** the letters S to D are a stand-in. Only the player who grew the plant sees them (user, 2026-12-26). A better idea than marks is wanted.
 - **Do single seeds feel right?** Being tried since 2026-12-27, also that a dead plant's seed is lost.
 - **How fast does the soil dry?** Needs more testing: a mistake with water shouldn't take too long to fix (user, 2026-12-26).

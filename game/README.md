@@ -21,9 +21,9 @@ Needs [Node](https://nodejs.org). In this folder:
 | `src/design/` | Variables, basic styles, icons, motion |
 | `src/components/` | The parts all pages are made of |
 | `src/gallery/` | One page with every part in all its states |
-| `src/app/` | The game's pages. So far the laboratory (`laboratory/`), the system (`system/`), the catalogue (`catalogue/`), the diary (`diary/`), completing a plant with its name (`finish/`) and the trays |
+| `src/app/` | The game's pages. The laboratory (`laboratory/`), the system (`system/`), the catalogue (`catalogue/`), the diary (`diary/`), the garden (`garden/`), completing a plant with its name (`finish/`), the care guide (`guide/`), signing in and the player's menu (`account/`), and the trays |
 | `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets, the ship's journey (`journey.ts`), what everybody knows about the plants (`catalogue.svelte.ts`), the player's own plants (`diary.svelte.ts`), names and votes (`names.svelte.ts`) |
-| `src/engine/` | The door to the code that draws plants, stars and planets |
+| `src/engine/` | The door to the code that draws plants, stars and planets; the sky and the climate on the glass (`sky.ts`, `climate.ts`) |
 | `scripts/` | Tools for building and checking |
 
 ## The plants
@@ -39,4 +39,6 @@ How a plant lives follows the wireframe's `grow.js`. On 2026-12-28 sixteen lives
 **Online:** `npm run build:online` makes the version for a page of its own, in `dist/online`. Claude puts it online as an artifact to open on a phone (public since 2026-12-28, so Claude asks before changing it): https://claude.ai/artifact/HQw77a6j9FgywzKMYkALBv. It is a copy: it changes only when it is put there again. Each browser has its own game.
 
 ## Next
-All four drawn pages are there, and a first version of completing and naming a plant, built without a drawing. A round of feedback from the phone is going on (the user's notes: `../docs/game_feedbacks.md`). The garden is built too, also without a drawing, the care guide, and signing in, which is only pretended so far (`src/game/account.svelte.ts`). The player's menu is there too. Before friends play: the server (`docs/before_the_prototype.md`).
+All pages are there: laboratory, system, catalogue, diary, garden, completing and naming a plant, the care guide, signing in (only pretended, `src/game/account.svelte.ts`) and the player's menu. The other players are simulated.
+
+No server for now: the content gets refined first (user, 2026-12-29). The list is in `../docs/before_the_prototype.md`, "What is open now".

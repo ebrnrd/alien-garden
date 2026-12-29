@@ -1,4 +1,4 @@
-How a player moves through the game, as a base for the wireframe. First draft by Claude, 2026-12-26: **everything here is suggested** until the user confirms it. The rules behind it are in [[game_design]].
+How a player moves through the game, as a base for the wireframe. First draft by Claude, 2026-12-26: **everything here is suggested** until the user confirms it. Since 2026-12-28 all of it is built anew in `game/`; how it looks and behaves there is in [[design_system]], which counts where the two differ. The rules behind it are in [[game_design]].
 
 # Why people open the game
 Every screen should serve one of these visits. The most frequent one should take the fewest taps.
@@ -331,7 +331,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - **The catalogue has its own icon in the bottom bar** (see above). It stays where it was left; at a new star it starts there. A second tap on the icon goes from a plant to the list, then to the top of the list.
 - **"Discovered by" names one person and counts the rest:** "Username and 12 others", the name picked at random. If you are one of them: "You and 12 others". On the plant's page, a tap opens the list with everyone, you first.
 
-**Placeholders:** planets, all names and other players. The plants are real everywhere (below), except for the drawings in the guide.
+**Placeholders:** planets, all names and other players. The plants are real everywhere (below); in `game/` also in the guide.
 
 **Real plants, step 1** (2026-12-27, awaits verdict; `prototype/wireframe/real.js`)
 - The large case, the small ones above it and the two beside it show plants of the real generator, from the recipes of the rain, fog and wind planets. The fourth kind of planet borrows the wind plants. `prototype/shared` and the recipes are only used, not changed, so the slow test is not affected.
@@ -405,11 +405,11 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - Tapping the planet's name opens its plants in the catalogue (Claude's reading of the underline).
 - The star's brightness should also be on the system page; the user wants to leave that for later.
 
-**Still missing:** signing in, what changed while you were away, the computer layout.
+**Still missing:** what changed while you were away. Signing in (pretended) and the computer layout are in `game/` since 2026-12-29.
 
 # From here to the prototype
 1. ~~Agree on the visits, the places and the holes.~~
 2. ~~Draw every screen on a phone, in grey.~~
 3. ~~Join them.~~ Walk through it and correct it, also on a real phone.
-4. Signing in, ~~the guide~~, the large screen.
-5. Only then the style.
+4. ~~Signing in, the guide, the large screen.~~
+5. ~~Only then the style.~~ Done in `game/`. What comes next: [[before_the_prototype]].

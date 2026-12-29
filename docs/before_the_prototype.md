@@ -2,12 +2,28 @@ What has to be settled before the separate pieces become one complete prototype.
 
 Everything in the "Suggestion" columns comes from Claude and is **not decided**. When a point is settled, move the answer to [[game_design]] and delete the row here.
 
+# What is open now
+As of 2026-12-29. The front end in `game/` has all its pages, with simulated players. **No server for now** (user, 2026-12-29): the game stays on the user's computer and gets refined first. There is a lot to decide and generate, "for instance planets and stars names, an expanded list of possible name combinations for plants and many other things".
+
+The order is **suggested**.
+
+| | What | Now |
+|---|---|---|
+| 1 | **Stars and planets** | Names are "Star 3", "Planet A". Four types of planet and four stars take turns, with seven labels in all. The generator in `prototype/planet-style` can do much more. Open: more labels, which of them matter for care, colour with a meaning (22) |
+| 2 | **Words for plant names** | 73 x 69 words, 5,037 names. The user writes them (21) |
+| 3 | **Plants** | Stronger differences between planets. Needs per stage are parked, textures for the soils are for another time (user, 2026-12-29) |
+| 4 | **Rules to settle by playing** | How fast soil dries, the pace, the number of cases, what happens when everything is discovered (18), something better than the letters |
+| 5 | **Texts and drawings** | All wording is a placeholder. The guide shows real plants, and its look is suggested |
+| Later | **Server** | Real accounts, shared world, several players. The user says when |
+
+The rest of this page is from before the front end was built.
+
 # A. Decisions that change the screens
 All fourteen were answered by the user on 2026-12-26 and moved to [[game_design]] and [[game_experience]]. What they left open:
 
 | Question | Suggestion |
 |---|---|
-| **What replaces the letters?** They stay personal and are a stand-in until there is a better idea. The wireframe needs a place for "how it went", whatever it will be | Growth rings, like in a tree: one ring per day, wide on good days, narrow on bad ones. A well kept plant has wide, even rings. It shows how it went without judging, never says what was wrong, and doesn't need colour |
+| **What replaces the letters?** They stay personal and are a stand-in until there is a better idea | Half answered: growth rings are built, one per day, thicker the better it went. The letter stays in their middle for now |
 | **How fast does the soil dry?** | Look at the slow test first |
 | **Which needs change, and when?** Agreed: easy plants never, hard ones up to two or three times | One need per new stage, never the soil. Parked for later (user, 2026-12-26) |
 
@@ -25,8 +41,8 @@ Build it so that these are easy to switch, then try them with simulated players.
 | 22 | Colour with a meaning on planets | The "hint" setting |
 
 # C. Built, waiting for a verdict
-- In the game: the guide, the replay, touch and zoom, climate on the glass, the planet's numbers as a first hint, the letters and the garden.
-- Beside it: the catalogue mock-up with naming, planets from properties, the ten kinds of clouds, the moving atmosphere, the recipes of the fog, rain and wind planets.
+- In `game/`: everything marked **suggested** in [[design_system]]. The user tested the online version on 2026-12-29: "everything seems to work".
+- Beside it: planets from properties, stars, the ten kinds of clouds, the moving atmosphere, the recipes of the fog, rain and wind planets.
 - In the plants: growth of stems, seedlings, flowers and fruit.
 
 # D. Suggested to leave out of the prototype
