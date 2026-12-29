@@ -16,7 +16,7 @@ const shared = 'stem-engine plant-gen leaf-render leaf-color leaf-deco leaf-shad
 const FILES = [...shared.split(' ').map((name) => `shared/${name}.js`), 'planets/recipes.js', 'wireframe/kinds.js', 'wireframe/past.js', 'wireframe/words.js', 'wireframe/world.js'];
 
 // What the game may use. Everything else stays hidden inside
-const NAMES = ['Kinds', 'Past', 'PlantView', 'Case', 'Grade', 'Life', 'Signs', 'Care', 'FlowerPlan', 'Ground', 'LeafRender', 'LeafDeco', 'World', 'Words', 'pose', 'CW', 'CH', 'GROUND'];
+const NAMES = ['Kinds', 'Past', 'PlantView', 'Case', 'Grade', 'Life', 'Signs', 'Care', 'FlowerPlan', 'Ground', 'LeafRender', 'LeafDeco', 'World', 'Words', 'pose', 'CW', 'CH', 'GROUND', 'Recipes', 'PLANT_GEN as PlantGen', 'RootPlan'];
 
 const MODULES: Record<string, { files: string[]; names: string[] }> = {
   'virtual:engine': { files: FILES, names: NAMES },
@@ -42,7 +42,9 @@ export function engine(): Plugin {
       });
       // In a worker there is no page. All the drawing code wants from one is a canvas
       const page = `if (typeof document === 'undefined') globalThis.document = { createElement: () => new OffscreenCanvas(1, 1) };`;
-      return `${page}\n${parts.join('\n')}\nexport { ${module.names.join(', ')} };`;
+      // plant-gen.js puts itself on the page instead of in a name of its own
+      const generator = id.endsWith('virtual:engine') ? 'const PLANT_GEN = globalThis.PlantGen;' : '';
+      return `${page}\n${parts.join('\n')}\n${generator}\nexport { ${module.names.join(', ')} };`;
     },
   };
 }

@@ -253,6 +253,58 @@ Three cases for now (user, 2026-12-26); the user isn't sure about the number yet
 # Planets from recipes
 Discussed 2026-12-24, after the first result of the five-systems test.
 
+**Decided** (user, 2026-12-29)
+- **Planets are made by rule:** climate and labels are rolled, and the looks follow from them.
+- **Plant recipes are written by hand.** Making them by rule in a creative way would get too complicated.
+- **The goal now is the system, not the first planets:** how it all works, and how the user makes the game's content with it. Labels are only test cases for now.
+- **The climate keeps nudging the plants by itself,** as the generator already does. It adds emergence and leaves less to write in each recipe. Temperature and the like are scales, unlike labels such as "Low gravity".
+- **A recipe beats the climate:** it can override whatever the generator decides.
+- **About two plants in three follow a recipe,** the others only the climate. A starting point, to be adjustable in the tool. The game still has five in six.
+
+**Suggested** 2026-12-29
+- Labels bring recipes, the climate brings nudges. Whatever a recipe leaves open is chosen by the climate. Where a recipe allows several values, the climate weighs those too. In the game that choice is still even; the tool does it right (`weigh` in `recipes.js`).
+- A recipe belongs to a label, so a planet gets the recipes of all its labels. A recipe can also name labels it needs or can't go with: Streamer needs low gravity.
+- Only labels that have recipes are rolled. The list grows as recipes get written.
+
+- **A label can give all plants of its planet something in common** (user: "it can happen, sure"). It is a possibility, not something every label does.
+
+**How it fits together** (suggested 2026-12-29, except what is decided above)
+
+| Part | What it holds |
+|---|---|
+| Planet | A climate, one to three labels, a look. All rolled by rule |
+| Climate | Nudges every choice nobody else made, also in plants without a recipe |
+| Label | Its recipes, and sometimes shared traits: rolled once per planet, for every plant on it |
+| Recipe | A name, an idea, the labels it belongs to, conditions ("only when cold"), and a short list of settings, each with a strength |
+
+- Strengths: must (always or never), usually (about six in seven), nudge (more or less likely, on top of the climate).
+- What makes a body what it is can't be overridden; the tool should say so.
+- A recipe changes looks, never care.
+
+**The recipe tool, step 1** (built 2026-12-29, awaits verdict): `npm run dev` in `game/`, then http://localhost:5173/recipes.html. Code in `game/tools/recipes`.
+- **Recipes:** where a recipe grows (labels, only with, never with, climate) and what it fixes. Its plants stand in up to four climates; plants below each other share a seed, so what differs is the climate.
+- **Planets:** random planets by rule, twelve plants each, with the recipe each one follows (can be hidden). Extreme climates are likelier than for plants, so that planets differ.
+- Every change is saved to `content/recipes.json`, which belongs into git. If something else changed the file meanwhile, the tool says so and doesn't overwrite it.
+- The thirteen recipes were moved in: rain and fog under their label, Anchor and Creeper under Extreme winds, Kite, Streamer and Bridge under Low gravity, only together with Extreme winds.
+- The game doesn't use the file yet, and its plants are unchanged. `prototype/planets` stays as it was, with its own copy of the recipes.
+- A nudge makes a value about four times likelier or rarer. Where the generator's odds aren't known (such as flowers, how many leaves), three in ten of the other plants change instead.
+- **Settings corrected** (2026-12-29): the user found "none" under Leaf size instead of How many leaves; all 34 were checked and measured. No leaves is now one of "How many leaves"; "Leans" is "Leaves blown", under Leaves; several names are clearer. The tool only offers what works with the chosen body and leaves, and says why the rest doesn't. What each body ignores was measured by growing plants and stands in `game/tools/recipes/settings.ts`: **measure again when a body is added or changed.**
+- Bodies with a bulb keep it whatever the root setting; disc, fan and star make the leaf one blade; "few" or "many" leaves also gives leaves to bodies that usually have none.
+- Left as it is: twiner, tendril and root climber grow the same stems.
+- Seen while testing: about 8 % of the planets have no recipe that fits, all with Low gravity alone. Net leaves so much open that a frigid climate can make it unrecognisable.
+- Step 2: shared traits, settings for flowers and colours, an overview of the labels.
+- **Before others play:** when a star arrives, the game has to keep the recipes as they were, or later changes would change discovered plants.
+
+**Test on paper** (2026-12-29, five ideas by Claude: Barrel, False stone, Old coat, Sunflag, One key). Only Barrel can be written today. Missing:
+
+| Missing | Where |
+|---|---|
+| Settings for flowers (shape, size, how many), probably fruit. The generator can do most of it | Recipe |
+| Colours set by a recipe, today only by the planet | Recipe |
+| Traits shared by a whole planet: the side the sun is on, one flower for all | Label |
+| Leaves that all face one way | Generator |
+| Dead parts that stay; could be mistaken for a sick plant | Generator |
+
 **From the user**
 - The question that describes the game well: "I wonder what plants would look like in a planet like this."
 - The focus is the conditions that rule how the plants look. The planet, its distance and the brightness of its star are worked out backwards from them.
@@ -321,7 +373,7 @@ Discussed 2026-12-24.
 **Suggested**
 - One to three labels per planet.
 - Each label sets a part of the climate; what no label sets stays chance. Labels that contradict each other can't be combined.
-- The recipes are written for the combination, not for each label alone.
+- The recipes are written for the combination, not for each label alone. Replaced by a newer suggestion on 2026-12-29: they belong to a label (see "Planets from recipes").
 - The last three Life labels give away how the plants look, so the player shouldn't see them.
 
 # How planets look
@@ -350,7 +402,7 @@ Started from scratch 2026-12-26; the planets in the mock-ups say nothing about t
 - Rings: the user hated the first ones, hard flat bands. Redone 2026-12-26: loose dithered pieces that let the planet show through and drift slowly around it, the inner ones faster. The user asked twice for more haze and found the stripes too visible, so the edges fade out wide, the gaps are shallow, and a mist in one colour lies over the whole ring. User: "perfect".
 - Open: harsh colour combinations.
 
-**From properties to planets** (`prototype/planet-style/rules.html`, opens with a double-click). Built 2026-12-26, not judged yet. Set climate and labels, get three planets; under each is a list of what can be seen and which property caused it.
+**From properties to planets** (`prototype/planet-style/rules.html`, opens with a double-click). Built 2026-12-26. User, 2026-12-29, after many random planets: the looks "match pretty well their description". Set climate and labels, get three planets; under each is a list of what can be seen and which property caused it.
 
 From the user:
 - No giants for now.

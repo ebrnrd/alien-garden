@@ -1,0 +1,918 @@
+{
+  "share": 0.67,
+  "recipes": [
+    {
+      "id": "comb",
+      "name": "Comb",
+      "idea": "Large, finely divided leaves catch the drops, which fall onto wide roots just below",
+      "on": true,
+      "labels": [
+        "fog"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "fountain",
+            "arch"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "feather"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "needle",
+            "ribbon"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "spread"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        }
+      }
+    },
+    {
+      "id": "curtain",
+      "name": "Curtain",
+      "idea": "Long roots hang in the air and drink there; almost none in the soil",
+      "on": true,
+      "labels": [
+        "fog"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "arch"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "angle": {
+          "mode": "mostly",
+          "values": [
+            "flat",
+            "spreading"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "yes"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "fibrous"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "narrow"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "sparse"
+          ]
+        }
+      }
+    },
+    {
+      "id": "net",
+      "name": "Net",
+      "idea": "Thin stems cross and grow together into a mesh; drops collect on every thread",
+      "on": true,
+      "labels": [
+        "fog"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "net"
+          ]
+        },
+        "mesh": {
+          "mode": "always",
+          "values": [
+            "close"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "tiny",
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      }
+    },
+    {
+      "id": "gutter",
+      "name": "Gutter",
+      "idea": "Big smooth leaves slope down into a long tip, so the rain runs off at once",
+      "on": true,
+      "labels": [
+        "rain"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "upright",
+            "arch"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "lance",
+            "oval"
+          ]
+        },
+        "tip": {
+          "mode": "always",
+          "values": [
+            "tail"
+          ]
+        },
+        "edge": {
+          "mode": "always",
+          "values": [
+            "smooth"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "drooping"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sieve",
+      "name": "Sieve",
+      "idea": "Leaves full of holes let the downpour through instead of being torn",
+      "on": true,
+      "labels": [
+        "rain"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "root climber",
+            "arch"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "oval",
+            "wide",
+            "disc"
+          ]
+        },
+        "holes": {
+          "mode": "always",
+          "values": [
+            "slots",
+            "lace",
+            "window"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        }
+      }
+    },
+    {
+      "id": "snorkel",
+      "name": "Snorkel",
+      "idea": "The soil is always flooded, so the roots come up out of it for air",
+      "on": true,
+      "labels": [
+        "rain"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "palm-like",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "breathing"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stilts",
+      "name": "Stilts",
+      "idea": "It stands on tall roots, with its trunk clear of the flood",
+      "on": true,
+      "labels": [
+        "rain"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "stilt"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      }
+    },
+    {
+      "id": "umbrella",
+      "name": "Umbrella",
+      "idea": "Giant leaves on tall stalks are roofs; everything below them stays out of the rain",
+      "on": true,
+      "labels": [
+        "rain"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "periscope"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "disc"
+          ]
+        },
+        "holes": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        }
+      }
+    },
+    {
+      "id": "kite",
+      "name": "Kite",
+      "idea": "Nothing weighs much, so a thread of a stem flies a few giant leaves downwind",
+      "on": true,
+      "labels": [
+        "light"
+      ],
+      "with": [
+        "winds"
+      ],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright",
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "lean",
+            "arching",
+            "S-wave",
+            "hooked tip"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "lance",
+            "oval",
+            "wide"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "sway": {
+          "mode": "always",
+          "values": [
+            "right"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        }
+      }
+    },
+    {
+      "id": "streamer",
+      "name": "Streamer",
+      "idea": "Long ribbons stream from the top of a trunk so thin that only low gravity lets it stand",
+      "on": true,
+      "labels": [
+        "light"
+      ],
+      "with": [
+        "winds"
+      ],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "palm-like"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "lean",
+            "arching"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "ribbon",
+            "needle"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "sway": {
+          "mode": "always",
+          "values": [
+            "right"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bridge",
+      "name": "Bridge",
+      "idea": "It comes down again and roots at both ends; without weight the span can be very long",
+      "on": true,
+      "labels": [
+        "light"
+      ],
+      "with": [
+        "winds"
+      ],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "arch"
+          ]
+        },
+        "span": {
+          "mode": "always",
+          "values": [
+            "far"
+          ]
+        },
+        "sway": {
+          "mode": "always",
+          "values": [
+            "right"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "1"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "tiny",
+            "small"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        }
+      }
+    },
+    {
+      "id": "anchor",
+      "name": "Anchor",
+      "idea": "Almost everything is underground; only a small, tight top dares to come out",
+      "on": true,
+      "labels": [
+        "winds"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "rosette",
+            "cushion",
+            "leaf rosette"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "tiny",
+            "small"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "tap",
+            "heart",
+            "fork"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        }
+      }
+    },
+    {
+      "id": "creeper",
+      "name": "Creeper",
+      "idea": "It never rises into the wind, and grows as long as it likes along the ground",
+      "on": true,
+      "labels": [
+        "winds"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "mat"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "sway": {
+          "mode": "always",
+          "values": [
+            "right"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3254adac",
+      "name": "Barrel",
+      "idea": "",
+      "on": true,
+      "labels": [
+        "once"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "globe",
+            "caudex"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none",
+            "few"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        }
+      }
+    }
+  ]
+}

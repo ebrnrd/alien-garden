@@ -1,0 +1,106 @@
+<script lang="ts">
+  import type { Mode } from 'virtual:engine';
+  import { PlanetRules } from 'virtual:heavens';
+  import LabelPicker from './LabelPicker.svelte';
+  import { problem } from './planets.ts';
+  import { blocked, MODES, PARTS, SETTINGS, state } from './settings.ts';
+  import { store, type Recipe } from './store.svelte.ts';
+
+  let { recipe, copy, remove }: { recipe: Recipe; copy: () => void; remove: () => void } = $props();
+
+  const { CLIMATE } = PlanetRules;
+  const wrong = $derived(problem(recipe));
+  const change = (what: string, how: (r: Recipe) => void) => {
+    const { id } = recipe;
+    store.change(`${id}:${what}`, (content) => how(content.recipes.find((r) => r.id === id)!));
+  };
+  function toggle(what: string, level: string) {
+    const all = CLIMATE[what].values;
+    const now = recipe.when[what] ?? all;
+    const next = all.filter((l) => (l === level ? !now.includes(l) : now.includes(l)));
+    if (!next.length) return;
+    change(`when:${what}:${level}`, (r) => {
+      if (next.length === all.length) delete r.when[what];
+      else r.when[what] = next;
+    });
+  }
+</script>
+
+<div class="editor">
+  <input class="name" aria-label="Name of the recipe" value={recipe.name} oninput={(e) => { const text = e.currentTarget.value; change('name', (r) => (r.name = text)); }} />
+  <textarea rows="3" aria-label="How these plants live" value={recipe.idea} oninput={(e) => { const text = e.currentTarget.value; change('idea', (r) => (r.idea = text)); }}></textarea>
+  <div class="actions">
+    <label><input type="checkbox" checked={recipe.on} onchange={(e) => { const on = e.currentTarget.checked; change('on', (r) => (r.on = on)); }} /> Planets can use it</label>
+    <button onclick={copy}>Duplicate</button>
+    <button onclick={remove}>Delete</button>
+  </div>
+  {#if wrong}<p class="warning">{wrong}</p>{/if}
+
+  <h2>Where it grows</h2>
+  <LabelPicker title="Planets with any of these labels" chosen={recipe.labels} change={(labels) => change('labels', (r) => (r.labels = labels))} />
+  <LabelPicker title="Only together with" chosen={recipe.with} change={(labels) => change('with', (r) => (r.with = labels))} />
+  <LabelPicker title="Never together with" chosen={recipe.without} change={(labels) => change('without', (r) => (r.without = labels))} />
+  {#each Object.entries(CLIMATE) as [what, { name, values }] (what)}
+    <div class="field">
+      <span>{name}{recipe.when[what] ? '' : ': any'}</span>
+      <div class="levels">
+        {#each values as level (level)}
+          <button aria-pressed={recipe.when[what]?.includes(level) ?? true} onclick={() => toggle(what, level)}>{level}</button>
+        {/each}
+      </div>
+    </div>
+  {/each}
+
+  <h2>What it fixes</h2>
+  <p class="note">The climate decides everything that isn't here.</p>
+  {#each Object.entries(recipe.rules).filter(([key]) => key in SETTINGS) as [key, rule] (key)}
+    {const setting = $derived(SETTINGS[key])}
+    {const { off, note } = $derived(state(key, recipe.rules))}
+    <div class={["rule", { off }]}>
+      <strong>{setting.name}</strong>
+      <select aria-label="{setting.name}: how strict" value={rule.mode} onchange={(e) => { const mode = e.currentTarget.value as Mode; change(`${key}:mode`, (r) => (r.rules[key].mode = mode)); }}>
+        {#each MODES as [mode, text] (mode)}<option value={mode}>{text}</option>{/each}
+      </select>
+      <button class="x" aria-label="Leave {setting.name} to the climate" title="Leave it to the climate" onclick={() => change(`${key}:gone`, (r) => delete r.rules[key])}>×</button>
+      <div class="chips">
+        {#each rule.values as value (value)}
+          <button class="chip" aria-label="Remove {setting.values[value] ?? value}" onclick={() => change(`${key}:-${value}`, (r) => (r.rules[key].values = r.rules[key].values.filter((v) => v !== value)))}>{setting.values[value] ?? value} ×</button>
+        {/each}
+        {#if rule.values.length < Object.keys(setting.values).length}
+          <select aria-label="Add a value to {setting.name}" value="" onchange={(e) => { const value = e.currentTarget.value; e.currentTarget.value = ''; if (value) change(`${key}:+${value}`, (r) => r.rules[key].values.push(value)); }}>
+            <option value="">{rule.values.length ? 'or…' : 'Choose…'}</option>
+            {#each Object.entries(setting.values).filter(([v]) => !rule.values.includes(v)) as [value, text] (value)}
+              {const why = $derived(blocked(key, value, recipe.rules))}
+              <option {value} disabled={!!why}>{text}{why ? ` (${why})` : ''}</option>
+            {/each}
+          </select>
+        {/if}
+      </div>
+      {#if off}<p class="warning">Does nothing now: {off}.</p>{:else if note}<p class="warning">{note}</p>{/if}
+    </div>
+  {/each}
+  <select aria-label="Fix something else" value="" onchange={(e) => { const key = e.currentTarget.value; e.currentTarget.value = ''; if (key) change(`${key}:new`, (r) => (r.rules[key] = { mode: 'always', values: [] })); }}>
+    <option value="">Fix something else…</option>
+    {#each Object.entries(PARTS) as [part, keys] (part)}
+      <optgroup label={part}>
+        {#each keys.filter((key) => !recipe.rules[key]) as key (key)}
+          {const { off } = $derived(state(key, recipe.rules))}
+          <option value={key} disabled={!!off}>{SETTINGS[key].name}{off ? ` (${off})` : ''}</option>
+        {/each}
+      </optgroup>
+    {/each}
+  </select>
+</div>
+
+<style>
+  .editor { display: flex; flex-direction: column; gap: 8px; }
+  .name { font-size: 18px; font-weight: 600; }
+  textarea { resize: vertical; }
+  h2 { margin: 12px 0 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .actions label { margin-right: auto; }
+  .rule { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 6px; align-items: center; border-top: 1px solid #ddd; padding-top: 8px; }
+  .rule.off strong { text-decoration: line-through; }
+  .rule .chips, .rule p { grid-column: 1 / -1; }
+  .x { border-color: transparent; padding: 2px 7px; }
+</style>

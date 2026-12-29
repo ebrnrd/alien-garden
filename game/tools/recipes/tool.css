@@ -1,0 +1,22 @@
+/* The recipe tool is for working, not part of the game, so it doesn't follow the game's design */
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #111; background: #f4f4f2; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select { border: 1px solid #aaa; border-radius: 4px; background: #fff; padding: 4px 10px; }
+select { max-width: 100%; padding: 4px; }
+button { cursor: pointer; }
+button:hover:enabled { border-color: #111; }
+button:disabled { color: #767676; cursor: default; }
+button[aria-pressed='true'] { background: #111; border-color: #111; color: #fff; }
+:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+input:not([type]), textarea { width: 100%; padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+label { display: flex; gap: 6px; align-items: center; }
+h2 { font-size: 14px; font-weight: 600; }
+p { margin: 0; }
+.note { color: #5c5c5c; font-weight: 400; font-size: 13px; }
+.warning { padding: 4px 8px; border-left: 3px solid #111; background: #fff; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.chips, .levels { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip, .levels button { padding: 2px 7px; }
+.levels button[aria-pressed='false'] { border-style: dashed; color: #666; text-decoration: line-through; }
+.link { border: 0; padding: 0; background: none; text-decoration: underline; }

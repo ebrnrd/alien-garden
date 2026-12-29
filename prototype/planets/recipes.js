@@ -5,6 +5,8 @@
 // A rule is { mode, values }: always = only these; mostly = these, except about one plant in seven; never = anything but these. No rule: chance, as today.
 // The generator rolls the plant first, exactly as it does today. A roll that breaks a rule is replaced by one of the allowed values, everything else stays.
 // So a change to one rule changes only that part of the plants on the page. Nothing in ../shared is changed by this.
+// planet.weigh (the recipe tool, game/tools/recipes): the climate has a say in what a rule leaves open. Among several allowed values the likelier ones win more often,
+// and two more modes work: more and less, which make values likelier or rarer than the climate alone would. Without it every plant stays exactly as it was before.
 // Some things can't be replaced in a finished roll (a borrowed trait, how closely a net is woven, enough hanging roots or leaves): there, other seeds are tried until one fits.
 'use strict';
 const Recipes = (() => {
@@ -18,10 +20,12 @@ const Recipes = (() => {
     leaf: stem('Leaf size', 'leaf'), str: { name: 'Leaf kind', values: LeafShape.STRUCTURES }, outline: { name: 'Leaf outline', values: same(['needle', 'ribbon', 'lance', 'oval', 'wide', 'disc', 'fan', 'star']) },
     tip: { name: 'Leaf tip', values: { plain: 'plain', tail: 'long drip tip', notch: 'notched', fork: 'forked' } }, holes: { name: 'Holes in leaves', values: { none: 'none', slots: 'long slots', scatter: 'scattered', lace: 'lace', window: 'one big hole' } },
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
-    sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
+    sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['none', 'few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
     roots: { name: 'Roots', values: { ...RootGen.LAYOUTS, breathing: RootGen.AIR.breathing, buttress: RootGen.AIR.buttress } }, rdeep: { name: 'Root depth', values: same(['shallow', 'medium', 'deep']) }, rwide: { name: 'Root width', values: same(['narrow', 'medium', 'wide']) }, rdense: { name: 'Root density', values: same(['sparse', 'normal', 'dense']) },
     hanging: { name: 'Hanging roots', values: { yes: 'yes', none: 'none' } }, flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none' } },
   };
+  // little is left of these without leaves, so they keep them (as in LeafPlan.prepare)
+  const LEAF_BODIED = ['rosette', 'tuft', 'leaf rosette', 'bulb', 'corm', 'tuber', 'rhizome', 'periscope', 'lantern', 'palm-like'];
   const always = (...values) => ({ mode: 'always', values }), mostly = (...values) => ({ mode: 'mostly', values }), never = (...values) => ({ mode: 'never', values });
   const PLANETS = { fog: {
     says: 'Never rain, always fog', climate: { temp: 'cool', water: 'dry', hum: 'saturated', light: 'partial' },
@@ -53,11 +57,19 @@ const Recipes = (() => {
   const NUM = { rdeep: { shallow: 0.3, medium: 0.6, deep: 0.95 }, rwide: { narrow: 0.3, medium: 0.6, wide: 1 }, rdense: { sparse: 0.08, normal: 0.4, dense: 0.85 } }, SPEC = { rdeep: 'depth', rwide: 'width', rdense: 'dense' };
   const near = (table, x) => Object.keys(table).reduce((a, b) => Math.abs(table[a] - x) <= Math.abs(table[b] - x) ? a : b);
 
-  // what the rule makes of a value rolled by the generator
-  function hold(rule, rolled, all, R, key) {
+  // NUDGE: how many times likelier or rarer a value gets. SWITCH: where the generator's odds aren't known, how many of the other plants change instead
+  const NUDGE = 4, SWITCH = 0.3, nudges = rule => !!rule && (rule.mode === 'more' || rule.mode === 'less'), likes = (rule, v) => rule.values.includes(v) === (rule.mode === 'more');
+  function weighed(list, odds, r) { const w = list.map(v => odds ? Math.max(odds(v), 0) : 1), s = w.reduce((a, b) => a + b, 0); if (!(s > 0)) return list[Math.floor(r * list.length)]; r *= s; for (let i = 0; i < list.length; i++) if ((r -= w[i]) < 0) return list[i]; return list[list.length - 1]; }
+
+  // what the rule makes of a value rolled by the generator. odds(value): how likely the climate makes it; without it, all allowed ones are equal
+  function hold(rule, rolled, all, R, key, odds) {
     if (!rule || !rule.values.length || (rule.mode === 'mostly' && R(key + ':odd') >= OFTEN)) return rolled;
+    if (nudges(rule)) {      // keeping most of what fits and drawing the rest again gives exactly the climate's odds with the nudge on top
+      const liked = all.filter(v => likes(rule, v)); if (!liked.length || likes(rule, rolled) || R(key + ':odd') >= (odds ? 1 - 1 / NUDGE : SWITCH)) return rolled;
+      return odds ? weighed(all, v => odds(v) * (likes(rule, v) ? NUDGE : 1), R(key)) : weighed(liked, null, R(key));
+    }
     const inside = rule.values.includes(rolled); if (rule.mode === 'never' ? !inside : inside) return rolled;
-    const from = rule.mode === 'never' ? all.filter(v => !rule.values.includes(v)) : rule.values.filter(v => all.includes(v)); return from.length ? from[Math.floor(R(key) * from.length)] : rolled;
+    const from = rule.mode === 'never' ? all.filter(v => !rule.values.includes(v)) : rule.values.filter(v => all.includes(v)); if (odds && from.length) return weighed(from, odds, R(key)); return from.length ? from[Math.floor(R(key) * from.length)] : rolled;
   }
 
   // ---- the planet's colours. planet.colour: { list: [{ hue: 0..359, strength: calm, medium or vivid }], shift: the most a plant may stray from its colour, in degrees, contrast: [lowest, highest], 0..1, every plant gets its own level in between, free: flowers and fruit keep their own colours }.
@@ -86,37 +98,51 @@ const Recipes = (() => {
 
   const once = (planet, recipe, seed) => recipe ? painted(planet, seed, P => plant(planet, recipe, seed, P)) : plant(planet, null, seed, null);
   function plant(planet, recipe, seed, paint) {
-    const rules = (recipe && recipe.rules) || {}, R = G.rndOf(seed + ':recipe'), keep = (k, rolled, all = Object.keys(SETTINGS[k].values)) => hold(rules[k], rolled, all, R, k), o = { weird: 0.3, habitat: planet.climate };
-    let g = G.generate(seed, o); const sub = keep('body', g.sub); if (sub !== g.sub) g = G.generate(seed, { ...o, sub });
+    const rules = (recipe && recipe.rules) || {}, R = G.rndOf(seed + ':recipe'), W = !!planet.weigh, keep = (k, rolled, all = Object.keys(SETTINGS[k].values), odds) => hold(rules[k], rolled, all, R, k, W ? odds : undefined), o = { weird: 0.3, habitat: planet.climate };
+    let g = G.generate(seed, o); const bodies = W && rules.body ? Object.fromEntries(G.typeProbs(g.habitat).flatMap((p, i) => { const [names, q] = G.subformProbs(G.TYPES[i], g.habitat); return names.map((n, j) => [n, p * q[j]]); })) : {}, sub = keep('body', g.sub, undefined, v => bodies[v] || 0); if (sub !== g.sub) g = G.generate(seed, { ...o, sub });
     const hard = G.FORMS[g.sub].hard || [];      // what makes the body what it is can't be changed
-    for (const [k, s] of Object.entries(SETTINGS)) if (s.param && !hard.includes(s.param)) g.P[s.param] = keep(k, g.P[s.param]);
+    for (const [k, s] of Object.entries(SETTINGS)) if (s.param && !hard.includes(s.param)) { const [levels, p] = g.odds[s.param] || [[], []]; g.P[s.param] = keep(k, g.P[s.param], undefined, v => p[levels.indexOf(v)] || 0); }
+    // how many leaves: none takes them all away; asking for few or many gives leaves to a plant that would have none
+    const many = keep('amount', 'normal'), bare = many === 'none' && !LEAF_BODIED.includes(g.sub);
+    if (bare) g.P.leaf = 'none'; else if (W && g.P.leaf === 'none' && ['few', 'many'].includes(many)) { const [levels, p] = g.odds.leaf, some = levels.filter(l => l !== 'none'); g.P.leaf = some.length ? weighed(some, v => p[levels.indexOf(v)], R('leafed')) : 'small'; }
     LeafPlan.prepare(g);
 
     // the leaf: rolled as always, then its kind, outline and thickness are held to the rules
-    let numb = h32(seed + ':look') % 1e6; const q = LeafLean.of(g), size = g.P.leaf === 'none' ? 'small' : g.P.leaf, lean = { ...q.lean }, flesh = rules.lflesh && !hard.includes('lflesh') ? keep('lflesh', q.flesh ? 'fleshy' : 'flat') === 'fleshy' : q.flesh;
-    if (rules.outline && rules.outline.values.length && !(rules.outline.mode === 'mostly' && R('outline:odd') >= OFTEN)) for (const k in SETTINGS.outline.values) if (rules.outline.values.includes(k) === (rules.outline.mode === 'never')) lean[k] = 0;
-    if (rules.tip) for (const k in SETTINGS.tip.values) if (rules.tip.values.includes(k) === (rules.tip.mode !== 'never')) lean[k === 'fork' ? 'forktip' : k] = (lean[k] ?? 1) * 20;
-    if (rules.holes) lean.hole = rules.holes.values.includes('none') === (rules.holes.mode === 'never') ? 40 : 0.02;
-    const leaf = n => { const l = LeafShape.roll(n, { flesh, lean, size }), str = keep('str', l.str); return str === l.str ? l : LeafShape.roll(n, { flesh, lean, size, str }); };
-    let lg = leaf(numb); const seen = (l, k) => k === 'deco' ? (l.d.pat === 'none' ? 'none' : 'some') : l.b[k], right = l => ['tip', 'holes', 'edge', 'deco'].every(k => !rules[k] || keep(k, seen(l, k)) === seen(l, k));
+    let numb = h32(seed + ':look') % 1e6; const q = LeafLean.of(g), size = g.P.leaf === 'none' ? 'small' : g.P.leaf, lean = { ...q.lean }, shaped = W && !hard.includes('lflesh') && Object.entries({ outline: '', tip: 'plain', holes: 'none', edge: 'smooth' }).some(([k, plain]) => rules[k] && rules[k].mode === 'always' && rules[k].values.some(v => v !== plain)),      // fleshy leaves have shapes of their own, so a rule about the shape makes them flat
+      flesh = rules.lflesh && !hard.includes('lflesh') ? keep('lflesh', q.flesh ? 'fleshy' : 'flat', undefined, v => v === 'fleshy' ? q.p : 1 - q.p) === 'fleshy' : shaped ? false : q.flesh;
+    // nudged leaf traits go through the generator's own odds. plain: the value that stands for having none of the others
+    const nudged = (k, plain, name = v => v) => { const r = rules[k]; if (!r || !r.values.length || !nudges(r)) return false; const m = v => r.values.includes(v) ? (r.mode === 'more' ? NUDGE : 1 / NUDGE) : 1, base = plain ? m(plain) : 1; for (const v in SETTINGS[k].values) if (v !== plain) lean[name(v)] = (lean[name(v)] ?? 1) * m(v) / base; return true; };
+    const soft = { outline: nudged('outline'), str: nudged('str', null, v => v === 'fan' ? 'fan2' : v), tip: nudged('tip', 'plain', v => v === 'fork' ? 'forktip' : v), edge: nudged('edge', 'smooth') };
+    if (W && rules.str && rules.str.values.length && !soft.str && !(rules.str.mode === 'mostly' && R('str:odd') >= OFTEN)) for (const k in SETTINGS.str.values) if (rules.str.values.includes(k) === (rules.str.mode === 'never')) lean[k === 'fan' ? 'fan2' : k] = 0;
+    if (rules.outline && !soft.outline && rules.outline.values.length && !(rules.outline.mode === 'mostly' && R('outline:odd') >= OFTEN)) for (const k in SETTINGS.outline.values) if (rules.outline.values.includes(k) === (rules.outline.mode === 'never')) lean[k] = 0;
+    // disc, fan and star are whole leaves: if nothing else is allowed, the leaf can't be made of several
+    if (W && rules.outline && ['needle', 'ribbon', 'lance', 'oval', 'wide'].every(k => lean[k] === 0)) for (const k in SETTINGS.str.values) if (k !== 'single') lean[k === 'fan' ? 'fan2' : k] = 0;
+    if (rules.tip && !soft.tip) for (const k in SETTINGS.tip.values) if (rules.tip.values.includes(k) === (rules.tip.mode !== 'never')) lean[k === 'fork' ? 'forktip' : k] = (lean[k] ?? 1) * 20;
+    if (rules.holes && !nudges(rules.holes)) lean.hole = rules.holes.values.includes('none') === (rules.holes.mode === 'never') ? 40 : 0.02;
+    const leaf = n => { const l = LeafShape.roll(n, { flesh, lean, size }), str = soft.str ? l.str : keep('str', l.str); return str === l.str ? l : LeafShape.roll(n, { flesh, lean, size, str }); };
+    let lg = leaf(numb); const seen = (l, k) => k === 'deco' ? (l.d.pat === 'none' ? 'none' : 'some') : l.b[k], right = l => ['tip', 'holes', 'edge', 'deco'].every(k => !rules[k] || soft[k] || keep(k, seen(l, k)) === seen(l, k));
     for (let i = 1, n = numb; i < LEAF_TRIES && !right(lg); i++) { n = h32(seed + ':look' + i) % 1e6; const l = leaf(n); if (right(l)) { lg = l; numb = n; } }
 
     const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, { like: { numb, lg } }); p.recipe = recipe;
     if (paint) { for (const k in p.look) if (p.look[k] && p.look[k].c && p.look[k].c.wood) p.look[k].c = paint.hues(p.look[k].c, 'wood'); p.roots.c = RootGen.colors(LeafShape.keyed(numb + 31), p.look[p.roots.kind].c); }      // wood has its own way of choosing
-    roots(p, keep, rules);
-    const full = { few: 0.45, normal: 1, many: 2 }[keep('amount', 'normal')], free = LeafPlan.plan(p, p.gen, p.lg, { full, size: rules.leaf ? size : undefined }), habit = free.habit && keep('habit', free.habit);
+    roots(p, keep, rules, W);
+    const full = { none: 1, few: 0.45, normal: 1, many: 2 }[many], free = LeafPlan.plan(p, p.gen, p.lg, { full, size: rules.leaf ? size : undefined }), habit = free.habit && keep('habit', free.habit);
     p.plan = habit === free.habit ? free : LeafPlan.plan(p, p.gen, p.lg, { full, habit, size: rules.leaf ? size : undefined });
 
+    if (bare) p.plan.leaves = [];      // soft branches on a woody stem grow leaves of their own accord
     const f = p.flower = FlowerPlan.flower(p, 0), way = { hold: f.view === 'side' ? f.hold : 'front' }; p.fplan = FlowerPlan.roll(p, way); const has = p.fplan.none ? 'none' : 'yes', wish = keep('flowers', has); if (wish !== has) p.fplan = FlowerPlan.roll(p, { ...way, flowers: wish });
     p.uplan = FruitPlan.roll(p, p.fplan, FruitPlan.fruit(p, 0), {}); return p;
   }
 
   // RootPlan can fix the form and the hanging roots, not depth, width and density. Those are set on the way into RootGen.grow, for this one plant only.
-  function roots(p, keep, rules) {
+  // of the allowed steps, the one nearest to what the climate wanted
+  const closest = (k, level, rule) => { const all = Object.keys(NUM[k]), off = v => Math.abs(all.indexOf(v) - all.indexOf(level)), least = Math.min(...all.filter(v => rule.values.includes(v) !== (rule.mode === 'never')).map(off)); return v => off(v) === least ? 1 : 0; };
+  function roots(p, keep, rules, weigh) {
     const was = p.roots, fixed = {}, to = {}; if (!['roots', 'hanging', ...Object.keys(NUM)].some(k => rules[k])) return;
-    if (was.form in RootGen.LAYOUTS || rules.roots && !['stilt', 'lantern'].includes(was.form)) { const f = keep('roots', was.form); fixed.form = f; }
+    const organ = p.gen.type === 'geophyte' && weigh;      // a bulb stays a bulb
+    if (!organ && (was.form in RootGen.LAYOUTS || rules.roots && !['stilt', 'lantern'].includes(was.form))) { const f = keep('roots', was.form, undefined, v => (was.odds || {})[v] || 0); fixed.form = f; }
     fixed.hanging = keep('hanging', was.hang ? 'yes' : 'none');
-    for (const k in NUM) if (rules[k]) { const now = was.spec[SPEC[k]], level = near(NUM[k], now), want = keep(k, level); if (want !== level) to[SPEC[k]] = NUM[k][want]; }
+    for (const k in NUM) if (rules[k]) { const now = was.spec[SPEC[k]], level = near(NUM[k], now), want = keep(k, level, undefined, nudges(rules[k]) ? undefined : closest(k, level, rules[k])); if (want !== level) to[SPEC[k]] = NUM[k][want]; }
     const real = RootGen.grow; let first = true; RootGen.grow = (spec, env) => { if (first) { Object.assign(spec, to); first = false; } return real(spec, env); };
     try { p.roots = RootPlan.roll(p, fixed); } finally { RootGen.grow = real; }
   }
@@ -138,5 +164,5 @@ const Recipes = (() => {
   function grow(planet, recipe, seed) {      // if nothing fits, the first try
     let first = null; for (let i = 0; i < TRIES; i++) { const p = once(planet, recipe, i ? seed + '.' + i : seed); if (!recipe || fits(p, recipe.rules, seed)) return p; first = first || p; } return first;
   }
-  return { SETTINGS, PLANETS, SHIFT, MODES: ['always', 'mostly', 'never'], grow, once };
+  return { SETTINGS, PLANETS, SHIFT, MODES: ['always', 'mostly', 'never'], NUDGES: ['more', 'less'], grow, once };
 })();

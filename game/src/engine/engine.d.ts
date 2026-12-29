@@ -106,7 +106,37 @@ declare module 'virtual:engine' {
     draw(canvas: HTMLCanvasElement, shape: Shape, life: Life, px: number): View;
     /** How bright each kind of planet is, on the scale of the light setting */
     LIGHT: number[];
+    /** A plant that met the sides of its case is grown once more without them */
+    freed(shape: GrownShape, again: () => GrownShape): GrownShape;
   };
+
+  // ---- for the recipe tool (tools/recipes)
+  /** always, never and mostly: only (or anything but) these values. more, less: likelier or rarer than the climate makes them */
+  export type Mode = 'always' | 'never' | 'mostly' | 'more' | 'less';
+  export interface Rule {
+    mode: Mode;
+    values: string[];
+  }
+  export interface GrownShape extends Shape {
+    seed: string;
+    gen: Shape['gen'] & { sub: string; type: string; habitat: Record<string, string> };
+  }
+  export const Recipes: {
+    SETTINGS: Record<string, { name: string; param?: string; values: Record<string, string> }>;
+    /** weigh: the climate has a say in what the rules leave open. Without a recipe only the climate decides */
+    grow(planet: { weigh: true; climate: Record<string, string> }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
+    once(planet: { weigh: true; climate: Record<string, string> }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
+  };
+  export const PlantGen: {
+    LV: Record<string, string[]>;
+    ORDER: string[];
+    TYPE_NAMES: Record<string, string>;
+    /** By type: traits a body can borrow from another type */
+    CROSS: Record<string, { trait: string; on: string[] }[]>;
+    rndOf(seed: string): (key: string) => number;
+    habitatProbs(what: string, before: Record<string, string>): number[];
+  };
+  export const RootPlan: { describe(shape: Shape): string };
   /** What the guide has to know to find the right place on a plant. ps: where its stems are, by number */
   export interface GuideView extends View {
     p: Shape & { cx: number };
@@ -122,6 +152,9 @@ declare module 'virtual:engine' {
     create(canvas: OffscreenCanvas, shape: Shape, plan: unknown, options: Record<string, unknown>): GuideView;
     paint(view: View): void;
     wake(view: View): void;
+    /** Lets the cursor brush it, or not */
+    feel(view: View): void;
+    unfeel(view: View): void;
     hangs(view: View): number;
     awake: Set<View>;
     brush: { C: View | null; path: [number, number][] };
@@ -192,6 +225,16 @@ declare module 'virtual:heavens' {
   }
   type Spec = Record<string, unknown>;
   export const Planet: { view(spec: Spec, size: number, fine?: number): Moving };
-  export const PlanetRules: { propose(planet: { climate: Record<string, string>; labels: string[]; colour?: 'chance' | 'hint' | 'clear'; fixed?: Spec }, seed: number, count: number): { spec: Spec }[] };
+  export const PlanetRules: {
+    propose(planet: { climate: Record<string, string>; labels: string[]; colour?: 'chance' | 'hint' | 'clear'; fixed?: Spec }, seed: number, count: number): { spec: Spec; signs: { from: string; text: string }[] }[];
+    LABELS: Record<string, { name: string; in: string; blank?: boolean }>;
+    /** The headings the labels are sorted under */
+    GROUPS: Record<string, string>;
+    CLIMATE: Record<string, { name: string; values: string[] }>;
+    /** Which values of temp, water, hum or light the labels leave */
+    limits(labels: string[], what: string): string[];
+    /** The label that can't go together with this one */
+    clash(labels: string[], label: string): string | null;
+  };
   export const Star: { random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
 }

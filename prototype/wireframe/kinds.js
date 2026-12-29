@@ -45,5 +45,5 @@ const Kinds = (() => {
     const v = PlantView.create(canvas, p, p.plan, { rows, px, t: q.t, care: q.care, life: q.life }); v.fruit = q.f; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan });
     v.p.seed = (p.kin || p).seed; Signs.attach(v); delete v.p.seed; Signs.follow(v, q.signs, true); return v;
   }
-  return { species, sibling, wants, draw, LIGHT };
+  return { species, sibling, wants, draw, freed, LIGHT };
 })();
