@@ -4,6 +4,7 @@ import { World } from 'virtual:engine';
 import { own, type Look } from './catalogue.svelte.ts';
 import { clock, dayOf, game, nameOf, type Plant } from './game.svelte.ts';
 import { speciesOf, starOf } from './planets.ts';
+import { finder } from './search.ts';
 
 export interface Try {
   plant: Plant;
@@ -56,9 +57,8 @@ export function chapters(): Chapter[] {
 
 /** Words fit if they begin a word of the plant's name, or are its star */
 export function search(all: Chapter[], words: string): Chapter[] {
-  const wanted = ' ' + words.trim().toLowerCase();
-  if (wanted === ' ') return all;
-  const fits = (text: string) => ` ${text.toLowerCase()}`.includes(wanted);
+  if (!words.trim()) return all;
+  const fits = finder(words);
   return all.map((c) => (!c.now && fits(c.title) ? c : { ...c, entries: c.entries.filter((x) => fits(x.name)) })).filter((c) => c.entries.length);
 }
 
@@ -68,6 +68,6 @@ export const bestOf = ({ tries }: Entry) => tries.reduce((a, b) => ((b.plant.res
 export function describe({ plant, state, here }: Try): string {
   const day = dayOf(plant);
   if (here) return { growing: 'Growing', grown: 'Fully grown', dead: 'Dead', removed: '' }[state];
-  return state === 'dead' ? `Died on day ${day}` : state === 'removed' ? `Removed on day ${day}` : day === 1 ? '1 day' : `${day} days`;
+  return state === 'dead' ? `Died on day ${day}` : state === 'removed' ? `Discarded on day ${day}` : day === 1 ? '1 day' : `${day} days`;
 }
 export const isKnown = (species: string) => (void clock.now, World.since(species) > 0);

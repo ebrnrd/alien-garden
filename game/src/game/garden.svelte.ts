@@ -2,6 +2,7 @@
 import { own, type Look } from './catalogue.svelte.ts';
 import { game, nameOf } from './game.svelte.ts';
 import { speciesOf, starOf } from './planets.ts';
+import { finder } from './search.ts';
 
 export interface Standing {
   /** The plant's own number */
@@ -24,12 +25,12 @@ export interface Found {
   first: Standing;
   count: number;
 }
-/** Words fit if they begin a word of the name, or are the star. A species that was grown several times comes once */
+/** By name or star. A species that was grown several times comes once */
 export function find(all: Standing[], words: string): Found[] {
-  const wanted = ' ' + words.trim().toLowerCase();
+  const fits = finder(words);
   const species = new Map<string, Found>();
   for (const x of all) {
-    if (![x.name, starOf(x.star).name].some((text) => ` ${text.toLowerCase()}`.includes(wanted))) continue;
+    if (!fits(x.name, starOf(x.star).name)) continue;
     const found = species.get(x.species);
     if (found) found.count++;
     else species.set(x.species, { first: x, count: 1 });

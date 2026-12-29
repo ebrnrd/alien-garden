@@ -126,7 +126,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 
 **The planet's facts** can be hidden, because they are mostly needed at the start (user, 2026-12-29). How was suggested, then changed by the user: pressing the planet's name, with an arrow beside it, opens all of them (temperature, star, distance, labels) below it. In a case it no longer leads to the catalogue (user). It is 14, smaller than the plant's name with 16 (**suggested**). The name moves up over the soil, while the case and its settings keep their size and place. They are open from the moment a seed lies in a case until the plant's first day is over, then closed. Once the player has opened or closed them, they stay like that for this plant (`showsFacts` in `game/game.svelte.ts`).
 
-**The menu of a growing plant** (three dots) opens inside its case and lies over everything in it, the settings too (user, 2026-12-29). It looks like the other trays: it comes up from the bottom edge of the case, and the rest of the case gets covered with dots. It has only two buttons: "Open in the diary" and "Remove this plant", which asks once more. Its cross, a press beside it or Escape closes it.
+**The menu of a growing plant** (three dots) opens inside its case and lies over everything in it, the settings too (user, 2026-12-29). It looks like the other trays: it comes up from the bottom edge of the case, and the rest of the case gets covered with dots. It has three buttons (user, 2026-12-29): "View in your diary", "View in the catalogue" and "Discard this plant", which asks once more. As long as nobody has discovered the plant, the catalogue's button is grey, and pressing it says "This plant isn't discovered yet". Its cross, a press beside it or Escape closes it.
 
 **The climate on the glass** (`game/src/engine/climate.ts`), brought over from the first prototype on 2026-12-29 after the user missed it. It shows what is set, at once, never what the plant wants. In the middle of a setting nothing shows.
 
@@ -200,9 +200,14 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | Catalogue | The list: all plants of a star in a grid, or one planet's plants in rows |
 | PlanetChoice | The planets side by side, in the bar that opens |
 | PlanetColumn | On a computer: the star and its planets, in the column at the left |
-| StarList, StarTray | Choosing a star: the current one and all that were left. On a phone in a tray |
+| StarList | Choosing a star: the current one and all that were left. On a phone in the Finder, on a computer in the column |
+| Finder | On a phone, behind the star's name at the top, as in the garden: the stars to go to, or the plants found while something is typed |
 | PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |
 | LivePlant (in `app/`) | A finished plant, large and alive. The diary uses it too, at any moment of its life. On a plant's page in both it can be looked at from closer |
+
+**Searching** goes through the discovered plants of all stars, by the start of any word in a name, or by number, such as "3-05". On a phone it works like the garden's, on a computer the field is at the bottom of the column, like the diary's (user, 2026-12-29). A plant opened from what was found leads back to it.
+
+**Whose plant is seen large** stands in the bottom right corner of its picture: "Grown by …" (user, 2026-12-29). A tap on one of the small pictures shows that plant large instead; its name then stands on black, the others on warm grey, all with a 2 px outline around the whole card (user). Whoever opens the page again sees the best one first (user). The player's own plants work the same way, and "you" in the corner leads to the plant's page in the diary (**suggested**; before, the small picture led there). The credit goes while the plant is looked at from closer.
 
 **Drawn in Figma:** the grid, the planet choice and the rows. **Suggested**, with the wireframe's behaviour: the choice of a star, the end of the list with the codes still missing, and a plant's own page.
 
@@ -217,6 +222,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | Opening a plant | Its picture grows out of the list to its large place, and back into the list afterwards. Meanwhile the page and the list dissolve into each other |
 | Its page | After a moment the plant is alive: a finger moving sideways or a tap passes through it |
 | Another planet or star | The new list appears dot by dot |
+| Another player's plant | The one before goes dot by dot while it comes; on a phone the page glides up to it |
 | Getting a seed | It flies from the plant into the seed button |
 
 # The diary
@@ -236,7 +242,7 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 
 **Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. The small squares at the top right show how many there are. Next to the name stands which one it is, "#2", as large as the name, on a light ground (user, 2026-12-29); a plant with one try has no number. On a wide page the button moves along with its try when swiping (user).
 
-**Ways in:** the bar, "Open in the diary" behind the three dots in the laboratory, and your own plants on a species' page in the catalogue. **Ways out:** the planet's name and "Open in the catalogue".
+**Ways in:** the bar, "View in your diary" behind the three dots in the laboratory, and "Grown by you" on a species' page in the catalogue. **Ways out:** the planet's name and "Open in the catalogue".
 
 **A new game starts with invented plants in the diary** (`game/src/game/example.ts`), only for the prototype.
 

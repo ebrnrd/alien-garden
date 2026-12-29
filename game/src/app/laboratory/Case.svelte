@@ -20,10 +20,12 @@
     active: boolean;
     onseeds: () => void;
     ondiary: (plant: number) => void;
+    oncatalogue: (species: string) => void;
+    onsecret: () => void;
     /** The player completes a fully grown plant */
     oncomplete: () => void;
   }
-  let { box, index, width, glass, picture, active, onseeds, ondiary, oncomplete }: Props = $props();
+  let { box, index, width, glass, picture, active, onseeds, ondiary, oncatalogue, onsecret, oncomplete }: Props = $props();
 
   // ---- water runs as long as the finger is down
   let pouring = $state(false);
@@ -83,7 +85,7 @@
       <CaseSettings {box} {active} onpour={hold} {oncomplete} />
     </div>
   </div>
-  {#if menu}<CaseMenu {box} onclose={() => (menu = false)} {ondiary} />{/if}
+  {#if menu}<CaseMenu {box} onclose={() => (menu = false)} {ondiary} {oncatalogue} {onsecret} />{/if}
 </section>
 
 <style>

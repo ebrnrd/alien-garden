@@ -1,5 +1,6 @@
 <!-- A button with words.
-     solid: the normal one, with its dashed shadow (not if it is only an icon). outline: small steps like "back", on top of pictures. text: the quieter choice beside a solid one. -->
+     solid: the normal one, with its dashed shadow (not if it is only an icon). outline: small steps like "back", on top of pictures. text: the quieter choice beside a solid one.
+     disabled: can't be pressed. aria-disabled: looks the same, but can be pressed, to say why it does nothing. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
@@ -17,12 +18,13 @@
     children?: Snippet;
   }
   let { look = 'solid', size = 'normal', icon, wide = false, children, ...rest }: Props = $props();
+  const off = $derived(rest.disabled || rest['aria-disabled'] === true);
 </script>
 
-<button type="button" {...rest} class={[look, size, { wide }]}>
+<button type="button" {...rest} class={[look, size, { wide, off }]}>
   {#if icon}<Icon name={icon} size={look === 'outline' ? 'small' : 'normal'} />{/if}
   {#if children}<span>{@render children()}</span>{/if}
-  {#if look === 'solid' && children && !rest.disabled}<Shadow />{/if}
+  {#if look === 'solid' && children && !off}<Shadow />{/if}
 </button>
 
 <style>
@@ -46,7 +48,7 @@
     height: max(100%, var(--touch));
     translate: 0 -50%;
   }
-  button:active:not(:disabled) {
+  button:active:not(.off) {
     translate: 0 var(--line);
   }
   .solid {
@@ -77,12 +79,12 @@
     display: flex;
     width: 100%;
   }
-  button:disabled {
+  .off {
     background: none;
     color: var(--quiet);
     cursor: default;
   }
-  .solid:disabled {
+  .solid.off {
     box-shadow: inset 0 0 0 var(--line-thin) var(--faint);
   }
 </style>

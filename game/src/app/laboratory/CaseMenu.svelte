@@ -1,13 +1,23 @@
-<!-- The menu of a growing plant: its diary, and removing it. Like a Tray, but inside the case: it lies over everything in it, the settings too.
+<!-- The menu of a growing plant: its diary, its page in the catalogue, and discarding it. Like a Tray, but inside the case: it lies over everything in it, the settings too.
      Closed by its cross, by a press anywhere beside it or with Escape. Show it with {#if}. -->
 <script lang="ts">
   import { tick } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Icon from '../../components/Icon.svelte';
   import { dissolve, rise } from '../../design/motion.ts';
-  import { clear, nameOf, type PlantCase } from '../../game/game.svelte.ts';
+  import { clear, isSecret, nameOf, type PlantCase } from '../../game/game.svelte.ts';
 
-  let { box, onclose, ondiary }: { box: PlantCase; onclose: () => void; ondiary: (plant: number) => void } = $props();
+  interface Props {
+    box: PlantCase;
+    onclose: () => void;
+    ondiary: (plant: number) => void;
+    /** Opens the page of its species */
+    oncatalogue: (species: string) => void;
+    /** It has no page yet: nobody has discovered it */
+    onsecret: () => void;
+  }
+  let { box, onclose, ondiary, oncatalogue, onsecret }: Props = $props();
+  const secret = $derived(!!box.plant && isSecret(box.plant));
   const id = $props.id();
   let sure = $state(false);
 
@@ -35,10 +45,11 @@
       {#if sure}
         <Button size="large" wide onclick={() => (sure = false)}>Keep growing</Button>
         <!-- not by the second tap of a double tap on the button before -->
-        <Button size="large" look="text" wide onclick={(event) => event.detail < 2 && clear(box)}>Remove it for good</Button>
+        <Button size="large" look="text" wide onclick={(event) => event.detail < 2 && clear(box)}>Discard it for good</Button>
       {:else}
-        <Button size="large" wide onclick={() => ondiary(box.plant!.id)}>Open in the diary</Button>
-        <Button size="large" look="text" wide onclick={() => (sure = true)}>Remove this plant</Button>
+        <Button size="large" wide onclick={() => ondiary(box.plant!.id)}>View in your diary</Button>
+        <Button size="large" wide aria-disabled={secret} onclick={() => (secret ? onsecret() : oncatalogue(box.plant!.key))}>View in the catalogue</Button>
+        <Button size="large" look="text" wide onclick={() => (sure = true)}>Discard this plant</Button>
       {/if}
     </div>
   </div>

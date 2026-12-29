@@ -76,7 +76,7 @@
   /** A second tap leads one step back: from a planet to all of them, from a plant to the list, then to its top, and in the garden to its beginning */
   function again() {
     if (place === 'system') planet = undefined;
-    if (place === 'catalogue' && where) where = where.star > starHere() ? { star: starHere(), top: 0 } : { ...where, plant: undefined, top: where.plant ? where.top : 0 };
+    if (place === 'catalogue' && where) where = where.star > starHere() ? { star: starHere(), top: 0 } : where.plant ? { ...where, plant: undefined } : { star: where.star, planet: where.planet, top: 0 };
     if (place === 'diary') page = { ...page, plant: undefined, top: page.plant === undefined ? 0 : page.top };
     if (place === 'garden') spot = {};
   }
@@ -177,7 +177,7 @@
     {#each [place] as here (here)}
       <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
         {#if here === 'plants'}
-          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={() => (guide = true)} ondiary={read} oncomplete={complete} />{/if}
+          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={() => (guide = true)} ondiary={read} oncatalogue={(species) => find(species, true)} onsecret={() => (message = 'This plant isn’t discovered yet')} oncomplete={complete} />{/if}
         {:else if here === 'system'}
           {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
         {:else if here === 'catalogue' && where}

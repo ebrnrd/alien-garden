@@ -3,8 +3,10 @@
 import { World } from 'virtual:engine';
 import type { PlantLife, PlanetKind } from '../engine/pictures.ts';
 import { account } from './account.svelte.ts';
-import { clock, game, type Plant } from './game.svelte.ts';
+import { clock, game, nameOf, type Plant } from './game.svelte.ts';
+import { starHere } from './journey.ts';
 import { speciesOf } from './planets.ts';
+import { finder } from './search.ts';
 
 /** Which plant a picture shows. The same plant always gives the same object, so nothing is drawn again without need */
 export interface Look {
@@ -39,6 +41,14 @@ export function plantsOf(star: number, planet?: number): string[] {
 }
 export const missingOf = (star: number, planet: number) => (void clock.now, World.undiscovered(star, planet));
 const numberOf = (key: string) => +key.split('-')[2];
+
+/** Discovered plants of all stars whose name or code fits, those of the newest star first. Stars themselves are chosen in their list */
+export function search(words: string): string[] {
+  const fits = finder(words);
+  return Array.from({ length: starHere() }, (_, i) => plantsOf(starHere() - i))
+    .flat()
+    .filter((key) => fits(nameOf({ key, unknown: false }), speciesOf(key).code));
+}
 
 /** The player's own fully grown ones, the best first */
 export const yoursOf = (key: string): Plant[] =>

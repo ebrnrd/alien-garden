@@ -1,9 +1,10 @@
 <!-- The column at the left of the catalogue on a computer: the star, and below it all its planets with what is known about them. The chosen one is black.
-     The star's name opens the list of stars in their place. -->
+     The star's name opens the list of stars in their place. The search is at the bottom, as in the diary. -->
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
   import PlanetPicture from '../../components/PlanetPicture.svelte';
   import ProgressBar from '../../components/ProgressBar.svelte';
+  import SearchField from '../../components/SearchField.svelte';
   import Tag from '../../components/Tag.svelte';
   import { dissolve } from '../../design/motion.ts';
   import { discovered, discoveredAll, isTravelling, starHere } from '../../game/journey.ts';
@@ -16,10 +17,14 @@
     planet: number | undefined;
     /** The list of stars is open */
     choosing: boolean;
+    /** What is being searched for. Then no planet is the chosen one */
+    words: string;
+    onsearch: (words: string) => void;
     onchoose: (star: number, planet?: number) => void;
   }
-  let { star, planet, choosing = $bindable(), onchoose }: Props = $props();
+  let { star, planet, choosing = $bindable(), words, onsearch, onchoose }: Props = $props();
   const { name, planets } = $derived(starOf(star));
+  const searching = $derived(!!words.trim());
   const PICTURE = 52; // with the room for clouds and moons around the planet, which reaches over its place
 </script>
 
@@ -40,11 +45,11 @@
     <div class="stars" in:dissolve={{ time: 'quick' }}><StarList {star} onchoose={(star) => onchoose(star)} /></div>
   {:else}
     <div class="planets" role="group" aria-label="Planets" in:dissolve={{ time: 'quick' }}>
-      <button type="button" class={['all', { 'on-black': planet === undefined }]} aria-pressed={planet === undefined} onclick={() => onchoose(star)}>
+      <button type="button" class={['all', { 'on-black': !searching && planet === undefined }]} aria-pressed={!searching && planet === undefined} onclick={() => onchoose(star)}>
         <span class="line"><span class="picture"><span class="number">{planets.length}</span></span>{@render summary('All planets', discoveredAll(star))}</span>
       </button>
       {#each planets as x, i (x.name)}
-        <button type="button" class={{ 'on-black': i === planet }} aria-pressed={i === planet} onclick={() => onchoose(star, i)}>
+        <button type="button" class={{ 'on-black': !searching && i === planet }} aria-pressed={!searching && i === planet} onclick={() => onchoose(star, i)}>
           <span class="line">
             <span class="picture"><span class="planet" style:width="{PICTURE}px" style:height="{PICTURE}px"><PlanetPicture {star} planet={i} kind={x.kind} size={PICTURE} /></span></span>
             {@render summary(x.name, discovered(star, i))}
@@ -58,6 +63,7 @@
       {/each}
     </div>
   {/if}
+  <div class="search"><SearchField label="Search all plants" bind:value={() => words, onsearch} /></div>
 </div>
 
 <style>
@@ -98,8 +104,13 @@
   .arrow.choosing {
     rotate: 180deg;
   }
+  .search {
+    padding: var(--space-8) var(--space-12) var(--space-12);
+    border-top: var(--line) solid var(--ink);
+  }
   .stars,
   .planets {
+    flex: 1;
     min-height: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;

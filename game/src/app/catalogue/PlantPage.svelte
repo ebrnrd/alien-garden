@@ -1,4 +1,5 @@
 <!-- One species: the best plant anybody has grown, large and alive, who found it, everybody's own plants of it, and its seed.
+     A tap on one of the others shows that one large instead, until the page is closed.
      Lies over the list. On a computer it is laid out like a plant's page in the diary (TryPage). from: the small picture it grows out of.
      All its parts stand directly in here, without an {#if} around them: otherwise they would vanish at once on the way back. -->
 <script lang="ts">
@@ -10,7 +11,7 @@
   import Tray from '../../components/Tray.svelte';
   import { desktop } from '../../design/desktop.ts';
   import { size } from '../../design/measure.ts';
-  import { dissolve, grow } from '../../design/motion.ts';
+  import { dissolve, grow, isCalm } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { best, discoveredBy, everyone, findersOf, grownBy } from '../../game/catalogue.svelte.ts';
   import { game, isOffered, MOST_SEEDS, nameOf, takeKnown } from '../../game/game.svelte.ts';
@@ -37,8 +38,17 @@
 
   const { planet, code } = $derived(speciesOf(species));
   const name = $derived(nameOf({ key: species, unknown: false }));
-  const { who, look } = $derived(best(species));
   const all = $derived(everyone(species));
+  /** Whose plant is seen large. Without a choice: the best one */
+  let chosen: { species: string; id: string } | undefined = $state();
+  const idOf = ({ who, look }: ReturnType<typeof best>) => `${who}/${look.sibling}`;
+  const { who, look } = $derived((chosen?.species === species && all.find((x) => idOf(x) === chosen!.id)) || best(species));
+  let scroll: HTMLElement;
+  function choose(id: string) {
+    chosen = { species, id };
+    // On a phone the plant is further up
+    scroll.scrollTo({ top: 0, behavior: isCalm() ? 'instant' : 'smooth' });
+  }
   const finders = $derived(findersOf(species));
   const full = $derived(game.seeds.length >= MOST_SEEDS);
   let people = $state(false);
@@ -65,13 +75,18 @@
   }
 </script>
 
+{#snippet credit()}
+  <!-- The player's own plant leads to its page in the diary -->
+  <p class="credit on-black">Grown by {#if who === 'You'}<button type="button" onclick={() => ondiary(+look.sibling)}>you</button>{:else}{who}{/if}</p>
+{/snippet}
+
 <div class="page">
   <div class="back on-grey" transition:dissolve></div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class={['scroll', { wide, large }]} tabindex="0" role="region" aria-label={name}>
+  <div class={['scroll', { wide, large }]} tabindex="0" role="region" aria-label={name} bind:this={scroll}>
     <div class="cover" style:height="{wide ? room : tall}px">
-      <div class="picture" bind:this={cover} style:width="{picture}px" style:height="{tall}px" transition:grow={{ from }}>
-        <LivePlant {look} width={picture} side={(column - picture) / 2} zoomable high={wide ? room : tall} />
+      <div class="picture" bind:this={cover} style:width="{picture}px" style:height="{tall}px" transition:grow={{ from }} onintrostart={() => (chosen = undefined)}>
+        <LivePlant {look} width={picture} side={(column - picture) / 2} zoomable high={wide ? room : tall} corner={who ? credit : undefined} />
       </div>
     </div>
     <div class="words" style:height={wide ? `${height - foot}px` : undefined} transition:dissolve><div bind:clientHeight={words}>
@@ -82,27 +97,22 @@
         </div>
         <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
         <div class="credits">
-          <div>
             <p class="quiet">Discovered by</p>
             {#if finders.length > 1}<button type="button" class="people" aria-haspopup="dialog" onclick={() => (people = true)}>{discoveredBy(species)}</button>
             {:else}<p>{discoveredBy(species)}</p>{/if}
-          </div>
-          <div>
-            <p class="quiet">This one grown by</p>
-            <p>{who}</p>
-          </div>
         </div>
       </section>
       <div class="versions">
         <h2>Grown by {grownBy(species).replace('You', 'you').replace('Only', 'only')}</h2>
-        <Grid size={large ? 'normal' : 'small'}>
-          {#each all as { who, look } (`${who}/${look.sibling}`)}
+        <div class="cards"><Grid size={large ? 'normal' : 'small'} outlined>
+          {#each all as x (idOf(x))}
+            {const seen = $derived(x.look === look)}
             <figure>
-              <PlantPicture {...look} />
-              <figcaption class="on-black">{#if who === 'You'}<button type="button" aria-label="Your plant, open in the diary" onclick={() => ondiary(+look.sibling)}>{who}</button>{:else}{who}{/if}</figcaption>
+              <PlantPicture {...x.look} />
+              <figcaption class={seen ? 'on-black' : 'on-grey'}><button type="button" aria-pressed={seen} aria-label="Grown by {x.who === 'You' ? 'you' : x.who}" onclick={() => choose(idOf(x))}>{x.who}</button></figcaption>
             </figure>
           {/each}
-        </Grid>
+        </Grid></div>
       </div>
     </div></div>
   </div>
@@ -230,10 +240,21 @@
     position: absolute;
     inset: calc(-1 * var(--space-12)) 0;
   }
+  .credit {
+    padding: var(--space-4) var(--space-8);
+    font: var(--text-12);
+  }
+  .credit button {
+    position: relative;
+    text-decoration: underline;
+    text-underline-offset: var(--space-4);
+  }
+  .credit button::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--space-12)) calc(-1 * var(--space-8));
+  }
   .credits {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-16);
     margin-top: var(--space-8);
     font: var(--text-12);
   }
@@ -248,15 +269,23 @@
   .versions {
     padding-bottom: var(--space-24);
   }
+  /* Beside the plant there is a line already */
+  .wide .cards {
+    margin-left: calc(-1 * var(--line));
+  }
   h2 {
     padding: var(--space-12) var(--space-16);
     border-bottom: var(--line) solid var(--ink);
     font: var(--text-14);
   }
   /* the whole picture can be pressed */
-  figcaption button {
-    text-decoration: underline;
-    text-underline-offset: var(--space-4);
+  figcaption button:focus-visible {
+    outline: 0;
+  }
+  figcaption button:focus-visible::before {
+    outline: var(--line) solid var(--ink);
+    outline-offset: calc(-2 * var(--line));
+    box-shadow: inset 0 0 0 calc(3 * var(--line)) var(--paper);
   }
   figcaption button::before {
     content: '';
@@ -269,11 +298,13 @@
     min-width: 0;
   }
   figcaption {
-    padding: 0 var(--space-8) var(--space-8);
+    padding: var(--space-4) var(--space-8);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font: var(--text-12);
+    user-select: none;
+    -webkit-user-select: none;
   }
   footer {
     position: relative;

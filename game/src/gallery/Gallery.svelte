@@ -105,6 +105,7 @@
       <Button>Solid</Button>
       <Button icon="guide">With icon</Button>
       <Button disabled>Disabled</Button>
+      <Button aria-disabled onclick={() => {}}>Says why not</Button>
       <Button look="outline" icon="back">Outline</Button>
       <Button look="text">Text</Button>
       <Button size="medium" icon="guide">Medium</Button>

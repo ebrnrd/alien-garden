@@ -19,9 +19,13 @@
     onplayer: () => void;
     onguide: () => void;
     ondiary: (plant: number) => void;
+    /** Opens a species' page in the catalogue */
+    oncatalogue: (species: string) => void;
+    /** The player asked for the page of a plant nobody has discovered yet */
+    onsecret: () => void;
     oncomplete: (box: PlantCase) => void;
   }
-  let { onseeds, onplayer, onguide, ondiary, oncomplete }: Props = $props();
+  let { onseeds, onplayer, onguide, ondiary, oncatalogue, onsecret, oncomplete }: Props = $props();
 
   // ---- how large everything is. The plant's picture always keeps its shape; where the glass is wider, sky and soil go on
   let width = $state(0);
@@ -110,7 +114,7 @@
         {#each game.cases as box, i}
           {const inFront = $derived(plan.wide || i === game.at)}
           <div class="unit" inert={!inFront} onpointerdowncapture={() => plan.wide && (game.at = i)}>
-            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onseeds={() => ((game.at = i), onseeds())} {ondiary} oncomplete={() => oncomplete(box)} />
+            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onseeds={() => ((game.at = i), onseeds())} {ondiary} {oncatalogue} {onsecret} oncomplete={() => oncomplete(box)} />
           </div>
         {/each}
       </div>

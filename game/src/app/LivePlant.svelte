@@ -2,13 +2,14 @@
      First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
      day: shows it at that moment of its life instead of at the end.
      zoomable: a double tap or two fingers look closer (closer.svelte.ts).
+     corner: something in the bottom right corner, such as whose plant it is. It goes while the plant is looked at from closer.
      bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
 <script lang="ts">
   import { Kinds, LeafRender, Past, PlantView, type View } from 'virtual:engine';
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import SquareButton from '../components/SquareButton.svelte';
   import { hold } from '../design/hold.ts';
-  import { appear, dissolve, isCalm, time } from '../design/motion.ts';
+  import { appear, dissolve, isCalm, time, uncover } from '../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, picture, reach } from '../engine/pictures.ts';
   import type { Look } from '../game/catalogue.svelte.ts';
   import { brush, letGo, nudge } from '../game/life.svelte.ts';
@@ -30,10 +31,11 @@
     zoomable?: boolean;
     /** How high the plant is seen when it is zoomed. More than its own height: there is sky above it */
     high?: number;
+    corner?: Snippet;
     /** It is alive now */
     onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, zoomable = false, high, onready }: Props = $props();
+  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, zoomable = false, high, corner, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -46,6 +48,15 @@
   let place: HTMLElement;
   let player: ReturnType<typeof Past.player> | undefined = $state.raw();
   const view = $derived(player?.v);
+  let drawn = false;
+  /** Another plant is ready: the one before goes dot by dot while it comes */
+  function leave() {
+    const old = still.cloneNode() as HTMLCanvasElement;
+    old.getContext('2d')!.drawImage(still, 0, 0);
+    still.before(old);
+    uncover(old);
+    setTimeout(() => old.remove(), 2 * time('move'));
+  }
 
   $effect(() => {
     const { species, planet, sibling, life = PERFECT } = what;
@@ -65,6 +76,8 @@
     if (!bare) picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
       (image) => {
         if (!current || own) return;
+        if (drawn) leave();
+        drawn = true;
         [still.width, still.height] = [image.width, image.height];
         still.getContext('2d')!.drawImage(image, 0, 0);
         if (!before) appear(still, { time: 'quick' });
@@ -94,6 +107,8 @@
       clearTimeout(timer);
       if (own) {
         PlantView.awake.delete(own);
+        // It stays as a picture until the next one is ready
+        still.getContext('2d')?.drawImage(own.canvas, more, 0);
         own.canvas.remove();
       }
       player = undefined;
@@ -183,6 +198,7 @@
       </div>
       {#if zoom.fine}<div class={{ hidden: !sharp }} {@attach fine}></div>{/if}
     </div>
+    {#if corner && !zoom.zoomed}<div class="corner" transition:dissolve={{ time: 'quick' }}>{@render corner()}</div>{/if}
     {#if zoom.zoomed}
       <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
     {/if}
@@ -230,6 +246,11 @@
     position: absolute;
     right: var(--space-12);
     bottom: var(--space-12);
+  }
+  .corner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
   }
   .bare {
     pointer-events: none;
