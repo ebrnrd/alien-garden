@@ -121,3 +121,19 @@ export function picture(job: PictureJob | SoilJob | GuideJob, signal?: AbortSign
   }
   return result;
 }
+
+/** Which of these plants fills its case the most above the ground. For a place where a tiny one would look lost */
+export async function fullest(jobs: PictureJob[]): Promise<number> {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const amounts: number[] = [];
+  for (const image of await Promise.all(jobs.map((job) => picture({ ...job, px: 1, side: 'none' })))) {
+    [canvas.width, canvas.height] = [image.width, Math.round(image.height * 0.6)];
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let amount = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) amount++;
+    amounts.push(amount);
+  }
+  return amounts.indexOf(Math.max(...amounts));
+}

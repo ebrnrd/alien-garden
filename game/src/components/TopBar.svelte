@@ -1,11 +1,12 @@
 <!-- The bar at the top of every page: seeds at the left, the player at the right, and in the middle whatever the page needs.
+     Without seeds there are no buttons at the sides: a visitor has neither seeds nor an account.
      aside: one more square button beside the player. The middle stays in the middle of the screen. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import SquareButton from './SquareButton.svelte';
 
   interface Props {
-    seeds: number;
+    seeds?: number;
     onseeds?: () => void;
     onplayer?: () => void;
     children?: Snippet;
@@ -15,10 +16,10 @@
 </script>
 
 <header>
-  <SquareButton icon="seeds" label="Seeds" badge={seeds} onclick={onseeds} />
+  {#if seeds !== undefined}<SquareButton icon="seeds" label="Seeds" badge={seeds} onclick={onseeds} />{/if}
   <div class={{ balanced: aside }}>{@render children?.()}</div>
   {@render aside?.()}
-  <SquareButton icon="player" label="Player" onclick={onplayer} />
+  {#if seeds !== undefined}<SquareButton icon="player" label="Player" onclick={onplayer} />{/if}
 </header>
 
 <style>

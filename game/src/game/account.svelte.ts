@@ -1,0 +1,68 @@
+// Who is playing. Until there is a server this is only pretended: no email is sent, and nothing leaves this browser.
+// A server later takes the place of sendLink, openLink and isTaken; the pages don't have to change.
+// There is one game per browser for now, whichever address is used.
+import { World } from 'virtual:engine';
+import { starHere } from './journey.ts';
+
+const SAVE = 'cosmic-garden-account';
+interface Account {
+  email: string;
+  username: string;
+  /** The link was opened, and there is a username */
+  signedIn: boolean;
+}
+export const account: Account & { visiting: boolean } = $state({ email: '', username: '', signedIn: false, visiting: false, ...read() });
+
+function read(): Partial<Account> {
+  try {
+    return JSON.parse(localStorage.getItem(SAVE) ?? '{}');
+  } catch {
+    return {}; // Not readable: signing in again
+  }
+}
+function save() {
+  const { email, username, signedIn } = account;
+  try {
+    localStorage.setItem(SAVE, JSON.stringify({ email, username, signedIn }));
+  } catch {
+    // Full or forbidden: next time the player signs in again
+  }
+}
+
+export const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim());
+/** Pretended: this is where the server sends the email */
+export function sendLink(_email: string) {}
+/** The link in the email was opened. True: this address has an account, and the player is signed in. False: it still needs a username */
+export function openLink(email: string): boolean {
+  const same = email.trim().toLowerCase() === account.email.toLowerCase();
+  if (!same || !account.username) return false;
+  enter(account.email, account.username);
+  return true;
+}
+export function enter(email: string, username: string) {
+  Object.assign(account, { email: email.trim(), username, signedIn: true, visiting: false });
+  save();
+}
+export function signOut() {
+  account.signedIn = false;
+  save();
+}
+
+// ---- usernames, the only typed text in the game that others see
+export const [SHORTEST, LONGEST] = [3, 14];
+/** What is wrong with a username, in words. Nothing if it is fine */
+export function problemWith(name: string): string | undefined {
+  if (/[^a-z0-9._]/i.test(name)) return 'Only letters a to z, numbers, dots and underscores';
+  if (!/[a-z0-9]/i.test(name)) return 'At least one letter or number';
+  if (name.length < SHORTEST) return `At least ${SHORTEST} characters`;
+  if (name.length > LONGEST) return `At most ${LONGEST} characters`;
+  if (isTaken(name)) return 'Somebody has this name already';
+}
+function isTaken(name: string): boolean {
+  const wanted = name.toLowerCase();
+  if (wanted === 'you') return true; // that is what the game calls the player
+  for (let star = 1; star <= starHere(); star++)
+    for (const key of [0, 1, 2].flatMap((p) => World.known(star, p)))
+      if ([...World.finders(key), ...World.growers(key).map((x) => x.who)].some((who) => who.toLowerCase() === wanted)) return true;
+  return false;
+}

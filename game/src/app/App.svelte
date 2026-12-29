@@ -2,12 +2,15 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
+  import Button from '../components/Button.svelte';
   import Message from '../components/Message.svelte';
   import { dither, stay, time, turnPage } from '../design/motion.ts';
+  import { account } from '../game/account.svelte.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
   import { planetJob, prepare, starJob } from '../engine/heavens.ts';
   import { isTravelling, stage, starHere } from '../game/journey.ts';
   import { speciesOf, starOf } from '../game/planets.ts';
+  import SignIn from './account/SignIn.svelte';
   import Catalogue, { type Where } from './catalogue/Catalogue.svelte';
   import Diary, { START, type Where as Page } from './diary/Diary.svelte';
   import Finish from './finish/Finish.svelte';
@@ -94,6 +97,19 @@
     open('plants');
   }
 
+  // ---- without an account there is only the catalogue to look at. Whoever signs in from there stays at the plant they were looking at
+  const outside = $derived(!account.signedIn && !account.visiting);
+  function visit() {
+    place = 'catalogue';
+    where = { star: starHere(), top: 0 };
+    account.visiting = true;
+  }
+  function leave() {
+    tray = undefined;
+    place = 'plants';
+    game.at = 0;
+  }
+
   /** The plant that is just being completed, and the species whose name is voted on */
   let finished: number | undefined = $state();
   let named: string | undefined = $state();
@@ -131,7 +147,7 @@
   });
 </script>
 
-<div class="app">
+<div class="app" inert={outside}>
   <main bind:clientWidth={width} bind:clientHeight={height}>
     {#each [place] as here (here)}
       <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
@@ -140,7 +156,7 @@
         {:else if here === 'system'}
           {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
         {:else if here === 'catalogue' && where}
-          <Catalogue bind:where onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} onname={(species) => (named = species)} />
+          <Catalogue bind:where visitor={!account.signedIn} onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} onname={(species) => (named = species)} />
         {:else if here === 'diary'}
           <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
         {:else if here === 'garden'}
@@ -149,13 +165,18 @@
       </div>
     {/each}
   </main>
-  <BottomBar current={place} news={game.cases.length && place !== 'system' && game.seen !== stage() ? ['system'] : []} ongo={go} />
+  {#if account.signedIn || outside}<BottomBar current={place} news={game.cases.length && place !== 'system' && game.seen !== stage() ? ['system'] : []} ongo={go} />
+  {:else}<footer class="on-grey"><Button size="large" wide onclick={() => (account.visiting = false)}>Sign in to grow plants</Button></footer>{/if}
 </div>
+
+{#if outside && game.cases.length}
+  <div class="door" out:dither={{ time: 'moment' }}><SignIn onvisit={visit} onsent={() => (message = 'Sent again')} /></div>
+{/if}
 
 {#if tray === 'seeds'}
   <SeedTray onclose={close} onlaid={() => (close(), open('plants'))} onget={get} />
 {:else if tray === 'test'}
-  <TestTray onclose={close} />
+  <TestTray onclose={close} onleave={leave} />
 {/if}
 {#if guide}<Guide onclose={() => (guide = false)} />{/if}
 {#if finished !== undefined}<Finish plant={finished} onend={completed} />{/if}
@@ -167,6 +188,15 @@
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     height: 100dvh;
+  }
+  .door {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-panel);
+  }
+  footer {
+    padding: var(--space-12) var(--space-16) var(--space-16);
+    border-top: var(--line) solid var(--ink);
   }
   main {
     position: relative;

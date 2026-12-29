@@ -247,6 +247,28 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 | Choosing a star or plant | The path moves there |
 | After completing a plant | The garden is already behind the screen when that dissolves, with the plant in the middle |
 
+# Signing in
+In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.svelte.ts`. Not drawn; look and texts are **suggested**, that it comes first and that visitors get the catalogue is the user's.
+
+**Only pretended so far** (2026-12-29): no email is sent, "Open the link" stands in for the link in the email, and the address stays in the browser. The page says so. There is one game per browser, whichever address is used. A server later takes the place of `sendLink`, `openLink` and `isTaken`.
+
+| Step | What it does |
+|---|---|
+| Sign in | An email address, no password. Below: looking around without an account |
+| Check your email | Another address, or send it again |
+| Choose a username | Only the first time. 3 to 14 letters a to z, numbers, dots, underscores; not one that is taken. A word filter comes with the server |
+
+**A visitor has only the catalogue:** no bar with places, no seeds, no pencil; one button at the bottom leads to signing in. Whoever signs in from a plant's page is still there afterwards. A visitor never reads "You".
+
+**The look** follows the garden: a living plant above, everything under the ground black. The plant is the one that fills its case best among the eight newest discoveries. When the keyboard of a phone makes the page lower, the plant keeps its size and the page scrolls. On a wide page plant and words stand side by side.
+
+**TextField** (in `components/`): label, line, hint. What is wrong takes the place of the hint, with a mark in front and a thicker line, never only a colour.
+
+| Moment | Motion |
+|---|---|
+| Next step | The words appear dot by dot, the plant stays |
+| Signed in | The page dissolves into the game (0.9 s) |
+
 # The care guide
 In `game/src/app/guide/`, opened by the button in the laboratory. What it says comes from `game/src/game/guide.ts`. Not drawn; the behaviour is the one agreed for the wireframe (`docs/user_flow.md`), the look is **suggested**.
 

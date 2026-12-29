@@ -35,6 +35,8 @@
 
   interface Props {
     where: Where;
+    /** Without an account: nothing to take, nothing to vote on */
+    visitor?: boolean;
     onseeds: () => void;
     onplayer: () => void;
     /** A seed was taken, and has arrived in the player's hand */
@@ -44,7 +46,7 @@
     /** Opens the vote on a name */
     onname: (species: string) => void;
   }
-  let { where = $bindable(), onseeds, onplayer, ontaken, ondiary, onname }: Props = $props();
+  let { where = $bindable(), visitor = false, onseeds, onplayer, ontaken, ondiary, onname }: Props = $props();
 
   const star = $derived(starOf(where.star));
   const planet = $derived(where.planet === undefined ? undefined : star.planets[where.planet]);
@@ -95,6 +97,7 @@
     open = false;
     where.plant = key;
   }
+  const nameable = (key: string) => !visitor && isOpen(key);
   const from = () => (small?.isConnected ? small : undefined);
   function back() {
     where.plant = undefined;
@@ -112,7 +115,7 @@
 <svelte:window onkeydown={(event) => event.key === 'Escape' && where.plant && !document.querySelector('dialog') && back()} />
 
 <div class="page" tabindex="-1" bind:this={page}>
-  <TopBar seeds={game.seeds.length} {onseeds} {onplayer}>
+  <TopBar seeds={visitor ? undefined : game.seeds.length} {onseeds} {onplayer}>
     <button type="button" class="star" aria-haspopup="dialog" onclick={() => (choosing = true)}>
       <span class="words"><span class="name">{star.name}</span><span class="small">{where.star === starHere() && !isTravelling() ? 'Current system' : 'Departed'}</span></span>
       <Icon name="down" />
@@ -141,7 +144,7 @@
           {#if planet}
             <Grid size="large">
               {#each plants as key (key)}
-                <PlantRow name={nameOf({ key, unknown: false })} {...best(key).look} size="half" onclick={(event) => show(key, event)} onname={isOpen(key) ? () => onname(key) : undefined}>
+                <PlantRow name={nameOf({ key, unknown: false })} {...best(key).look} size="half" onclick={(event) => show(key, event)} onname={nameable(key) ? () => onname(key) : undefined}>
                   <p class="code">{speciesOf(key).code}</p>
                   <p><span class="quiet">Discovered by</span><br />{discoveredBy(key)}</p>
                   <p><span class="quiet">Grown by</span><br />{grownBy(key)}</p>
@@ -159,7 +162,7 @@
                   mine={isYours(key)}
                   onclick={(event) => show(key, event)}
                   onplanet={() => choose(where.star, p)}
-                  onname={isOpen(key) ? () => onname(key) : undefined}
+                  onname={nameable(key) ? () => onname(key) : undefined}
                 />
               {/each}
             </Grid>
@@ -175,7 +178,7 @@
       </div>
     </div>
     {#if where.plant && width}
-      <PlantPage species={where.plant} {width} {height} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} {ondiary} onname={isOpen(where.plant) ? () => onname(where.plant!) : undefined} />
+      <PlantPage species={where.plant} {visitor} {width} {height} {from} onback={back} onplanet={() => choose(where.star, speciesOf(where.plant!).p)} ontake={take} {ondiary} onname={nameable(where.plant) ? () => onname(where.plant!) : undefined} />
     {/if}
   </div>
   {#if flying}<FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />{/if}

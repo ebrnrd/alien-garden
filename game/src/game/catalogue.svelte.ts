@@ -2,6 +2,7 @@
 // Read again as time passes, because the others discover and grow plants too.
 import { World } from 'virtual:engine';
 import type { PlantLife, PlanetKind } from '../engine/pictures.ts';
+import { account } from './account.svelte.ts';
 import { clock, game, type Plant } from './game.svelte.ts';
 import { speciesOf } from './planets.ts';
 
@@ -44,24 +45,28 @@ export const yoursOf = (key: string): Plant[] =>
   [...game.cases.flatMap((c) => (c.stage === 'grown' && c.plant ? [c.plant] : [])), ...game.past.filter((x) => x.how === 'grown')]
     .filter((x) => x.key === key && x.result)
     .sort((a, b) => b.result!.quality - a.result!.quality);
-export const isYours = (key: string) => yoursOf(key).length > 0;
+export const isYours = (key: string) => account.signedIn && yoursOf(key).length > 0;
+/** Somebody who isn't signed in reads the username of the player this browser belongs to instead of "You" */
+const called = (who: string) => (who === 'You' && !account.signedIn ? account.username || 'Somebody' : who);
+/** The player's own plants as others see them. In a browser nobody has played in there are only invented ones, which nobody sees */
+const shownOf = (key: string) => (account.signedIn || account.username ? yoursOf(key) : []);
 
 /** The best one anybody has grown stands for the species */
 export function best(key: string): { who: string; look: Look } {
   void clock.now;
   const [first] = World.growers(key);
-  const mine = yoursOf(key);
+  const mine = shownOf(key);
   if (first && first.who !== 'You') return { who: first.who, look: others(key, first) };
-  return { who: first?.who ?? '', look: mine.length ? own(mine[0]) : look(key, 0, '', () => undefined) };
+  return { who: called(first?.who ?? ''), look: mine.length ? own(mine[0]) : look(key, 0, '', () => undefined) };
 }
 /** Everybody's plants: the player's own ones, then the others from the best down. Never with a result */
 export function everyone(key: string): { who: string; look: Look }[] {
   void clock.now;
-  return [...yoursOf(key).map((x) => ({ who: 'You', look: own(x) })), ...World.growers(key).flatMap((x) => (x.who === 'You' ? [] : [{ who: x.who, look: others(key, x) }]))];
+  return [...shownOf(key).map((x) => ({ who: called('You'), look: own(x) })), ...World.growers(key).flatMap((x) => (x.who === 'You' ? [] : [{ who: x.who, look: others(key, x) }]))];
 }
 
 const andOthers = (n: number) => (n === 1 ? '1 other' : `${n} others`);
-export const findersOf = (key: string) => (void clock.now, World.finders(key));
+export const findersOf = (key: string) => (void clock.now, World.finders(key).map(called));
 const luck = Math.random(); // whose name is shown changes from visit to visit
 export function discoveredBy(key: string): string {
   const all = findersOf(key);
@@ -70,7 +75,9 @@ export function discoveredBy(key: string): string {
 }
 export function grownBy(key: string): string {
   void clock.now;
-  const n = World.growers(key).filter((x) => x.who !== 'You').length;
+  const all = World.growers(key);
+  const others = all.filter((x) => x.who !== 'You').length;
+  const n = account.signedIn ? others : others + (shownOf(key).length || all.length > others ? 1 : 0);
   if (isYours(key)) return n ? `You and ${andOthers(n)}` : 'Only you';
   return n === 1 ? '1 person' : `${n} people`;
 }

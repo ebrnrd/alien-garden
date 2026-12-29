@@ -24,6 +24,7 @@
   import StarPicture from '../components/StarPicture.svelte';
   import Tabs from '../components/Tabs.svelte';
   import Tag from '../components/Tag.svelte';
+  import TextField from '../components/TextField.svelte';
   import TopBar from '../components/TopBar.svelte';
   import Tray from '../components/Tray.svelte';
   import WordList from '../components/WordList.svelte';
@@ -143,6 +144,8 @@
     <Example name="Tabs" about="Parts of one page, one of them open." full><Tabs label="Parts" names={['One', 'Two', 'Three parts']} at={tab} onchoose={(i) => (tab = i)} /></Example>
 
     <Example name="SearchField" about="A search in the top bar."><SearchField label="Search the diary" bind:value={words} /></Example>
+
+    <Example name="TextField" about="Something to type. A problem takes the place of the hint." both><div class="stretch"><TextField label="Label" hint="A hint" /><TextField label="Label" value="Words" problem="What is wrong" /></div></Example>
 
     <Example name="Fold" about="A bar that opens a panel below it." full>
       <Fold bind:open>

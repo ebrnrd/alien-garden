@@ -68,7 +68,7 @@ flowchart TD
 # Holes this showed
 **Decided** (user, 2026-12-26)
 - **Late discoveries count.** When a system leaves, only its seeds are gone; the catalogue goes on as before (see [[game_design]]).
-- **Signing in comes first,** on a normal page at the start. Without an account you can look around in the catalogue; growing needs one.
+- **Signing in comes first,** on a normal page at the start. Without an account you can look around in the catalogue; growing needs one. Built 2026-12-29 with a pretended email: [[design_system]], "Signing in".
 - **Dead plants are kept in the diary,** which is a place of its own.
 - **The picture stays open.** A name is final four days after its first proposal.
 

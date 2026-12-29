@@ -18,6 +18,7 @@
 
   interface Props {
     species: string;
+    visitor?: boolean;
     /** The room there is, in pixels */
     width: number;
     height: number;
@@ -31,7 +32,7 @@
     /** Opens the vote on its name, as long as there is one */
     onname?: () => void;
   }
-  let { species, width, height, from, onback, onplanet, ontake, ondiary, onname }: Props = $props();
+  let { species, visitor = false, width, height, from, onback, onplanet, ontake, ondiary, onname }: Props = $props();
 
   const { planet, code } = $derived(speciesOf(species));
   const name = $derived(nameOf({ key: species, unknown: false }));
@@ -45,7 +46,7 @@
   const WIDE = 720;
   const WORDS = 130;
   const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line');
-  const offered = $derived(isOffered(species));
+  const offered = $derived(!visitor && isOffered(species));
   const room = $derived(height - (offered ? FOOTER : 0));
   const wide = $derived(width >= WIDE);
   const column = $derived(wide ? width / 2 : width);
