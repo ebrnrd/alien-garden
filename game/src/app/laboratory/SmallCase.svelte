@@ -1,9 +1,9 @@
-<!-- A case in small, to go there. The one in front has a solid line, the others a dashed one. A mark says that a plant is fully grown or dead. -->
+<!-- A case in small, to go there. The one in front has a solid line, the others a dashed one. Fully grown or dead: black, with only an icon. -->
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { colour, size } from '../../design/measure.ts';
-  import { isHollow, type PlantCase } from '../../game/game.svelte.ts';
+  import { isHollow, isOver, type PlantCase } from '../../game/game.svelte.ts';
   import { living } from '../../game/life.svelte.ts';
 
   let { box, index, current, onclick }: { box: PlantCase; index: number; current: boolean; onclick: () => void } = $props();
@@ -31,9 +31,9 @@
   };
 </script>
 
-<button type="button" class={{ current }} aria-label="Case {index + 1}{state}" aria-current={current} {onclick}>
-  {#if !isHollow(box)}<canvas width={SHARP * size('small-case-width')} height={SHARP * size('small-case-height')} {@attach draw} aria-hidden="true"></canvas>{/if}
-  {#if box.stage === 'grown' || box.stage === 'dead'}<span class="mark"><Icon name={box.stage === 'grown' ? 'check' : 'cross'} size="small" /></span>{/if}
+<button type="button" class={{ current, over: isOver(box) }} aria-label="Case {index + 1}{state}" aria-current={current} {onclick}>
+  {#if box.stage === 'grown' || box.stage === 'dead'}<Icon name={box.stage} />
+  {:else if !isHollow(box)}<canvas width={SHARP * size('small-case-width')} height={SHARP * size('small-case-height')} {@attach draw} aria-hidden="true"></canvas>{/if}
 </button>
 
 <style>
@@ -56,11 +56,11 @@
     width: 100%;
     height: 100%;
   }
-  .mark {
-    position: absolute;
-    right: calc(-1 * var(--space-4));
-    bottom: calc(-1 * var(--space-4));
-    background: var(--ink);
+  /* The gaps between the dashes stay open */
+  .over {
+    display: grid;
+    place-items: center;
+    background: var(--ink) padding-box;
     color: var(--paper);
   }
 </style>

@@ -1,6 +1,6 @@
 <!-- One try on a plant's page: the plant at a moment of its life, the line to move through it, its rings, and the settings of that day. -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import Icon from '../../components/Icon.svelte';
   import Pencil from '../../components/Pencil.svelte';
   import Rings from '../../components/Rings.svelte';
@@ -31,8 +31,10 @@
     day: number;
     playing: boolean;
     active: boolean;
-    /** On a computer: how much stays free below the words, for buttons */
+    /** On a wide page: how much stays free below the words, for buttons */
     foot?: number;
+    /** On a wide page: what stands in that room. It belongs to the try, so it moves along when swiping */
+    footer?: Snippet;
     /** The plant can be looked at from closer */
     zoomable?: boolean;
     /** The small picture of a plant in the list */
@@ -46,13 +48,13 @@
     /** Opens the vote on its name */
     onname?: () => void;
   }
-  let { entry, one, number, width, wide, height, least = 200, end, day, playing, active, foot = 0, zoomable = false, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
+  let { entry, one, number, width, wide, height, least = 200, end, day, playing, active, foot = 0, footer, zoomable = false, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
 
   const id = untrack(() => one.plant.id);
   const { planet, code } = $derived(speciesOf(entry.species));
   /** On a low window the rings get smaller, down to the height of the settings */
   const rings = $derived(Math.max(5 * (size('touch') + size('space-4')), Math.min(size('rings-large'), height - foot - size('plant-head') - 2 * size('space-24'))));
-  const about = $derived(entry.tries.length > 1 ? `Try ${number}, ${describe(one).toLowerCase()}` : describe(one));
+  const about = $derived(describe(one));
   const at = $derived(Math.min(day, one.length));
   const index = $derived(Math.min(one.plant.days.length, Math.max(1, Math.ceil(at - 1e-6))) - 1);
   const large = $derived(wide && desktop.current);
@@ -61,8 +63,8 @@
   const column = $derived(wide ? width / 2 : width);
   // What the rest needs: the black part, and below it the settings or the rings, whichever is higher
   const below = $derived(Math.max(5 * (size('icon-large') + size('space-4')), (Math.min(column, size('tray')) - 2 * size('space-16') - size('space-12')) / 2));
-  const words = $derived(Math.ceil(136 + below));
-  const pictureIn = (height: number) => Math.round(Math.min(column, (Math.max(least, wide ? height : height - words) * CASE_WIDTH) / CASE_HEIGHT));
+  const words = $derived(Math.ceil(141 + below));
+  const pictureIn = (height: number) => Math.floor(Math.min(column, (Math.max(least, wide ? height : height - words) * CASE_WIDTH) / CASE_HEIGHT));
   const heightOf = (picture: number) => (picture * CASE_HEIGHT) / CASE_WIDTH;
   const picture = $derived(pictureIn(end ?? height));
   const tall = $derived(heightOf(picture));
@@ -89,10 +91,10 @@
       <div class="picture first" style:width="{bigger}px" style:height="{heightOf(bigger)}px" in:dissolve|global><LivePlant look={one.look} width={bigger} side={(column - bigger) / 2} {day} wait={80} {onready} /></div>
     {/if}
   </div>
-  <div class="words" style:height={large ? `${height - foot}px` : undefined} transition:dissolve|global>
+  <div class="words" style:height={wide ? `${height - foot}px` : undefined} transition:dissolve|global>
     <section class="on-black">
       <div class="line">
-        <div class="name"><h1>{entry.name}</h1>{#if onname}<Pencil onclick={onname} />{/if}</div>
+        <div class="name"><h1>{entry.name}</h1>{#if entry.tries.length > 1}<span class="number on-grey"><span class="unseen">Try </span><span aria-hidden="true">#</span>{number}</span>{/if}{#if onname}<Pencil onclick={onname} />{/if}</div>
         <span>{code}</span>
       </div>
       <div class="line">
@@ -111,6 +113,7 @@
       {#key index}<DaySettings day={one.plant.days[index]} {large} />{/key}
     </div>
   </div>
+  {#if wide && footer}<div class="foot" transition:dissolve|global>{@render footer()}</div>{/if}
 </div>
 
 <style>
@@ -138,6 +141,7 @@
     bottom: 0;
   }
   .wide {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-items: start;
@@ -145,9 +149,26 @@
   .wide .cover {
     overflow: hidden;
   }
+  /* The words scroll by themselves, above the buttons */
   .wide .words {
-    min-height: 100%;
     border-left: var(--line) solid var(--ink);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .foot {
+    position: absolute;
+    inset: auto 0 0 50%;
+    padding: var(--space-16) var(--space-24) calc(2 * var(--space-16));
+  }
+  /* The line between the halves goes on where there are no buttons yet */
+  .wide::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: var(--line);
+    background: var(--ink);
   }
   section {
     display: flex;
@@ -196,6 +217,12 @@
     align-items: center;
     gap: var(--space-12);
   }
+  /* Which try, as large as the name */
+  .number {
+    flex: none;
+    padding: 0 var(--space-4);
+    font: var(--text-20);
+  }
   .play {
     display: grid;
     place-items: center;
@@ -212,23 +239,7 @@
     padding: var(--space-8) var(--space-16) var(--space-8) var(--space-12);
   }
   /* ---- on a computer, as drawn */
-  /* The line between the halves goes on where there are no buttons yet */
-  .large {
-    position: relative;
-  }
-  .large::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 0;
-    bottom: 0;
-    width: var(--line);
-    background: var(--ink);
-  }
   .large .words {
-    min-height: 0;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
   }
@@ -237,7 +248,8 @@
     min-height: var(--plant-head);
     padding: var(--space-20) var(--space-20) var(--space-24);
   }
-  .large h1 {
+  .large h1,
+  .large .number {
     font: var(--text-24);
   }
   .large .planet {

@@ -38,7 +38,7 @@
   <div class="guide" transition:dissolve|global>
     <header>
       {#if sign}<Button look="outline" icon="back" onclick={() => (sign = undefined)}>Signs</Button>{:else}<h1 class={{ narrow }}>What's wrong with my plant?</h1>{/if}
-      <SquareButton look="plain" icon="cross" label="Close the guide" onclick={onclose} />
+      <SquareButton look="plain" icon="close" label="Close the guide" onclick={onclose} />
     </header>
     <div class="body">
       <div class="wall" inert={!!sign}>

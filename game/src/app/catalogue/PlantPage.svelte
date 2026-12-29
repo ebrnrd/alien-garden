@@ -50,11 +50,11 @@
   const FOOT = size('button-large') + 3 * size('space-16'); // see the styles of the footer
   const offered = $derived(!visitor && isOffered(species));
   const large = $derived(desktop.current);
-  /** On a computer the button stands below the words, and the plant is as high as the page */
-  const foot = $derived(offered && large ? FOOT : 0);
-  const room = $derived(height - (offered && !large ? FOOTER : 0));
-  let words = $state(0);
   const wide = $derived(width >= WIDE);
+  /** On a wide page the button stands below the words, and the plant is as high as the page */
+  const foot = $derived(offered && wide ? FOOT : 0);
+  const room = $derived(height - (offered && !wide ? FOOTER : 0));
+  let words = $state(0);
   const column = $derived(wide ? width / 2 : width);
   const picture = $derived(Math.round(Math.max(120, Math.min(column, ((room - (wide ? 0 : WORDS)) * CASE_WIDTH) / CASE_HEIGHT))));
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
@@ -74,7 +74,7 @@
         <LivePlant {look} width={picture} side={(column - picture) / 2} zoomable high={wide ? room : tall} />
       </div>
     </div>
-    <div class="words" style:height={large ? `${height - foot}px` : undefined} transition:dissolve><div bind:clientHeight={words}>
+    <div class="words" style:height={wide ? `${height - foot}px` : undefined} transition:dissolve><div bind:clientHeight={words}>
       <section class="on-black">
         <div class="line">
           <div class="name"><h1>{name}</h1>{#if onname}<Pencil onclick={onname} />{/if}</div>
@@ -106,7 +106,7 @@
       </div>
     </div></div>
   </div>
-  <footer class={['on-grey', { large, over: words > height - foot }]} hidden={!offered} transition:dissolve>
+  <footer class={['on-grey', { wide, over: words > height - foot }]} hidden={!offered} transition:dissolve>
     <div><Button size="large" wide disabled={full} onclick={take}>{full ? `You hold ${MOST_SEEDS} seeds` : 'Get a seed'}</Button></div>
   </footer>
   <div class="return" transition:dissolve><Button look="outline" icon="back" onclick={onback}>Plants</Button></div>
@@ -154,7 +154,7 @@
     flex: none;
     background: var(--paper);
   }
-  .wide {
+  .scroll.wide {
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-items: start;
@@ -164,13 +164,9 @@
     top: 0;
     overflow: hidden;
   }
-  .wide .words {
-    min-height: 100%;
-    border-left: var(--line) solid var(--ink);
-  }
   /* The words scroll by themselves, above the button */
-  .large .words {
-    min-height: 0;
+  .wide .words {
+    border-left: var(--line) solid var(--ink);
     overflow: hidden auto;
     overscroll-behavior: contain;
   }
@@ -285,7 +281,7 @@
     border-top: var(--line) solid var(--ink);
   }
   /* At the same place as in the diary. With a line only if something can be scrolled behind it */
-  footer.large {
+  footer.wide {
     position: absolute;
     inset: auto 0 0 50%;
     padding: var(--space-16) var(--space-24) calc(2 * var(--space-16));
@@ -299,7 +295,7 @@
     max-width: var(--tray);
     margin: 0 auto;
   }
-  footer.large div {
+  footer.wide div {
     max-width: none;
   }
   .return {

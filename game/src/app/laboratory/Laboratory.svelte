@@ -12,18 +12,16 @@
   import { game, save, sync, type PlantCase } from '../../game/game.svelte.ts';
   import { fit } from '../../game/life.svelte.ts';
   import Case from './Case.svelte';
-  import PlantTray from './PlantTray.svelte';
   import SmallCase from './SmallCase.svelte';
 
   interface Props {
     onseeds: () => void;
     onplayer: () => void;
     onguide: () => void;
-    onplanet: (species: string) => void;
     ondiary: (plant: number) => void;
     oncomplete: (box: PlantCase) => void;
   }
-  let { onseeds, onplayer, onguide, onplanet, ondiary, oncomplete }: Props = $props();
+  let { onseeds, onplayer, onguide, ondiary, oncomplete }: Props = $props();
 
   // ---- how large everything is. The plant's picture always keeps its shape; where the glass is wider, sky and soil go on
   let width = $state(0);
@@ -79,8 +77,6 @@
     game.at = i;
     save();
   }
-
-  let about: PlantCase | undefined = $state();
 </script>
 
 <svelte:window onpointerdowncapture={() => (pressed = true)} onpointerupcapture={() => (pressed = false)} onpointercancelcapture={() => (pressed = false)} />
@@ -114,15 +110,13 @@
         {#each game.cases as box, i}
           {const inFront = $derived(plan.wide || i === game.at)}
           <div class="unit" inert={!inFront} onpointerdowncapture={() => plan.wide && (game.at = i)}>
-            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onseeds={() => ((game.at = i), onseeds())} {onplanet} onmore={() => (about = box)} oncomplete={() => oncomplete(box)} />
+            <Case {box} index={i} width={plan.width} glass={plan.glass} picture={plan.picture} active={inFront && !swipe.dragging} onseeds={() => ((game.at = i), onseeds())} {ondiary} oncomplete={() => oncomplete(box)} />
           </div>
         {/each}
       </div>
     {/if}
   </div>
 </div>
-
-{#if about}<PlantTray box={about} {ondiary} onclose={() => (about = undefined)} />{/if}
 
 <style>
   .page {

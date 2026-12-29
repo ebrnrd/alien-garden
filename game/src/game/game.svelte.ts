@@ -61,6 +61,8 @@ export interface PlantCase {
   /** The seed lying ready */
   seed?: number;
   plant?: Plant;
+  /** The player shows or hides what is known about its planet. Not chosen: see showsFacts */
+  facts?: boolean;
 }
 interface Game {
   /** How far the clock was put forward, for testing */
@@ -98,6 +100,8 @@ export const dayOf = (plant: Plant) => Math.max(1, Math.ceil(plant.hours / 24 - 
 
 export const isHollow = (c: PlantCase) => c.stage === 'empty' || c.stage === 'ready';
 export const isOver = (c: PlantCase) => c.stage === 'grown' || c.stage === 'dead';
+/** What is known about the planet is needed to choose the settings: it shows until the plant's first day is over, or as the player wants */
+export const showsFacts = (c: PlantCase) => c.facts ?? (c.stage === 'ready' || (c.stage === 'growing' && dayOf(c.plant!) < 2));
 export const seedIn = (c: PlantCase) => game.seeds.find((seed) => seed.id === c.seed);
 
 // ---- seeds
@@ -141,7 +145,7 @@ export function lay(seed: Seed): boolean {
   const free = [game.at, 0, 1, 2].find((i) => isHollow(game.cases[i]) && (i === game.at || game.cases[i].stage === 'empty'));
   if (free === undefined) return false;
   takeOut(seed);
-  Object.assign(game.cases[free], { stage: 'ready', seed: seed.id });
+  Object.assign(game.cases[free], { stage: 'ready', seed: seed.id, facts: undefined });
   game.at = free;
   save();
   return true;
@@ -168,7 +172,7 @@ export function clear(c: PlantCase): number | undefined {
   life.keep(c);
   game.past.unshift({ ...$state.snapshot(c.plant), how });
   life.forget(c.plant);
-  Object.assign(c, emptyCase(), { plant: undefined, seed: undefined });
+  Object.assign(c, emptyCase(), { plant: undefined, seed: undefined, facts: undefined });
   save();
   return id;
 }

@@ -95,6 +95,12 @@ export function uncover(node: HTMLElement, { time: name = 'move' }: { time?: Tim
   step();
 }
 
+/** Something opens at its place and pushes what stands above it. Its element may have no padding of its own: that can't shrink, and would jump */
+export const unfold = (node: HTMLElement, { time: name = 'move' }: { time?: Time } = {}) => {
+  const height = node.offsetHeight;
+  return { duration: time(name), easing: glide, css: (t: number) => `height: ${t * height}px; overflow: hidden` };
+};
+
 /** Whoever asks their device for less motion */
 export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

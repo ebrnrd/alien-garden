@@ -37,6 +37,7 @@
     gap: var(--line);
     height: var(--bottom-bar);
     padding: var(--line);
+    border-top: var(--line) solid var(--ink); /* on a dark page it merges with it */
     background: var(--paper);
   }
   button {

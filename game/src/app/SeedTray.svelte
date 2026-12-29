@@ -25,11 +25,14 @@
         <button type="button" class={['seed', { chosen: s === seed }]} aria-pressed={s === seed} onclick={() => ((chosen = i), (sure = false))}>
           <span class="star">{isHere(s.key) ? 'Current star' : star.name}</span>
           <span class="picture">{#if isSecret(s)}<span class="unknown" aria-hidden="true">?</span>{:else}<PlantPicture species={s.key} planet={planet.kind} />{/if}</span>
-          <span>{nameOf(s)}</span>
-          <span>{planet.name}</span>
+          <span class="words">{nameOf(s)}<br />{planet.name}</span>
         </button>
       {:else}
-        <button type="button" class="seed none" onclick={onget}><Icon name="planet" /><span>Get a seed</span></button>
+        <button type="button" class="seed none" onclick={onget}>
+          <!-- an unseen seed, so an empty place is as high as a full one -->
+          <span class="star" aria-hidden="true">&nbsp;</span><span class="picture"></span><span class="words"></span>
+          <span class="get"><Icon name="planet" /><span>Get a seed</span></span>
+        </button>
       {/if}
     {/each}
   </div>
@@ -79,12 +82,27 @@
     aspect-ratio: var(--case-shape);
     margin: var(--space-4) 0;
   }
+  /* Always room for a name of two lines and the planet, so the places never change their height */
+  .words {
+    min-height: 3lh;
+  }
   .unknown {
     font: var(--text-24);
   }
   .none {
+    position: relative;
+    border-style: dashed;
+  }
+  .none .star {
+    background: none;
+  }
+  .get {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
     gap: var(--space-8);
-    border-style: dashed;
   }
 </style>

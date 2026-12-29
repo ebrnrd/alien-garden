@@ -66,6 +66,8 @@ Drawn by the user on 2026-12-29 (Figma, section "Desktop", node 430:2, at 1440 �
 
 **After the user's first look (2026-12-29):** in the catalogue's column a 2 px line stands between all planets, and between all stars in their list. With a planet up close, "← System" stands at the left of its name. Its panel is there at once, and the panels only slide when going on to the next planet (on a phone too).
 
+**Between phone and computer:** from 720 px a plant's page in the catalogue and diary has two halves, and its button stands at the bottom of the right one, as on a computer (user, 2026-12-29). The words scroll above it.
+
 **Not drawn, so suggested:** the system page only lost its own bar, and the garden keeps its star's name in a row below the bar. A visitor has a bar with one button, to sign in. With "All planets" each row also names its planet. Other trays (more about a plant, who discovered it) still come up from the bottom.
 
 **On a low window** the rings get smaller, then the right half scrolls by itself, above the button.
@@ -76,7 +78,7 @@ A plant used to be grown inside a case of 160 plant pixels, and branches that re
 # Components
 | Name | What it is | Drawn in Figma |
 |---|---|---|
-| Icon | An icon in the colour of the text, three sizes | yes; the cross was added |
+| Icon | An icon in the colour of the text, three sizes | yes; since 2026-12-29 also the cross that closes things, the flower and the skull |
 | Button | Solid with its shadow, outline (2 px, like all lines around buttons), or text; normal, medium (on a computer) or large | yes; the disabled look is suggested |
 | SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user). `plain`: without its outline, for the cross that closes the guide (user). `solid`: filled, for the guide on a low screen (user) |
 | Rings | A plant's life, a ring for each day | the list yes; at one of its days suggested |
@@ -89,7 +91,7 @@ A plant used to be grown inside a case of 160 plant pixels, and branches that re
 | Tabs | A few parts of one page, one of them open and filled | no, **suggested** |
 | SearchField | A search in the top bar | yes; 16 px text instead of 12, or iPhones zoom in |
 | Fold | A bar that opens a panel | yes |
-| TopBar, BottomBar | The bars of every page on a phone | yes; the mark for news is suggested |
+| TopBar, BottomBar | The bars of every page on a phone. A 2 px line stands above the bottom one, which merges with a dark page (user, 2026-12-29) | yes; the mark for news is suggested |
 | DesktopBar | The one bar of a computer | yes |
 | Grid, PlantCell | Plants side by side | yes; the dark edge around the letters is suggested, for light roots, and the sprout on plants you have grown |
 | PlantRow | A plant in a list | yes |
@@ -111,14 +113,20 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | Part | What it does |
 |---|---|
 | Laboratory | Places the three cases and lets you swipe between them |
-| Case | One case: the glass, and under it the name and settings or a button |
+| Case | One case: the glass with its two corner labels, and under it the name and settings or a button |
 | Glass | Sky, soil and the living plant; brushing it, looking closer |
 | Soil, Drops | Bare soil, and soil beside the plant; falling water |
-| CaseLabel, CaseSettings | Name, day and planet; the five settings, one of them open |
+| CaseLabel, CaseSettings | Name and planet; what is known about the planet opens in it; the five settings, one of them open |
+| CaseMenu | The menu of a growing plant, over its whole case |
 | SmallCase | The small picture of a case at the top |
-| PlantTray | Facts about the planet, and removing the plant |
 
 **Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button becomes a black square, as large as the ones beside it; the small cases stay in the middle of the screen (user). Their outlines are 2 px, solid for the one in front and dashed for the others (user). On a computer all three cases stand side by side, see "On a computer".
+
+**The corners of the glass** (user, 2026-12-29). The day stands at the top right, black on warm grey, so it can be read in any light. "Fully grown" or "Dead" stands at the top left, warm grey on black, with a flower or a skull before it (icons from Figma, node 438:2). Its own 2 px outline lies on the one of the case, so the words have as much black on all sides (user). The small case of such a plant at the top of a phone is all black, with only that icon in the middle (user). Both are attached to the outline, without space between (user).
+
+**The planet's facts** can be hidden, because they are mostly needed at the start (user, 2026-12-29). How was suggested, then changed by the user: pressing the planet's name, with an arrow beside it, opens all of them (temperature, star, distance, labels) below it. In a case it no longer leads to the catalogue (user). It is 14, smaller than the plant's name with 16 (**suggested**). The name moves up over the soil, while the case and its settings keep their size and place. They are open from the moment a seed lies in a case until the plant's first day is over, then closed. Once the player has opened or closed them, they stay like that for this plant (`showsFacts` in `game/game.svelte.ts`).
+
+**The menu of a growing plant** (three dots) opens inside its case and lies over everything in it, the settings too (user, 2026-12-29). It looks like the other trays: it comes up from the bottom edge of the case, and the rest of the case gets covered with dots. It has only two buttons: "Open in the diary" and "Remove this plant", which asks once more. Its cross, a press beside it or Escape closes it.
 
 **The climate on the glass** (`game/src/engine/climate.ts`), brought over from the first prototype on 2026-12-29 after the user missed it. It shows what is set, at once, never what the plant wants. In the middle of a setting nothing shows.
 
@@ -145,6 +153,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | Planting | The seed falls from the button into the soil, the button dissolves |
 | Completing, clearing, removing | The plant dissolves and leaves bare soil |
 | Looking closer | Glides to twice the size around the finger |
+| Opening the planet's facts | The name slides up in 0.28 s and uncovers them, they stay still (`unfold`) |
 | Trays | Come up from the bottom, the page behind gets covered with dots |
 
 # The system
@@ -225,7 +234,7 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 
 **While a plant is in its case nothing tells how it is doing:** its rings are all alike, and there is no letter, also when it is fully grown or dead. That comes when it leaves the case.
 
-**Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. The small squares at the top right show how many there are.
+**Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. The small squares at the top right show how many there are. Next to the name stands which one it is, "#2", as large as the name, on a light ground (user, 2026-12-29); a plant with one try has no number. On a wide page the button moves along with its try when swiping (user).
 
 **Ways in:** the bar, "Open in the diary" behind the three dots in the laboratory, and your own plants on a species' page in the catalogue. **Ways out:** the planet's name and "Open in the catalogue".
 

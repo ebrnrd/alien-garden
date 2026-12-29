@@ -35,7 +35,7 @@
 {#snippet inside()}
   <header>
     <h2 {id}>{title}</h2>
-    <button type="button" aria-label="Close" onclick={onclose}><Icon name="cross" /></button>
+    <button type="button" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
   </header>
   <div class="content">{@render children()}</div>
   {#if footer}<footer>{@render footer()}</footer>{/if}

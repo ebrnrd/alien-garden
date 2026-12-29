@@ -3,7 +3,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
-  import { desktop } from '../../design/desktop.ts';
   import { size } from '../../design/measure.ts';
   import { dissolve } from '../../design/motion.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
@@ -35,10 +34,9 @@
   const wide = $derived(width >= WIDE);
   const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line');
   const known = $derived(isKnown(entry.species));
-  /** On a computer the button stands below the words, and the plant is as high as the page */
-  const large = $derived(wide && desktop.current);
-  const foot = $derived(known && large ? size('button-large') + 3 * size('space-16') : 0);
-  const room = $derived(height - (known && !large ? FOOTER : 0));
+  /** On a wide page the button stands below the words, and the plant is as high as the page */
+  const foot = $derived(known && wide ? size('button-large') + 3 * size('space-16') : 0);
+  const room = $derived(height - (known && !wide ? FOOTER : 0));
 
   // ---- its life. All tries show the same day
   const life = new Playback(() => one.length);
@@ -72,6 +70,8 @@
   const small = (id: number) => (id === open ? from() : undefined);
 </script>
 
+{#snippet button()}<Button size="large" wide onclick={oncatalogue}>Open in the catalogue</Button>{/snippet}
+
 <div class="page">
   <div class="back on-grey" transition:dissolve></div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -90,13 +90,14 @@
     <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
       {#each entry.tries as x, i (x.plant.id)}
         {#if Math.abs(i - at) < 2}
-          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} {foot} zoomable from={small} onday={life.set} onplay={life.toggle} {onplanet} onname={x.here ? undefined : onname} />
+          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} {foot} footer={known ? button : undefined} zoomable from={small} onday={life.set} onplay={life.toggle} {onplanet} onname={x.here ? undefined : onname} />
         {:else}<div style:flex="none" style:width="{width}px"></div>{/if}
       {/each}
     </div>
   </div>
-  <footer class={['on-grey', { large }]} hidden={!known} transition:dissolve>
-    <div><Button size="large" wide onclick={oncatalogue}>Open in the catalogue</Button></div>
+  <!-- On a narrow page it stays where it is, below all tries -->
+  <footer class="on-grey" hidden={!known || wide} transition:dissolve>
+    <div>{@render button()}</div>
   </footer>
   <div class={['return', { wide }]} transition:dissolve>
     <Button look="outline" icon="back" onclick={onback}>Diary</Button>
@@ -145,16 +146,6 @@
   footer div {
     max-width: var(--tray);
     margin: 0 auto;
-  }
-  footer.large {
-    position: absolute;
-    inset: auto 0 0 50%;
-    padding: var(--space-16) var(--space-24) calc(2 * var(--space-16));
-    border: solid var(--ink);
-    border-width: 0 0 0 var(--line);
-  }
-  footer.large div {
-    max-width: none;
   }
   .return {
     position: absolute;

@@ -27,8 +27,10 @@
     /** False while another case is in front, or this one is being swiped away */
     active: boolean;
     pouring: boolean;
+    /** So much of it is covered from below, by what is open in the label */
+    over?: number;
   }
-  let { box, index, width, height, picture, active, pouring }: Props = $props();
+  let { box, index, width, height, picture, active, pouring, over = 0 }: Props = $props();
 
   const id = $derived(box.plant?.id);
   const alive = $derived(id === undefined ? undefined : living.get(id));
@@ -112,7 +114,7 @@
   </div>
   <Drops {width} height={height - tall + (tall * GROUND) / CASE_HEIGHT} on={pouring} />
   {#if zoom.zoomed}
-    <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
+    <div class="out on-grey" style:--over="{over}px" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
   {/if}
 </div>
 
@@ -174,6 +176,6 @@
   .out {
     position: absolute;
     right: var(--space-12);
-    bottom: var(--space-12);
+    bottom: calc(var(--space-12) + var(--over)); /* above what is open in the label */
   }
 </style>

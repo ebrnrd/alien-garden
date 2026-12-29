@@ -51,7 +51,7 @@
   --button-large: 45px;
   --touch: 44px; /* what a finger needs. Smaller things are easier to hit than they look */
   --top-bar: 52px;
-  --bottom-bar: 61px;
+  --bottom-bar: 63px;
   --column: 180px; /* the narrowest a column of plants gets: two on a phone, more on a computer */
 
   --rings: 105px; /* the rings of a plant in a list */
