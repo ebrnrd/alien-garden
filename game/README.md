@@ -34,9 +34,9 @@ Pictures are drawn in the background (`src/engine/painter.worker.ts`, and `heave
 How a plant lives follows the wireframe's `grow.js`. On 2026-12-28 sixteen lives (four species, four kinds of care) came out exactly the same in both.
 
 ## Trying it out
-The button with the person, top right, opens a tray for testing: let 6 hours or a day pass, jump to 5 seconds before the ship leaves or arrives, get a seed, start again. It can also sign out. It goes away when the player's menu is built. The game is saved in the browser, apart from the wireframe's.
+"For testing", in the player's menu (the button with the person, top right), opens a tray: let 6 hours or a day pass, jump to 5 seconds before the ship leaves or arrives, get a seed, start again. The game is saved in the browser, apart from the wireframe's.
 
 **Online:** `npm run build:online` makes the version for a page of its own, in `dist/online`. Claude puts it online as an artifact to open on a phone (public since 2026-12-28, so Claude asks before changing it): https://claude.ai/artifact/HQw77a6j9FgywzKMYkALBv. It is a copy: it changes only when it is put there again. Each browser has its own game.
 
 ## Next
-All four drawn pages are there, and a first version of completing and naming a plant, built without a drawing. A round of feedback from the phone is going on (the user's notes: `../docs/game_feedbacks.md`). The garden is built too, also without a drawing, the care guide, and signing in, which is only pretended so far (`src/game/account.svelte.ts`). Next: the player's menu. Before friends play: the server (`docs/before_the_prototype.md`).
+All four drawn pages are there, and a first version of completing and naming a plant, built without a drawing. A round of feedback from the phone is going on (the user's notes: `../docs/game_feedbacks.md`). The garden is built too, also without a drawing, the care guide, and signing in, which is only pretended so far (`src/game/account.svelte.ts`). The player's menu is there too. Before friends play: the server (`docs/before_the_prototype.md`).

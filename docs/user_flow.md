@@ -152,7 +152,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 **Player and seeds** (user, 2026-12-27; single seeds instead of packets since the same day)
 - **Two buttons at the top left:** the player, and next to it the seeds with their number. Sharing one button was tried and dropped: seeds behind a person icon felt weird.
 - **A tray keeps the same height,** whatever is selected in it. Buttons and rows never move.
-- **The player's tray:** username, email, the reminder, privacy, deleting the account, and logging out.
+- **The player's tray:** username, email, the reminder, privacy, deleting the account, and logging out. Built 2026-12-29: [[design_system]], "Signing in".
 - **A tray, not a screen:** there are three seeds at most. "Choose a seed" in an empty case opens the same one.
 - **Every seed says which solar system it is from** (user, 2026-12-27), in a strip along its top: "Current solar system" in white on black, a past one by its name on white. During the journey no system is the current one, so all show names.
 - Each slot shows the plant or "Unknown", and its planet. The chosen seed also shows the planet's labels and numbers. An empty slot says "Get a seed" and leads to the solar system.

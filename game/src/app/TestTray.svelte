@@ -1,13 +1,11 @@
-<!-- For testing, not part of the game: skips time and hands out seeds. Opens with the player button until the player's menu is built. -->
+<!-- For testing, not part of the game: skips time and hands out seeds. Opened from the player's menu. -->
 <script lang="ts">
   import Button from '../components/Button.svelte';
   import Tray from '../components/Tray.svelte';
-  import { signOut } from '../game/account.svelte.ts';
   import { clock, game, HOUR, MOST_SEEDS, skip, startAgain, takeSeed } from '../game/game.svelte.ts';
   import { arrivesAt, isTravelling, leavesAt } from '../game/journey.ts';
 
-  /** onleave: the player signs out */
-  let { onclose, onleave }: { onclose: () => void; onleave: () => void } = $props();
+  let { onclose }: { onclose: () => void } = $props();
   /** Five seconds before the ship leaves or arrives */
   function next() {
     const at = isTravelling() ? arrivesAt() : leavesAt();
@@ -23,7 +21,6 @@
     <Button onclick={next}>{isTravelling() ? 'To the arrival' : 'To the departure'}</Button>
     <Button disabled={game.seeds.length >= MOST_SEEDS} onclick={() => takeSeed()}>Get an unknown seed</Button>
     <Button onclick={() => (startAgain(), onclose())}>Start again</Button>
-    <Button onclick={() => (onleave(), signOut())}>Sign out</Button>
   </div>
 </Tray>
 

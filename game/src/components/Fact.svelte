@@ -14,4 +14,10 @@
     border-top: var(--line-thin) solid var(--faint);
     font: var(--text-14);
   }
+  /* A long value goes on below, at the right */
+  span + span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
 </style>

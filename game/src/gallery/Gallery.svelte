@@ -22,6 +22,7 @@
   import Slider from '../components/Slider.svelte';
   import SquareButton from '../components/SquareButton.svelte';
   import StarPicture from '../components/StarPicture.svelte';
+  import Switch from '../components/Switch.svelte';
   import Tabs from '../components/Tabs.svelte';
   import Tag from '../components/Tag.svelte';
   import TextField from '../components/TextField.svelte';
@@ -52,6 +53,7 @@
   let place: Place = $state('plants');
   let words = $state('');
   let tab = $state(0);
+  let on = $state(false);
   let tray = $state(false);
   let screen = $state(false);
   let vote = $state('Name one');
@@ -128,6 +130,8 @@
       <div class="stretch"><Slider label="Light" bind:value={light} text="{light}%" onsettle={(value) => (settled = value)} /></div>
       <span>{light}%, settled at {settled}%</span>
     </Example>
+
+    <Example name="Switch" about="On or off. Filled and at the right: on." both><div class="stretch"><Switch {on} onchange={(x) => (on = x)}>What it switches</Switch></div></Example>
 
     <Example name="SettingTile" about="A setting at a glance. Hold the water to pour." both>
       <div class="tiles">

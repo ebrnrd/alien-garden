@@ -5,11 +5,12 @@
   import Button from '../components/Button.svelte';
   import Message from '../components/Message.svelte';
   import { dither, stay, time, turnPage } from '../design/motion.ts';
-  import { account } from '../game/account.svelte.ts';
+  import { account, deleteAccount, signOut } from '../game/account.svelte.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
   import { planetJob, prepare, starJob } from '../engine/heavens.ts';
   import { isTravelling, stage, starHere } from '../game/journey.ts';
   import { speciesOf, starOf } from '../game/planets.ts';
+  import PlayerTray from './account/PlayerTray.svelte';
   import SignIn from './account/SignIn.svelte';
   import Catalogue, { type Where } from './catalogue/Catalogue.svelte';
   import Diary, { START, type Where as Page } from './diary/Diary.svelte';
@@ -24,7 +25,7 @@
   import TestTray from './TestTray.svelte';
 
   let place: Place = $state('plants');
-  let tray: 'seeds' | 'test' | undefined = $state();
+  let tray: 'seeds' | 'player' | 'test' | undefined = $state();
   let message: string | undefined = $state();
   /** The planet that is seen up close on the system page */
   let planet: number | undefined = $state();
@@ -46,7 +47,7 @@
   const close = () => (tray = undefined);
   let guide = $state(false);
   const seeds = () => (tray = 'seeds');
-  const player = () => (tray = 'test');
+  const player = () => (tray = 'player');
 
   /** Every change of the page goes through here. The one before dissolves into it */
   function open(next: Place) {
@@ -104,10 +105,19 @@
     where = { star: starHere(), top: 0 };
     account.visiting = true;
   }
-  function leave() {
-    tray = undefined;
-    place = 'plants';
-    game.at = 0;
+  /** Has the title screen come back? Then it dissolves in. At the start it is simply there */
+  let left = $state(false);
+  function leave(forGood = false) {
+    left = true;
+    close();
+    if (forGood) {
+      deleteAccount();
+      message = 'Account deleted';
+    } else signOut();
+    // Once the title screen covers everything
+    setTimeout(() => {
+      if (outside) [place, game.at] = ['plants', 0];
+    }, time('move'));
   }
 
   /** The plant that is just being completed, and the species whose name is voted on */
@@ -170,18 +180,20 @@
 </div>
 
 {#if outside && game.cases.length}
-  <div class="door" out:dither={{ time: 'moment' }}><SignIn onvisit={visit} onsent={() => (message = 'Sent again')} /></div>
+  <div class="door" in:dither={{ time: left ? 'move' : 'press' }} out:dither={{ time: 'moment' }}><SignIn onvisit={visit} onsent={() => (message = 'Sent again')} /></div>
 {/if}
 
 {#if tray === 'seeds'}
   <SeedTray onclose={close} onlaid={() => (close(), open('plants'))} onget={get} />
+{:else if tray === 'player'}
+  <PlayerTray onclose={close} onleave={() => leave()} ondelete={() => leave(true)} ontest={() => (tray = 'test')} />
 {:else if tray === 'test'}
-  <TestTray onclose={close} onleave={leave} />
+  <TestTray onclose={close} />
 {/if}
 {#if guide}<Guide onclose={() => (guide = false)} />{/if}
 {#if finished !== undefined}<Finish plant={finished} onend={completed} />{/if}
 {#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
-<Message text={message} onend={() => (message = undefined)} />
+<Message text={message} low={outside} onend={() => (message = undefined)} />
 
 <style>
   .app {

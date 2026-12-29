@@ -270,6 +270,11 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 |---|---|
 | Next step | The words appear dot by dot, the plant stays |
 | Signed in | The page dissolves into the game (0.9 s) |
+| Signed out | The title screen appears dot by dot over the page |
+
+**The player's menu** (`PlayerTray`) opens with the player button: username, email, the one reminder (off by default), privacy, deleting the account, signing out. Contents agreed, look and texts **suggested**. Its three parts are equally high, so nothing jumps. Deleting asks once more, with keeping the account as the main button; a new game then begins. The reminder is only remembered so far, no email is sent. "For testing" opens the buttons for testing and goes away with the test version.
+
+**Open, for the server:** what happens to the discoveries, names and catalogue plants of somebody who deletes their account; whether a username can be changed.
 
 # The care guide
 In `game/src/app/guide/`, opened by the button in the laboratory. What it says comes from `game/src/game/guide.ts`. Not drawn; the behaviour is the one agreed for the wireframe (`docs/user_flow.md`), the look is **suggested**.

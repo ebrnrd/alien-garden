@@ -2,6 +2,7 @@
 // A server later takes the place of sendLink, openLink and isTaken; the pages don't have to change.
 // There is one game per browser for now, whichever address is used.
 import { World } from 'virtual:engine';
+import { startAgain } from './game.svelte.ts';
 import { starHere } from './journey.ts';
 
 const SAVE = 'cosmic-garden-account';
@@ -10,8 +11,10 @@ interface Account {
   username: string;
   /** The link was opened, and there is a username */
   signedIn: boolean;
+  /** One email when a new star system arrives, nothing else */
+  reminder: boolean;
 }
-export const account: Account & { visiting: boolean } = $state({ email: '', username: '', signedIn: false, visiting: false, ...read() });
+export const account: Account & { visiting: boolean } = $state({ email: '', username: '', signedIn: false, reminder: false, visiting: false, ...read() });
 
 function read(): Partial<Account> {
   try {
@@ -21,9 +24,9 @@ function read(): Partial<Account> {
   }
 }
 function save() {
-  const { email, username, signedIn } = account;
+  const { email, username, signedIn, reminder } = account;
   try {
-    localStorage.setItem(SAVE, JSON.stringify({ email, username, signedIn }));
+    localStorage.setItem(SAVE, JSON.stringify({ email, username, signedIn, reminder }));
   } catch {
     // Full or forbidden: next time the player signs in again
   }
@@ -40,12 +43,27 @@ export function openLink(email: string): boolean {
   return true;
 }
 export function enter(email: string, username: string) {
-  Object.assign(account, { email: email.trim(), username, signedIn: true, visiting: false });
+  const reminder = account.reminder && username === account.username;
+  Object.assign(account, { email: email.trim(), username, signedIn: true, reminder, visiting: false });
   save();
 }
 export function signOut() {
   account.signedIn = false;
   save();
+}
+export function remind(on: boolean) {
+  account.reminder = on;
+  save();
+}
+/** For good, with everything the player had. The other players here are made up and belong to the same game, so a new one begins */
+export function deleteAccount() {
+  Object.assign(account, { email: '', username: '', signedIn: false, reminder: false });
+  try {
+    localStorage.removeItem(SAVE);
+  } catch {
+    // It was never remembered
+  }
+  startAgain();
 }
 
 // ---- usernames, the only typed text in the game that others see
