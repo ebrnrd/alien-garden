@@ -1,4 +1,4 @@
-<!-- The first page: signing in with a link sent by email, then once a username. Without an account there is the catalogue to look at.
+<!-- The first page and title screen: the game's name, as large as fits, behind a living plant. Signing in with a link sent by email, then once a username. Without an account there is the catalogue to look at.
      Above the ground a plant that somebody has grown, everything below is black, as in the garden. -->
 <script lang="ts">
   import { tick } from 'svelte';
@@ -50,7 +50,7 @@
 
   // ---- the plant takes the room the words leave. The keyboard of a phone may make the page lower: the plant then stays as it is, and the page scrolls
   const WIDE = 720;
-  const TITLE = 72;
+  const SKY = 72; // free above the plant, so it only covers a part of the name
   let width = $state(0);
   let height = $state(0);
   let words = $state(0);
@@ -61,13 +61,13 @@
   const wide = $derived(width >= WIDE);
   const column = $derived(wide ? width / 2 : width);
   const room = $derived(tallest.height - (wide ? 0 : words));
-  const picture = $derived(Math.round(Math.max(0, Math.min(column, ((room - TITLE) * CASE_WIDTH) / CASE_HEIGHT))));
+  const picture = $derived(Math.round(Math.max(0, Math.min(column, ((room - SKY) * CASE_WIDTH) / CASE_HEIGHT))));
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
 </script>
 
 <div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
-  <div class="above" style:height="{Math.max(room, TITLE)}px">
-    <h1>Cosmic Garden</h1>
+  <div class="above" style:height="{Math.max(room, SKY)}px">
+    <h1>Cosmic<br />Garden</h1>
     {#if look && picture > 100}
       <div class="plant" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} side={(column - picture) / 2} /></div>
     {/if}
@@ -112,6 +112,7 @@
     overflow: hidden auto;
   }
   .above {
+    container-type: size;
     position: relative;
     display: flex;
     align-items: flex-end;
@@ -119,14 +120,15 @@
     overflow: hidden;
   }
   .plant {
+    position: relative;
+    z-index: 1; /* before the name. Its sky is empty */
     flex: none;
   }
   h1 {
     position: absolute;
-    z-index: 1;
-    inset: var(--space-24) 0 auto;
-    font: var(--text-24);
-    text-align: center;
+    inset: var(--space-8) var(--space-16) auto; /* with the room above its letters, as much as at the sides */
+    font: var(--text-title);
+    white-space: nowrap;
     pointer-events: none;
   }
   .below {

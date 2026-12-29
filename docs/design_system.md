@@ -260,6 +260,8 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 
 **A visitor has only the catalogue:** no bar with places, no seeds, no pencil; one button at the bottom leads to signing in. Whoever signs in from a plant's page is still there afterwards. A visitor never reads "You".
 
+**It is also the title screen** (user, 2026-12-29): the game's name is huge, from edge to edge in two lines (`--text-title`), and stands behind the plant, which covers a part of it, more or less depending on the plant. On low screens the name gets smaller with the page.
+
 **The look** follows the garden: a living plant above, everything under the ground black. The plant is the one that fills its case best among the eight newest discoveries. When the keyboard of a phone makes the page lower, the plant keeps its size and the page scrolls. On a wide page plant and words stand side by side.
 
 **TextField** (in `components/`): label, line, hint. What is wrong takes the place of the hint, with a mark in front and a thicker line, never only a colour.
