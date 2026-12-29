@@ -1,5 +1,5 @@
 <!-- A plant is completed: its whole life plays, one ring after the other, until its letter appears. A tap skips that.
-     Then the buttons slide in, and the player chooses whether it goes into the garden, and for a discovery its name follows (Naming.svelte).
+     Then the buttons slide in, and the player chooses whether it goes into the garden, and for a discovery its name follows (Naming.svelte), unless that is final already.
      onend: whether it goes into the garden. -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
@@ -11,6 +11,7 @@
   import { own } from '../../game/catalogue.svelte.ts';
   import type { Entry } from '../../game/diary.svelte.ts';
   import { game, keepOut, nameOf } from '../../game/game.svelte.ts';
+  import { isOpen } from '../../game/names.svelte.ts';
   import { Playback } from '../diary/playback.svelte.ts';
   import TryPage from '../diary/TryPage.svelte';
   import Naming from './Naming.svelte';
@@ -76,7 +77,7 @@
   function choose(out: boolean) {
     life.stop();
     keepOut(plant.id, out);
-    if (!plant.first) return onend(!out);
+    if (!plant.first || !isOpen(plant.key)) return onend(!out);
     const place = cover?.querySelector('canvas:not(.still)')?.getBoundingClientRect();
     naming = { from: place && { getBoundingClientRect: () => place }, image: place && snapshot(cover!, place), garden: !out };
   }

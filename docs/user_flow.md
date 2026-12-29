@@ -363,7 +363,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - "Propose another name" is the last row of the list. It opens two lists of words. Words that would make a used name are struck through, and choosing one says which plant has it. Building a name that is already proposed becomes a vote for it.
 - If nobody has proposed a name yet, the word lists open at once.
 - **A small pencil** stands beside every name you can still vote on (user, 2026-12-27): in the catalogue, the garden and the diary, always to the right of the name.
-- "Decide later" is always possible. The screen says when the name is final: always four days after the first proposal (user, 2026-12-27). Whoever completes a plant after that still sees "New Discovery!", with its name and "Its name is final", but no vote.
+- "Decide later" is always possible. The screen says when the name is final: always four days after the first proposal (user, 2026-12-27). ~~Whoever completes a plant after that still sees "New Discovery!", with its name and "Its name is final", but no vote.~~ Changed by the user, 2026-12-29: whoever completes a plant after that doesn't see the naming page at all.
 
 **The guide** (user, 2026-12-27; `prototype/wireframe/guide.js`)
 - **The player's own plant is never shown in it.** A first sketch kept it on top, beside the pictures; the user removed it: the player has to remember what they saw. So the guide covers the whole screen, bottom bar too.

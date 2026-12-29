@@ -217,7 +217,7 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 | Part | What it does |
 |---|---|
 | Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`) |
-| Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once |
+| Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once. Left out when the name is final already (user, 2026-12-29) |
 | NamingScreen | The same without "New Discovery!", opened by the pencil |
 
 **The day and the line to move through the life** are there from the start and can be used at once (user). A tap anywhere else skips to the end.
