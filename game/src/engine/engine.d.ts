@@ -1,6 +1,6 @@
 // What the game knows about the drawing code (scripts/engine-plugin.ts). Only what is used is described here.
 declare module 'virtual:engine' {
-  /** Size of a case in plant pixels, and the row where the ground is */
+  /** Size of a plant's canvas in plant pixels, and the row where the ground is. It is wider than a case (CASE_WIDTH in pictures.ts): branches may reach over its sides */
   export const CW: number;
   export const CH: number;
   export const GROUND: number;

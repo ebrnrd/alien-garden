@@ -14,7 +14,7 @@
   }
 </script>
 
-<Tray title="For testing" {onclose}>
+<Tray title="For testing" side="right" {onclose}>
   <div>
     <Button onclick={() => skip(6)}>6 hours later</Button>
     <Button onclick={() => skip(24)}>A day later</Button>

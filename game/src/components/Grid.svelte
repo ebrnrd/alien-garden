@@ -1,8 +1,8 @@
 <!-- Plants side by side with a line between them, never at the outer edge. On a phone two columns, small: three, large: one (for rows).
-     On a wider page as many as fit. -->
+     On a wider page as many as fit. half, whole: for the rows of a computer, half: with their picture as wide as the words. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  let { size = 'normal', children }: { size?: 'small' | 'normal' | 'large'; children: Snippet } = $props();
+  let { size = 'normal', children }: { size?: 'small' | 'normal' | 'large' | 'half' | 'whole'; children: Snippet } = $props();
 </script>
 
 <div class="frame"><div class={['grid', size]}>{@render children()}</div></div>
@@ -27,6 +27,15 @@
   }
   .large {
     --width: calc(2 * var(--column));
+    --share: 100%;
+  }
+  /* A little less than they get at 1440, so the browser's scroll bar has room */
+  .half {
+    --width: calc(1.8 * var(--column));
+    --share: 100%;
+  }
+  .whole {
+    --width: calc(2.5 * var(--column));
     --share: 100%;
   }
   .grid > :global(*) {

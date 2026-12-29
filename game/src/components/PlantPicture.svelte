@@ -2,7 +2,7 @@
      The sky is see-through, so it takes the colour of what is behind. Drawn only once it is about to be seen.
      bare: without soil, for the garden, where one piece of soil lies under all plants. It then fills its box. -->
 <script lang="ts">
-  import { CASE_WIDTH, dots, picture, type PlanetKind, type PlantLife } from '../engine/pictures.ts';
+  import { picture, reach, type PlanetKind, type PlantLife } from '../engine/pictures.ts';
 
   interface Props {
     /** Which species: star, planet, number, such as "3-0-4" */
@@ -29,6 +29,7 @@
   let near = $state(false);
   let drawn = $state(false);
   let failed = $state(false);
+  const whole = $derived(reach(width));
 
   $effect(() => {
     const eye = new IntersectionObserver(([entry]) => (near ||= entry.isIntersecting), { rootMargin: '300px', scrollMargin: '300px' } as IntersectionObserverInit); // the second one counts in lists that scroll by themselves
@@ -38,10 +39,10 @@
 
   $effect(() => {
     if (!near || !width) return;
-    const { across } = dots(width);
+    const { across, px } = whole;
     const leave = new AbortController();
     failed = false;
-    picture({ key, art, v, rec, px: across / CASE_WIDTH, ...(bare ? { side: 'none' as const } : {}) }, leave.signal).then(
+    picture({ key, art, v, rec, px, ...(bare ? { side: 'none' as const } : { cut: across }) }, leave.signal).then(
       (image) => {
         if (leave.signal.aborted) return;
         canvas.width = image.width;
@@ -59,7 +60,7 @@
 </script>
 
 <div bind:clientWidth={width} class={{ waiting: !drawn && !bare, failed, bare }}>
-  <canvas bind:this={canvas} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}></canvas>
+  <canvas bind:this={canvas} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'} style:left={bare ? `${whole.left}px` : undefined} style:width={bare ? `${whole.width}px` : undefined}></canvas>
 </div>
 
 <style>
@@ -73,9 +74,14 @@
     height: 100%;
     image-rendering: pixelated;
   }
+  /* Its branches may reach over the sides */
   .bare {
     height: 100%;
     aspect-ratio: auto;
+    overflow: visible;
+  }
+  .bare canvas {
+    position: relative;
   }
   /* Until the plant is there, only the soil */
   .waiting {

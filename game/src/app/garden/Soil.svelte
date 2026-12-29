@@ -1,6 +1,6 @@
 <!-- One piece of soil with all the plants that stand on it: it rises and falls as each of them needs. Until it is drawn, only its darkness is there. -->
 <script lang="ts">
-  import { CASE_WIDTH, picture, type SoilJob } from '../../engine/pictures.ts';
+  import { CASE_WIDTH, picture, reach, type SoilJob } from '../../engine/pictures.ts';
   import type { Look } from '../../game/catalogue.svelte.ts';
 
   interface Props {
@@ -18,7 +18,7 @@
   // Pages look twice a second whether something changed. Only another soil is drawn again
   const name = $derived(
     JSON.stringify({
-      soil: plants.map(({ look, from }) => ({ key: look.species, art: look.planet, v: look.sibling, from })),
+      soil: plants.map(({ look, from }) => ({ key: look.species, art: look.planet, v: look.sibling, from: from - reach(across * size).before })),
       W: length,
       H: rows,
       px: across / CASE_WIDTH,

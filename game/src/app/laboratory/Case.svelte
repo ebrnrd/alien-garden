@@ -69,7 +69,6 @@
     position: relative;
     flex: none;
     overflow: hidden;
-    border-radius: var(--corner-case);
     background: var(--black);
   }
   /* A warm grey sky would melt into the warm grey page */
@@ -78,7 +77,6 @@
     position: absolute;
     inset: 0;
     border: var(--line) solid var(--black);
-    border-radius: inherit;
     pointer-events: none;
   }
   .start {

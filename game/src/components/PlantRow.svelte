@@ -1,5 +1,5 @@
 <!-- A plant in a list: picture at the left, words beside it, and room for something at the right (the rings in the diary).
-     size: how wide the picture is. inset: a try that belongs to the plant above. dark: words on black, for plants that are still growing.
+     size: how wide the picture is; large: as normal, with larger words, for a computer. inset: a try that belongs to the plant above. dark: words on black, for plants that are still growing.
      expanded: if the row opens something below itself, whether it is open. Rows draw the line below themselves. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -13,7 +13,7 @@
     planet: PlanetKind;
     sibling?: number | string;
     life?: PlantLife;
-    size?: 'normal' | 'half';
+    size?: 'normal' | 'half' | 'large';
     inset?: boolean;
     dark?: boolean;
     expanded?: boolean;
@@ -70,6 +70,16 @@
   }
   h3 {
     font: var(--text-16);
+  }
+  .large .words {
+    padding: var(--space-16);
+    font: var(--text-14);
+  }
+  .large h3 {
+    font: var(--text-20);
+  }
+  .large .side {
+    padding: 0 var(--space-16) 0 0;
   }
   h3 > button::before {
     content: '';

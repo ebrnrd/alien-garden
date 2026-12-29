@@ -1,10 +1,11 @@
 <!-- The laboratory: three cases side by side. On a phone one fills the screen; swiping, or the small cases on top, bring the next.
-     On a wide screen all three are there at once. -->
+     On a wide screen all three are there at once, on a computer always, with the guide's button above the last one. -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import SquareButton from '../../components/SquareButton.svelte';
   import TopBar from '../../components/TopBar.svelte';
+  import { desktop } from '../../design/desktop.ts';
   import { size } from '../../design/measure.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
@@ -31,12 +32,21 @@
   const base = size('case-label') + size('case-settings');
   const row = size('small-case-height') + size('space-16');
 
+  const above = size('space-16') + size('button-medium') + size('space-8'); // on a computer, for the guide's button
+  const edge = 2 * size('space-24'); // and below, and at both sides
+
   const even = (x: number) => 2 * Math.floor(x / 2);
   const plan = $derived.by(() => {
     const sizes = (head: number) => {
       const glass = Math.max(120, height - head - base);
       return { glass, picture: even(Math.min(width, (glass * CASE_WIDTH) / CASE_HEIGHT)) };
     };
+    if (desktop.current) {
+      const { glass, picture } = sizes(above + edge);
+      const most = even((width - 2 * edge - 2 * gap) / 3);
+      // On a low window the plant gets small, but the label and the settings still need their room
+      return { glass, picture: Math.min(picture, most), wide: true, tight: false, width: Math.min(most, Math.max(picture, 2 * size('column'))) };
+    }
     const wide = sizes(gap);
     if (3 * wide.picture + 4 * gap <= width) return { ...wide, wide: true, tight: false, width: wide.picture };
     // On a short screen the small cases move up into the top bar, or the plant would lose about a third of its width
@@ -83,12 +93,12 @@
 
 <div class="page">
   {#snippet guide()}<SquareButton look="solid" icon="guide" label="Plants Care Guide" onclick={onguide} />{/snippet}
-  <TopBar seeds={game.seeds.length} {onseeds} {onplayer} aside={plan.tight ? guide : undefined}>
+  {#if !desktop.current}<TopBar seeds={game.seeds.length} {onseeds} {onplayer} aside={plan.tight ? guide : undefined}>
     {#if plan.tight}{@render small()}{:else}<Button icon="guide" onclick={onguide}>Plants Care Guide</Button>{/if}
-  </TopBar>
+  </TopBar>{/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="room"
+    class={['room', { desktop: desktop.current }]}
     bind:clientWidth={width}
     bind:clientHeight={height}
     onpointerdown={swipe.press}
@@ -98,6 +108,7 @@
     onclickcapture={swipe.click}
   >
     {#if width}
+      {#if desktop.current}<div class="guide" style:width="{3 * plan.width + 2 * gap}px"><Button size="medium" icon="guide" onclick={onguide}>Plants Care Guide</Button></div>{/if}
       {#if !plan.wide && !plan.tight}{@render small()}{/if}
       <div class={['track', { gliding: gliding && !swipe.dragging }]} style:gap="{gap}px" style:transform="translateX({Math.round(width / 2 - plan.width / 2 - middle * step + swipe.drag)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
         {#each game.cases as box, i}
@@ -128,6 +139,15 @@
     justify-content: flex-end;
     overflow: hidden;
     touch-action: pan-y;
+  }
+  .desktop {
+    padding-bottom: calc(2 * var(--space-24));
+  }
+  .guide {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 auto;
+    padding-bottom: var(--space-8);
   }
   .small {
     display: flex;

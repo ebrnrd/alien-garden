@@ -13,10 +13,12 @@
     /** Still growing, and for so many days. All rings are alike then, and the last one fills up */
     growing?: number;
     large?: boolean;
+    /** Even larger, for a plant's page on a computer */
+    huge?: boolean;
     /** Its life is being played for the first time, and so many days have passed: the rings are drawn one after the other */
     played?: number;
   }
-  let { days, seed, letter, at, growing, large = false, played }: Props = $props();
+  let { days, seed, letter, at, growing, large = false, huge = false, played }: Props = $props();
 
   const INNER = 33; // the middle stays free for the letter. All of it in a field of 192 x 192
   const OUTER = 95;
@@ -68,7 +70,7 @@
   <svg viewBox="0 0 192 192" aria-hidden="true">
     {#each rings as { path, strong }}<path class={{ strong }} d={path} />{/each}
   </svg>
-  <p class={{ large }} aria-hidden="true">{#if shown}<b in:dissolve>{shown}</b>{:else}<span>Day</span><i>{day}</i>{/if}</p>
+  <p class={{ large, huge }} aria-hidden="true">{#if shown}<b in:dissolve>{shown}</b>{:else}<span>Day</span><i>{day}</i>{/if}</p>
 </div>
 
 <style>
@@ -109,5 +111,8 @@
   }
   .large i {
     font: var(--text-20);
+  }
+  .huge b {
+    font: var(--text-32);
   }
 </style>

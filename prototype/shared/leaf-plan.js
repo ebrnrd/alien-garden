@@ -62,7 +62,7 @@ const LeafPlan = (() => {
   // turns a leaf as little as possible until it stays inside the case and above the soil, else shortens it. 0: no room at all
   const BOX = [[0.5, 0.2], [0.5, -0.2], [1, 0.1], [1, -0.1]];      // the outline of a plain leaf, for a leaf that isn't measured
   function fitIn(x, y, a, L, edge = BOX) {
-    if (y > GROUND + 2) return [0, 0]; const soil = GROUND + 1, foot = Math.max(soil, y + 1 + Math.min(3, L * 0.13)), ok = (A, r) => { const c = Math.cos(A) * L * r, s = Math.sin(A) * L * r; for (const [u, v] of edge) { const X = x + u * c - v * s, Y = y + u * s + v * c; if (X < 1 || X > CW - 1 || Y < 1 || Y > (u < 0.35 ? foot : soil)) return false; } return true; };
+    if (y > GROUND + 2) return [0, 0]; const soil = GROUND + 1, foot = Math.max(soil, y + 1 + Math.min(3, L * 0.13)), ok = (A, r) => { const c = Math.cos(A) * L * r, s = Math.sin(A) * L * r; for (const [u, v] of edge) { const X = x + u * c - v * s, Y = y + u * s + v * c; if (X < Walls.left() + 1 || X > Walls.right() - 1 || Y < 1 || Y > (u < 0.35 ? foot : soil)) return false; } return true; };
     for (const r of [1, 0.8, 0.62, 0.45]) for (let d = 0; d <= 1.6; d += 0.12) for (const s of [1, -1]) if (ok(a + d * s, r)) return [d * s, r];
     return [0, 0];
   }
@@ -108,7 +108,7 @@ const LeafPlan = (() => {
 
     // the room around the places that want a leaf, counted in small squares
     const gw = Math.ceil(CW / CELL), gh = Math.ceil(GROUND / CELL), mark = new Uint8Array(gw * gh); let cells = 0;
-    for (const G of all) { if (G.want < 0.3) continue; const r = G.r + 2, r2 = r * r; for (let j = Math.max(0, (G.y - r) / CELL | 0); j < Math.min(gh, (G.y + r) / CELL + 1); j++) for (let i = Math.max(0, (G.x - r) / CELL | 0); i < Math.min(gw, (G.x + r) / CELL + 1); i++) { const o = j * gw + i; if (!mark[o] && ((i + 0.5) * CELL - G.x) ** 2 + ((j + 0.5) * CELL - G.y) ** 2 < r2) { mark[o] = 1; cells++; } } }
+    for (const G of all) { if (G.want < 0.3) continue; const r = G.r + 2, r2 = r * r; for (let j = Math.max(0, (G.y - r) / CELL | 0); j < Math.min(gh, (G.y + r) / CELL + 1); j++) for (let i = Math.max(Walls.left() / CELL, (G.x - r) / CELL | 0); i < Math.min(Math.ceil(Walls.right() / CELL), (G.x + r) / CELL + 1); i++) { const o = j * gw + i; if (!mark[o] && ((i + 0.5) * CELL - G.x) ** 2 + ((j + 0.5) * CELL - G.y) ** 2 < r2) { mark[o] = 1; cells++; } } }
     const target = Math.max(cells, 1) * CELL * CELL * out.full;
 
     // one leaf after the other, keeping away from those already there

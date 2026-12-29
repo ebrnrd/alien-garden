@@ -88,8 +88,9 @@ export class Closer {
   #look(x: number, y: number, z: number, atOnce = false) {
     const { width, height } = this.#options.size();
     const u = this.#unit;
-    const between = (v: number, all: number, half: number) => Math.max(half, Math.min(all - half, v));
-    this.#goal = z === 1 ? this.#home() : [between(x, CASE_WIDTH, Math.min(CASE_WIDTH / 2, width / 2 / u / z)), between(y, CASE_HEIGHT, height / 2 / u / z), z];
+    const between = (v: number, from: number, to: number, half: number) => Math.max(from + half, Math.min(to - half, v));
+    const beside = Math.max(0, (width / u - CASE_WIDTH) / 2); // the window may be wider than the picture
+    this.#goal = z === 1 ? this.#home() : [between(x, -beside, CASE_WIDTH + beside, width / 2 / u / z), between(y, 0, CASE_HEIGHT, height / 2 / u / z), z];
     this.zoomed = z > 1;
     letGo();
     if (this.zoomed) this.#later ??= setTimeout(() => (this.fine = true), isCalm() ? 0 : ARRIVED);

@@ -25,13 +25,13 @@ A layer only uses the ones above it, and the game through its few open doors. So
 # Variables
 **Colours.** Black and warm grey carry everything. White and dusk are only for the sky of a case. Quiet (less important text) and faint (the empty part of a slider) are mixed from the two, so they fit every surface. Quiet is slightly stronger than the 50 % in Figma, which was hard to read when small.
 
-**Text.** DM Mono, one weight, six sizes: 10, 12, 14, 16, 20, 24. The font is part of the game, nothing is loaded from Google.
+**Text.** DM Mono, one weight, six sizes: 10, 12, 14, 16, 20, 24. On a computer also 32, for the letter in the large rings (measured from the user's drawing), and nothing smaller than 12 (user, 2026-12-29): what is 10 on a phone is 12 there. The font is part of the game, nothing is loaded from Google.
 
 **Text keeps its size.** A phone set to larger text enlarges only the letters, not boxes and gaps, which crams every page (seen on a Galaxy A53, 15 %). So `game/src/design/text.ts` measures how much letters are enlarged and takes it back, before anything is shown. Some people need larger text: a choice in the player's menu that enlarges everything together is still to come.
 
-**Space.** 2, 4, 8, 12, 16, 24.
+**Space.** 2, 4, 8, 12, 16, 24. On a computer also 20, as in the drawing.
 
-**Lines and corners.** 2 px, thin ones 1 px. Everything is square except a case (16 px).
+**Lines and corners.** 2 px, thin ones 1 px. All corners are square, since 2026-12-29 also those of a case (user).
 
 # Motion
 All **suggested**; motion is best judged in the gallery.
@@ -50,11 +50,34 @@ All **suggested**; motion is best judged in the gallery.
 - **Looking closer** (laboratory, and since 2026-12-29 a plant's page in the catalogue and diary, user): a double tap or two fingers moving apart show the plant twice as large, drawn again with twice as many dots. A drag moves the view; the button in the corner, another double tap or two fingers coming together lead back. Meanwhile the plant can't be touched and nothing is swiped (`app/closer.svelte.ts`). In the diary the days can still be played; the finer picture comes back when the plant stands still.
 - Whoever asks their device for less motion gets none: all times become 0 and everything still works.
 
+# On a computer
+Drawn by the user on 2026-12-29 (Figma, section "Desktop", node 430:2, at 1440 × 900): the bar, the laboratory, the two sidebars, the catalogue, the diary and a plant's page there. It starts at a width of 1024 px (`desktop.current` in `design/desktop.ts`); between a phone and this, the pages keep the layout they had. Built the same day, awaits the user's verdict.
+
+| Part | How it is |
+|---|---|
+| Bar | One bar at the top (`DesktopBar`) instead of two: seeds, the five places, the player. The bottom bar is gone |
+| Sidebars | The seeds open at the left, the player's menu at the right, both below the bar. The page beside them stays usable. They close with the cross, their button, Escape or by going to another page |
+| Laboratory | All three cases, always. The guide's button stands above the last one, at its right edge |
+| Catalogue | The star and its planets stand in a column at the left, the chosen one black. The plants are always in rows, three beside each other. A tap on the star opens the list of stars in the same column (**suggested**) |
+| Diary | The headings stand at the left, two plants beside each other. The search is at the bottom of that column (**suggested**, not drawn) |
+| A plant's page, in the diary | Plant at the left, words at the right: a black part of 185 px, below it rings and settings, the button at the bottom |
+| A plant's page, in the catalogue | Laid out like the one in the diary (user). Who discovered it stands where the diary has the line of days |
+| Completing a plant | The same page as in the diary, so it looks the same |
+
+**After the user's first look (2026-12-29):** in the catalogue's column a 2 px line stands between all planets, and between all stars in their list. With a planet up close, "← System" stands at the left of its name. Its panel is there at once, and the panels only slide when going on to the next planet (on a phone too).
+
+**Not drawn, so suggested:** the system page only lost its own bar, and the garden keeps its star's name in a row below the bar. A visitor has a bar with one button, to sign in. With "All planets" each row also names its planet. Other trays (more about a plant, who discovered it) still come up from the bottom.
+
+**On a low window** the rings get smaller, then the right half scrolls by itself, above the button.
+
+# Plants and the edges of their pictures
+A plant used to be grown inside a case of 160 plant pixels, and branches that reached its side were cut short there, also where the page was wider (noticed by the user, 2026-12-29). In the game a plant's canvas now has 40 more on each side (`ROOM` in `scripts/engine-plugin.ts`, `reach()` in `engine/pictures.ts`). About one plant in three met a side: it is the same plant, but its branches grow on. All others are as they were, and so are all plants of the slow test. Where a picture is as narrow as a case (rows, phones), a wide plant ends at the edge of the picture.
+
 # Components
 | Name | What it is | Drawn in Figma |
 |---|---|---|
 | Icon | An icon in the colour of the text, three sizes | yes; the cross was added |
-| Button | Solid with its shadow, outline (2 px, like all lines around buttons), or text; normal or large | yes; the disabled look is suggested |
+| Button | Solid with its shadow, outline (2 px, like all lines around buttons), or text; normal, medium (on a computer) or large | yes; the disabled look is suggested |
 | SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user). `plain`: without its outline, for the cross that closes the guide (user). `solid`: filled, for the guide on a low screen (user) |
 | Rings | A plant's life, a ring for each day | the list yes; at one of its days suggested |
 | Shadow | The dashed shadow, only used inside buttons | yes |
@@ -66,12 +89,13 @@ All **suggested**; motion is best judged in the gallery.
 | Tabs | A few parts of one page, one of them open and filled | no, **suggested** |
 | SearchField | A search in the top bar | yes; 16 px text instead of 12, or iPhones zoom in |
 | Fold | A bar that opens a panel | yes |
-| TopBar, BottomBar | The bars of every page | yes; the mark for news is suggested |
+| TopBar, BottomBar | The bars of every page on a phone | yes; the mark for news is suggested |
+| DesktopBar | The one bar of a computer | yes |
 | Grid, PlantCell | Plants side by side | yes; the dark edge around the letters is suggested, for light roots, and the sprout on plants you have grown |
 | PlantRow | A plant in a list | yes |
 | PlantPicture | A real plant, drawn at exactly the size it gets | |
 | PlanetPicture, StarPicture | A living planet or star: turning, with moving clouds and flames. Appears dot by dot once it is drawn | yes, as still pictures |
-| Tray | Comes up from the bottom over the page, for a choice or details. Closes with the cross, a tap outside or Escape | no, suggested |
+| Tray | Comes up from the bottom over the page, for a choice or details. Closes with the cross, a tap outside or Escape. With `side` it is a sidebar on a computer | the sidebars yes, the rest suggested |
 | Screen | Covers everything, bars too, for a moment that wants all the attention | no, suggested |
 | Proposal | A name to vote for, with its share of the votes | no, suggested |
 | WordList | Words to choose one from | no, suggested |
@@ -94,7 +118,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | SmallCase | The small picture of a case at the top |
 | PlantTray | Facts about the planet, and removing the plant |
 
-**Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button becomes a black square, as large as the ones beside it; the small cases stay in the middle of the screen (user). Their outlines are 2 px, solid for the one in front and dashed for the others (user). On a computer all three cases stand side by side.
+**Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button becomes a black square, as large as the ones beside it; the small cases stay in the middle of the screen (user). Their outlines are 2 px, solid for the one in front and dashed for the others (user). On a computer all three cases stand side by side, see "On a computer".
 
 **The climate on the glass** (`game/src/engine/climate.ts`), brought over from the first prototype on 2026-12-29 after the user missed it. It shows what is set, at once, never what the plant wants. In the middle of a setting nothing shows.
 
@@ -166,7 +190,8 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 |---|---|
 | Catalogue | The list: all plants of a star in a grid, or one planet's plants in rows |
 | PlanetChoice | The planets side by side, in the bar that opens |
-| StarTray | Choosing a star: the current one and all that were left |
+| PlanetColumn | On a computer: the star and its planets, in the column at the left |
+| StarList, StarTray | Choosing a star: the current one and all that were left. On a phone in a tray |
 | PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |
 | LivePlant (in `app/`) | A finished plant, large and alive. The diary uses it too, at any moment of its life. On a plant's page in both it can be looked at from closer |
 
@@ -176,7 +201,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 
 **Getting a seed** of a known plant works as on the system page. The button is missing where there are no seeds any more.
 
-**Fitting the screen.** On a computer as many columns as fit; a plant's page has its picture at the left and the words at the right. On a low screen the plant gets smaller, so its name stays in view.
+**Fitting the screen.** On a wide page as many columns as fit; a plant's page has its picture at the left and the words at the right. For a computer see "On a computer". On a low screen the plant gets smaller, so its name stays in view.
 
 | Moment | Motion (all **suggested**) |
 |---|---|
@@ -313,5 +338,5 @@ In `game/src/app/guide/`, opened by the button in the laboratory. What it says c
 1. Look which components it already has. Build only what is missing, with its states in the gallery.
 2. If a size or colour in the drawing has no name yet, say so to the user before adding one.
 3. Think about its motion at the same time: what appears, what moves, what reacts to the finger.
-4. Look at it at 360 × 640, 390 × 844 and on a computer.
+4. Look at it at 360 × 640, 390 × 844, and on a computer at 1440 × 900 and 1366 × 650.
 5. Run the three checks in `game/README.md`, and update the table above.

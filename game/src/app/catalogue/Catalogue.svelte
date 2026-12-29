@@ -1,4 +1,5 @@
 <!-- The catalogue: all discovered plants of one star, in a grid; or those of one of its planets, in rows with more about each.
+     On a computer always in rows, with the star and its planets in a column at the left.
      where: what is open. It is kept by the game's frame, so other pages can open it at a plant or planet. -->
 <script lang="ts" module>
   export interface Where {
@@ -22,6 +23,7 @@
   import ProgressBar from '../../components/ProgressBar.svelte';
   import Tag from '../../components/Tag.svelte';
   import TopBar from '../../components/TopBar.svelte';
+  import { desktop } from '../../design/desktop.ts';
   import { isCalm, uncover } from '../../design/motion.ts';
   import { best, discoveredBy, grownBy, isYours, missingOf, plantsOf } from '../../game/catalogue.svelte.ts';
   import { isOpen } from '../../game/names.svelte.ts';
@@ -29,6 +31,7 @@
   import { discovered, discoveredAll, isTravelling, starHere } from '../../game/journey.ts';
   import { distanceOf, rangeOf, speciesOf, starOf } from '../../game/planets.ts';
   import FlyingSeed from '../FlyingSeed.svelte';
+  import PlanetColumn from './PlanetColumn.svelte';
   import PlanetChoice from './PlanetChoice.svelte';
   import PlantPage from './PlantPage.svelte';
   import StarTray from './StarTray.svelte';
@@ -115,15 +118,16 @@
 <svelte:window onkeydown={(event) => event.key === 'Escape' && where.plant && !document.querySelector('dialog') && back()} />
 
 <div class="page" tabindex="-1" bind:this={page}>
-  <TopBar seeds={visitor ? undefined : game.seeds.length} {onseeds} {onplayer}>
+  {#if !desktop.current}<TopBar seeds={visitor ? undefined : game.seeds.length} {onseeds} {onplayer}>
     <button type="button" class="star" aria-haspopup="dialog" onclick={() => (choosing = true)}>
       <span class="words"><span class="name">{star.name}</span><span class="small">{where.star === starHere() && !isTravelling() ? 'Current system' : 'Departed'}</span></span>
       <Icon name="down" />
     </button>
-  </TopBar>
+  </TopBar>{/if}
   <div class="body" bind:clientWidth={width} bind:clientHeight={height}>
-    <div class="under" inert={!!where.plant}>
-      <Fold bind:open>
+    <div class={['under', { beside: desktop.current }]} inert={!!where.plant}>
+      {#if desktop.current}<PlanetColumn star={where.star} planet={where.planet} bind:choosing onchoose={choose} />
+      {:else}<Fold bind:open>
         {#snippet summary()}
           <span class="title">{planet?.name ?? 'All planets'}</span>
           <span class="count">{found} of {all} plants discovered</span>
@@ -137,15 +141,16 @@
           {/if}
         {/snippet}
         <PlanetChoice star={where.star} planet={where.planet} onchoose={(planet) => choose(where.star, planet)} />
-      </Fold>
+      </Fold>{/if}
       <div class="view">
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="list" tabindex="0" role="region" aria-label="Plants" bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
-          {#if planet}
-            <Grid size="large">
+          {#if planet || desktop.current}
+            <Grid size={desktop.current ? 'half' : 'large'}>
               {#each plants as key (key)}
                 <PlantRow name={nameOf({ key, unknown: false })} {...best(key).look} size="half" onclick={(event) => show(key, event)} onname={nameable(key) ? () => onname(key) : undefined}>
                   <p class="code">{speciesOf(key).code}</p>
+                  {#if !planet}<button type="button" class="planet" onclick={() => choose(where.star, speciesOf(key).p)}><Icon name="planet" size="small" /><span>{speciesOf(key).planet.name}</span></button>{/if}
                   <p><span class="quiet">Discovered by</span><br />{discoveredBy(key)}</p>
                   <p><span class="quiet">Grown by</span><br />{grownBy(key)}</p>
                 </PlantRow>
@@ -184,7 +189,7 @@
   {#if flying}<FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />{/if}
 </div>
 
-{#if choosing}<StarTray star={where.star} onchoose={(star) => choose(star)} onclose={() => (choosing = false)} />{/if}
+{#if choosing && !desktop.current}<StarTray star={where.star} onchoose={(star) => choose(star)} onclose={() => (choosing = false)} />{/if}
 
 <style>
   .page {
@@ -221,6 +226,16 @@
     flex-direction: column;
     height: 100%;
   }
+  .beside {
+    flex-direction: row;
+  }
+  .planet {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    text-decoration: underline;
+    text-underline-offset: var(--space-2);
+  }
   .title,
   .count {
     display: block;
@@ -238,6 +253,7 @@
   .view {
     position: relative;
     flex: 1;
+    min-width: 0;
     min-height: 0;
   }
   .list {

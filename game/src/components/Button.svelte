@@ -9,7 +9,7 @@
 
   interface Props extends HTMLButtonAttributes {
     look?: 'solid' | 'outline' | 'text';
-    size?: 'normal' | 'large';
+    size?: 'normal' | 'medium' | 'large';
     icon?: IconName;
     /** Takes the whole width it can get */
     wide?: boolean;
@@ -62,6 +62,10 @@
   .text span {
     text-decoration: underline dotted;
     text-underline-offset: var(--space-4);
+  }
+  .medium {
+    min-height: var(--button-medium);
+    font: var(--text-16);
   }
   .large {
     min-height: var(--button-large);

@@ -1,4 +1,5 @@
 <!-- The diary: every plant the player has ever grown. Those in the cases first, then star by star. A plant with several tries opens and shows them below it.
+     On a computer the headings and the search stand in a column at the left.
      where: what is open. It is kept by the game's frame, so other pages can open it at a plant. -->
 <script lang="ts" module>
   export interface Where {
@@ -23,6 +24,7 @@
   import SearchField from '../../components/SearchField.svelte';
   import SectionLabel from '../../components/SectionLabel.svelte';
   import TopBar from '../../components/TopBar.svelte';
+  import { desktop } from '../../design/desktop.ts';
   import { dissolve } from '../../design/motion.ts';
   import { isOpen } from '../../game/names.svelte.ts';
   import { bestOf, chapters, describe, search, type Entry, type Try } from '../../game/diary.svelte.ts';
@@ -80,29 +82,31 @@
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && where.plant !== undefined && !document.querySelector('dialog') && back()} />
 
+{#snippet finder()}
+  <!-- Whoever starts to search wants to see the list -->
+  <div class="search" onfocusin={() => (where.plant = undefined)}><SearchField label="Search the diary" bind:value={() => where.words, look} /></div>
+{/snippet}
+
 {#snippet rings({ plant, state }: Try)}
   <div class="rings"><Rings days={plant.days.map((d) => d.care)} seed={plant.id} letter={state === 'grown' ? plant.result?.letter : undefined} /></div>
 {/snippet}
 
 <div class="page" tabindex="-1" bind:this={page}>
-  <TopBar seeds={game.seeds.length} {onseeds} {onplayer}>
-    <!-- Whoever starts to search wants to see the list -->
-    <div class="search" onfocusin={() => (where.plant = undefined)}><SearchField label="Search the diary" bind:value={() => where.words, look} /></div>
-  </TopBar>
-  <div class="body" bind:clientWidth={width} bind:clientHeight={height}>
+  {#if !desktop.current}<TopBar seeds={game.seeds.length} {onseeds} {onplayer}>{@render finder()}</TopBar>{/if}
+  <div class={['body', { desktop: desktop.current }]} bind:clientWidth={width} bind:clientHeight={height}>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="list" tabindex="0" role="region" aria-label="Your plants" inert={!!entry} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
       {#each found as chapter (chapter.title)}
         <section>
-          <SectionLabel filled={chapter.now}>{chapter.title}</SectionLabel>
+          <div class="heading"><SectionLabel filled={chapter.now} large={desktop.current}>{chapter.title}</SectionLabel></div>
           <div class="rows">
-            <Grid size="large">
+            <Grid size={desktop.current ? 'whole' : 'large'}>
               {#each chapter.entries as x (x.id)}
                 {const several = $derived(x.tries.length > 1)}
                 {const best = $derived(bestOf(x))}
                 {const unfolded = $derived(several && where.unfolded.includes(x.id))}
                 <div class={['entry', { here: best.here }]} data-plant={several ? undefined : best.plant.id}>
-                  <PlantRow name={x.name} {...best.look} dark={best.here} expanded={several ? unfolded : undefined} onclick={() => (several ? unfold(x) : (where.plant = best.plant.id))} onname={isOpen(x.species) ? () => onname(x.species) : undefined}>
+                  <PlantRow size={desktop.current ? 'large' : 'normal'} name={x.name} {...best.look} dark={best.here} expanded={several ? unfolded : undefined} onclick={() => (several ? unfold(x) : (where.plant = best.plant.id))} onname={isOpen(x.species) ? () => onname(x.species) : undefined}>
                     <p class="code">{speciesOf(x.species).code}</p>
                     {#if several}<p class={['count', { unfolded }]}><span>{x.tries.length} tries</span><Icon name="down" size="small" /></p>
                     {:else}<p>{describe(best)}</p>{/if}
@@ -113,7 +117,7 @@
                     <div class="tries" transition:dissolve={{ time: 'quick' }}>
                       {#each x.tries as t, i (t.plant.id)}
                         <div data-plant={t.plant.id}>
-                          <PlantRow name="Try {x.tries.length - i}" {...t.look} inset onclick={() => (where.plant = t.plant.id)}>
+                          <PlantRow size={desktop.current ? 'large' : 'normal'} name="Try {x.tries.length - i}" {...t.look} inset onclick={() => (where.plant = t.plant.id)}>
                             <p>{describe(t)}</p>
                             {#snippet side()}{@render rings(t)}{/snippet}
                           </PlantRow>
@@ -130,6 +134,7 @@
         <p class="nothing">{all.length ? 'No plant with this name' : 'No plants yet'}</p>
       {/each}
     </div>
+    {#if desktop.current}<div class="finder on-grey" inert={!!entry}>{@render finder()}</div>{/if}
     {#if entry && width}
       <DiaryPage {entry} plant={where.plant!} {width} {height} {from} onback={back} ontry={(id) => (where.plant = id)} onplanet={() => oncatalogue(entry.species, false)} oncatalogue={() => oncatalogue(entry.species, true)} onname={isOpen(entry.species) ? () => onname(entry.species) : undefined} />
     {/if}
@@ -161,11 +166,58 @@
   .list:focus-visible {
     outline-offset: calc(-1 * var(--line));
   }
+  .heading {
+    display: contents;
+  }
   .rows {
     border-bottom: var(--line) solid var(--ink);
   }
   section:first-child {
     margin-top: var(--space-12);
+  }
+  /* The line beside the column goes all the way down, also where there are no plants */
+  .desktop::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--side) - var(--line));
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    width: var(--line);
+    background: var(--ink);
+  }
+  .desktop section {
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    margin: 0;
+  }
+  .desktop section:not(:last-child) {
+    border-bottom: var(--line) solid var(--ink);
+  }
+  .desktop section:not(:last-child) .rows {
+    border: 0;
+  }
+  .desktop .heading {
+    display: block;
+    margin-right: var(--line); /* the line beside the column stays in view */
+  }
+  .desktop .rings {
+    width: var(--rings-row);
+  }
+  .desktop .search {
+    max-width: none;
+  }
+  .desktop .nothing {
+    margin-left: var(--side);
+  }
+  .finder {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 2; /* over the headings */
+    width: calc(var(--side) - var(--line));
+    padding: var(--space-8) var(--space-12) var(--space-12);
+    border-top: var(--line) solid var(--ink);
   }
   /* The grid draws the line below an entry */
   .entry > :global(article:last-child),

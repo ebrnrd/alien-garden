@@ -9,7 +9,7 @@
   import SquareButton from '../components/SquareButton.svelte';
   import { hold } from '../design/hold.ts';
   import { appear, dissolve, isCalm, time } from '../design/motion.ts';
-  import { CASE_HEIGHT, CASE_WIDTH, dots, picture } from '../engine/pictures.ts';
+  import { CASE_HEIGHT, CASE_WIDTH, picture, reach } from '../engine/pictures.ts';
   import type { Look } from '../game/catalogue.svelte.ts';
   import { brush, letGo, nudge } from '../game/life.svelte.ts';
   import { Closer, TIMES } from './closer.svelte.ts';
@@ -37,10 +37,9 @@
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
-  const { size, across } = $derived(dots(width));
+  const { size, across, px, before: room, all, more: fill } = $derived(reach(width));
   const repeat = LeafRender.SCREENS.dither.n; // whole repeats of the dither, so it goes on without a seam
-  const beside = $derived(Math.ceil(side / size / repeat) * repeat);
-  const px = $derived(across / CASE_WIDTH);
+  const beside = $derived(fill(side, repeat));
   const rows = $derived(Math.round(CASE_HEIGHT * px));
 
   let still: HTMLCanvasElement;
@@ -55,10 +54,10 @@
     let current = true;
     const before = untrack(() => first);
     if (before) {
-      [still.width, still.height] = [across + 2 * more, rows];
+      [still.width, still.height] = [all + 2 * more, rows];
       const context = still.getContext('2d')!;
       context.imageSmoothingEnabled = false;
-      context.drawImage(before, more, 0, across, rows);
+      context.drawImage(before, room + more, 0, across, rows);
       still.style.visibility = 'visible';
     }
     let timer: ReturnType<typeof setTimeout>;
@@ -178,9 +177,9 @@
   onpointerleave={zoom.leave}
 >
   <div class="window" {@attach zoom.window} style:left="{-side}px" style:width="{width + 2 * side}px" style:height="{high ?? tall}px">
-    <div class="place" {@attach zoom.place} style:left="{side}px" style:width="{width}px" style:height="{tall}px">
+    <div class="place" {@attach zoom.place} style:left="{side}px" style:width="{width}px" style:height="{tall}px" style:--from="{-room * size}px" style:--wide="{all * size}px">
       <div class={['usual', { hidden: sharp }]} bind:this={place}>
-        <canvas class="still" bind:this={still} aria-hidden="true" style:left="{-beside * size}px" style:width="{(across + 2 * beside) * size}px" style:height="{rows * size}px"></canvas>
+        <canvas class="still" bind:this={still} aria-hidden="true" style:left="{-(room + beside) * size}px" style:width="{(all + 2 * beside) * size}px" style:height="{rows * size}px"></canvas>
       </div>
       {#if zoom.fine}<div class={{ hidden: !sharp }} {@attach fine}></div>{/if}
     </div>
@@ -218,9 +217,9 @@
   }
   .place :global(canvas) {
     position: absolute;
-    left: 0;
+    left: var(--from);
     top: 0;
-    width: 100%;
+    width: var(--wide);
     height: 100%;
     image-rendering: pixelated;
   }
@@ -234,6 +233,9 @@
   }
   .bare {
     pointer-events: none;
+  }
+  .bare .window {
+    overflow: visible;
   }
   .still {
     visibility: hidden;

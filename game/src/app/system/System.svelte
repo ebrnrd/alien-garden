@@ -7,6 +7,7 @@
   import PlanetPicture from '../../components/PlanetPicture.svelte';
   import StarPicture from '../../components/StarPicture.svelte';
   import TopBar from '../../components/TopBar.svelte';
+  import { desktop } from '../../design/desktop.ts';
   import { dissolve, isCalm, time } from '../../design/motion.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
   import { planetJob, prepare } from '../../engine/heavens.ts';
@@ -87,6 +88,13 @@
     const soon = setTimeout(() => (settled = true), 100);
     return () => clearTimeout(soon);
   });
+  // The panels jump to their places when a planet is chosen, and only glide from then on. Otherwise the others are seen on their way to the sides
+  let sliding = $state(false);
+  $effect(() => {
+    if (focus === undefined) return void (sliding = false);
+    const soon = setTimeout(() => (sliding = true), 50);
+    return () => clearTimeout(soon);
+  });
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
   const swipe = new Swipe({
@@ -133,7 +141,7 @@
   let page: HTMLElement;
   function key(event: KeyboardEvent) {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (focus === undefined || (!by && event.key !== 'Escape')) return;
+    if (focus === undefined || (!by && (event.key !== 'Escape' || document.querySelector('dialog')))) return;
     if (!by) focus = undefined;
     else if (star.planets[focus + by]) focus += by;
   }
@@ -232,7 +240,7 @@
       <!-- All three panels are there, so that they can be swiped, and their height is known before one is needed -->
       {#each star.planets as planet, i (planet.name)}
         <div
-          class={['panel', { gliding: !swipe.dragging && focus !== undefined, away: focus === undefined }]}
+          class={['panel', { gliding: !swipe.dragging && sliding, away: focus === undefined }]}
           inert={i !== focus}
           bind:clientHeight={panels[i]}
           style:transform="translateX(calc(-50% + {(focus === undefined ? 0 : i - at) * width}px))"
@@ -241,7 +249,7 @@
         </div>
       {/each}
       {#if focus !== undefined}
-        <div class="back" in:dissolve out:dissolve={{ time: 'quick' }}><Button look="outline" icon="back" onclick={() => (focus = undefined)}>System</Button></div>
+        <div class={['back', { beside: desktop.current, sliding }]} style:top={desktop.current ? `${height - (panels[focus] ?? 0)}px` : undefined} in:dissolve out:dissolve={{ time: 'quick' }}><Button look="outline" icon="back" onclick={() => (focus = undefined)}>System</Button></div>
       {/if}
     {:else if scene === 'welcome'}
       <div class="welcome" style:top="{plan.edge + LOWER}px" in:dissolve out:dissolve={{ time: 'quick' }}><Welcome star={shown} onenter={see} /></div>
@@ -251,7 +259,7 @@
   {/if}
 
   <div class={['over', bright || !journey ? 'on-grey' : 'on-black']}>
-    <TopBar seeds={game.seeds.length} {onseeds} {onplayer} />
+    {#if !desktop.current}<TopBar seeds={game.seeds.length} {onseeds} {onplayer} />{/if}
     {#if width && !journey}
       <div class={['title', { near: focus !== undefined }]} style:top="{scene === 'welcome' ? plan.edge + LOWER - 150 : focus === undefined ? plan.edge - 110 : plan.near - 65}px">
         {#if scene === 'welcome'}<p out:dissolve={{ time: 'quick' }}>Welcome to</p>{/if}
@@ -371,6 +379,14 @@
   .back {
     left: var(--space-8);
     top: calc(var(--top-bar) + var(--space-16));
+  }
+  /* On a computer it stands at the left of the planet's name */
+  .back.beside {
+    left: auto;
+    right: calc(50% + var(--tray) / 2 + var(--space-8));
+  }
+  .back.sliding {
+    transition: top calc(2 * var(--time-move)) var(--pace-glide);
   }
   .welcome {
     left: 50%;

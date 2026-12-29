@@ -9,7 +9,7 @@
   import { hold } from '../../design/hold.ts';
   import { dissolve, isCalm, stay, time } from '../../design/motion.ts';
   import { Climate } from '../../engine/climate.ts';
-  import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
+  import { CASE_HEIGHT, CASE_WIDTH, reach } from '../../engine/pictures.ts';
   import { paintSky } from '../../engine/sky.ts';
   import { isHollow, type PlantCase } from '../../game/game.svelte.ts';
   import { brush, closer, letGo, living, nudge } from '../../game/life.svelte.ts';
@@ -33,6 +33,7 @@
   const id = $derived(box.plant?.id);
   const alive = $derived(id === undefined ? undefined : living.get(id));
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
+  const whole = $derived(reach(picture)); // the plant's canvas is wider than its picture
   const side = $derived(Math.max(0, (width - picture) / 2));
 
   // ---- the sky follows the light at once, and runs after it when it jumps
@@ -98,7 +99,7 @@
     {#each alive ? [alive] : [] as shown (id)}
       <!-- as wide as the glass, because what dissolves is cut off at its own edges -->
       <div class="alive" style:margin="0 {-side}px" in:dissolve out:dissolve={{ time: 'moment' }}>
-        <div class="inside" style:left="{side}px" style:right="{side}px">
+        <div class="inside" style:left="{side}px" style:right="{side}px" style:--from="{whole.left}px" style:--wide="{whole.width}px">
           {#if side}<Soil width={picture} {side} wet={shown.wet} seed={0} living={shown} />{/if}
           <div class="canvas" {@attach hang(shown.view)}></div>
           {#if fine}<div class="canvas" {@attach hang(fine, true)}></div>{/if}
@@ -142,9 +143,15 @@
     top: 0;
     bottom: 0;
   }
-  .canvas {
+  .canvas,
+  .lens {
     position: absolute;
-    inset: 0;
+    left: var(--from);
+    top: 0;
+    width: var(--wide);
+    height: 100%;
+  }
+  .canvas {
     clip-path: inset(var(--covered, 0%) 0 0);
   }
   /* From the top of the glass down, which may be higher than the picture */
@@ -155,10 +162,6 @@
     image-rendering: pixelated;
   }
   .lens {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
     pointer-events: none;
     image-rendering: pixelated;
   }

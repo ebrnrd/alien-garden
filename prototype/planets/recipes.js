@@ -138,5 +138,5 @@ const Recipes = (() => {
   function grow(planet, recipe, seed) {      // if nothing fits, the first try
     let first = null; for (let i = 0; i < TRIES; i++) { const p = once(planet, recipe, i ? seed + '.' + i : seed); if (!recipe || fits(p, recipe.rules, seed)) return p; first = first || p; } return first;
   }
-  return { SETTINGS, PLANETS, SHIFT, MODES: ['always', 'mostly', 'never'], grow };
+  return { SETTINGS, PLANETS, SHIFT, MODES: ['always', 'mostly', 'never'], grow, once };
 })();

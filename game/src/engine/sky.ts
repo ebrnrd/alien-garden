@@ -1,9 +1,9 @@
 // The sky of a case. In the middle of the light setting it is plain. With more light, white spreads from the top left, where the light comes from;
 // with less, a darker grey comes in from the other side. The same dither as in the plants.
 //   paintSky(canvas, width, height, light): width and height in CSS pixels, light 0 to 100
-import { CW, LeafDeco, LeafRender } from 'virtual:engine';
+import { LeafDeco, LeafRender } from 'virtual:engine';
 import { colour } from '../design/measure.ts';
-import { dots } from './pictures.ts';
+import { CASE_WIDTH, dots } from './pictures.ts';
 
 const limit = (x: number) => Math.max(0, Math.min(1, x));
 
@@ -13,7 +13,7 @@ let field: { key: string; order: Float32Array } | undefined;
 function orderOf(W: number, H: number) {
   const key = `${W}/${H}`;
   if (field?.key === key) return field.order;
-  const unit = (22 * W) / CW;
+  const unit = (22 * W) / CASE_WIDTH;
   const order = new Float32Array(W * H);
   for (let y = 0, o = 0; y < H; y++)
     for (let x = 0; x < W; x++, o++)

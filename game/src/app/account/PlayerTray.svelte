@@ -39,7 +39,7 @@
   <button type="button" class="row" data-to={to} {onclick}><span>{name}</span><span class="on"><Icon name="down" /></span></button>
 {/snippet}
 
-<Tray title={TITLES[view] ?? name} {onclose}>
+<Tray title={TITLES[view] ?? name} side="right" {onclose}>
   <div class="views" bind:this={views}>
     <div class={{ open: view === 'menu' }}>
       <Fact name="Email" value={email} />

@@ -41,7 +41,7 @@ const Care = (() => {
   function bind(p, plan, base, d, tol = {}) {
     const K = { d, tol, on: false, v: 0, room: 1, leafRoom: 1 }, ps = pose(base, 1, false), { segs } = base, n = segs.length, foot = new Int32Array(n), hash = k => (h32(p.seed + ':care:' + k) % 100000) / 100000;
     // How far the whole plant could stretch before it met a wall of the case. Only so much can weak light draw it out.
-    let room = 1.8, big = true; const tries = (i, dx, dy) => { const f = segs[foot[i]], x = ps.ex[i] - f.bx, y = f.by - ps.ey[i], one = (stem, leaf, free) => { if (stem > 4) room = Math.min(room, (free - Math.max(0, leaf)) / stem); if (stem + leaf * 1.12 > free) big = false; }; one(y, dy, f.by - 3); one(x, dx, CW - 2 - f.bx); one(-x, -dx, f.bx - 2); };
+    let room = 1.8, big = true; const tries = (i, dx, dy) => { const f = segs[foot[i]], x = ps.ex[i] - f.bx, y = f.by - ps.ey[i], one = (stem, leaf, free) => { if (stem > 4) room = Math.min(room, (free - Math.max(0, leaf)) / stem); if (stem + leaf * 1.12 > free) big = false; }; one(y, dy, f.by - 3); one(x, dx, CW - Walls.of(base) - 2 - f.bx); one(-x, -dx, f.bx - Walls.of(base) - 2); };
     for (let i = 0; i < n; i++) { foot[i] = segs[i].parent < 0 ? i : foot[segs[i].parent]; tries(i, 0, 0); } for (const l of plan.leaves) tries(l.seg, Math.cos(l.a) * l.L * 1.1, -Math.sin(l.a) * l.L * 1.1);
     K.room = Math.max(1, room); K.leafRoom = big ? 1.12 : 1;
     // Pieces that others stand on, or that come down to root at a fixed place, keep their length and always grow

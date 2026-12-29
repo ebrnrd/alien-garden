@@ -1,5 +1,5 @@
 <!-- One species: the best plant anybody has grown, large and alive, who found it, everybody's own plants of it, and its seed.
-     Lies over the list. from: the small picture it grows out of.
+     Lies over the list. On a computer it is laid out like a plant's page in the diary (TryPage). from: the small picture it grows out of.
      All its parts stand directly in here, without an {#if} around them: otherwise they would vanish at once on the way back. -->
 <script lang="ts">
   import Button from '../../components/Button.svelte';
@@ -8,6 +8,7 @@
   import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
   import Tray from '../../components/Tray.svelte';
+  import { desktop } from '../../design/desktop.ts';
   import { size } from '../../design/measure.ts';
   import { dissolve, grow } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
@@ -46,8 +47,13 @@
   const WIDE = 720;
   const WORDS = 130;
   const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line');
+  const FOOT = size('button-large') + 3 * size('space-16'); // see the styles of the footer
   const offered = $derived(!visitor && isOffered(species));
-  const room = $derived(height - (offered ? FOOTER : 0));
+  const large = $derived(desktop.current);
+  /** On a computer the button stands below the words, and the plant is as high as the page */
+  const foot = $derived(offered && large ? FOOT : 0);
+  const room = $derived(height - (offered && !large ? FOOTER : 0));
+  let words = $state(0);
   const wide = $derived(width >= WIDE);
   const column = $derived(wide ? width / 2 : width);
   const picture = $derived(Math.round(Math.max(120, Math.min(column, ((room - (wide ? 0 : WORDS)) * CASE_WIDTH) / CASE_HEIGHT))));
@@ -62,13 +68,13 @@
 <div class="page">
   <div class="back on-grey" transition:dissolve></div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class={['scroll', { wide }]} tabindex="0" role="region" aria-label={name}>
+  <div class={['scroll', { wide, large }]} tabindex="0" role="region" aria-label={name}>
     <div class="cover" style:height="{wide ? room : tall}px">
       <div class="picture" bind:this={cover} style:width="{picture}px" style:height="{tall}px" transition:grow={{ from }}>
         <LivePlant {look} width={picture} side={(column - picture) / 2} zoomable high={wide ? room : tall} />
       </div>
     </div>
-    <div class="words" transition:dissolve>
+    <div class="words" style:height={large ? `${height - foot}px` : undefined} transition:dissolve><div bind:clientHeight={words}>
       <section class="on-black">
         <div class="line">
           <div class="name"><h1>{name}</h1>{#if onname}<Pencil onclick={onname} />{/if}</div>
@@ -89,7 +95,7 @@
       </section>
       <div class="versions">
         <h2>Grown by {grownBy(species).replace('You', 'you').replace('Only', 'only')}</h2>
-        <Grid size="small">
+        <Grid size={large ? 'normal' : 'small'}>
           {#each all as { who, look } (`${who}/${look.sibling}`)}
             <figure>
               <PlantPicture {...look} />
@@ -98,9 +104,9 @@
           {/each}
         </Grid>
       </div>
-    </div>
+    </div></div>
   </div>
-  <footer class="on-grey" hidden={!offered} transition:dissolve>
+  <footer class={['on-grey', { large, over: words > height - foot }]} hidden={!offered} transition:dissolve>
     <div><Button size="large" wide disabled={full} onclick={take}>{full ? `You hold ${MOST_SEEDS} seeds` : 'Get a seed'}</Button></div>
   </footer>
   <div class="return" transition:dissolve><Button look="outline" icon="back" onclick={onback}>Plants</Button></div>
@@ -161,6 +167,32 @@
   .wide .words {
     min-height: 100%;
     border-left: var(--line) solid var(--ink);
+  }
+  /* The words scroll by themselves, above the button */
+  .large .words {
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .large section {
+    gap: var(--space-8);
+    min-height: var(--plant-head);
+    padding: var(--space-20) var(--space-20) var(--space-24);
+  }
+  .large h1 {
+    font: var(--text-24);
+  }
+  .large .planet {
+    gap: var(--space-8);
+    font: var(--text-16);
+  }
+  .large .credits {
+    margin-top: var(--space-20);
+    font: var(--text-14);
+  }
+  .large h2 {
+    padding: var(--space-16) var(--space-20);
+    font: var(--text-16);
   }
   .words {
     position: relative;
@@ -252,9 +284,23 @@
     padding: var(--space-12) var(--space-16) var(--space-16);
     border-top: var(--line) solid var(--ink);
   }
+  /* At the same place as in the diary. With a line only if something can be scrolled behind it */
+  footer.large {
+    position: absolute;
+    inset: auto 0 0 50%;
+    padding: var(--space-16) var(--space-24) calc(2 * var(--space-16));
+    border: solid var(--ink);
+    border-width: 0 0 0 var(--line);
+  }
+  footer.over {
+    border-top-width: var(--line);
+  }
   footer div {
     max-width: var(--tray);
     margin: 0 auto;
+  }
+  footer.large div {
+    max-width: none;
   }
   .return {
     position: absolute;

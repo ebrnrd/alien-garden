@@ -2,6 +2,7 @@
 // Three plants stand for all others, chosen because they show the signs clearly (as in the guide of the slow test, prototype/home/guide.js).
 import { Care, Case, CH, FlowerPlan, Life, PlantView, pose, Signs, type GuideView, type Shape } from 'virtual:engine';
 
+const CASE_WIDTH = 160; // the plant's canvas is wider
 const PLANTS = { leafy: 'sign458', broad: 'sign335', cactus: 'sign199' };
 const TOLERANCE = { light: 'medium', water: 'medium', temp: 'medium', hum: 'medium' };
 
@@ -86,7 +87,7 @@ function focus(v: GuideView, spot: GuidePicture['spot']): [number, number] {
 export function guidePicture({ guide, healthy, W, H }: GuideJob): OffscreenCanvas {
   // So much of the plant is seen: 100 x 75 of its pixels, or half of that from close by. Never more than there is
   const near = guide.spot === 'all' ? 1 : 2;
-  const px = Math.max(near * Math.min(W / 100, H / 75), W / 160, H / CH);
+  const px = Math.max(near * Math.min(W / 100, H / 75), W / CASE_WIDTH, H / CH);
   const ill = draw(guide, false, px);
   const shown = healthy ? draw(guide, true, px) : ill;
   const [x, y] = focus(ill, guide.spot);

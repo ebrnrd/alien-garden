@@ -5,6 +5,7 @@
   import { onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Screen from '../../components/Screen.svelte';
+  import { desktop } from '../../design/desktop.ts';
   import { size } from '../../design/measure.ts';
   import { dissolve, isCalm, push, rise, time, type Small } from '../../design/motion.ts';
   import { snapshot } from '../../engine/pictures.ts';
@@ -30,7 +31,7 @@
   let height = $state(0);
   const FOOTER = 2 * size('button-large') + 2 * size('space-12') + size('space-16') + size('line');
   const wide = $derived(width >= 720);
-  const beside = $derived(wide && height - FOOTER >= 372);
+  const beside = $derived(wide && height - FOOTER >= (desktop.current ? 474 : 372));
   // On a phone the page is as high as the screen while the life plays. Then the buttons push it up, and the plant gets smaller.
   // On a wide page nothing has to move: the buttons come below the words, if those still fit, or have their room from the start
   const end = $derived(beside ? height : height - FOOTER);
@@ -89,7 +90,7 @@
       <div class="life" bind:this={cover}>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class={['scroll', { wide }]} bind:this={scroll} tabindex="0" role="region" aria-label={entry.name} style:height="{room}px">
-          <TryPage {entry} {one} number={1} {width} {wide} height={room} least={80} {end} day={life.day} playing={life.playing} active from={() => undefined} {played} onready={begin} onday={move} onplay={toggle} />
+          <TryPage {entry} {one} number={1} {width} {wide} height={room} least={80} {end} day={life.day} playing={life.playing} active from={() => undefined} foot={beside ? FOOTER : 0} {played} onready={begin} onday={move} onplay={toggle} />
         </div>
         {#if part === 'over'}
           <footer class={['on-grey', { beside }]} in:rise out:dissolve|global>

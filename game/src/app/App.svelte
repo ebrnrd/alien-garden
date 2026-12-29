@@ -1,9 +1,11 @@
-<!-- The game: the page of the chosen place, the bar below it, and the trays that can open anywhere. -->
+<!-- The game: the page of the chosen place, the bar below it (on a computer above it), and the trays that can open anywhere. -->
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
   import Button from '../components/Button.svelte';
+  import DesktopBar from '../components/DesktopBar.svelte';
   import Message from '../components/Message.svelte';
+  import { desktop } from '../design/desktop.ts';
   import { dither, stay, time, turnPage } from '../design/motion.ts';
   import { account, deleteAccount, signOut } from '../game/account.svelte.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
@@ -25,7 +27,9 @@
   import TestTray from './TestTray.svelte';
 
   let place: Place = $state('plants');
-  let tray: 'seeds' | 'player' | 'test' | undefined = $state();
+  /** On a phone one tray at a time. On a computer the seeds are at the left and the rest at the right, so both can be open */
+  let hand = $state(false);
+  let tray: 'player' | 'test' | undefined = $state();
   let message: string | undefined = $state();
   /** The planet that is seen up close on the system page */
   let planet: number | undefined = $state();
@@ -44,14 +48,19 @@
   });
   /** On the way from an empty case to a seed for it */
   let wanted = $state(false);
-  const close = () => (tray = undefined);
+  function close() {
+    hand = false;
+    tray = undefined;
+  }
   let guide = $state(false);
-  const seeds = () => (tray = 'seeds');
+  const seeds = () => (hand = true);
   const player = () => (tray = 'player');
 
   /** Every change of the page goes through here. The one before dissolves into it */
   function open(next: Place) {
-    if (next !== place) turnPage(() => (place = next));
+    if (next === place) return;
+    close();
+    turnPage(() => (place = next));
   }
   /** From the bar every page opens as if for the first time, so nobody has to remember where they were */
   function go(next: Place) {
@@ -97,6 +106,8 @@
     lay(game.seeds.at(-1)!);
     open('plants');
   }
+
+  const news = $derived.by((): Place[] => (game.cases.length && place !== 'system' && game.seen !== stage() ? ['system'] : []));
 
   // ---- without an account there is only the catalogue to look at. Whoever signs in from there stays at the plant they were looking at
   const outside = $derived(!account.signedIn && !account.visiting);
@@ -157,7 +168,11 @@
   });
 </script>
 
-<div class="app" inert={outside}>
+<div class={['app', { desktop: desktop.current }]} inert={outside}>
+  {#if desktop.current}
+    {#if account.signedIn || outside}<DesktopBar current={place} {news} seeds={game.seeds.length} open={{ seeds: hand, player: !!tray }} ongo={go} onseeds={() => (hand = !hand)} onplayer={() => (tray = tray ? undefined : 'player')} />
+    {:else}<DesktopBar current={place}><Button size="medium" onclick={() => (account.visiting = false)}>Sign in to grow plants</Button></DesktopBar>{/if}
+  {/if}
   <main bind:clientWidth={width} bind:clientHeight={height}>
     {#each [place] as here (here)}
       <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
@@ -175,7 +190,8 @@
       </div>
     {/each}
   </main>
-  {#if account.signedIn || outside}<BottomBar current={place} news={game.cases.length && place !== 'system' && game.seen !== stage() ? ['system'] : []} ongo={go} />
+  {#if desktop.current}<!-- its bar is at the top -->
+  {:else if account.signedIn || outside}<BottomBar current={place} {news} ongo={go} />
   {:else}<footer class="on-grey"><Button size="large" wide onclick={() => (account.visiting = false)}>Sign in to grow plants</Button></footer>{/if}
 </div>
 
@@ -183,23 +199,25 @@
   <div class="door" in:dither={{ time: left ? 'move' : 'press' }} out:dither={{ time: 'moment' }}><SignIn onvisit={visit} onsent={() => (message = 'Sent again')} /></div>
 {/if}
 
-{#if tray === 'seeds'}
-  <SeedTray onclose={close} onlaid={() => (close(), open('plants'))} onget={get} />
-{:else if tray === 'player'}
-  <PlayerTray onclose={close} onleave={() => leave()} ondelete={() => leave(true)} ontest={() => (tray = 'test')} />
+{#if hand}<SeedTray onclose={() => (hand = false)} onlaid={() => (close(), open('plants'))} onget={get} />{/if}
+{#if tray === 'player'}
+  <PlayerTray onclose={() => (tray = undefined)} onleave={() => leave()} ondelete={() => leave(true)} ontest={() => (tray = 'test')} />
 {:else if tray === 'test'}
-  <TestTray onclose={close} />
+  <TestTray onclose={() => (tray = undefined)} />
 {/if}
 {#if guide}<Guide onclose={() => (guide = false)} />{/if}
 {#if finished !== undefined}<Finish plant={finished} onend={completed} />{/if}
 {#if named}<NamingScreen species={named} onend={() => (named = undefined)} />{/if}
-<Message text={message} low={outside} onend={() => (message = undefined)} />
+<Message text={message} low={outside || desktop.current} onend={() => (message = undefined)} />
 
 <style>
   .app {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     height: 100dvh;
+  }
+  .desktop {
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .door {
     position: fixed;

@@ -1,5 +1,5 @@
 <!-- A short message above the bottom bar, which goes by itself. text: what it says, or nothing. onend: when its time is over.
-     low: there is no bar at the bottom, so it goes to the edge. -->
+     low: there is no bar at the bottom (sign-in, a computer), so it goes to the edge. -->
 <script lang="ts">
   import { dissolve } from '../design/motion.ts';
 

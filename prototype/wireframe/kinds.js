@@ -6,26 +6,32 @@ const Kinds = (() => {
   // By kind of planet (art in core.js). The fourth has no recipes of its own yet: the wind plants, in its own climate
   const PLANETS = [rain, fog, wind, { ...wind, climate: { temp: 'frigid', water: 'dry', hum: 'saturated', light: 'deep shade', niche: 'open' } }], LIGHT = [38, 33, 62, 12];
   const made = new Map(), MOST = 24, keep = (id, f) => { const x = made.get(id) || f(); made.delete(id); made.set(id, x); if (made.size > MOST) made.delete(made.keys().next().value); return x; }, part = s => (h32('wireframe:' + s) % 100003) / 100003;
+  // Where a page has room beside the case (the game), a plant that met a wall is grown once more without walls: the same plant, but its branches aren't cut short. boxed: how it was
+  const met = p => { if (!WALL) return false; const ps = pose(p, 1, false); return p.segs.some((s, i) => ps.g[i] > 0 && !s.stub && (ps.ex[i] < WALL + 4 || ps.ex[i] > CW - WALL - 4)); };
+  function freed(p, again) { if (!met(p)) return p; Walls.open = true; try { const q = again(); q.free = true; q.boxed = p; return q; } finally { Walls.open = false; } }
   function species(key, art) {
-    return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art]; return Recipes.grow(P, i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], 'wireframe-' + key); });
+    return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art], recipe = i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], p = Recipes.grow(P, recipe, 'wireframe-' + key); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
   }
   // As in the catalogue mock-up (../catalogue/catalogue.js): body, leaf, colours, flower, fruit, kind of roots and size stay; how it branches and where its leaves, flowers and roots sit is its own.
   // What a recipe asks for can get lost on the way, so a few seeds are tried until it stands like its species.
   const side = p => { let n = 0, x = 0; for (const l of p.plan.leaves) { x += (l.x + Math.cos(l.a) * l.L / 2) * l.L; n += l.L; } return n ? x / n - p.rootsAt[0].x : 0; }, high = p => GROUND - Math.min(...pose(p, 1, false).ey);
   function sibling(key, art, v) {
-    const p = species(key, art); if (!v) return p;
+    const own = species(key, art), p = own.boxed || own; if (!v) return own;
     return keep(key + '.' + v, () => {
-      const s = p.roots.spec, a = side(p); let best = null, least = 1e9;
-      for (let n = 0; n < TRY && least > 0; n++) {
+      const s = p.roots.spec, a = side(p); let best = null, least = 1e9, chosen = 0;
+      const make = n => {
         const seed = `sibling-${key}.${v}.${n}`, q = PlantView.make({ ...p.gen, seed, P: { ...p.P } }, seed, { like: p }); q.recipe = p.recipe;
         const real = RootGen.grow; let first = true; RootGen.grow = (spec, env) => { if (first) { for (const x of ['depth', 'width', 'dense']) spec[x] = s[x] * (.85 + .3 * part(seed + x)); first = false; } return real(spec, env); };
         try { q.roots = RootPlan.roll(q, { form: p.roots.form, hanging: p.roots.hang ? 'yes' : 'none' }); } finally { RootGen.grow = real; }
         const o = { size: p.plan.size, ...(p.plan.habit ? { habit: p.plan.habit } : {}) }, free = LeafPlan.plan(q, q.gen, q.lg, o); q.plan = LeafPlan.plan(q, q.gen, q.lg, { ...o, full: p.plan.full / free.full * (.8 + .4 * part(seed + 'full')), scale: p.plan.len / free.len * (.9 + .2 * part(seed + 'len')) });
         const f = q.flower = p.flower; q.fplan = FlowerPlan.roll(q, { hold: f.view === 'side' ? f.hold : 'front', flowers: p.fplan.none ? 'none' : 'yes', ...(p.fplan.none ? {} : { spot: p.fplan.groups[0]?.sp, budget: p.fplan.budget }) }); q.uplan = FruitPlan.roll(q, q.fplan, p.uplan.f || FruitPlan.fruit(p, 0), { fruit: p.uplan.none ? 'none' : 'yes', size: p.uplan.size, ripen: p.uplan.ripen });
-        const b = side(q), tall = high(q) / Math.max(1, high(p)), off = (Math.abs(a) > 8 && (b * a < 0 || Math.abs(b) < 5) ? 2 : 0) + ((p.rootsAt.length > 1) !== (q.rootsAt.length > 1) ? 3 : 0) + (tall < .65 || tall > 1.5 ? 1 : 0) + (q.plan.leaves.length < p.plan.leaves.length * .5 ? 1 : 0);
-        if (off < least) { least = off; best = q; }
+        return q;
+      };
+      for (let n = 0; n < TRY && least > 0; n++) {
+        const q = make(n), b = side(q), tall = high(q) / Math.max(1, high(p)), off = (Math.abs(a) > 8 && (b * a < 0 || Math.abs(b) < 5) ? 2 : 0) + ((p.rootsAt.length > 1) !== (q.rootsAt.length > 1) ? 3 : 0) + (tall < .65 || tall > 1.5 ? 1 : 0) + (q.plan.leaves.length < p.plan.leaves.length * .5 ? 1 : 0);
+        if (off < least) { least = off; best = q; chosen = n; }
       }
-      best.kin = p; return best;
+      best = freed(best, () => make(chosen)); best.kin = own; return best;
     });
   }
   // The slow test starts from the plant and invents a planet around it (Case.origin). Here the planet comes first, so the same rule runs the other way, with the same spread:

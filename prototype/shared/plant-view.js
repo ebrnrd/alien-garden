@@ -60,14 +60,14 @@ const PlantView = (() => {
   const bake = (l, size) => { const geo = LS.build(l.v.g, size, l.i + 1), m = LeafShade.bake(geo, l.a); if (geo.g.str === 'single' && geo.g.b.kind === 'radial' && geo.blades.length) m.pivot = geo.blades[0].x; m.src = { g: l.v.g, size, leaf: l.i + 1 }; return m; };
   // A young leaf stands along its stem and leans out as it grows. How far it may lean in: less on a fat body, not at all where that would put it into the soil or a wall.
   function lift(C, l) {
-    if (l.f !== undefined) return 0.25; const r = l.map.reach / C.PX, low = GROUND - 3; let k = 0; if (l.y + Math.sin(l.a) * r > low) return 0;      // it lies on the soil anyway
-    for (; k < 0.75; k += 0.05) { const a = l.a - l.lean * (k + 0.05), x = l.x + Math.cos(a) * r, y = l.y + Math.sin(a) * r, more = l.y + Math.sin(a - Math.sign(l.lean) * 0.5) * r; if (Math.max(y, more) > low || x < 1 || x > CW - 1 || y < 1) break; } return k;      // the whole way it swings has to be free, and a bit more: its stem may still be moving
+    if (l.f !== undefined) return 0.25; const r = l.map.reach / C.PX, low = GROUND - 3, wall = Walls.of(C.p); let k = 0; if (l.y + Math.sin(l.a) * r > low) return 0;      // it lies on the soil anyway
+    for (; k < 0.75; k += 0.05) { const a = l.a - l.lean * (k + 0.05), x = l.x + Math.cos(a) * r, y = l.y + Math.sin(a) * r, more = l.y + Math.sin(a - Math.sign(l.lean) * 0.5) * r; if (Math.max(y, more) > low || x < wall + 1 || x > CW - wall - 1 || y < 1) break; } return k;      // the whole way it swings has to be free, and a bit more: its stem may still be moving
   }
   // a leaf hangs by its own weight, but not into the soil or through the walls of the case
   function settle(C, l) {
-    const { PX, W, SOIL } = C, m = l.mv, S = l.map.stalk, B = l.map.reach - S, wide = l.map.H * 0.25;
+    const { PX, W, SOIL } = C, m = l.mv, S = l.map.stalk, B = l.map.reach - S, wide = l.map.H * 0.25, wall = Walls.of(C.p) * PX;
     const out = k => {      // how far it reaches out below, left and right when it hangs k of the way
-      let x = l.x * PX, y = l.y * PX, a = l.a; const o = [y - SOIL, -x, x - W]; for (let i = 0; i < 12; i++) { const stalk = i < 4, d = stalk ? S / 4 : B / 8; a += (stalk ? (S > 2 ? m.restS : 0) / 4 : (m.restB + (S > 2 ? 0 : m.restS)) / 8) * k; x += Math.cos(a) * d; y += Math.sin(a) * d; const h = stalk ? 0 : Math.abs(Math.cos(a)) * wide, v = stalk ? 0 : Math.abs(Math.sin(a)) * wide; o[0] = Math.max(o[0], y + h - SOIL); o[1] = Math.max(o[1], v - x); o[2] = Math.max(o[2], x + v - W); } return o; };
+      let x = l.x * PX, y = l.y * PX, a = l.a; const o = [y - SOIL, wall - x, x - W + wall]; for (let i = 0; i < 12; i++) { const stalk = i < 4, d = stalk ? S / 4 : B / 8; a += (stalk ? (S > 2 ? m.restS : 0) / 4 : (m.restB + (S > 2 ? 0 : m.restS)) / 8) * k; x += Math.cos(a) * d; y += Math.sin(a) * d; const h = stalk ? 0 : Math.abs(Math.cos(a)) * wide, v = stalk ? 0 : Math.abs(Math.sin(a)) * wide; o[0] = Math.max(o[0], y + h - SOIL); o[1] = Math.max(o[1], wall + v - x); o[2] = Math.max(o[2], x + v - W + wall); } return o; };
     const base = out(0); let k = 1; while (k > 0.05 && out(k).some((q, i) => q > Math.max(0, base[i]) + 1)) k -= 0.1; if (k < 0.05) k = 0; m.restB *= k; m.restS *= k;
     if (C.p.care) { const b = m.restB; for (const q of [1, 0.7, 0.4, 0]) { l.slack = q; m.restB = b + q * 1.1 * Math.cos(l.a); if (!out(1).some((z, i) => z > Math.max(0, base[i]) + 1)) break; } m.restB = b; }      // slack: how much further it could hang when it is limp
   }

@@ -16,7 +16,7 @@
   const free = $derived(game.cases.some(isHollow));
 </script>
 
-<Tray title="Seeds" {onclose}>
+<Tray title="Seeds" side="left" {onclose}>
   <div class="seeds">
     {#each { length: MOST_SEEDS }, i}
       {const s = $derived(game.seeds[i])}

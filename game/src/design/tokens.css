@@ -24,6 +24,7 @@
   --text-16: 500 calc(16px / var(--text-zoom)) / calc(21px / var(--text-zoom)) var(--font); /* names, values, large buttons */
   --text-20: 500 calc(20px / var(--text-zoom)) / calc(26px / var(--text-zoom)) var(--font); /* titles */
   --text-24: 500 calc(24px / var(--text-zoom)) / calc(31px / var(--text-zoom)) var(--font); /* the star's name, letters */
+  --text-32: 500 calc(32px / var(--text-zoom)) / calc(41px / var(--text-zoom)) var(--font); /* the letter in the large rings of a computer */
   /* The game's name on its title screen: two lines of six letters from edge to edge, or as high as the page allows. Its box is a container */
   --text-title: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 3.58), 31cqh) / var(--text-zoom)) / 0.92 var(--font);
 
@@ -33,19 +34,20 @@
   --space-8: 8px;
   --space-12: 12px;
   --space-16: 16px;
+  --space-20: 20px; /* only on a computer */
   --space-24: 24px;
 
-  /* ---- lines and corners. Everything is square except a case */
+  /* ---- lines. All corners are square */
   --line: 2px;
   --line-thin: 1px;
   --dash: 4px; /* length of a dash, and of the gap after it */
-  --corner-case: 16px;
 
   /* ---- sizes that several parts share */
   --icon-small: 16px;
   --icon: 24px;
   --icon-large: 32px;
   --square-button: 34px;
+  --button-medium: 40px;
   --button-large: 45px;
   --touch: 44px; /* what a finger needs. Smaller things are easier to hit than they look */
   --top-bar: 52px;
@@ -54,6 +56,16 @@
 
   --rings: 105px; /* the rings of a plant in a list */
   --tray: 480px; /* the widest a tray gets */
+
+  /* ---- only on a computer (design/desktop.ts) */
+  --place: 144px; /* from one place in the bar to the next */
+  --side: 358px; /* the column at the left of the catalogue and the diary */
+  --sidebar: 383px; /* the seeds and the player's menu */
+  --planet-small: 44px; /* a planet in the catalogue's column */
+  --plant-head: 185px; /* the black part of a plant's page */
+  --plant-body: 600px; /* the widest the rings and settings below it get */
+  --rings-row: 140px;
+  --rings-large: 272px;
 
   /* ---- a case: glass, then its base with the label and the settings */
   --case-label: 66px;
@@ -81,6 +93,13 @@
   --layer-bars: 10;
   --layer-panel: 20;
   --layer-message: 30;
+}
+
+/* On a computer (design/desktop.ts) no text is smaller than 12 */
+@media (min-width: 1024px) {
+  :root {
+    --text-10: var(--text-12);
+  }
 }
 
 /* Whoever asks their device for less motion gets none. The moments themselves still happen, only without the way there */

@@ -30,7 +30,7 @@ export interface Plan {
 /** stars: the star of each plant, in order. width, height: the room there is, in pixels */
 export function plan(stars: number[], width: number, height: number): Plan {
   const { size, across: most } = dots(Math.min(width, (height * CASE_WIDTH) / CASE_HEIGHT));
-  const across = 2 * Math.floor(most / 2);
+  const across = 4 * Math.floor(most / 4); // so the room beside it is whole dots too
   const rows = Math.round((CASE_HEIGHT * across) / CASE_WIDTH);
   const half = Math.ceil(width / 2 / size);
   const middles: number[] = [];

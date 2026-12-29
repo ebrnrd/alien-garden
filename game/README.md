@@ -27,7 +27,7 @@ Needs [Node](https://nodejs.org). In this folder:
 | `scripts/` | Tools for building and checking |
 
 ## The plants
-The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them. It does the same with the stars and planets from `../prototype/planet-style`. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.
+The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them, except that it gives plants more room at their sides. It does the same with the stars and planets from `../prototype/planet-style`. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.
 
 Pictures are drawn in the background (`src/engine/painter.worker.ts`, and `heavens.worker.ts` for stars and planets), so the page never stands still for them.
 

@@ -8,15 +8,17 @@
     label: string;
     /** How the value is read out, such as "23°" */
     text?: string;
+    /** Small words at the right, above the line */
+    note?: string;
     onsettle?: (value: number) => void;
   }
-  let { value = $bindable(), min = 0, max = 100, step = 1, label, text, onsettle }: Props = $props();
+  let { value = $bindable(), min = 0, max = 100, step = 1, label, text, note, onsettle }: Props = $props();
   const id = $props.id();
   const part = $derived((value - min) / (max - min));
 </script>
 
 <div class="slider">
-  <label for={id}>{label}</label>
+  <div class="line"><label for={id}>{label}</label>{#if note}<span>{note}</span>{/if}</div>
   <input {id} type="range" {min} {max} {step} bind:value aria-valuetext={text} style:--part={part} onchange={() => onsettle?.(value)} onpointerdown={(event) => event.stopPropagation()} />
 </div>
 
@@ -24,8 +26,14 @@
   .slider {
     min-width: 0;
   }
-  label {
-    display: block;
+  .line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+  }
+  span {
+    font: var(--text-12);
   }
   input {
     appearance: none;

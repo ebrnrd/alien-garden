@@ -18,6 +18,7 @@
   import { brush, letGo, nudge } from '../../game/life.svelte.ts';
   import { isOpen } from '../../game/names.svelte.ts';
   import { speciesOf, starOf } from '../../game/planets.ts';
+  import { desktop } from '../../design/desktop.ts';
   import LivePlant from '../LivePlant.svelte';
   import Finder from './Finder.svelte';
   import { plan } from './plan.ts';
@@ -191,7 +192,8 @@
 <svelte:window onkeydown={(event) => event.key === 'Escape' && searching && !document.querySelector('dialog') && found()} />
 
 <div class="page">
-  <TopBar seeds={game.seeds.length} {onseeds} {onplayer}>
+  <!-- On a computer the seeds and the player are in the bar above; the star's name keeps its row -->
+  <TopBar seeds={desktop.current ? undefined : game.seeds.length} {onseeds} {onplayer}>
     <div class="middle">
       {#if searching}<SearchField label="Search the garden" bind:value={words} />
       {:else if one}

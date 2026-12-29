@@ -12,6 +12,11 @@ scope.onmessage = ({ data: job }) => {
     let canvas = new OffscreenCanvas(1, 1);
     if ('guide' in job) canvas = guidePicture(job);
     else Past.picture(canvas, job);
+    if ('cut' in job && job.cut) {
+      const whole = canvas;
+      canvas = new OffscreenCanvas(job.cut, whole.height);
+      canvas.getContext('2d')!.drawImage(whole, -Math.round((whole.width - job.cut) / 2), 0);
+    }
     const picture = canvas.transferToImageBitmap();
     scope.postMessage({ picture }, [picture]);
   } catch (error) {

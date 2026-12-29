@@ -1,6 +1,7 @@
 <!-- A case in small, to go there. The one in front has a solid line, the others a dashed one. A mark says that a plant is fully grown or dead. -->
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
+  import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { colour, size } from '../../design/measure.ts';
   import { isHollow, type PlantCase } from '../../game/game.svelte.ts';
   import { living } from '../../game/life.svelte.ts';
@@ -23,9 +24,10 @@
     context.globalAlpha = 1;
     if (!alive) return;
     const from = alive.view.canvas;
-    const tall = (W * from.height) / from.width;
+    const tall = (W * CASE_HEIGHT) / CASE_WIDTH;
+    const wide = (tall * from.width) / from.height; // with the room for branches on both sides
     context.imageSmoothingQuality = 'high';
-    context.drawImage(from, 0, H - tall, W, tall);
+    context.drawImage(from, (W - wide) / 2, H - tall, wide, tall);
   };
 </script>
 

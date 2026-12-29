@@ -2,11 +2,14 @@
 //   picture(job, signal): the finished picture. The same job is only drawn once. If the signal says that nobody waits for it any more, it is left out
 //   dots(width): how many dots of the dither fit into that width, and how large one is
 
+import { CW } from 'virtual:engine';
 import type { GuideJob } from './guide.ts';
 
 /** A case is 160 x 216 plant pixels */
 export const CASE_WIDTH = 160;
 export const CASE_HEIGHT = 216;
+/** A plant's canvas is wider: so much more on each side, for branches that reach over it */
+const ROOM = (CW - CASE_WIDTH) / 2;
 
 /** The four kinds of planet that have plants so far */
 export type PlanetKind = 0 | 1 | 2 | 3;
@@ -37,6 +40,8 @@ export interface PictureJob {
   x?: number;
   /** So many dots of soil go on to each side. none: no soil at all, only the plant with its roots */
   side?: number | 'none';
+  /** Only the case itself, so many dots wide, without the room beside it */
+  cut?: number;
 }
 /** Only the soil, under many plants. from: where a plant's picture begins, in dots. at: how many dots of the same ground come before it */
 export interface SoilJob {
@@ -52,6 +57,17 @@ export function dots(width: number) {
   const perPixel = window.devicePixelRatio || 1;
   const size = Math.max(1, Math.round(perPixel)) / perPixel;
   return { size, across: Math.max(16, Math.round(width / size)) };
+}
+
+/** The whole canvas of a plant whose case is that wide: how many dots it has, how many of them come before the case, and where that is in pixels.
+    more(side): how many dots of soil it still needs on each side to fill side pixels beside the case. Whole repeats of the dither, so it goes on without a seam */
+export function reach(width: number) {
+  const { size, across } = dots(width);
+  const px = across / CASE_WIDTH;
+  const before = Math.round(ROOM * px);
+  const all = Math.round(CW * px);
+  const more = (side: number, repeat: number) => Math.max(0, Math.ceil((side / size - before) / repeat) * repeat);
+  return { size, across, px, before, all, left: -before * size, width: all * size, more };
 }
 
 /** What the canvases inside node show at a place of the screen, without the sky: shown again there until the next picture is ready */

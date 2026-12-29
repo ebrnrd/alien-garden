@@ -3,6 +3,7 @@
 <script lang="ts">
   import BottomBar, { type Place } from '../components/BottomBar.svelte';
   import Button from '../components/Button.svelte';
+  import DesktopBar from '../components/DesktopBar.svelte';
   import Fact from '../components/Fact.svelte';
   import Fold from '../components/Fold.svelte';
   import Grid from '../components/Grid.svelte';
@@ -35,8 +36,8 @@
   import Example from './Example.svelte';
 
   const colours = ['black', 'warm-grey', 'white', 'dusk', 'quiet', 'faint'];
-  const texts = [10, 12, 14, 16, 20, 24];
-  const spaces = [2, 4, 8, 12, 16, 24];
+  const texts = [10, 12, 14, 16, 20, 24, 32];
+  const spaces = [2, 4, 8, 12, 16, 20, 24];
   const times: Time[] = ['quick', 'move', 'moment'];
   const plants: { species: string; planet: PlanetKind }[] = [
     { species: '1-0-1', planet: 0 },
@@ -106,8 +107,13 @@
       <Button disabled>Disabled</Button>
       <Button look="outline" icon="back">Outline</Button>
       <Button look="text">Text</Button>
+      <Button size="medium" icon="guide">Medium</Button>
       <Button size="large" wide>Large and wide</Button>
       <Button size="large" look="text" wide>Large text</Button>
+    </Example>
+
+    <Example name="DesktopBar" about="The one bar of a computer, instead of the bars at the top and bottom." full>
+      <DesktopBar current={place} news={['system']} seeds={2} ongo={(x) => (place = x)} />
     </Example>
 
     <Example name="SquareButton" about="Only an icon, with or without a number. Without words there is no dashed shadow." both>
@@ -220,6 +226,7 @@
         {#snippet side()}<div class="rings"><Rings days={[1, 0.9, 0.6, 0.35, 0.8]} seed={2} letter="B" /></div>{/snippet}
       </PlantRow>
       <PlantRow name="Try 2" {...plants[0]} sibling={1} inset><span>4 days</span></PlantRow>
+      <PlantRow name="Large" {...plants[1]} size="large"><span>5 days</span></PlantRow>
       <PlantRow name="Half" {...plants[1]} size="half"><span>5 days</span><Button>Button</Button></PlantRow>
     </Example>
   </div>

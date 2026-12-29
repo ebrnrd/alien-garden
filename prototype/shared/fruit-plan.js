@@ -32,7 +32,7 @@ const FruitPlan = (() => {
     const R0 = Math.max(2, Math.min(mix(...R_OF[size], R('r')) * clamp(Math.pow(tall / 90, 0.35), 0.7, 1.15) * clamp(Math.pow(leaf / 14, 0.3), 0.85, 1.35), tall * 0.2) * k);
     // every flower that could turn into fruit, the best first; the size it can reach there without touching the soil or the walls
     const down = (box.cy + box.bh / 2) / 12, half = Math.max(Math.abs(box.cx) + box.bw / 2, 1) / 12, sag = SAG[size];
-    const list = FlowerPlan.members(q, sag).map(m => { let r = R0 * (0.85 + 0.3 * R('k' + m.g + ':' + m.j)); const room = Math.min(m.x, CW - m.x) - 1; r = Math.min(r, 0.84 * Math.min(room / (up ? mix(half, ext, Math.abs(Math.cos(m.a)) * 0.7) : half), up ? Math.min((m.y - 2) / ext, (GROUND - 2 - m.y) / half) : (GROUND - 2 - m.y) / down));      // some to spare: each fruit is a bit different, and hangs a bit tilted
+    const list = FlowerPlan.members(q, sag).map(m => { let r = R0 * (0.85 + 0.3 * R('k' + m.g + ':' + m.j)); const room = Math.min(m.x - Walls.left(), Walls.right() - m.x) - 1; r = Math.min(r, 0.84 * Math.min(room / (up ? mix(half, ext, Math.abs(Math.cos(m.a)) * 0.7) : half), up ? Math.min((m.y - 2) / ext, (GROUND - 2 - m.y) / half) : (GROUND - 2 - m.y) / down));      // some to spare: each fruit is a bit different, and hangs a bit tilted
       return { ...m, r, score: R('s' + m.g + ':' + m.j) + 0.6 * clamp(r / R0) }; })
       .filter(m => m.r > Math.max(1.8, R0 * 0.5)).sort((a, b) => b.score - a.score);
     // most flowers set fruit, but some were never pollinated; now and then all of them do. A lone flower always does, or the plant would have no fruit.

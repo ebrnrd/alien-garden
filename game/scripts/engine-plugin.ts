@@ -1,11 +1,14 @@
 // The code that draws and grows the plants still lives in ../prototype, because the slow test runs on it.
 // It is made of plain scripts that see each other's names. This plugin joins them, in order, into modules that the game can import:
 // 'virtual:engine' for the plants and the world, 'virtual:heavens' for stars and planets.
-// Nothing in ../prototype is changed. Once the slow test is over, these files can move in here and become modules of their own.
+// Plants get free room on both sides here (ROOM), so their branches aren't cut short at the walls of a case that is wider than its picture.
+// Nothing else in ../prototype is changed. Once the slow test is over, these files can move in here and become modules of their own.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 
+/** In plant pixels, on each side of the 160 of a case. The slow test has none */
+const ROOM = 40;
 const PROTOTYPE = fileURLToPath(new URL('../../prototype/', import.meta.url));
 
 // The order matters: each file only uses names from the ones before it (as in prototype/wireframe/index.html)
@@ -33,7 +36,9 @@ export function engine(): Plugin {
       if (!module) return;
       const parts = module.files.map((file) => {
         this.addWatchFile(PROTOTYPE + file);
-        return `// ---- ${file}\n${withoutNode(readFileSync(PROTOTYPE + file, 'utf8'))}`;
+        const code = withoutNode(readFileSync(PROTOTYPE + file, 'utf8'));
+        if (file === 'shared/stem-engine.js' && !code.includes('const CW = 160,')) this.error('The width of a case has moved: give plants their room some other way');
+        return `// ---- ${file}\n${code.replace('const CW = 160,', `const CW = ${160 + 2 * ROOM},`)}`;
       });
       // In a worker there is no page. All the drawing code wants from one is a canvas
       const page = `if (typeof document === 'undefined') globalThis.document = { createElement: () => new OffscreenCanvas(1, 1) };`;

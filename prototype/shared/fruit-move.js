@@ -55,7 +55,7 @@ const FruitMove = (() => {
       let [x, y] = LeafPlan.spot(p, ps, l), a = ps.abs[l.seg] + l.rel; const m = l.mv, S = l.map.stalk / PX, B = l.map.reach / PX - S, wide = l.map.H * 0.25 / PX, stalky = l.map.stalk > 2, o = [y, x, x];
       for (let i = 0; i < 10; i++) { const st = i < 2, d = st ? S / 2 : B / 8; a += st ? (stalky ? m.restS / 2 : 0) : (m.restB + (stalky ? 0 : m.restS)) / 8; x += Math.cos(a) * d; y += Math.sin(a) * d; const h = st ? 0 : Math.abs(Math.cos(a)) * wide, v = st ? 0 : Math.abs(Math.sin(a)) * wide; o[0] = Math.max(o[0], y + h); o[1] = Math.min(o[1], x - v); o[2] = Math.max(o[2], x + v); } return o;
     }, tips = leaves.map(l => reach(l, ps0));
-    const out = (x, y, x0, y0) => (y > GROUND - 1 && y > y0 + 0.3) || (x < 1 && x < x0 - 0.3) || (x > CW - 1 && x > x0 + 0.3), blame = (i, hit) => { const up = new Set(); for (; i >= 0; i = segs[i].parent) up.add(i); for (const l of L) if (l.s > 0 && l.way.some(k => up.has(k))) hit.add(l); };
+    const wall = Walls.of(p), out = (x, y, x0, y0) => (y > GROUND - 1 && y > y0 + 0.3) || (x < wall + 1 && x < x0 - 0.3) || (x > CW - wall - 1 && x > x0 + 0.3), blame = (i, hit) => { const up = new Set(); for (; i >= 0; i = segs[i].parent) up.add(i); for (const l of L) if (l.s > 0 && l.way.some(k => up.has(k))) hit.add(l); };
     for (let z = 0; z < 16; z++) {
       p.droop = total(); const ps = pose(p, 1, false), hit = new Set();
       for (let i = 0; i < n; i++) if (out(ps.ex[i], ps.ey[i], ps0.ex[i], ps0.ey[i])) blame(i, hit);

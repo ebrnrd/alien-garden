@@ -10,6 +10,7 @@
 //   uncover(node): the opposite, for a cover over something new
 //   grow: a picture grows out of a smaller one on the page, and back into it
 //   rise: a tray comes up from the bottom edge
+//   slide: a sidebar comes in from its edge
 //   push(): how something moves that a rising panel pushes up, for element.animate()
 //   stay: what is being replaced waits underneath until the new thing has dissolved in
 //   time('move'): a time from tokens.css in milliseconds, for motion that is worked out in code. 0 when less motion is wanted
@@ -116,6 +117,8 @@ export function grow(node: HTMLElement, { from }: { from: () => Small | undefine
 }
 
 export const rise = (_: HTMLElement) => ({ duration: time('move'), easing: glide, css: (t: number) => `translate: 0 ${(1 - t) * 100}%` });
+
+export const slide = (_: HTMLElement, { side }: { side: 'left' | 'right' }) => ({ duration: time('move'), easing: glide, css: (t: number) => `translate: ${(side === 'left' ? -1 : 1) * (1 - t) * 100}% 0` });
 
 /** The same time and pace as rise */
 export const push = (): KeyframeAnimationOptions => ({ duration: time('move'), easing: 'cubic-bezier(0.33, 1, 0.68, 1)' });

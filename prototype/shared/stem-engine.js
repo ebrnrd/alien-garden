@@ -8,7 +8,8 @@
 // ---------------------------------------------------------------------------
 //  Case (all sizes in plant pixels)
 // ---------------------------------------------------------------------------
-const CW = 160, CH = 216, GROUND = 144, CEIL = 3, LW = 1;   // soil = bottom third; constant line width
+const CW = 160, BW = 160, WALL = (CW - BW) / 2, CH = 216, GROUND = 144, CEIL = 3, LW = 1;   // soil = bottom third; constant line width. BW: the width plants are sized to. The game makes CW larger. The walls stay where they were, but a plant that met one can be grown again without them (Kinds)
+const Walls = { open: false, left: () => Walls.open ? 0 : WALL, right: () => CW - Walls.left(), of: p => p.free ? 0 : WALL };      // of: for a plant that is there already
 const STEM_BUDGET = 40, SEG_BUDGET = 900;
 
 const isAlien = v => v[0] === '*';
@@ -176,8 +177,8 @@ function build(P, seed) {
       h += wrapA(tgt - h) * pull;
       // boundaries: ceiling, walls, soil
       if (y < CEIL + 7 && Math.sin(h) < 0) { ceilinged = true; h += wrapA((Math.cos(h) >= 0 ? 0 : Math.PI) - h) * 0.7; }
-      if (x < 4 && Math.cos(h) < 0) h += wrapA(UP - h) * 0.6;
-      if (x > CW - 4 && Math.cos(h) > 0) h += wrapA(UP - h) * 0.6;
+      if (x < Walls.left() + 4 && Math.cos(h) < 0) h += wrapA(UP - h) * 0.6;
+      if (x > Walls.right() - 4 && Math.cos(h) > 0) h += wrapA(UP - h) * 0.6;
       if (!o.runner && !o.dive && y > GROUND - 2 && Math.sin(h) > 0) h += wrapA(UP - h) * 0.6;
       // curve: offsets that don't accumulate
       if (cv === 'zig-zag') off = (i % 2 ? 1 : -1) * 0.28 * ck;
@@ -191,8 +192,8 @@ function build(P, seed) {
       let atWall = false;
       if (!o.headFn) {
         const nx = x + Math.cos(sh) * L, ny = y + Math.sin(sh) * L; let kk = 1;
-        if (nx < 1) kk = Math.min(kk, (x - 1) / (x - nx));
-        if (nx > CW - 1) kk = Math.min(kk, (CW - 1 - x) / (nx - x));
+        if (nx < Walls.left() + 1) kk = Math.min(kk, (x - Walls.left() - 1) / (x - nx));
+        if (nx > Walls.right() - 1) kk = Math.min(kk, (Walls.right() - 1 - x) / (nx - x));
         if (ny < 1) kk = Math.min(kk, (y - 1) / (y - ny));
         if (kk < 1) { if (kk < 0.1) break; L *= kk; atWall = true; }
       }
@@ -410,7 +411,7 @@ function build(P, seed) {
     const lenL = bg('runLeft', 0.35, 1.1), lenR = bg('runRight', 0.35, 1.1), rise = bg('rise', -0.35, 0.1), shoots = bg('shoots', 0.6, 1.8);
     for (const sd of [-1, 1]) {
       const lk = sd < 0 ? lenL : lenR, nn = Math.max(3, Math.round(N * 1.1 * lk));
-      axis({ ...base, x: cx + sd * 2, heading: sd > 0 ? -0.25 + rise : Math.PI + 0.25 - rise, nodes: nn, inter: (CW * 0.42) / (N * 1.1), path: 'creep' + sd, mains: 2, side: sd,
+      axis({ ...base, x: cx + sd * 2, heading: sd > 0 ? -0.25 + rise : Math.PI + 0.25 - rise, nodes: nn, inter: (BW * 0.42) / (N * 1.1), path: 'creep' + sd, mains: 2, side: sd,
              target: () => (sd > 0 ? -0.15 + rise * 0.5 : Math.PI + 0.15 - rise * 0.5), gtrop: 0.25, branchZone: () => true, branchK: 1.3 * shoots,
              branchTarget: () => () => UP, branchGtrop: 0.3 });
     }
@@ -430,7 +431,7 @@ function build(P, seed) {
     const m = bgi('runners', 2, 4), lenK = bg('runLength', 0.6, 1.3);
     for (let j = 0; j < m; j++) {
       const sd = sgn(j), hd = j < 2 ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? -0.35 : Math.PI + 0.35);
-      axis({ ...base, x: cx, heading: hd, nodes: Math.max(3, Math.round(7 * lenK * (j < 2 ? 1 : 0.6))), inter: CW * 0.075, path: 'run' + j, side: sd, runner: true, pinned: true, mains: m,
+      axis({ ...base, x: cx, heading: hd, nodes: Math.max(3, Math.round(7 * lenK * (j < 2 ? 1 : 0.6))), inter: BW * 0.075, path: 'run' + j, side: sd, runner: true, pinned: true, mains: m,
              target: () => hd, gtrop: 0.8, noLeaves: true });
     }
   } else if (f === 'climber') {
@@ -541,7 +542,7 @@ function build(P, seed) {
     const M = bgi('arches', 2, 5), rK = bg('archSize', 0.25, 0.5), turn = bg('archTightness', 3.2, 7), decay = bg('archShrink', 0.6, 0.95);
     const shootK = bg('shoots', 0.15, 0.9), shootL = bg('shootLength', 0.2, 0.7), both = RG('body:archBoth') < 0.4;
     const sd = oneSide;
-    let x0 = cx - sd * CW * bg('startOffset', 0.1, 0.3), sc = 1, birth0 = 0;
+    let x0 = cx - sd * BW * bg('startOffset', 0.1, 0.3), sc = 1, birth0 = 0;
     rootsAt.push({ x: x0, birth: 0 });
     for (let j = 0; j < M; j++) {
       const r = H * rK * sc * (0.85 + 0.3 * R('ar' + j)), n = Math.max(5, Math.round(N * 0.8 * sc)), L = Math.PI * r * 1.1 / n, tj = turn * (0.85 + 0.3 * R('at' + j));
@@ -552,12 +553,12 @@ function build(P, seed) {
       const [ex, ey] = endOf(last);
       if (ey < GROUND - 3) break;
       rootsAt.push({ x: ex, at: last });
-      if (j === 0 && both && (sd > 0 ? rootsAt[0].x : CW - rootsAt[0].x) > 1.8 * r) {
+      if (j === 0 && both && (sd > 0 ? rootsAt[0].x - WALL : CW - WALL - rootsAt[0].x) > 1.8 * r) {
         const lb = axis({ ...base, x: rootsAt[0].x, heading: UP - sd * 0.2, nodes: n, inter: L * 0.8, path: 'archB', mains: M + 1, side: -sd, dive: true, stopAtSoil: true, anchored: true,
                           gtrop: 0.5, birth: PL * 3, curve: softCurve, target: u => UP - sd * Math.min(2.7, tj * u), bareBelow: 0.1, branchZone: () => false });
         if (lb >= 0 && endOf(lb)[1] >= GROUND - 3) rootsAt.push({ x: endOf(lb)[0], at: lb });
       }
-      if (ex < 10 || ex > CW - 10) break;
+      if (ex < WALL + 10 || ex > CW - WALL - 10) break;
       x0 = ex; sc *= decay; birth0 = segs[last].birth + PL * 2;
     }
   } else if (f === 'stilt') {
@@ -673,7 +674,7 @@ function build(P, seed) {
     // Fleshy, woody and soft stems can all coil. No two loops match: each has its own size, spacing and roundness, blended
     // smoothly into the next, while the coil as a whole swells or tapers and its axis wanders.
     const lying = dir === 'sideways then up', tilt = dir === 'down then up' ? oneSide * bg('tilt', 0.35, 0.8) : 0, sd = oneSide;
-    const room = lying ? CW - 24 : Math.min(Math.max(H * 1.2, 70), GROUND - CEIL - 14);
+    const room = lying ? BW - 24 : Math.min(Math.max(H * 1.2, 70), GROUND - CEIL - 14);
     let b = Math.max(7, room * bg('loopSize', 0.08, 0.18)), T = bgi('turns', 2, 5);
     const pitch = bg('pitch', 0.22, 0.6), a = b * pitch, vSize = bg('loopVariety', 0.2, 0.55), vGap = bg('spacingVariety', 0.2, 0.7), swell = bg('swell', -0.45, 0.45);
     const wander = lying ? 0 : bg('wander', 0.1, 0.6), endPh = bg('lastLoop', 0.3, 0.7);
@@ -699,9 +700,9 @@ function build(P, seed) {
     if (!lying) { const dip = Math.max(0, ...pts.slice(4).map(p => p[1] - pts[0][1] + b * 0.35)); pts.forEach((p, k) => { p[1] -= dip * smooth(k / 6); }); }
     // sized to the case, around its base
     const box = i => { const v = pts.map(p => p[i]); return [Math.min(...v), Math.max(...v)]; };
-    const [wx0, wx1] = box(0), [wy0, wy1] = box(1), fitK = Math.min(1, (CW - 24) / (wx1 - wx0), (lying ? GROUND - CEIL - 14 : room) / (wy1 - wy0));
+    const [wx0, wx1] = box(0), [wy0, wy1] = box(1), fitK = Math.min(1, (BW - 24) / (wx1 - wx0), (lying ? GROUND - CEIL - 14 : room) / (wy1 - wy0));
     b *= fitK;
-    const midX = (wx0 + wx1) / 2 * fitK, half = (wx1 - wx0) / 2 * fitK, X0 = Math.max(12 + half, Math.min(CW - 12 - half, cx)) - midX, y0 = pts[0][1];
+    const midX = (wx0 + wx1) / 2 * fitK, half = (wx1 - wx0) / 2 * fitK, X0 = Math.max(WALL + 12 + half, Math.min(CW - WALL - 12 - half, cx)) - midX, y0 = pts[0][1];
     for (const p of pts) { p[0] = p[0] * fitK + X0; p[1] = GROUND + 1 + (p[1] - y0) * fitK; }
     rootsAt.push({ x: pts[0][0], birth: 0 });
     const w0 = fleshy ? b * 0.47 * stoutF : undefined, chunks = [];
@@ -820,8 +821,8 @@ function keepAbove(segs) {
       const q = Math.max(-1, Math.min(1, (FLOOR - y) / Math.max(s.len, 0.01))), b = Math.asin(q); let t = (Math.cos(a) >= 0 ? b : Math.PI - b) - a; t = Math.atan2(Math.sin(t), Math.cos(t)); turn[i] = t; a += t; end = y + Math.sin(a) * s.len; if (s.ang != null) s.ang += t;
     }
     const X = x + Math.cos(a) * s.len;      // at a wall of the case it turns up along the wall
-    if ((X < 1 || X > CW - 1) && y <= GROUND + 0.5 && !s.anchored && !s.noLoad && !body[i]) {
-      const c = Math.max(-1, Math.min(1, ((X < 1 ? 1.5 : CW - 1.5) - x) / Math.max(s.len, 0.01))), b = -Math.acos(c), t = Math.atan2(Math.sin(b - a), Math.cos(b - a)); turn[i] += t; a += t; end = y + Math.sin(a) * s.len; if (s.ang != null) s.ang += t;
+    if ((X < Walls.left() + 1 || X > Walls.right() - 1) && y <= GROUND + 0.5 && !s.anchored && !s.noLoad && !body[i]) {
+      const c = Math.max(-1, Math.min(1, ((X < Walls.left() + 1 ? Walls.left() + 1.5 : Walls.right() - 1.5) - x) / Math.max(s.len, 0.01))), b = -Math.acos(c), t = Math.atan2(Math.sin(b - a), Math.cos(b - a)); turn[i] += t; a += t; end = y + Math.sin(a) * s.len; if (s.ang != null) s.ang += t;
     }
     ex[i] = x + Math.cos(a) * s.len; ey[i] = end;
   }

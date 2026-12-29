@@ -230,7 +230,7 @@ function strokeAt(view: View, { clientX, clientY }: { clientX: number; clientY: 
 /** What lies under the finger shivers: from now on it touches the plant. Ends when the finger moves on or is lifted */
 export function nudge(view: View, { clientX, clientY }: { clientX: number; clientY: number }) {
   clearInterval(shiver);
-  const far = view.canvas.getBoundingClientRect().width / 12;
+  const far = view.canvas.getBoundingClientRect().height / 16;
   let step = 0;
   shiver = setInterval(() => {
     strokeAt(view, { clientX: clientX + far * Math.sin((step / 10) * 2 * Math.PI), clientY });
