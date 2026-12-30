@@ -256,10 +256,10 @@ export function skip(hours: number) {
 const openWorld = (done: unknown[]) => {
   log = World.open({ ...$state.snapshot(game.world), hard: (n, p) => starOf(n).planets[p].hard, words: names, planets: (n) => starOf(n).planets.length }, done);
 };
-/** The same start as in the wireframe: a growing plant, a fully grown one, an empty case, two seeds, and some plants in the diary */
-export function startAgain(size = 50) {
+/** others: for testing, with stars that no other game has. Otherwise the same start as in the wireframe: a growing plant, a fully grown one, an empty case, two seeds, and some plants in the diary */
+export function startAgain({ size = 50, others = false } = {}) {
   life.forgetAll();
-  openStars();
+  openStars({ old: 0, made: {}, ...(others && { seed: Math.floor(Math.random() * 1e6) }) });
   const t = Date.now();
   const leaves = t + 6 * DAY + 4 * HOUR;
   Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - STAY - (FIRST - 1) * (STAY + HOUR) }, next: 1, seeds: [], at: 0, past: [], seen: `${FIRST}`, cases: [emptyCase(), emptyCase(), emptyCase()] });

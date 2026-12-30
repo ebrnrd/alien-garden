@@ -16,7 +16,7 @@ const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
 const FILES = {
   recipes: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && Array.isArray(x.recipes) },
   labels: { module: '\0virtual:heavens', isRight: (x: unknown) => isObject(x) && Object.values(x).every((l) => isObject(l) && typeof l.name === 'string' && typeof l.in === 'string') },
-  stars: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && isObject(x.planets) && Object.values(x.planets).every((n) => typeof n === 'number' && n >= 0) },
+  stars: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && typeof x.seed === 'number' && isObject(x.planets) && Object.values(x.planets).every((n) => typeof n === 'number' && n >= 0) },
   names: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && [x.first, x.second].every((words) => Array.isArray(words) && words.length) && Array.isArray(x.stars) },
 };
 type Name = keyof typeof FILES;

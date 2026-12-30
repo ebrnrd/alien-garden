@@ -427,7 +427,7 @@ Discussed 2026-12-30. The Labels and Names pages and the start of the Stars page
 - Pages: Labels, Names (stars, planets, words for plants), Stars (types), Coming up (the next stars as the game would make them), Texts, Numbers. Order: Labels, Names, Coming up, then the rest.
 - A label can be switched off, not deleted, because recipes and saved stars refer to it. A new label combines looks that exist; a new kind of ground or cloud has to be drawn first.
 - Stepping in: make a star or one planet again, or set its labels, climate or name by hand. Only what was changed is saved; the rest stays by rule. Not possible once the ship has arrived.
-- For that, all games need the same stars. Today every new game draws its own (`world.seed` in `game.svelte.ts`).
+- **All games have the same stars** (built 2026-12-30): they follow from `seed` in `content/stars.json`, and another number gives a whole new list. The simulated players still differ from game to game. For testing, the game's menu has "Start again with other stars". Beginning at star 3 is only for testing, so there is something to find already (`FIRST` in `game.svelte.ts`). **The real game begins at star 1** (user, 2026-12-30), with one calendar shared by all players, which comes with the server.
 - A star nobody touched can still change until the ship arrives, when recipes or labels change. "Keep it like this" would fix it.
 
 **The Labels page** (built 2026-12-30, awaits verdict; in the recipe tool, `game/tools/recipes`)

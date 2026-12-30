@@ -21,6 +21,7 @@
     <Button onclick={next}>{isTravelling() ? 'To the arrival' : 'To the departure'}</Button>
     <Button disabled={game.seeds.length >= MOST_SEEDS} onclick={() => takeSeed()}>Get an unknown seed</Button>
     <Button onclick={() => (startAgain(), onclose())}>Start again</Button>
+    <Button onclick={() => (startAgain({ others: true }), onclose())}>Start again with other stars</Button>
   </div>
 </Tray>
 

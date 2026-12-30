@@ -52,6 +52,8 @@ interface SavedPlanet {
   shared?: Shared | null;
 }
 export interface SavedStars {
+  /** Only for testing: this game has stars of its own, made from this number. Missing: the same stars as every other game */
+  seed?: number;
   /** Stars up to this number are from before planets were made by rule */
   old: number;
   made: Record<number, SavedPlanet[]>;
@@ -87,6 +89,7 @@ export function openStars(from: SavedStars = { old: 0, made: {} }) {
   stars.clear();
 }
 export const savedStars = () => saved;
+const seedOf = () => saved.seed ?? rules.seed;
 /** Makes all stars up to this one that aren't there yet. True if any has to be saved */
 export function arrive(star: number): boolean {
   for (let n = saved.old + 1; n <= star; n++) planetsAt(n);
@@ -101,7 +104,7 @@ function namesOf(n: number): NameSet {
   for (let k = 1; k <= n; k++)
     if (!all[k]) {
       unsaved = true;
-      all[k] = nextSet(names, Object.values(all), `${game.world.seed}:${k}`);
+      all[k] = nextSet(names, Object.values(all), `${seedOf()}:${k}`);
     }
   return all[n];
 }
@@ -109,8 +112,8 @@ function planetsAt(n: number): SavedPlanet[] {
   return (saved.made[n] ??= (() => {
     unsaved = true;
     const pool = labelsOn();
-    const count = countOf(rules, hash(`${game.world.seed}:${n}:count`));
-    const seeds = Array.from({ length: count }, (_, p) => Math.floor(1e9 * hash(`${game.world.seed}:${n}:${p}`))); // far apart: seeds that are close give planets that are alike
+    const count = countOf(rules, hash(`${seedOf()}:${n}:count`));
+    const seeds = Array.from({ length: count }, (_, p) => Math.floor(1e9 * hash(`${seedOf()}:${n}:${p}`))); // far apart: seeds that are close give planets that are alike
     // Each planet starts with another label, so they all differ
     const firsts = shuffled(pool, (l) => hash(`${seeds[0]}:${l}`));
     return seeds
@@ -161,7 +164,7 @@ const oldOnes = (n: number): Rest[] =>
     .map((kind) => ({ kind, light: Kinds.LIGHT[kind], hard: Kinds.HARD[kind], ...OLD[kind], plant: () => kind }));
 
 export function starOf(n: number): Star {
-  void game.world.seed; // a new game has other stars: the pages look again
+  void game.world.seed; // a new game can have other stars: the pages look again
   let star = stars.get(n);
   if (!star) {
     const { brightness } = STARS[n % 4];

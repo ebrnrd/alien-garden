@@ -27,7 +27,7 @@ class Store {
   labels = $state.raw<Labels>({});
   /** Replaced as a whole too */
   names = $state.raw<Names>({ first: [], second: [], stars: [] });
-  stars = $state.raw<StarRules>({ planets: {} });
+  stars = $state.raw<StarRules>({ seed: 0, planets: {} });
   state = $state<'loading' | 'saved' | 'saving' | 'failed' | 'elsewhere'>('loading');
   #past = $state.raw<string[]>([]);
   #future = $state.raw<string[]>([]);

@@ -120,18 +120,20 @@ export function recipeOf<T extends { id: string }>(fitting: T[], share: number, 
 // ---- stars
 /** content/stars.json */
 export interface StarRules {
+  /** All stars follow from it, so they are the same in every game. Another number gives a whole new list of stars */
+  seed: number;
   /** How often a star has this many planets, compared with the other numbers */
   planets: Record<string, number>;
 }
 export const FEWEST = 2;
 /** The chance of each number of planets, 0 to 1. With all at nothing every star has three */
-export function chancesOf({ planets }: StarRules): { count: number; chance: number }[] {
+export function chancesOf({ planets }: Pick<StarRules, 'planets'>): { count: number; chance: number }[] {
   const all = Array.from({ length: PLANETS - FEWEST + 1 }, (_, i) => ({ count: FEWEST + i, weight: Math.max(0, planets[FEWEST + i] ?? 0) }));
   const sum = all.reduce((a, { weight }) => a + weight, 0);
   return all.map(({ count, weight }) => ({ count, chance: sum ? weight / sum : +(count === 3) }));
 }
 /** luck: from 0 to 1 */
-export function countOf(rules: StarRules, luck: number): number {
+export function countOf(rules: Pick<StarRules, 'planets'>, luck: number): number {
   const all = chancesOf(rules).filter(({ chance }) => chance > 0);
   return (all.find(({ chance }) => (luck -= chance) < 0) ?? all.at(-1)!).count;
 }
