@@ -3,7 +3,7 @@
   import { PlanetRules } from 'virtual:heavens';
   import LabelPicker from './LabelPicker.svelte';
   import { problem } from './planets.ts';
-  import { blocked, MODES, PARTS, SETTINGS, state } from './settings.ts';
+  import { blocked, MODES, PARTS, SETTINGS, state, swatch } from './settings.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
   let { recipe, copy, remove }: { recipe: Recipe; copy: () => void; remove: () => void } = $props();
@@ -64,7 +64,7 @@
       <button class="x" aria-label="Leave {setting.name} to the climate" title="Leave it to the climate" onclick={() => change(`${key}:gone`, (r) => delete r.rules[key])}>×</button>
       <div class="chips">
         {#each rule.values as value (value)}
-          <button class="chip" aria-label="Remove {setting.values[value] ?? value}" onclick={() => change(`${key}:-${value}`, (r) => (r.rules[key].values = r.rules[key].values.filter((v) => v !== value)))}>{setting.values[value] ?? value} ×</button>
+          <button class="chip" aria-label="Remove {setting.values[value] ?? value}" onclick={() => change(`${key}:-${value}`, (r) => (r.rules[key].values = r.rules[key].values.filter((v) => v !== value)))}>{#if swatch(key, value)}<i style:background={swatch(key, value)}></i>{/if}{setting.values[value] ?? value} ×</button>
         {/each}
         {#if rule.values.length < Object.keys(setting.values).length}
           <select aria-label="Add a value to {setting.name}" value="" onchange={(e) => { const value = e.currentTarget.value; e.currentTarget.value = ''; if (value) change(`${key}:+${value}`, (r) => r.rules[key].values.push(value)); }}>
@@ -102,5 +102,6 @@
   .rule { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 6px; align-items: center; border-top: 1px solid #ddd; padding-top: 8px; }
   .rule.off strong { text-decoration: line-through; }
   .rule .chips, .rule p { grid-column: 1 / -1; }
+  .chip i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border: 1px solid #111; }
   .x { border-color: transparent; padding: 2px 7px; }
 </style>

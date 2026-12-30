@@ -17,7 +17,7 @@ const FruitPlan = (() => {
   // a flowering plant without fruit: its seeds are dust, or it spreads by its bulbs
   const NO_FRUIT = { woody: 0.2, herb: 0.4, climber: 0.6, succulent: 0.8, geophyte: 0.8 }, noneOdds = gen => NO_FRUIT[gen.type];
   // the plant's fruit: one design for the whole plant, its hue from the stem, its shape nudged by the habitat and by the flower it grew from
-  const fruit = (plant, n = 0, flower = plant.flower) => FruitGen.roll(h32(plant.seed + ':fruit:' + n) % 1e6, { stemHue: FlowerPlan.stemHue(plant), bias: FruitHabitat.bias(plant.gen.habitat, flower), parts: FruitHabitat.count(flower) });
+  const fruit = (plant, n = 0, flower = plant.flower, fixed = {}) => FruitGen.roll(h32(plant.seed + ':fruit:' + n) % 1e6, { stemHue: FlowerPlan.stemHue(plant), bias: FruitHabitat.bias(plant.gen.habitat, flower), parts: FruitHabitat.count(flower), ...fixed });
 
   // opts: { fruit: 'none' | 'yes', size, ripen }: fixed by hand; otherwise rolled
   function roll(plant, q, f, opts = {}) {

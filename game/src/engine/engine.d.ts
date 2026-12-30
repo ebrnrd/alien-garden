@@ -136,6 +136,13 @@ declare module 'virtual:engine' {
     rndOf(seed: string): (key: string) => number;
     habitatProbs(what: string, before: Record<string, string>): number[];
   };
+  export const LeafColor: {
+    /** Families of hues: the middle in degrees, half the width, how often it comes */
+    FAMILIES: Record<string, { at: number; wide: number; w: number }>;
+    hex(light: number, strength: number, hue: number): string;
+    /** The strongest colour a screen can show */
+    most(light: number, hue: number): number;
+  };
   export const RootPlan: { describe(shape: Shape): string };
   /** What the guide has to know to find the right place on a plant. ps: where its stems are, by number */
   export interface GuideView extends View {

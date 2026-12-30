@@ -22,7 +22,10 @@ const Recipes = (() => {
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
     sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['none', 'few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
     roots: { name: 'Roots', values: { ...RootGen.LAYOUTS, breathing: RootGen.AIR.breathing, buttress: RootGen.AIR.buttress } }, rdeep: { name: 'Root depth', values: same(['shallow', 'medium', 'deep']) }, rwide: { name: 'Root width', values: same(['narrow', 'medium', 'wide']) }, rdense: { name: 'Root density', values: same(['sparse', 'normal', 'dense']) },
-    hanging: { name: 'Hanging roots', values: { yes: 'yes', none: 'none' } }, flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none' } },
+    hanging: { name: 'Hanging roots', values: { yes: 'yes', none: 'none' } },
+    flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none', one: 'one', few: 'two or three', some: 'some', many: 'many' } }, fsize: { name: 'Flower size', values: same(['tiny', 'medium', 'large', 'huge']) }, flook: { name: 'Flower shape', values: { ...FlowerGen.LOOKS, ...FlowerGen.SIDE } },
+    chue: { name: 'Leaf colour', values: same([...Object.keys(LeafColor.FAMILIES), 'grey']) }, cstrength: { name: 'Leaf colour strength', values: LeafColor.STRENGTH }, cpair: { name: 'Leaf colour pair', values: LeafColor.PAIRS },
+    shue: { name: 'Stem colour', values: { leaves: 'as the leaves', ...same([...Object.keys(LeafColor.FAMILIES), 'grey']) } }, fhue: { name: 'Flower colour', values: same([...Object.keys(LeafColor.FAMILIES), 'white']) }, uhue: { name: 'Fruit colour', values: same(Object.keys(LeafColor.FAMILIES)) },
   };
   // little is left of these without leaves, so they keep them (as in LeafPlan.prepare)
   const LEAF_BODIED = ['rosette', 'tuft', 'leaf rosette', 'bulb', 'corm', 'tuber', 'rhizome', 'periscope', 'lantern', 'palm-like'];
@@ -92,8 +95,53 @@ const Recipes = (() => {
   function painted(planet, seed, make) {      // the generator picks colours deep inside; for this one plant they pass through the painter
     const c = planet.colour; if (!c || !(c.list && c.list.length) && c.contrast == null) return make(null);
     const P = painter(c, seed), was = [LeafColor.roll, FlowerGen.roll, FruitGen.roll]; LeafColor.roll = (R, o) => P.tones(P.hues(was[0](R, P.strength && !(o && o.strength) ? { ...o, strength: P.strength } : o), 'pair' + (o && o.strength === 'calm' ? 'stem' : 'leaf')));
-    if (P.on && !c.free) { FlowerGen.roll = (s, o = {}) => was[1](s, { ...o, hue: P.other('flower'), harmony: 'near' }); FruitGen.roll = (s, o = {}) => was[2](s, { ...o, hue: P.other('fruit') }); }
+    if (P.on && !c.free) { FlowerGen.roll = (s, o = {}) => was[1](s, { ...o, hue: o.hue ?? P.other('flower'), harmony: 'near' }); FruitGen.roll = (s, o = {}) => was[2](s, { ...o, hue: o.hue ?? P.other('fruit') }); }
     try { return make(P); } finally { [LeafColor.roll, FlowerGen.roll, FruitGen.roll] = was; }
+  }
+
+  // ---- the recipe's colours. They stand above the planet's: a recipe can always overrule what was decided around it
+  const RAW = LeafColor.roll, { FAMILIES, WEIGHTS, family } = LeafColor, within = (fam, r) => turn(FAMILIES[fam].at + (r * 2 - 1) * FAMILIES[fam].wide);
+  const recolour = (q, D, L) => ({ ...q, D, L, dark: hex(...D), light: hex(...L) }), greyed = q => recolour(q, [q.D[0], 0.004, q.D[2]], [q.L[0], 0.004, q.L[2]]);
+  // leaf colours pass through here for this one plant, on their way out of the generator
+  function dyed(rules, keep, make) {
+    if (!['chue', 'cstrength', 'cpair'].some(k => rules[k])) return make();
+    const was = LeafColor.roll; LeafColor.roll = (R, o = {}) => {
+      const q = was(R, o), fam = was === RAW ? LeafColor.rolled(R) : family(q.D[2]), hue = keep('chue', fam, undefined, v => FAMILIES[v] ? FAMILIES[v].w : 0.6), strength = keep('cstrength', q.strength, undefined, v => WEIGHTS.strength[v]), pair = keep('cpair', q.kind, undefined, v => WEIGHTS.pair[v]);
+      const out = hue === fam && strength === q.strength && pair === q.kind ? q : (rules.chue ? RAW : was)(R, { ...o, strength, pair, ...(hue === 'grey' || hue === fam && !rules.chue ? {} : { hue }) }); return hue === 'grey' ? greyed(out) : out;
+    };
+    try { return make(); } finally { LeafColor.roll = was; }
+  }
+  // stems get their colours once the plant stands; its flowers and roots then follow the stem, as always
+  function stems(p, keep, R) {
+    const main = p.look[p.look.main].c, s = main.D[1] > main.L[1] ? main.D : main.L, now = main === p.lg.c ? 'leaves' : s[1] < 0.02 ? 'grey' : family(s[2]), want = keep('shue', now); if (want === now) return want;
+    const h = FAMILIES[want] && within(want, R('shue:at'));
+    for (const k in p.look) { const l = p.look[k]; if (!l || !l.c) continue; const c = l.c, dye = ([L, C]) => [L, Math.min(Math.max(C, 0.075), most(L, h) * 0.95), h]; l.c = want === 'leaves' ? p.lg.c : want === 'grey' ? greyed(c) : recolour(c, dye(c.D), dye(c.L)); }
+    p.roots.c = RootGen.colors(LeafShape.keyed(p.numb + 31), p.look[p.roots.kind].c); return want;
+  }
+  // white: the pattern stays, in a pale tint, or a flower that is mostly pattern wouldn't look white. The heart keeps its colour
+  const paler = (c, k) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(c.slice(i, i + 2), 16)) * k).toString(16).padStart(2, '0')).join('');
+  const whitened = c => { const [second, dark2] = c.harmony === 'pale' ? [c.main, c.dark] : [c.second, c.dark2]; return { ...c, main: hex(0.965, 0.012, c.hue), dark: hex(0.72, 0.035, c.hue), second: paler(second, 0.4), dark2: paler(dark2, 0.6) }; };
+
+  // ---- the recipe's flowers. The climate decides between few big and many tiny ones; a recipe can take size and number apart
+  const COUNT = { one: [1, 1], few: [2, 3], some: [6, 12], many: [22, 44] }, FSIZE = { tiny: [2, 2.9], medium: [3.1, 4.5], large: [4.8, 7.8], huge: [10, 14] }, SIZE_OF = { few: 'large', middle: 'medium', many: 'tiny' }, BUDGET = { one: 'few', few: 'few', some: 'middle', many: 'many' }, OF_SIZE = { huge: 'few', large: 'few', medium: 'middle', tiny: 'many' };
+  function flowers(p, keep, rules, W, R) {
+    let f = FlowerPlan.flower(p, 0); const looks = FlowerGen.odds(FlowerHabitat.bias(p.gen.habitat)).look, fixed = {}, look = keep('flook', f.look, undefined, v => looks[v] || 0); if (look !== f.look) fixed.look = look;
+    if (rules.fhue) { const now = family(f.c.hue), want = keep('fhue', now); if (want !== now && FAMILIES[want]) fixed.hue = within(want, R('fhue:at')); fixed.white = want === 'white'; }
+    const design = () => { const { white, ...o } = fixed; if (Object.keys(o).length) f = FlowerPlan.flower(p, 0, o); if (white) f = { ...f, c: whitened(f.c) }; p.flower = f; }; design();
+
+    const way = { hold: f.view === 'side' ? f.hold : 'front' }, roll = more => FlowerPlan.roll(p, { ...way, ...more }); let q = p.fplan = roll({});
+    if (!rules.flowers && !rules.fsize) return;
+    const w = FlowerPlan.budgets(p.gen), all = w.few + w.middle + w.many, share = { one: 0.34 * w.few / all, few: 0.66 * w.few / all, some: w.middle / all, many: w.many / all }, big = { huge: 0.03, large: w.few / all, medium: w.middle / all, tiny: w.many / all };
+    const level = q => q.none ? 'none' : q.count < 2 ? 'one' : q.count < 4 ? 'few' : q.count < 13 ? 'some' : 'many', now = level(q), plain = !rules.flowers || rules.flowers.values.every(v => v === 'yes' || v === 'none'), said = plain ? (q.none ? 'none' : 'yes') : now;
+    let many = keep('flowers', said, plain ? ['yes', 'none'] : ['none', ...Object.keys(COUNT)], v => v === 'none' ? q.pNone : (1 - q.pNone) * (v === 'yes' ? 1 : share[v]));
+    if (many !== said) p.fplan = q = roll({ flowers: many === 'none' ? 'none' : 'yes', ...(COUNT[many] ? { budget: BUDGET[many], count: COUNT[many] } : {}) }); if (q.none) return;
+    const size = SIZE_OF[q.budget], want = keep('fsize', size, undefined, v => big[v]); let made = COUNT[many] && many !== said ? { budget: BUDGET[many], count: COUNT[many] } : null;
+    if (want !== size) made = { size: FSIZE[want], ...(plain ? { budget: OF_SIZE[want], ...(want === 'huge' ? { count: [1, 3] } : {}) } : { budget: q.budget, ...(COUNT[many] ? { count: COUNT[many] } : {}) }) };      // without a rule about the number, big ones are few and tiny ones many, as always
+    if (!made) return;
+    q = roll({ flowers: 'yes', ...made }); const few = many === 'few' && made.count === COUNT.few;      // two or three: a plant with a single place for flowers gets a small bunch there, one with more keeps to a single kind of place
+    if (few && q.count < 2) q = roll({ flowers: 'yes', ...made, ...(made = { ...made, count: [3, 3], group: 'umbrella' }) }); else if (few && q.count > 3) q = roll({ flowers: 'yes', ...made, spot: q.spot });
+    p.fplan = q; q.made = made;      // for its siblings
+    if (made.size && f.hold === 'down' && Math.max(...FlowerPlan.members(q, 0).map(m => m.y)) + 1.9 * q.R > GROUND) { fixed.look = f.look; fixed.hold = 'side'; design(); }      // too big to hang: it would reach into the soil
   }
 
   const once = (planet, recipe, seed) => recipe ? painted(planet, seed, P => plant(planet, recipe, seed, P)) : plant(planet, null, seed, null);
@@ -119,19 +167,21 @@ const Recipes = (() => {
     if (W && rules.outline && ['needle', 'ribbon', 'lance', 'oval', 'wide'].every(k => lean[k] === 0)) for (const k in SETTINGS.str.values) if (k !== 'single') lean[k === 'fan' ? 'fan2' : k] = 0;
     if (rules.tip && !soft.tip) for (const k in SETTINGS.tip.values) if (rules.tip.values.includes(k) === (rules.tip.mode !== 'never')) lean[k === 'fork' ? 'forktip' : k] = (lean[k] ?? 1) * 20;
     if (rules.holes && !nudges(rules.holes)) lean.hole = rules.holes.values.includes('none') === (rules.holes.mode === 'never') ? 40 : 0.02;
-    const leaf = n => { const l = LeafShape.roll(n, { flesh, lean, size }), str = soft.str ? l.str : keep('str', l.str); return str === l.str ? l : LeafShape.roll(n, { flesh, lean, size, str }); };
+    const leaf = n => dyed(rules, keep, () => { const l = LeafShape.roll(n, { flesh, lean, size }), str = soft.str ? l.str : keep('str', l.str); return str === l.str ? l : LeafShape.roll(n, { flesh, lean, size, str }); });
     let lg = leaf(numb); const seen = (l, k) => k === 'deco' ? (l.d.pat === 'none' ? 'none' : 'some') : l.b[k], right = l => ['tip', 'holes', 'edge', 'deco'].every(k => !rules[k] || soft[k] || keep(k, seen(l, k)) === seen(l, k));
     for (let i = 1, n = numb; i < LEAF_TRIES && !right(lg); i++) { n = h32(seed + ':look' + i) % 1e6; const l = leaf(n); if (right(l)) { lg = l; numb = n; } }
 
     const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, { like: { numb, lg } }); p.recipe = recipe;
     if (paint) { for (const k in p.look) if (p.look[k] && p.look[k].c && p.look[k].c.wood) p.look[k].c = paint.hues(p.look[k].c, 'wood'); p.roots.c = RootGen.colors(LeafShape.keyed(numb + 31), p.look[p.roots.kind].c); }      // wood has its own way of choosing
-    roots(p, keep, rules, W);
+    const stem = rules.shue && stems(p, keep, R); p.dyed = !!stem;      // dyed: for its siblings
+    roots(p, keep, rules, W); if (stem === 'grey') p.roots.c = greyed(p.roots.c);
     const full = { none: 1, few: 0.45, normal: 1, many: 2 }[many], free = LeafPlan.plan(p, p.gen, p.lg, { full, size: rules.leaf ? size : undefined }), habit = free.habit && keep('habit', free.habit);
     p.plan = habit === free.habit ? free : LeafPlan.plan(p, p.gen, p.lg, { full, habit, size: rules.leaf ? size : undefined });
 
     if (bare) p.plan.leaves = [];      // soft branches on a woody stem grow leaves of their own accord
-    const f = p.flower = FlowerPlan.flower(p, 0), way = { hold: f.view === 'side' ? f.hold : 'front' }; p.fplan = FlowerPlan.roll(p, way); const has = p.fplan.none ? 'none' : 'yes', wish = keep('flowers', has); if (wish !== has) p.fplan = FlowerPlan.roll(p, { ...way, flowers: wish });
-    p.uplan = FruitPlan.roll(p, p.fplan, FruitPlan.fruit(p, 0), {}); return p;
+    flowers(p, keep, rules, W, R);
+    let u = FruitPlan.fruit(p, 0); if (rules.uhue) { const now = family(u.c.hue), want = keep('uhue', now); if (want !== now) u = FruitPlan.fruit(p, 0, p.flower, { hue: within(want, R('uhue:at')) }); }
+    p.uplan = FruitPlan.roll(p, p.fplan, u, {}); return p;
   }
 
   // RootPlan can fix the form and the hanging roots, not depth, width and density. Those are set on the way into RootGen.grow, for this one plant only.

@@ -92,7 +92,7 @@ const FlowerGen = (() => {
     return { seed, look, star, support, petal, n, whorls, heart, heartKind: kind, lip: w0.lip, layers, pattern, paint, c: colours(R, o), spin: R('sn') * 6.283 };
   }
   function rollSide(R, seed, o) {
-    const look = o.look || pick(weights(SIDE, o), R('lo')), hold = pick(nudge(SIDE[look][2], o, 'hold'), R('hold'));
+    const look = o.look || pick(weights(SIDE, o), R('lo')), hold = o.hold || pick(nudge(SIDE[look][2], o, 'hold'), R('hold'));
     const star = o.star || (o.pattern && o.pattern !== 'plain' ? 'pattern' : pick({ pattern: 3, edge: 1.2, heart: 1.3, extra: 1.1, none: 1.2 }, R('star')));
     // lengthwise stripes and coloured mouths read best on a profile
     const pattern = o.pattern || (star !== 'pattern' ? (R('pm') < 0.4 ? pick(nudge({ tip: 2.4, base: 1.4, band: 0.8 }, o, 'pattern'), R('pa')) : 'plain') : pick(nudge({ tip: 2.4, base: 1.4, stripes: 2.2, band: 1.2, rim: 1, rings: 1.2, dots: 0.8, flame: 0.8, half: 0.5, arrows: 0.5 }, o, 'pattern'), R('pa')));

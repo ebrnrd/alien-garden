@@ -20,11 +20,11 @@ const Kinds = (() => {
     return keep(key + '.' + v, () => {
       const s = p.roots.spec, a = side(p); let best = null, least = 1e9, chosen = 0;
       const make = n => {
-        const seed = `sibling-${key}.${v}.${n}`, q = PlantView.make({ ...p.gen, seed, P: { ...p.P } }, seed, { like: p }); q.recipe = p.recipe;
+        const seed = `sibling-${key}.${v}.${n}`, q = PlantView.make({ ...p.gen, seed, P: { ...p.P } }, seed, { like: p }); q.recipe = p.recipe; if (p.dyed) q.look = p.look;
         const real = RootGen.grow; let first = true; RootGen.grow = (spec, env) => { if (first) { for (const x of ['depth', 'width', 'dense']) spec[x] = s[x] * (.85 + .3 * part(seed + x)); first = false; } return real(spec, env); };
-        try { q.roots = RootPlan.roll(q, { form: p.roots.form, hanging: p.roots.hang ? 'yes' : 'none' }); } finally { RootGen.grow = real; }
+        try { q.roots = RootPlan.roll(q, { form: p.roots.form, hanging: p.roots.hang ? 'yes' : 'none' }); } finally { RootGen.grow = real; } if (p.dyed) q.roots.c = p.roots.c;
         const o = { size: p.plan.size, ...(p.plan.habit ? { habit: p.plan.habit } : {}) }, free = LeafPlan.plan(q, q.gen, q.lg, o); q.plan = LeafPlan.plan(q, q.gen, q.lg, { ...o, full: p.plan.full / free.full * (.8 + .4 * part(seed + 'full')), scale: p.plan.len / free.len * (.9 + .2 * part(seed + 'len')) });
-        const f = q.flower = p.flower; q.fplan = FlowerPlan.roll(q, { hold: f.view === 'side' ? f.hold : 'front', flowers: p.fplan.none ? 'none' : 'yes', ...(p.fplan.none ? {} : { spot: p.fplan.groups[0]?.sp, budget: p.fplan.budget }) }); q.uplan = FruitPlan.roll(q, q.fplan, p.uplan.f || FruitPlan.fruit(p, 0), { fruit: p.uplan.none ? 'none' : 'yes', size: p.uplan.size, ripen: p.uplan.ripen });
+        const f = q.flower = p.flower; q.fplan = FlowerPlan.roll(q, { hold: f.view === 'side' ? f.hold : 'front', flowers: p.fplan.none ? 'none' : 'yes', ...(p.fplan.none ? {} : { spot: p.fplan.groups[0]?.sp, budget: p.fplan.budget, ...p.fplan.made }) }); q.uplan = FruitPlan.roll(q, q.fplan, p.uplan.f || FruitPlan.fruit(p, 0), { fruit: p.uplan.none ? 'none' : 'yes', size: p.uplan.size, ripen: p.uplan.ripen });
         return q;
       };
       for (let n = 0; n < TRY && least > 0; n++) {

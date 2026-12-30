@@ -40,9 +40,13 @@ const LeafColor = (() => {
     return { kind, strength: str, dark: hex(...p.D), light: hex(...p.L), D: p.D, L: p.L };
   }
 
+  // for recipes: the families of hues { middle, half width, weight }, the family a hue is in, and the one roll() picks for a plant
+  const FAMILIES = Object.fromEntries(HUES.map(([k, at, wide, w]) => [k, { at, wide, w }])), family = h => HUES.reduce((a, b) => Math.abs(off(a[1], h)) <= Math.abs(off(b[1], h)) ? a : b)[0];
+  const rolled = R => R('cany') < 0.07 ? family(R('cany2') * 360) : pick(Object.fromEntries(HUES.map(x => [x[0], x[3]])), R('chue')), WEIGHTS = { pair: PAIR_W, strength: Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[3]])) };
+
   const WORDS = [[12, 'crimson', 'pink'], [38, 'red', 'coral'], [66, 'brown', 'orange'], [82, 'umber', 'amber'], [104, 'olive', 'yellow'], [130, 'moss', 'lime'], [158, 'green', 'light green'], [185, 'sea green', 'mint'], [215, 'teal', 'aqua'], [250, 'deep blue', 'sky'], [280, 'blue', 'light blue'], [312, 'violet', 'lilac'], [340, 'purple', 'orchid'], [361, 'magenta', 'pink']];
   function word([L, C, h], light) { h = turn(h); if (light && C < 0.065 && L > 0.86) return 'pale ' + WORDS.find(w => h < w[0])[2].replace('light ', ''); if (!light && L < 0.29 && C < 0.09) return C < 0.02 ? 'black' : WORDS.find(w => h < w[0])[1].replace('deep ', '') + '-black'; if (C < 0.02) return light ? 'pale grey' : 'grey'; return (C < 0.045 ? 'dusty ' : '') + WORDS.find(w => h < w[0])[light ? 2 : 1]; }
   const describe = c => word(c.D, false) + ' and ' + word(c.L, true);
-  return { PAIRS, STRENGTH: Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[0]])), HUES: Object.fromEntries(HUES.map(x => [x[0], x[0][0].toUpperCase() + x[0].slice(1)])), roll, contrast, describe, hex, most, GAP, RATIO };
+  return { PAIRS, STRENGTH: Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[0]])), HUES: Object.fromEntries(HUES.map(x => [x[0], x[0][0].toUpperCase() + x[0].slice(1)])), roll, contrast, describe, hex, most, GAP, RATIO, FAMILIES, WEIGHTS, family, rolled };
 })();
 if (typeof module !== 'undefined') module.exports = LeafColor;

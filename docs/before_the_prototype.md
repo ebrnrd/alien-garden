@@ -9,7 +9,7 @@ The order is **suggested**.
 
 | | What | Now |
 |---|---|---|
-| 1 | **Stars and planets** | Names are "Star 3", "Planet A". Four types of planet and four stars take turns, with seven labels in all. The generator in `prototype/planet-style` can do much more. Decided 2026-12-29: planets by rule, plant recipes by hand. The system for making content is designed ([[game_design]], "How it fits together"), step 1 of the recipe tool is built. Next: its step 2, connecting it to the game, missing generator features. Open: which labels matter for care, colour with a meaning (22), names |
+| 1 | **Stars and planets** | Names are "Star 3", "Planet A". Four types of planet and four stars take turns, with seven labels in all. The generator in `prototype/planet-style` can do much more. Decided 2026-12-29: planets by rule, plant recipes by hand. The system for making content is designed ([[game_design]], "How it fits together"), step 1 of the recipe tool and its flower and colour settings are built. Next: the rest of its step 2 (shared traits, overview), connecting it to the game, missing generator features. Open: which labels matter for care, colour with a meaning (22), names |
 | 2 | **Words for plant names** | 73 x 69 words, 5,037 names. The user writes them (21) |
 | 3 | **Plants** | Stronger differences between planets. Needs per stage are parked, textures for the soils are for another time (user, 2026-12-29) |
 | 4 | **Rules to settle by playing** | How fast soil dries, the pace, the number of cases, what happens when everything is discovered (18), something better than the letters |

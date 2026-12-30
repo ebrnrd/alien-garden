@@ -1,6 +1,6 @@
 // The settings of a recipe: where they stand, what they are called, and where they work.
 // The names here are the tool's. In the file and in the drawing code they keep their short keys (../../../prototype/planets/recipes.js).
-import { PlantGen, Recipes, type Mode, type Rule } from 'virtual:engine';
+import { LeafColor, PlantGen, Recipes, type Mode, type Rule } from 'virtual:engine';
 
 type Rules = Record<string, Rule>;
 export interface Setting {
@@ -19,9 +19,12 @@ const NAMES: Record<string, { name?: string; values?: Record<string, string> }> 
   str: { name: 'Leaf made of', values: { single: 'one blade', pair: 'a pair', trio: 'three', feather: 'a feather of leaflets', fan: 'a fan of leaflets', wheel: 'a wheel of leaflets', chain: 'a chain', fork: 'forking strips', feather2: 'a double feather', trio2: 'three times three' } },
   outline: { values: { fan: 'fan-shaped blade' } },
   tip: { values: { fork: 'split in two' } },
+  flowers: { name: 'How many flowers', values: { some: 'some (about 4 to 12)', many: 'many (more than that)' } },
+  flook: { values: { ring: 'floating ring', cupped: 'deep cup', snap: 'two lips', swept: 'swept back' } },
+  cpair: { name: 'Two leaf colours', values: { drift: 'close to each other', same: 'the same, dark and light', ink: 'the dark one almost black', pale: 'the light one almost white', clash: 'opposites' } },
 };
-// Not offered: "no leaves" is one of "How many leaves"
-const LEFT_OUT: Record<string, string[]> = { leaf: ['none'] };
+// Not offered: "no leaves" is one of "How many leaves", and any flowers at all is "must not be none"
+const LEFT_OUT: Record<string, string[]> = { leaf: ['none'], flowers: ['yes'] };
 
 export const SETTINGS: Record<string, Setting> = Object.fromEntries(
   Object.entries(Recipes.SETTINGS).map(([key, { name, values }]) => [
@@ -30,11 +33,13 @@ export const SETTINGS: Record<string, Setting> = Object.fromEntries(
   ]),
 );
 const LEAVES = ['amount', 'leaf', 'str', 'outline', 'tip', 'holes', 'edge', 'deco', 'lflesh', 'langle', 'habit', 'sway'];
+const FLOWERS = ['flowers', 'fsize', 'flook'];
 export const PARTS: Record<string, string[]> = {
   'Body and stems': ['body', 'size', 'stout', 'curve', 'taper', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross'],
   Leaves: LEAVES,
   Roots: ['roots', 'rdeep', 'rwide', 'rdense', 'hanging'],
-  Flowers: ['flowers'],
+  Flowers: FLOWERS,
+  Colours: ['chue', 'cstrength', 'cpair', 'shue', 'fhue', 'uhue'],
 };
 export const MODES: [Mode, string][] = [
   ['always', 'must be'],
@@ -107,6 +112,17 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
   if (LEAVES.includes(key) && key !== 'amount' && left('amount', rules).join() === 'none' && !bodies.some((b) => KEEP_LEAVES.includes(b))) return { off: 'it has no leaves' };
   if (SHAPES.includes(key) && left('lflesh', rules).join() === 'fleshy') return { off: 'fleshy leaves have shapes of their own' };
 
+  if ([...FLOWERS, 'fhue', 'uhue'].includes(key) && key !== 'flowers') {
+    const some = left('flowers', rules);
+    if (some.join() === 'none') return { off: 'it has no flowers' };
+    const notes = [];
+    if (some.includes('none')) notes.push('Some plants have no flowers. Fix how many to make sure they do.');
+    if (key === 'uhue') notes.push('Not every plant with flowers has fruit.');
+    if (key === 'fsize' && !rules.flowers) notes.push('Large ones are few, tiny ones many, unless you fix how many.');
+    return notes.length ? { note: notes.join(' ') } : {};
+  }
+  if (key === 'cstrength' && left('chue', rules).join() === 'grey') return { off: 'grey has no strength' };
+
   const dead = bodies.filter((b) => NOTHING[key]?.includes(b));
   const why = WHY[key] ? `: ${WHY[key]}` : '';
   if (dead.length === bodies.length) return { off: `no effect on ${list(dead)}${why}` };
@@ -124,6 +140,16 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
   const lost = rules[key]?.values.filter((v) => blocked(key, v, rules));
   if (lost?.length) notes.push(`Can't be here: ${lost.map((v) => `${SETTINGS[key].values[v] ?? v} (${blocked(key, v, rules)})`).join(', ')}.`);
   return notes.length ? { note: notes.join(' ') } : {};
+}
+/** A colour to show beside a value's name, or nothing */
+export function swatch(key: string, value: string): string {
+  if (!['chue', 'shue', 'fhue', 'uhue'].includes(key)) return '';
+  if (value === 'white') return '#fff';
+  if (value === 'grey') return '#999';
+  const family = LeafColor.FAMILIES[value];
+  if (!family) return '';
+  const light = value === 'yellow' || value === 'lime' ? 0.85 : 0.65;
+  return LeafColor.hex(light, LeafColor.most(light, family.at) * 0.9, family.at);
 }
 /** Why a value can't come true in this recipe, or nothing */
 export function blocked(key: string, value: string, rules: Rules): string {

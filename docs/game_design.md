@@ -287,20 +287,23 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - Every change is saved to `content/recipes.json`, which belongs into git. If something else changed the file meanwhile, the tool says so and doesn't overwrite it.
 - The thirteen recipes were moved in: rain and fog under their label, Anchor and Creeper under Extreme winds, Kite, Streamer and Bridge under Low gravity, only together with Extreme winds.
 - The game doesn't use the file yet, and its plants are unchanged. `prototype/planets` stays as it was, with its own copy of the recipes.
-- A nudge makes a value about four times likelier or rarer. Where the generator's odds aren't known (such as flowers, how many leaves), three in ten of the other plants change instead.
+- A nudge makes a value about four times likelier or rarer. Where the generator's odds aren't known (such as how many leaves, the colours of stems, flowers and fruit), three in ten of the other plants change instead.
 - **Settings corrected** (2026-12-29): the user found "none" under Leaf size instead of How many leaves; all 34 were checked and measured. No leaves is now one of "How many leaves"; "Leans" is "Leaves blown", under Leaves; several names are clearer. The tool only offers what works with the chosen body and leaves, and says why the rest doesn't. What each body ignores was measured by growing plants and stands in `game/tools/recipes/settings.ts`: **measure again when a body is added or changed.**
 - Bodies with a bulb keep it whatever the root setting; disc, fan and star make the leaf one blade; "few" or "many" leaves also gives leaves to bodies that usually have none.
 - Left as it is: twiner, tendril and root climber grow the same stems.
 - Seen while testing: about 8 % of the planets have no recipe that fits, all with Low gravity alone. Net leaves so much open that a frigid climate can make it unrecognisable.
-- Step 2: shared traits, settings for flowers and colours, an overview of the labels.
+- **Flowers and colours** (step 2, first part, built 2026-12-29, awaits verdict):
+  - How many flowers (none, one, two or three, some, many), their size (up to a new "huge") and their shape (all twenty). The climate still ties number to size: large ones are few, tiny ones many. A recipe can take the two apart, as in "one huge flower". Big hanging flowers low on a plant are held sideways, or they would reach into the soil.
+  - Colours: leaves (hue, strength, how the two colours relate), stems, flowers, fruit. Leaves and stems can be grey, flowers white; stems can take the colour of the leaves. Roots follow the stem. A recipe's colours stand above the planet's.
+  - Fruit can't be fixed yet, except its colour.
+- Still to do in step 2: shared traits, an overview of the labels.
 - **Before others play:** when a star arrives, the game has to keep the recipes as they were, or later changes would change discovered plants.
 
-**Test on paper** (2026-12-29, five ideas by Claude: Barrel, False stone, Old coat, Sunflag, One key). Only Barrel can be written today. Missing:
+**Test on paper** (2026-12-29, five ideas by Claude: Barrel, False stone, Old coat, Sunflag, One key). Barrel and False stone can be written now. Missing:
 
 | Missing | Where |
 |---|---|
-| Settings for flowers (shape, size, how many), probably fruit. The generator can do most of it | Recipe |
-| Colours set by a recipe, today only by the planet | Recipe |
+| Settings for fruit (flowers and colours are done) | Recipe |
 | Traits shared by a whole planet: the side the sun is on, one flower for all | Label |
 | Leaves that all face one way | Generator |
 | Dead parts that stay; could be mistaken for a sick plant | Generator |

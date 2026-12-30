@@ -61,7 +61,15 @@ const FlowerPlan = (() => {
     return out;
   }
 
-  // opts: { flowers: 'none' | 'yes', spot, group, budget }: fixed by hand; otherwise rolled
+  // budget: few and big / middle / many and tiny. How likely each is
+  function budgets({ type, habitat: h }) {
+    const bw = { ...BUDGET_W[type] };
+    if (h.niche === 'open' || h.light === 'bright' || h.light === 'blazing') { bw.many *= 1.4; bw.few *= 0.8; }
+    if (h.niche === 'understory' || h.light === 'deep shade') { bw.few *= 1.5; bw.many *= 0.6; }
+    if (h.niche === 'rocky' || h.water === 'dry' || h.water === 'arid') { bw.few *= 1.5; }
+    return bw;
+  }
+  // opts: { flowers: 'none' | 'yes', spot, group, budget, size: [from, to], count: [from, to] }: fixed by hand; otherwise rolled
   function roll(plant, opts = {}) {
     const gen = plant.gen, R = rndOf(plant.seed + ':flowerplan'), h = gen.habitat, type = gen.type;
     const pNone = noneOdds(gen), none = opts.flowers === 'none' || (opts.flowers !== 'yes' && R('none') < pNone);
@@ -76,17 +84,12 @@ const FlowerPlan = (() => {
     const spot = opts.spot && all[opts.spot].length ? opts.spot : pick(sw, R('spot')) || 'soil';
     delete sw[spot]; const spot2 = !opts.spot && R('two') < 0.15 ? pick(sw, R('spot2')) : null;
 
-    // budget: few and big / middle / many and tiny
-    const bw = { ...BUDGET_W[type] };
-    if (h.niche === 'open' || h.light === 'bright' || h.light === 'blazing') { bw.many *= 1.4; bw.few *= 0.8; }
-    if (h.niche === 'understory' || h.light === 'deep shade') { bw.few *= 1.5; bw.many *= 0.6; }
-    if (h.niche === 'rocky' || h.water === 'dry' || h.water === 'arid') { bw.few *= 1.5; }
-    const budget = opts.budget || pick(bw, R('budget'));
+    const budget = opts.budget || pick(budgets(gen), R('budget'));
 
     // the flower itself: one design for the whole plant
     const hold = opts.hold;
-    const size = mix(...SIZE[budget], R('size')), tall = clamp((GROUND - Math.min(...all.tip.concat(all.stalk, all.armpit).map(p => p.y), GROUND - 40)) / 90, 0.4, 1.4);
-    const target = Math.round(mix(...COUNT[budget], Math.pow(R('count'), 1.3)) * (budget === 'few' ? 1 : Math.sqrt(tall)));
+    const size = mix(...(opts.size || SIZE[budget]), R('size')), tall = clamp((GROUND - Math.min(...all.tip.concat(all.stalk, all.armpit).map(p => p.y), GROUND - 40)) / 90, 0.4, 1.4);
+    const target = Math.round(mix(...(opts.count || COUNT[budget]), Math.pow(R('count'), 1.3)) * (budget === 'few' ? 1 : Math.sqrt(tall)));
     // bigger leaves, bigger flowers (gently), so a flower never looks lost among huge leaves
     const leafLen = (plant.plan && plant.plan.len) || 12, R0 = Math.max(2.1, size * Math.pow(tall, 0.35) * clamp(Math.pow(leafLen / 14, 0.5), 0.8, 1.7));      // never below 2.1: smaller flowers stop reading as flowers
     const low = h.temp === 'cold' || h.temp === 'frigid' ? 0.6 : h.niche === 'rocky' || h.water === 'arid' ? 1.3 : 1;      // cold: flowers kept close; dry and rocky: held well clear
@@ -287,7 +290,8 @@ const FlowerPlan = (() => {
   }
 
   // the plant's flower: one design for the whole plant, its hue from the stem, its shape nudged by the habitat
-  const flower = (plant, n = 0) => FlowerGen.roll(h32(plant.seed + ':flower:' + n) % 1e6, { stemHue: stemHue(plant), bias: FlowerHabitat.bias(plant.gen.habitat) });
-  return { SPOTS, GROUPS, BUDGETS, NONE, roll, attach, members, flower, describe, noneOdds, stemHue };
+  // fixed: choices made by hand, as in FlowerGen.roll
+  const flower = (plant, n = 0, fixed = {}) => FlowerGen.roll(h32(plant.seed + ':flower:' + n) % 1e6, { stemHue: stemHue(plant), bias: FlowerHabitat.bias(plant.gen.habitat), ...fixed });
+  return { budgets, SPOTS, GROUPS, BUDGETS, NONE, roll, attach, members, flower, describe, noneOdds, stemHue };
 })();
 if (typeof module !== 'undefined') module.exports = FlowerPlan;
