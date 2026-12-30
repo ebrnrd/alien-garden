@@ -314,8 +314,8 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - Both leaf colours stay with the hue the rule gives, unless the recipe says otherwise under "Two leaf colours". Without leaves, or with grey ones, flowers and fruit count from the stem. A colour that must be a certain one beats the rule.
   - The planet's main colour is saved with its star. Planets saved before have none, but their recipes don't ask for it.
   - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
-- **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Only a recipe gives a coat, the climate never does. A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
-- **Shut stems** (approved and built 2026-12-30): "How the stems stand", under Body and stems: open, closed together or curled up. As with coats, only a recipe asks for it, the climate never does.
+- **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Without a recipe about 1 plant in 20 has one ("By chance", below). A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
+- **Shut stems** (approved and built 2026-12-30): "How the stems stand", under Body and stems: open, closed together or curled up. Without a recipe about 1 plant in 30 has it ("By chance", below).
 - Still to do in step 2: shared traits. They wait until there are more recipes.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
@@ -469,7 +469,7 @@ How it works:
 
 | Feature | State |
 |---|---|
-| Hidden looks | not started |
+| Hidden looks | approved 2026-12-30 (nine of ten), in the generator and the recipe tool |
 | Coat | **approved and in the generator** 2026-12-30: wool, hairs, crystals, crust |
 | Turned one way | approved 2026-12-30, in the generator and the recipe tool |
 | Dead parts | skipped for now (user, 2026-12-30) |
@@ -486,15 +486,30 @@ How it works:
 - They always stand upright, to suggest that they float (user), and thin branches rise a little, the opposite of fruit.
 - They make room for each other and bump softly when touched, near the cursor only (user).
 - Crowded plants have a few less, big ones stay big (user).
-- Two settings under "Leaves": "Floats instead of leaves" and "Skin of the floats". Only a recipe asks for them, so existing plants are unchanged and floats stay as rare as the recipes make them. Asking for floats also gives leaves to a plant that would have none, unless the recipe says so.
+- Two settings under "Leaves": "Floats instead of leaves" and "Skin of the floats". Without a recipe about 1 plant in 80 has them ("By chance", below). Asking for floats also gives leaves to a plant that would have none, unless the recipe says so.
 - With floats, the settings for the shape, edge, tip, holes, pattern and thickness of leaves do nothing, nor does "Leaves blown".
 - Dropped on the way: floats at the tips, along the stems and on threads beside the leaves; a solid skin.
+
+**By chance, without a recipe** (approved and built 2026-12-30, page `prototype/chance/`). Coats, turned plants, shut stems and floats don't only come from recipes: they also turn up on their own.
+- How often, over all climates (user): coats 1 in 20, turned one way 1 in 25, shut 1 in 30, floats 1 in 80. Any of them: about 1 in 7.
+- The climate makes them likelier or rarer, never more than 2.5 times likelier. Coats: cold or dry. Turned: shade, then mostly toward the light. Shut: dry or cold. Floats: wet, humid air; almost never in dry air.
+- By chance a plant has at most one of them; only a recipe can combine them. Bodies that can't have one never roll it.
+- Coats by chance only come where they show: not on plants with large leaves, tiny plants or bulbs, nor small plants with medium leaves. Hairs by chance are always the thick kind. Still 1 in 20 overall. Measured: 12 of 90 coats are faint (less than 5 % of the plant changes), before 17 of 40.
+- A recipe's rules win: if it gives a plant one of the four, chance adds no other. "More likely" and "less likely" work from the climate's own odds.
+- It holds for every plant on a planet made by rule, those in a test game too, so some of them look different now. Before release, existing plants needn't be protected if that makes things more complicated (user).
+
+**Hidden looks, as approved by the user** (2026-12-30, page `prototype/hidden/`). In the generator and the recipe tool. Looks plants already have by chance, that a recipe can now ask for. Nothing new is drawn.
+- Nine settings: stem surface, stem outline, rhythm of growth (under "Body and stems"); kind of leaf pattern, how leaves bend, fleshy leaf shape (under "Leaves"); where flowers sit; fruit skin, how the fruit opens.
+- **Left out by the user:** how fleshy leaves are formed. Only the shading changed.
+- Unlike coats, shut stems, turning and floats, plants without a rule still get these by chance, exactly as before.
+- Limits, all said in the tool: clusters, wings, cages and lumpy fruit are always smooth; only simple fruits open; not every body has every place for flowers; a rhythm only shows while the plant grows. A recipe that must have a skin or an opening gets a fruit shape that can have it, unless it fixes the shape.
+- Stem surface and outline show best on thick stems.
 
 **Turned one way, as approved by the user** (2026-12-30, page `prototype/turned/`). In the generator and the recipe tool. It changes only the angle of the leaves and the angle at which the branches point; the trunk and the main stems never move (user). For good, not a movement. Four ways:
 - To one side: branches and leaves point left or right, as if blown by a wind. Up: a narrow, upright crown. Down: the branches weep outwards.
 - Toward the light (asked for by the user): the upper left corner, where the light of the case comes from. Every leaf and branch aims at that one spot, so the angle follows from where it sits: low leaves point steeply up, high ones more to the side.
 - The planet decides left or right, from its climate and main colour, so all its plants agree. It isn't shown or set anywhere yet; labels may decide it later.
-- Two settings under "Body and stems": "Turned one way" and "What turns" (leaves and branches, or only the leaves). Only a recipe asks for it, so existing plants are unchanged.
+- Two settings under "Body and stems": "Turned one way" and "What turns" (leaves and branches, or only the leaves). Without a recipe about 1 plant in 25 is turned ("By chance", above).
 - With shut stems only the leaves turn. "Leaves blown" does nothing on a turned plant; whether to remove that setting is open.
 - Toward the light looks almost like a plant that gets too little light (the sign "lean"). The real sign also makes leaves pale, which hardly shows on some plants. Accepted, as with shut stems.
 - Dropped by the user: the whole plant leaning.

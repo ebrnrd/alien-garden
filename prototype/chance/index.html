@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: by chance</title>
+<!-- Ordinary plants without a recipe, where coats, turned plants, shut stems and floats turn up by chance. Approved by the user on 2026-12-30 and in the generator: ../shared/chance.js. docs/plant_generation.md, "Features by chance". Works with a double-click. -->
+<style>
+  :root { --ink:#111; --mute:#595959; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; position:sticky; top:0; z-index:1; }
+  h1 { font-size:18px; margin:0; } h2 { font-size:15px; margin:0 0 8px; }
+  button, select { font:inherit; color:var(--ink); border:1px solid #888; background:#fff; border-radius:4px; padding:4px 8px; }
+  button { cursor:pointer; } button:hover { background:#f0f0f0; }
+  label { display:flex; align-items:center; gap:6px; }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  #state { color:var(--mute); }
+  main { padding:14px; display:flex; flex-direction:column; gap:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  #climate { display:flex; flex-wrap:wrap; gap:8px 14px; }
+  #tally { margin:0; }
+  .row { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:10px; }
+  .row button { padding:0 0 6px; border:2px solid transparent; display:flex; flex-direction:column; align-items:center; font-size:13px; min-height:352px; }
+  .row button:hover { border-color:#bbb; background:#fff; } .row .special { border-color:var(--ink); font-weight:600; }
+  canvas { display:block; image-rendering:pixelated; }
+  .small { width:320px; height:320px; }
+  .two { display:flex; flex-wrap:wrap; gap:12px; } .two canvas { width:480px; height:480px; cursor:crosshair; } figure { margin:0; } figcaption { text-align:center; }
+  dialog { border:1px solid var(--ink); border-radius:6px; padding:12px; max-width:calc(100vw - 20px); max-height:calc(100vh - 20px); }
+  dialog::backdrop { background:#0006; }
+  dialog .bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>By chance</h1>
+  <span id="climate"></span>
+  <label><input type="checkbox" id="only"> Only the special ones</label>
+  <button id="again">Other plants</button>
+  <span id="state" role="status"></span>
+</header>
+<main><section><p id="tally"></p></section><section><div id="plants" class="row"></div></section></main>
+<dialog id="big"><div class="bar"><strong id="bigName"></strong><button id="close">Close</button></div><div class="two"><figure><canvas id="with"></canvas><figcaption>As it turned out</figcaption></figure><figure id="plain"><canvas id="without"></canvas><figcaption>Without it</figcaption></figure></div></dialog>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/coat.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="../shared/shut.js"></script>
+<script src="../shared/turned.js"></script>
+<script src="../shared/floats.js"></script>
+<script src="../shared/chance.js"></script>
+<script src="../planets/recipes.js"></script>
+<script>
+const NONE = { rules: Object.fromEntries(['coat', 'turned', 'shut', 'floats'].map(k => [k, { mode: 'always', values: ['none'] }])) };
+'use strict';
+const $ = id => document.getElementById(id), SHOWN = 48, BATCH = 4000, ROWS = 160;
+const CLIMATE = { temp: ['Temperature', ['frigid', 'cold', 'cool', 'mild', 'warm', 'hot', 'scorching']], water: ['Water', ['arid', 'dry', 'moderate', 'moist', 'waterlogged']], hum: ['Air', ['dry air', 'moderate', 'humid', 'saturated']], light: ['Light', ['deep shade', 'partial', 'bright', 'blazing']] };
+const WHAT = { coat: 'Coat', turned: 'Turned', shut: 'Shut', floats: 'Floats' }, MANY = { coat: 'coats', turned: 'turned one way', shut: 'shut', floats: 'floats' };
+let set = 1, jobs = [], open = [], timer = 0;
+const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+for (const [k, [name, values]] of Object.entries(CLIMATE)) { const l = el('label', name), s = el('select'); s.id = k; for (const v of ['any', ...values]) { const o = el('option', v); o.value = v === 'any' ? '' : v; s.append(o); } l.append(s); $('climate').append(l); s.onchange = fill; }
+const climate = () => Object.fromEntries(Object.keys(CLIMATE).filter(k => $(k).value).map(k => [k, $(k).value]));
+const roll = (c, seed) => Chance.pick(PlantGen.generate(seed, { weird: 0.3, habitat: c }), seed), called = x => `${WHAT[x.what]}: ${Recipes.SETTINGS[x.what].values[x.kind].toLowerCase()}`;
+const plant = (c, seed, x) => Recipes.once({ climate: c, weigh: true }, x ? null : NONE, seed);
+function draw(canvas, p, px) { const v = PlantView.create(canvas, p, p.plan, { px, rows: ROWS, t: 1 }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v); return v; }
+function fill() {
+  const c = climate(), row = $('plants'), n = { coat: 0, turned: 0, shut: 0, floats: 0 }; row.replaceChildren(); jobs = [];
+  for (let i = 0; i < BATCH; i++) { const x = roll(c, `count-${i}`); if (x) n[x.what]++; }
+  const one = k => n[k] ? `${MANY[k]} 1 in ${Math.round(BATCH / n[k])}` : `${MANY[k]} never`, all = Object.values(n).reduce((a, b) => a + b, 0);
+  $('tally').textContent = `Of ${BATCH.toLocaleString('en')} plants in this climate: ${Object.keys(n).map(one).join(', ')}. Any of them: ${all ? '1 in ' + Math.round(BATCH / all) : 'never'}.`;
+  for (let i = 0, k = 0; k < SHOWN && i < 20000; i++) {
+    const seed = `chance${set}-${i}`, x = roll(c, seed); if ($('only').checked && !x) continue; k++;
+    const b = el('button'), v = el('canvas'); v.width = v.height = 320; v.className = 'small'; b.append(v, el('span', x ? called(x) : '')); if (x) b.className = 'special'; b.setAttribute('aria-label', x ? called(x) : 'An ordinary plant'); row.append(b); b.onclick = () => show(c, seed, x); jobs.push(() => draw(v, plant(c, seed, x), 2));
+  }
+}
+setInterval(() => { const t = performance.now(); while (jobs.length && performance.now() - t < 12) { try { jobs.shift()(); } catch (e) { console.error(e); } } $('state').textContent = jobs.length ? 'Drawing…' : ''; }, 16);
+$('only').onchange = fill; $('again').onclick = () => { set++; fill(); };
+function show(c, seed, x) { $('bigName').textContent = (x ? called(x) : 'An ordinary plant') + '. Brush it with the cursor'; $('plain').hidden = !x; $('big').showModal(); open = [draw($('with'), plant(c, seed, x), 3)]; if (x) open.push(draw($('without'), plant(c, seed, null), 3)); open.forEach(v => PlantView.feel(v)); }
+$('big').onclose = () => { open.forEach(v => PlantView.unfeel(v)); open = []; }; $('close').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+fill();
+</script>
+</body>
+</html>

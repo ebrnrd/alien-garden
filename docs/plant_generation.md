@@ -1746,7 +1746,7 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 5. **Draw** stems as strips of cross-sections and leaves from their prepared maps, both dithered each frame (see [Drawing stems](#drawing-stems) and [How a leaf is drawn](#how-a-leaf-is-drawn)).
 
 ### Coats
-Wool, hairs, crystals or a crust on the stems (approved by the user 2026-12-30). Not to be confused with the *coat* above, which only makes a branch darker or lighter. Drawn by `prototype/shared/coat.js` right after the stems, for plants with `p.coat`; only a recipe gives one, so no other plant changes.
+Wool, hairs, crystals or a crust on the stems (approved by the user 2026-12-30). Not to be confused with the *coat* above, which only makes a branch darker or lighter. Drawn by `prototype/shared/coat.js` right after the stems, for plants with `p.coat`; from a recipe or by chance ("Features by chance").
 
 - Many small pieces, each stuck to a place on a stem. How far out the edge is, what other stems hide and which side of a crystal is lit is worked out once for each moment of growth, so nothing flickers.
 - Wool gives way to the cursor but never leaves its stem; hairs are combed over; crystals and crust are hard. A crusted stem bends about a third as far (heavy) or a bit more than half (light).
@@ -1754,22 +1754,31 @@ Wool, hairs, crystals or a crust on the stems (approved by the user 2026-12-30).
 - Siblings share it.
 
 ### Shut stems
-A plant can hold its stems in for good (approved by the user 2026-12-30): `p.shut` is `together` (drawn in around the middle) or `curled` (wound in). Worked out by `prototype/shared/shut.js` once the plant is finished; only a recipe asks for it, so no other plant changes.
+A plant can hold its stems in for good (approved by the user 2026-12-30): `p.shut` is `together` (drawn in around the middle) or `curled` (wound in). Worked out by `prototype/shared/shut.js` once the plant is finished; from a recipe or by chance ("Features by chance").
 
 - The skeleton gets new angles. Leaves keep their shape and their angle to the stem, and only turn away from the soil and the glass. Flowers turn with their stem.
 - Thick trunks and stems that carry branches stand. A stem that would hit the soil or the glass winds tighter at its tip.
 - Growth, touch, care, signs of trouble and siblings work as on any plant.
 
 ### Plants turned one way
-Leaves can all face, and branches all point, the same way for good (approved by the user 2026-12-30): `p.turned` is `{ kind, side, only }`, kind `side`, `up`, `down` or `light`. Worked out by `prototype/shared/turned.js` once the plant is finished, after shut stems; only a recipe asks for it, so no other plant changes.
+Leaves can all face, and branches all point, the same way for good (approved by the user 2026-12-30): `p.turned` is `{ kind, side, only }`, kind `side`, `up`, `down` or `light`. Worked out by `prototype/shared/turned.js` once the plant is finished, after shut stems; from a recipe or by chance ("Features by chance").
 
 - A branch turns three quarters of the way, where it starts. Leaves turn at their foot nearly all the way. The trunk and the main stems (`order` 0) stay. Shapes and sizes stay; a branch that would hit the soil or the glass turns less.
 - `light` aims at one spot just outside the upper left corner of the case. `side` (1 right, -1 left) comes from the planet (`Turned.sideOf`: its climate and main colour), so it needs nothing new in saved games.
 - `only`: just the leaves. Always so on shut stems, and in effect on bodies without branches.
 - Growth, touch, care, signs of trouble and siblings work as on any plant.
 
+### Features by chance
+
+Coats, turned plants, shut stems and floats also come without a recipe (approved by the user 2026-12-30). Code: `prototype/shared/chance.js`, asked by `prototype/planets/recipes.js` wherever the climate has a say (`planet.weigh`).
+
+- `ODDS`: coat 1 in 20, turned 1 in 25, shut 1 in 30, floats 1 in 80, over all climates. `CLIMATE` makes each likelier or rarer, at most 2.5 times likelier (`MOST`); `MEAN` keeps the overall odds true. After a change to `CLIMATE`, `NOT` or `bareEnough`, measure `MEAN` again with `average()`.
+- At most one per plant (`pick`). None if the recipe already gives the plant one of the four.
+- `NOT`: bodies that can't have a feature. Coats also stay off plants that would hide them (`bareEnough`): large leaves, tiny plants, bulbs, small plants with medium leaves. Hairs by chance are always thick.
+- `odds(k, g)` gives recipes the real odds of each value, for "more likely" and "less likely".
+
 ### Floats
-Leaves can be see-through bladders filled with gas (approved by the user 2026-12-30): `p.floats` is `{ shape, skin }`. Code: `prototype/shared/floats.js`, given to the plant after shut stems and turning; only a recipe asks for it, so no other plant changes.
+Leaves can be see-through bladders filled with gas (approved by the user 2026-12-30): `p.floats` is `{ shape, skin }`. Code: `prototype/shared/floats.js`, given to the plant after shut stems and turning; from a recipe or by chance ("Features by chance").
 
 - A float is a leaf whose map is a bladder: `LeafShape`, `LeafShade`, `LeafGrow`, `LeafMove` and `LeafRender` hand over to `Floats` when they meet one. Everything else (place, colours, coats, care, signs, falling, picking) is the leaves' own.
 - Drawn in two passes, the dark dots and the skin; what neither covers shows what is behind. Over something else the skin is denser.
@@ -1778,6 +1787,20 @@ Leaves can be see-through bladders filled with gas (approved by the user 2026-12
 - Collisions only between floats of the same layer, in front of the stems or behind, each float standing for one to three circles. At rest they turn aside until they overlap less, without counting the fruit. After a touch, floats that press closer than at rest push each other; the push halves with every float it passes, is limited per float, and fades within a second or two.
 - Crowding: the most covered floats are left out, at most a third; crowded ones shrink by 7 %.
 - Siblings share shape, skin and size, and grow from the plant as it was before (`Floats.before`).
+
+### Looks a recipe can ask for
+Nine looks that every plant rolls can be fixed by a recipe (approved by the user 2026-12-30). Code: `prototype/planets/recipes.js`; the drawing code is unchanged. Without a rule a plant is exactly as before.
+
+| Key | What it fixes | How |
+|---|---|---|
+| `surface`, `sedge` | skin and outline of the stems | set on each kind of stem the plant has; a skin makes a twisted stem lit from the side |
+| `pattern`, `bend` | leaf pattern and shading | rolled again with the leaf's own numbers (`worn`), so a busy pattern calms the veins; shape and colours stay |
+| `fat` | shape of fleshy leaves | the odds of the other shapes become 0; "must be" also makes the leaves fleshy, unless a rule about tips, holes, edges or outlines makes them flat |
+| `fspot` | where flowers sit | only places the plant has; a certain rule also leaves out a second place |
+| `uskin`, `uopen` | fruit skin, how it opens | if the rolled form can't have it, another form is drawn from the climate's odds |
+| `rhythm` | the twist in its growth | `Rhythm.roll` with a fixed twist |
+
+Siblings get the stems, the leaf, the fruit and the place for flowers of their plant, and the rhythm if a recipe fixed it.
 
 ## How stems grow
 Drafted 2026-12-22, step 1 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `schedule` and `pose` in `prototype/shared/stem-engine.js`.

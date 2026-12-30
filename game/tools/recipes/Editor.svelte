@@ -56,7 +56,7 @@
   {/each}
 
   <h2>What it fixes</h2>
-  <p class="note">The climate decides everything that isn't here, except coats, shut stems, floats and plants turned one way: only a recipe gives those.</p>
+  <p class="note">The climate decides everything that isn't here. Coats, shut stems, floats and plants turned one way are rare without a rule: about 1 plant in 7 has one of them.</p>
   {#each Object.entries(recipe.rules).filter(([key]) => key in SETTINGS) as [key, rule] (key)}
     {const setting = $derived(SETTINGS[key])}
     {const { off, note } = $derived(state(key, recipe.rules))}

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: hidden looks</title>
+<!-- Looks plants have by chance, asked for one at a time. Approved by the user on 2026-12-30 (all but how fleshy leaves are formed) and in the generator: ../planets/recipes.js. docs/plant_generation.md, "Looks a recipe can ask for". Works with a double-click. -->
+<style>
+  :root { --ink:#111; --mute:#595959; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; position:sticky; top:0; z-index:1; }
+  h1 { font-size:18px; margin:0; } h2 { font-size:15px; margin:0 0 8px; }
+  button, select { font:inherit; color:var(--ink); border:1px solid #888; background:#fff; border-radius:4px; padding:4px 8px; }
+  button { cursor:pointer; } button:hover { background:#f0f0f0; }
+  label { display:flex; align-items:center; gap:6px; }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  #state { color:var(--mute); }
+  main { padding:14px; display:flex; flex-direction:column; gap:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px; }
+  .row button { padding:0 0 6px; border-color:transparent; display:flex; flex-direction:column; align-items:center; overflow:hidden; }
+  .row button:hover { border-color:#888; background:#fff; }
+  canvas { display:block; image-rendering:pixelated; }
+  .part { width:280px; height:280px; overflow:hidden; position:relative; } .part canvas { position:absolute; }
+  .row .off { color:var(--mute); }
+  .stages { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; } .stages canvas { width:100%; height:auto; }
+  dialog { border:1px solid var(--ink); border-radius:6px; padding:12px; max-width:calc(100vw - 20px); max-height:calc(100vh - 20px); }
+  dialog::backdrop { background:#0006; }
+  dialog .bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin-bottom:8px; }
+  dialog canvas { width:640px; height:640px; cursor:crosshair; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hidden looks</h1>
+  <label>Look <select id="look"></select></label>
+  <label>On <select id="body"></select></label>
+  <button id="again">Other plants</button>
+  <span id="state" role="status"></span>
+</header>
+<main id="plants"></main>
+<dialog id="big"><div class="bar"><strong id="bigName"></strong><label>Growth <input type="range" id="grow" min="0.05" max="1" step="0.01" value="1"></label><button id="close">Close</button></div><canvas></canvas></dialog>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="../shared/shut.js"></script>
+<script src="../shared/turned.js"></script>
+<script src="../shared/floats.js"></script>
+<script src="../planets/recipes.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), ROWS = 160, only = (...values) => ({ mode: 'always', values }), some = only('normal', 'many'), L = Object.fromEntries(['surface', 'sedge', 'pattern', 'bend', 'fat', 'uskin', 'uopen', 'fspot', 'rhythm'].map(k => [k, Recipes.SETTINGS[k]]));
+// plants on which each look can be seen, and one where it is hard
+const STEMS = { 'a tree': { body: only('tree'), stout: only('stout'), size: only('large', 'huge'), amount: only('few') }, 'a cactus': { body: only('column', 'candelabra', 'globe'), size: only('large', 'huge') }, 'soft stems': { body: only('upright', 'fountain'), size: only('large', 'huge'), stout: only('stout'), amount: only('few') }, 'thin stems': { body: only('shrub'), stout: only('slender'), amount: only('few') } };
+const LEAVES = { 'large leaves': { body: only('upright', 'fountain'), leaf: only('large', 'huge'), amount: only('few', 'normal'), str: only('single'), outline: only('oval', 'wide', 'disc'), holes: only('none'), edge: only('smooth', 'wavy'), flowers: only('none'), lflesh: only('flat') }, 'a tree': { body: only('tree'), amount: some, lflesh: only('flat'), holes: only('none') }, 'a rosette': { body: only('rosette'), amount: some, lflesh: only('flat'), holes: only('none') }, 'leaves in parts': { body: only('shrub'), str: only('feather', 'fan'), leaf: only('large'), lflesh: only('flat') } };
+const FLESHY = { 'a fleshy rosette': { body: only('leaf rosette'), size: only('large', 'huge'), leaf: only('large', 'huge'), flowers: only('none') }, 'a shrub': { body: only('shrub'), lflesh: only('fleshy'), leaf: only('medium', 'large'), amount: only('normal') }, 'an upright plant': { body: only('upright'), lflesh: only('fleshy'), leaf: only('large'), amount: only('normal'), flowers: only('none') } };
+const FRUIT = { 'a few big fruits': { body: only('shrub', 'upright', 'tree'), amount: only('few'), fruits: only('few'), usize: only('big', 'huge'), ulook: only('round', 'egg', 'pear', 'heart') }, 'many small fruits': { body: only('shrub', 'tree'), amount: only('few'), fruits: only('many'), usize: only('small', 'middle'), ulook: only('round', 'egg', 'pear', 'heart') } };
+const FLOWERS = { 'a shrub': { body: only('shrub'), flowers: only('some'), fsize: only('medium', 'large'), amount: only('few') }, 'a tree': { body: only('tree'), flowers: only('some'), fsize: only('medium', 'large'), amount: only('few') }, 'a rosette': { body: only('rosette'), flowers: only('some') }, 'a climber': { body: only('twiner'), flowers: only('some') }, 'a cactus': { body: only('column', 'globe'), flowers: only('some') } };
+const ON = { surface: STEMS, sedge: STEMS, pattern: LEAVES, bend: LEAVES, fat: FLESHY, uskin: FRUIT, uopen: FRUIT, fspot: FLOWERS, rhythm: { 'a shrub': { body: only('shrub'), amount: some, flowers: only('some') }, 'a tree': { body: only('tree'), amount: some, flowers: only('some') }, 'a climber': { body: only('twiner'), amount: some, flowers: only('some') } } };
+let set = 1, jobs = [], open = null, shown = null;
+const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; }, options = (s, list) => s.replaceChildren(...list.map(([v, t]) => { const o = el('option', t); o.value = v; return o; }));
+const grown = (look, on, v) => Recipes.grow({ climate: {} }, { name: on, rules: { ...ON[look][on], ...(v === null ? {} : { [look]: only(v) }) } }, `hidden${set}-${look}-${on}`), fruits = look => look === 'uskin' || look === 'uopen' ? 1 : 0;
+// whether the plant could follow: a rosette has no old wood for flowers
+const shows = (p, look, v) => look === 'fspot' ? p.fplan.spot === v : look === 'uskin' ? p.uplan.f.skin === v : look === 'uopen' ? p.uplan.f.openKind === v : look === 'bend' ? p.lg.s.form === v : true;
+// a close-up of the part that changes: the middle of the trunk, the biggest leaf, the biggest fruit; the whole plant for the rest
+const CLOSE = { surface: 5, sedge: 5, pattern: 5, bend: 5, fat: 4, uskin: 5, uopen: 5, fspot: 2 }, SIDE = 280;
+function middle(p, look) {
+  if (look === 'surface' || look === 'sedge') { const ps = pose(p, 1, false), main = p.segs.map((s, i) => i).filter(i => p.segs[i].order === 0 && !p.segs[i].stub && ps.ey[i] < GROUND), at = main.sort((a, b) => ps.w[b] - ps.w[a])[Math.floor(main.length / 3)] ?? 0; return [ps.ex[at], Math.min(ps.ey[at], GROUND - 24)]; }
+  if (fruits(look)) { const m = FlowerPlan.members(p.fplan, 0), got = m.filter(x => p.uplan.set.has(x.g + ':' + x.j)).sort((a, b) => p.uplan.set.get(b.g + ':' + b.j).R - p.uplan.set.get(a.g + ':' + a.j).R)[0]; return got ? [got.x, got.y + 8] : [CW / 2, 100]; }
+  const l = [...p.plan.leaves].sort((a, b) => b.L * (b.front ? 1 : 0.6) - a.L * (a.front ? 1 : 0.6))[0]; return l ? [l.x + Math.cos(l.a) * l.L / 2, l.y + Math.sin(l.a) * l.L / 2] : [CW / 2, 100];
+}
+function frame(c, p, look) { const px = CLOSE[look], full = 160 * px, [x, y] = px > 2 ? middle(p, look) : [80, 80], at = v => Math.round(Math.max(0, Math.min(full - SIDE, v * px - SIDE / 2))); c.style.left = -at(x) + 'px'; c.style.top = -at(y) + 'px'; }
+function draw(canvas, p, px, f, t = 1) { const v = PlantView.create(canvas, p, p.plan, { px, rows: ROWS, t }); v.fruit = f; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v); return v; }
+function fill() {
+  const look = $('look').value, on = $('body').value, main = $('plants'), q = {}; main.replaceChildren(); jobs = [() => { q.p = grown(look, on, null); }];
+  if (look === 'rhythm') {      // a rhythm shows only while growing: each one at five moments
+    for (const [v, name] of Object.entries(L.rhythm.values)) { const box = el('section'), row = el('div'); row.className = 'stages'; box.append(el('h2', name), row); main.append(box); for (const t of [0.2, 0.4, 0.6, 0.8, 1]) { const c = el('canvas'); c.width = c.height = 320; row.append(c); jobs.push(() => draw(c, grown(look, on, v), 2, 0, t)); } }
+    return;
+  }
+  const box = el('section'), row = el('div'); row.className = 'row'; box.append(row); main.append(box);
+  for (const [v, name] of [[null, 'As it grew'], ...Object.entries(L[look].values)]) {
+    const b = el('button'), part = el('div'), c = el('canvas'), s = el('span', name); part.className = 'part'; part.append(c); b.append(part, s); row.append(b);
+    jobs.push(() => { const p = v === null ? q.p : grown(look, on, v); draw(c, p, CLOSE[look], fruits(look)); frame(c, q.p, look); if (v !== null && !shows(p, look, v)) { s.textContent = name + ': not possible here'; s.className = 'off'; } });
+    b.onclick = () => q.p && show(v === null ? q.p : grown(look, on, v), look, name);
+  }
+}
+setInterval(() => { if (jobs.length) { try { jobs.shift()(); } catch (e) { console.error(e); } } $('state').textContent = jobs.length ? 'Drawing…' : ''; }, 5);
+const bodies = () => options($('body'), Object.keys(ON[$('look').value]).map(k => [k, k]));
+options($('look'), Object.entries(L).map(([k, x]) => [k, x.name])); if (L[location.hash.slice(1)]) $('look').value = location.hash.slice(1); bodies();
+$('look').onchange = () => { location.hash = $('look').value; bodies(); fill(); }; $('body').onchange = fill; $('again').onclick = () => { set++; fill(); };
+function show(p, look, name) { shown = { p, look }; $('grow').value = 1; $('bigName').textContent = name + '. Brush it with the cursor'; $('big').showModal(); enlarge(1); }
+function enlarge(t) { if (open) PlantView.unfeel(open); open = draw($('big').querySelector('canvas'), shown.p, 4, fruits(shown.look), t); PlantView.feel(open); }
+$('grow').oninput = () => enlarge(+$('grow').value); $('big').onclose = () => { if (open) PlantView.unfeel(open); open = null; }; $('close').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+fill();
+</script>
+</body>
+</html>
