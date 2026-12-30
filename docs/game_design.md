@@ -415,7 +415,7 @@ The generator itself is unchanged. It rolls a plant as always, and the page repl
 - Conditions the case can't recreate, like wind: do they change only the looks?
 
 # The dashboard
-Discussed 2026-12-30. The Labels page is built and awaits the user's verdict; the rest isn't.
+Discussed 2026-12-30. The Labels and Names pages are built and await the user's verdict; the rest isn't.
 
 **Decided**
 - One dashboard to control the content of the game; the recipe tool is part of it (user).
@@ -438,6 +438,17 @@ Discussed 2026-12-30. The Labels page is built and awaits the user's verdict; th
 - **Consequence, measured with 60 stars:** with 6 of 40 labels having recipes, 88 % of planets have no recipe that fits, and one star in three has any planet with one. There the climate alone decides about the plants. No rule gives recipes a better chance (user, 2026-12-30): it solves itself as more recipes get written.
 - Tooltips explain the tool: rest the pointer on something for a moment (asked for by the user). They are written as `data-tip`, shown by `Tips.svelte`.
 - Changes to a label also show on planets that were already visited, because stars only keep their labels by name, not a copy of them. New climate limits don't change the climate or the plants there.
+
+**The Names page** (built 2026-12-30, awaits verdict)
+- **Decided** (user, 2026-12-30): planets have names of their own, not the star's name with a number.
+- `content/names.json` holds sets of a star and four planets, and the two lists of words for plant names. The words were moved there unchanged; the prototypes keep their own copy.
+- New stars take the next set from the top. When none is left, the game invents one (`game/src/game/naming.ts`). The user chooses the sets; the list starts empty.
+- The invented names of one star share a few sounds. No sound comes twice in a name, and real names and unpleasant words are avoided, but only by a short list.
+- **A star can have up to four planets, to change things up** (user, 2026-12-30). The Names page doesn't decide how many (user): it only has enough names ready, and a star with fewer leaves the last ones unused. The number belongs to the rules for stars (suggested: how often each number comes up on the Stars page, and changed for a single star under Coming up).
+- Not built: the game still gives every star three planets. The system map already fits two to four; the seeds, the catalogue, the ship's journey and the simulated players (`world.js`) still count on three.
+- Names are saved with the star, so changing the list never renames a place. Games saved before got names for their stars too.
+- The page warns of a name that is missing, used twice, or longer than 10 letters.
+- With simulated players, the names that others gave to plants can change with the words, because they are worked out again each time.
 
 # Planet labels
 Discussed 2026-12-24.

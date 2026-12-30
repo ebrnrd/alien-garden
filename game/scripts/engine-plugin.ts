@@ -18,7 +18,7 @@ const shared = 'stem-engine plant-gen leaf-render leaf-color leaf-deco leaf-shad
 const FILES = [...shared.split(' ').map((name) => `shared/${name}.js`), 'planets/recipes.js', 'wireframe/kinds.js', 'wireframe/past.js', 'wireframe/words.js', 'wireframe/world.js'];
 
 // What the game may use. Everything else stays hidden inside
-const NAMES = ['Kinds', 'Past', 'PlantView', 'Case', 'Grade', 'Life', 'Signs', 'Care', 'FlowerPlan', 'Ground', 'LeafRender', 'LeafDeco', 'World', 'Words', 'pose', 'CW', 'CH', 'GROUND', 'Recipes', 'PLANT_GEN as PlantGen', 'RootPlan', 'LeafColor'];
+const NAMES = ['Kinds', 'Past', 'PlantView', 'Case', 'Grade', 'Life', 'Signs', 'Care', 'FlowerPlan', 'Ground', 'LeafRender', 'LeafDeco', 'World', 'pose', 'CW', 'CH', 'GROUND', 'Recipes', 'PLANT_GEN as PlantGen', 'RootPlan', 'LeafColor'];
 
 const MODULES: Record<string, { files: string[]; names: string[] }> = {
   'virtual:engine': { files: FILES, names: NAMES },

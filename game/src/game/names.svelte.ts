@@ -1,9 +1,10 @@
-// Naming a plant: everybody who discovered it votes. The words, the proposals and the votes of the others come from World.
+// Naming a plant: everybody who discovered it votes. The words are in content/names.json; the proposals and the votes of the others come from World.
 // The rules (docs/game_design.md, "Naming a plant"): the name with the most votes is the plant's name at any moment, and final four days after the first proposal.
-import { Words, World } from 'virtual:engine';
+import { names } from 'virtual:content';
+import { World } from 'virtual:engine';
 import { clock, DAY, game, HOUR, now, save } from './game.svelte.ts';
 
-export const WORDS = Words;
+export const WORDS = names;
 
 /** Can the player vote on its name? Only discoverers can, once they have seen the whole life of their plant */
 export const isOpen = (species: string) => (void clock.now, clock.now < World.lastVote(species) && game.past.some((x) => x.key === species && x.first));

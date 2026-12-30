@@ -1,13 +1,14 @@
-// Stars and planets, and which species lives where. Planets are made by rule (making.ts), plants by the recipes in content/recipes.json. Names are still placeholders.
+// Stars and planets, and which species lives where. Planets are made by rule (making.ts), plants by the recipes in content/recipes.json. Their names come from content/names.json (naming.ts).
 //   starOf(3), speciesOf('3-0-14'): star, planet, number
 // A star is made once, when the ship gets there, and saved with everything its plants follow from: climate, labels and a copy of the recipes.
 // So recipes can change at any time, and only the plants of later stars change with them. When a server stands behind World, this belongs there: it is the same for all players.
-import content from 'virtual:content';
+import content, { names } from 'virtual:content';
 import { Kinds, World, type Made, type OldKind, type Rule } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
 import type { PlanetLook, StarHue } from '../engine/heavens.ts';
 import { game } from './game.svelte.ts';
 import { hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Shared } from './making.ts';
+import { nextSet, type NameSet } from './naming.ts';
 
 export interface Planet {
   name: string;
@@ -54,6 +55,8 @@ export interface SavedStars {
   /** Stars up to this number are from before planets were made by rule */
   old: number;
   made: Record<number, SavedPlanet[]>;
+  /** What the stars and their planets are called, so changes to the list never rename a place. Missing in games saved before 2026-12-30 */
+  names?: Record<number, NameSet>;
 }
 
 const OLD: Pick<Planet, 'range' | 'labels'>[] = [
@@ -87,9 +90,20 @@ export const savedStars = () => saved;
 /** Makes all stars up to this one that aren't there yet. True if any has to be saved */
 export function arrive(star: number): boolean {
   for (let n = saved.old + 1; n <= star; n++) planetsAt(n);
+  namesOf(star);
   const any = unsaved;
   unsaved = false;
   return any;
+}
+/** In the order of the list, so the stars before it get theirs first */
+function namesOf(n: number): NameSet {
+  const all = (saved.names ??= {});
+  for (let k = 1; k <= n; k++)
+    if (!all[k]) {
+      unsaved = true;
+      all[k] = nextSet(names, Object.values(all), `${game.world.seed}:${k}`);
+    }
+  return all[n];
 }
 function planetsAt(n: number): SavedPlanet[] {
   return (saved.made[n] ??= (() => {
@@ -150,8 +164,9 @@ export function starOf(n: number): Star {
   let star = stars.get(n);
   if (!star) {
     const { brightness } = STARS[n % 4];
+    const { star: name, planets: called } = namesOf(n);
     const planets = n <= saved.old ? oldOnes(n) : planetsAt(n).map(byRule);
-    star = { ...STARS[n % 4], name: `Star ${n}`, away: 3 + ((n * 1.7) % 6), planets: planets.map((planet, p) => ({ name: `Planet ${'ABC'[p]}`, distance: Math.sqrt((SUN * brightness) / planet.light), ...planet })) };
+    star = { ...STARS[n % 4], name, away: 3 + ((n * 1.7) % 6), planets: planets.map((planet, p) => ({ name: called[p], distance: Math.sqrt((SUN * brightness) / planet.light), ...planet })) };
     stars.set(n, star);
   }
   return star;

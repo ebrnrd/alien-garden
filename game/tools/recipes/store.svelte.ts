@@ -1,5 +1,6 @@
-// The recipes and labels, as they are in content/. Every change is saved by itself and can be undone.
+// The recipes, labels and names, as they are in content/. Every change is saved by itself and can be undone.
 import { PlanetRules, type Label } from 'virtual:heavens';
+import type { Names } from '../../src/game/naming.ts';
 import type { Content, Recipe } from '../../src/game/making.ts';
 
 export type { Content, Recipe } from '../../src/game/making.ts';
@@ -8,9 +9,10 @@ export type Labels = Record<string, Label>;
 interface All {
   content: Content;
   labels: Labels;
+  names: Names;
 }
 // What each file holds
-const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels };
+const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels, names: (all: All) => all.names };
 type Name = keyof typeof FILES;
 const NAMES = Object.keys(FILES) as Name[];
 const urlOf = (name: Name) => `/content/${name}.json`;
@@ -22,6 +24,8 @@ class Store {
   content = $state<Content>({ share: 0.67, recipes: [] });
   /** Replaced as a whole with every change, never changed inside: the rules for planets read them very often */
   labels = $state.raw<Labels>({});
+  /** Replaced as a whole too */
+  names = $state.raw<Names>({ first: [], second: [], stars: [] });
   state = $state<'loading' | 'saved' | 'saving' | 'failed' | 'elsewhere'>('loading');
   #past = $state.raw<string[]>([]);
   #future = $state.raw<string[]>([]);
@@ -31,7 +35,7 @@ class Store {
     return NAMES.every((name) => this.#files[name]?.version);
   }
   get #all(): All {
-    return { content: this.content, labels: this.labels };
+    return { content: this.content, labels: this.labels, names: this.names };
   }
   #timer: ReturnType<typeof setTimeout> | undefined;
   #busy = false;
@@ -44,7 +48,7 @@ class Store {
   async load() {
     this.state = 'loading';
     try {
-      const [content, labels] = await Promise.all(
+      const [content, labels, names] = await Promise.all(
         NAMES.map(async (name) => {
           const answer = await fetch(urlOf(name), { cache: 'no-store' });
           if (!answer.ok) throw new Error(String(answer.status));
@@ -55,6 +59,7 @@ class Store {
       );
       this.content = content as Content;
       this.labels = labels as Labels;
+      this.names = names as Names;
       this.#past = this.#future = [];
       this.#last = { what: '', at: 0 };
       this.state = 'saved';
@@ -73,6 +78,14 @@ class Store {
       const labels = structuredClone(this.labels);
       how(labels);
       this.labels = labels;
+    });
+  }
+  /** Changes the names: how gets a copy of them */
+  changeNames(what: string, how: (names: Names) => void) {
+    this.#do(`names:${what}`, () => {
+      const names = structuredClone(this.names);
+      how(names);
+      this.names = names;
     });
   }
   #do(what: string, how: () => void) {
@@ -113,7 +126,7 @@ class Store {
     const now = JSON.stringify(this.#all);
     if (back) [this.#past, this.#future] = [from.slice(0, -1), [...this.#future, now]];
     else [this.#past, this.#future] = [[...this.#past, now], from.slice(0, -1)];
-    ({ content: this.content, labels: this.labels } = JSON.parse(from.at(-1)!) as All);
+    ({ content: this.content, labels: this.labels, names: this.names } = JSON.parse(from.at(-1)!) as All);
     this.#last = { what: '', at: 0 };
     this.#later();
   }

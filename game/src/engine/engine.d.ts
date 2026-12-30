@@ -193,10 +193,9 @@ declare module 'virtual:engine' {
   };
   export const LeafDeco: { noise(x: number, y: number, seed: number): number };
 
-  export const Words: { first: string[]; second: string[] };
   /** What all players share, and the simulated players. A server takes its place one day, behind the same functions */
   export const World: {
-    open(settings: { seed: number; size: number; t0: number; hard(star: number, planet: number): number; words: typeof Words }, log: unknown[]): unknown[];
+    open(settings: { seed: number; size: number; t0: number; hard(star: number, planet: number): number; words: { first: string[]; second: string[] } }, log: unknown[]): unknown[];
     to(time: number): void;
     act(time: number, what: 'take' | 'drop', key: string): boolean;
     act(time: number, what: 'vote' | 'propose', key: string, name: string): boolean;
@@ -279,8 +278,9 @@ declare module 'virtual:heavens' {
   export const Star: { random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
 }
 
-/** content/recipes.json, as it was when the page was loaded (scripts/content-plugin.ts) */
+/** content/recipes.json and names.json, as they were when the page was loaded (scripts/content-plugin.ts) */
 declare module 'virtual:content' {
   const content: import('../game/making.ts').Content;
   export default content;
+  export const names: import('../game/naming.ts').Names;
 }

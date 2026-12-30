@@ -1,6 +1,7 @@
 // Everything the player has, and everything they can do. The pages only read `game` and call the functions here.
 // How plants grow is in life.svelte.ts. What all players share comes from World, where a server will stand one day.
-import { Words, World, type Mark, type PackedLife, type Values } from 'virtual:engine';
+import { names } from 'virtual:content';
+import { World, type Mark, type PackedLife, type Values } from 'virtual:engine';
 import { SETTINGS, wetness, type Setting, type Settings } from './settings.ts';
 import { arrive, openStars, savedStars, speciesOf, starOf, type SavedStars } from './planets.ts';
 import { examples } from './example.ts';
@@ -253,7 +254,7 @@ export function skip(hours: number) {
 
 // ---- a new game, saving
 const openWorld = (done: unknown[]) => {
-  log = World.open({ ...$state.snapshot(game.world), hard: (n, p) => starOf(n).planets[p].hard, words: Words }, done);
+  log = World.open({ ...$state.snapshot(game.world), hard: (n, p) => starOf(n).planets[p].hard, words: names }, done);
 };
 /** The same start as in the wireframe: a growing plant, a fully grown one, an empty case, two seeds, and some plants in the diary */
 export function startAgain(size = 50) {

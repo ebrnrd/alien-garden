@@ -4,6 +4,7 @@
   import LabelsView from './LabelsView.svelte';
   import Large from './Large.svelte';
   import { labelsOn } from './planets.ts';
+  import NamesView from './NamesView.svelte';
   import PlanetsView from './PlanetsView.svelte';
   import { queue, stage } from './plants.svelte.ts';
   import RecipesView from './RecipesView.svelte';
@@ -12,7 +13,7 @@
 
   // The address remembers the view, the recipe, the planet and the label, for reloading
   const [view0, recipe0, planet0, label0] = location.hash.slice(1).split('/');
-  let view = $state(view0 === 'planets' || view0 === 'labels' ? view0 : 'recipes');
+  let view = $state(view0 === 'planets' || view0 === 'labels' || view0 === 'names' ? view0 : 'recipes');
   let chosen = $state(recipe0 ?? '');
   let number = $state(Math.max(1, Math.floor(Number(planet0)) || 1));
   /** The label that is open. None: all of them in a table */
@@ -55,15 +56,16 @@
   <button aria-pressed={view === 'labels'} data-tip="What planets are like: their labels, climate and looks." onclick={() => { if (view === 'labels') label = ''; view = 'labels'; }}>Labels</button>
   <button aria-pressed={view === 'recipes'} data-tip="How plants live: what they look like, and on which planets." onclick={() => (view = 'recipes')}>Recipes</button>
   <button aria-pressed={view === 'planets'} data-tip="Planets as the game makes them, with their plants." onclick={() => (view = 'planets')}>Planets</button>
+  <button aria-pressed={view === 'names'} data-tip="What stars and planets are called, and the words players name plants with." onclick={() => (view = 'names')}>Names</button>
   <span class="gap"></span>
-  {#if view !== 'labels'}
+  {#if view === 'recipes' || view === 'planets'}
     <span class="stage" role="group" aria-label="Show the plants">
       <button aria-pressed={stage.now === 'flower'} data-tip="Shows all plants while they flower." onclick={() => (stage.now = 'flower')}>In flower</button>
       <button aria-pressed={stage.now === 'fruit'} data-tip="Shows all plants while they bear fruit." onclick={() => (stage.now = 'fruit')}>In fruit</button>
     </span>
   {/if}
   <span class="note">{queue.left ? `${queue.left} plants to go` : ''}</span>
-  <span data-tip="Takes back the last change to a label or recipe (Ctrl+Z)."><button disabled={!store.canUndo} onclick={() => store.undo()}>Undo</button></span>
+  <span data-tip="Takes back the last change to a label, recipe or name (Ctrl+Z)."><button disabled={!store.canUndo} onclick={() => store.undo()}>Undo</button></span>
   <span data-tip="Does again what you took back (Ctrl+Y)."><button disabled={!store.canRedo} onclick={() => store.redo()}>Redo</button></span>
   <span class="state" role="status">{SAYS[store.state]}</span>
   {#if store.state === 'failed'}<button onclick={() => (store.content.recipes.length ? store.save() : store.load())}>Try again</button>{/if}
@@ -75,9 +77,10 @@
   {:else if store.content.recipes.length || store.state !== 'failed'}
     {#if view === 'recipes'}<RecipesView bind:chosen {open} />
     {:else if view === 'labels'}<LabelsView bind:label {edit} {planets} />
+    {:else if view === 'names'}<NamesView />
     {:else}<PlanetsView bind:number bind:first bind:every {open} {edit} />{/if}
   {:else}
-    <p>The recipes and labels could not be loaded. Is the game's server running?</p>
+    <p>The recipes, labels and names could not be loaded. Is the game's server running?</p>
   {/if}
 </main>
 <Tips />
