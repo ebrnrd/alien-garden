@@ -13,6 +13,8 @@ const BY_RULE = { any: 'any of these rules', same: 'same colour', near: 'close t
 const NAMES: Record<string, { name?: string; values?: Record<string, string> }> = {
   stout: { name: 'Stem thickness' },
   arm: { name: 'Thorns and spines' },
+  coat: { name: 'Coat on the stems' },
+  coatmuch: { name: 'How thick the coat is' },
   curve: { values: { lean: 'leaning', arching: 'bending over' } },
   amount: { values: { normal: 'as the climate decides' } },
   sway: { name: 'Leaves blown', values: { none: 'hardly' } },
@@ -44,6 +46,7 @@ const FLOWERS = ['flowers', 'fsize', 'flook'];
 const FRUIT = ['fruits', 'usize', 'ulook'];
 export const PARTS: Record<string, string[]> = {
   'Body and stems': ['body', 'size', 'stout', 'curve', 'taper', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross'],
+  Coat: ['coat', 'coatmuch', 'coatcolour'],
   Leaves: LEAVES,
   Roots: ['roots', 'rdeep', 'rwide', 'rdense', 'hanging'],
   Flowers: FLOWERS,
@@ -71,6 +74,7 @@ const NOTHING: Record<string, string[]> = {
   curve: ['tentacle', 'spring'],
   taper: ['globe'],
   arm: ['leaf rosette'],
+  coat: ['leaf rosette'],
   langle: ['periscope'],
   habit: ONE_POINT,
   lflesh: FLESHY,
@@ -84,6 +88,7 @@ const NOTHING: Record<string, string[]> = {
   mesh: BODIES.filter((b) => b !== 'net'),
 };
 const WHY: Record<string, string> = {
+  coat: 'they have almost no stem',
   roots: 'they have roots of their own',
   habit: 'their leaves all grow from one point',
   lflesh: 'their leaves are always fleshy',
@@ -123,6 +128,9 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
   if (key === 'mesh' && !(chosen && bodies.includes('net'))) return { off: 'only for the body net' };
   if (key === 'cross' && rules.cross && left('cross', rules).join() === 'none') return {}; // true anyway
   if (key === 'cross' && (!chosen || traitsOf(bodies).size === 1)) return { off: chosen ? 'this body has none to borrow' : 'choose a body first' };
+
+  // no plant has a coat unless its recipe gives it one
+  if (key.startsWith('coat') && key !== 'coat' && (!rules.coat?.values.length || left('coat', rules).join() === 'none')) return { off: 'it has no coat' };
 
   if (LEAVES.includes(key) && key !== 'amount' && left('amount', rules).join() === 'none' && !bodies.some((b) => KEEP_LEAVES.includes(b))) return { off: 'it has no leaves' };
   if (SHAPES.includes(key) && left('lflesh', rules).join() === 'fleshy') return { off: 'fleshy leaves have shapes of their own' };

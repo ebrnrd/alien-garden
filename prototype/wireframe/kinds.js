@@ -23,7 +23,7 @@ const Kinds = (() => {
     return keep(made_(key, art) + '.' + v, () => {
       const s = p.roots.spec, a = side(p); let best = null, least = 1e9, chosen = 0;
       const make = n => {
-        const seed = `sibling-${key}.${v}.${n}`, q = PlantView.make({ ...p.gen, seed, P: { ...p.P } }, seed, { like: p }); q.recipe = p.recipe; if (p.dyed) q.look = p.look;
+        const seed = `sibling-${key}.${v}.${n}`, q = PlantView.make({ ...p.gen, seed, P: { ...p.P } }, seed, { like: p }); q.recipe = p.recipe; if (p.coat) q.coat = p.coat; if (p.dyed) q.look = p.look;
         const real = RootGen.grow; let first = true; RootGen.grow = (spec, env) => { if (first) { for (const x of ['depth', 'width', 'dense']) spec[x] = s[x] * (.85 + .3 * part(seed + x)); first = false; } return real(spec, env); };
         try { q.roots = RootPlan.roll(q, { form: p.roots.form, hanging: p.roots.hang ? 'yes' : 'none' }); } finally { RootGen.grow = real; } if (p.dyed) q.roots.c = p.roots.c;
         const o = { size: p.plan.size, ...(p.plan.habit ? { habit: p.plan.habit } : {}) }, free = LeafPlan.plan(q, q.gen, q.lg, o); q.plan = LeafPlan.plan(q, q.gen, q.lg, { ...o, full: p.plan.full / free.full * (.8 + .4 * part(seed + 'full')), scale: p.plan.len / free.len * (.9 + .2 * part(seed + 'len')) });

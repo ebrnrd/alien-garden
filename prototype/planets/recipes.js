@@ -17,6 +17,7 @@ const Recipes = (() => {
     size: stem('Plant size', 'size'), stout: stem('Stems', 'stout'), depth: stem('Branching levels', 'depth'), angle: stem('Branch angle', 'angle'), place: stem('Branches sit', 'place'),
     curve: stem('Stem line', 'curve'), taper: stem('Stem shape', 'taper'), arm: stem('Spines', 'arm'),
     span: { name: 'Arch lands', values: { none: 'not at all', near: 'close by', far: 'far away' } }, mesh: { name: 'Net woven', values: { loose: 'loosely', close: 'closely' } }, cross: { name: 'Borrowed trait', values: { none: 'none', ...same([...new Set(Object.values(G.CROSS).flat().map(c => c.trait))]) } },
+    coat: { name: 'Coat', values: { none: 'none', wool: 'wool', hairs: 'hairs', crystals: 'crystals', crust: 'crust' } }, coatmuch: { name: 'How much coat', values: same(['light', 'heavy']) }, coatcolour: { name: 'Coat colour', values: { pale: 'paler than the stem', own: 'as the stem' } },
     leaf: stem('Leaf size', 'leaf'), str: { name: 'Leaf kind', values: LeafShape.STRUCTURES }, outline: { name: 'Leaf outline', values: same(['needle', 'ribbon', 'lance', 'oval', 'wide', 'disc', 'fan', 'star']) },
     tip: { name: 'Leaf tip', values: { plain: 'plain', tail: 'long drip tip', notch: 'notched', fork: 'forked' } }, holes: { name: 'Holes in leaves', values: { none: 'none', slots: 'long slots', scatter: 'scattered', lace: 'lace', window: 'one big hole' } },
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
@@ -227,6 +228,8 @@ const Recipes = (() => {
 
     const p = PlantView.make({ ...g, seed, P: { ...g.P } }, seed, { like: { numb, lg } }); p.recipe = recipe;
     if (paint) { for (const k in p.look) if (p.look[k] && p.look[k].c && p.look[k].c.wood) p.look[k].c = paint.hues(p.look[k].c, 'wood'); p.roots.c = RootGen.colors(LeafShape.keyed(numb + 31), p.look[p.roots.kind].c); }      // wood has its own way of choosing
+    // a coat on the stems (../shared/coat.js). Only a recipe gives one: without a rule about it no plant has any, whatever the climate
+    const coat = keep('coat', 'none'); if (coat !== 'none') p.coat = { kind: coat, heavy: keep('coatmuch', R('coat:much') < 0.5 ? 'light' : 'heavy') === 'heavy', pale: keep('coatcolour', 'pale') === 'pale' };
     const stem = rules.shue && stems(p, keep, R); p.dyed = !!stem;      // dyed: for its siblings
     roots(p, keep, rules, W); if (stem === 'grey') p.roots.c = greyed(p.roots.c);
     const full = { none: 1, few: 0.45, normal: 1, many: 2 }[many], free = LeafPlan.plan(p, p.gen, p.lg, { full, size: rules.leaf ? size : undefined }), habit = free.habit && keep('habit', free.habit);

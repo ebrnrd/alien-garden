@@ -314,6 +314,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - Both leaf colours stay with the hue the rule gives, unless the recipe says otherwise under "Two leaf colours". Without leaves, or with grey ones, flowers and fruit count from the stem. A colour that must be a certain one beats the rule.
   - The planet's main colour is saved with its star. Planets saved before have none, but their recipes don't ask for it.
   - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
+- **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Only a recipe gives a coat, the climate never does. A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
 - Still to do in step 2: shared traits. They wait until there are more recipes.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
@@ -461,24 +462,98 @@ How it works:
 - Not in the wireframe yet. There, long borders come close to the first planet.
 
 # New features for the generator
-**Decided** 2026-12-24: the generator isn't changed for now. First the list of features has to be better defined (user).
+**Decided** (user, 2026-12-30)
+- The first version gets the first six features of the list below: Hidden looks, Coat, Turned one way, Dead parts, Shut, Floats. The other nine are not in it.
+- **The user approves each one before it goes into the actual generator.** Very important to them. Until then a feature lives on a test page of its own, and nothing in `prototype/shared`, `prototype/planets/recipes.js`, the recipe tool or the game uses it.
 
-A first list, from imagining 14 planets with two labels each. **Suggested**, nothing is chosen yet:
-
-| Feature | Planets that need it |
+| Feature | State |
 |---|---|
-| **Coat:** hairs, wool, crystals, crust | Perennial fog + Permanent eclipse; Permanent snow + Months-long nights; Two suns + Salt flats; Shifting dunes + Constant sandstorms |
-| **Cups:** leaves that hold water | Geyser fields + Thin atmosphere; High gravity + Constant rain; Epiphytes only + Perennial fog |
-| **Facing:** all leaves turned one way | Tidally locked + Extreme winds; Two suns + Salt flats; Life only in caves + Glowing ground |
-| **Dead parts that stay,** as a roof or a crust. Could be mistaken for a sick plant | Volcanic + Acid rain; One rainfall a year + Boiling days, freezing nights; Shifting dunes + Constant sandstorms |
-| **Closing:** leaves that fold shut and open again. It is movement, so more work | Permanent snow + Months-long nights; One rainfall a year + Boiling days, freezing nights; Geyser fields + Thin atmosphere |
-| **Floats:** parts filled with gas | Low gravity + Dense atmosphere; Extreme tides + Strong lunar pull |
-| **Growing from the ceiling** | Life only in caves + Glowing ground |
-| **Two plants in one,** a host and its guests | Epiphytes only + Perennial fog |
+| Hidden looks | not started |
+| Coat | **approved and in the generator** 2026-12-30: wool, hairs, crystals, crust |
+| Turned one way | not started |
+| Dead parts | skipped for now (user, 2026-12-30) |
+| Shut | not started |
+| Floats | not started |
 
-- Unidentified herbivore + Bare rock needs nothing new: round, grey plants that look like stones.
-- Coat would be the first: it is needed most often, works on every plant, and changes the outline, so it doesn't depend on colour.
+**Coat: the user's verdict on the first draft** (2026-12-30)
+- **Decided:** on the stems only, in general. Dust is out for now: hard to read, and easily mistaken for a problem of the plant. It was meant for Permanent dust clouds, Constant sandstorms and Volcanic with frequent ashfall.
+- Wool: liked very much; should feel soft to the touch. Hairs: loved; shorter, a different length on each plant, and they should react to the cursor. Crystals: fine, but too many, too big on thin stems, and they flickered. Crust: not liked, too close to crystals and cluttered.
+
+**Coat, as approved by the user** (2026-12-30, all four kinds) and built into the generator. Drawn by `prototype/shared/coat.js`, judged on `prototype/coat/`
+- Wool: every tuft is a small spring. It gives way to the cursor and comes back slowly, but never leaves the stem (user: in the second draft the tufts floated in the air for a moment). Made a little less responsive once more at the user's request.
+- Hairs: one length per plant, 2.5 to 8.5 pixels (at 3 to a plant pixel), mostly on the short side; the cursor combs them over.
+- Crystals: as big as the stem allows, 3 to 13 pixels, and fewer. Their light side and what hides them are worked out once on the resting plant, so they can't flicker.
+- Crust: a thin cracked shell that hugs the stem, broken off in places. The user liked it much better than the first, but straight cracks still looked like crystals and it stopped short of round stem ends. Now the cracks are jagged, like dry rock, and it covers the ends. It makes the stem stiffer (the user's idea, for springs above all): a touched stem moves a bit more than half as far under a light crust, about a third under a heavy one. Leaves and flowers move as always.
+- Plants made of leaves only (rosettes) show almost no coat. Drawing takes about 1.5 times as long with wool, 1.2 with the others.
+
+All 40 labels gone through on 2026-12-30 (Claude), replacing a first list of eight from 2026-12-24. It is a judgement from the settings that exist; only the labels with recipes have been tried.
+
+| # | Feature | What it is | Labels | Work | First version |
+|---|---|---|---|---|---|
+| 1 | **Hidden looks** | Settings for looks that exist but no recipe can ask for: bark and stem surface, stem outline (knotty, warty, ringed), kind of leaf pattern, how leaves bend (cupped, folded, rolled), fleshy leaf shapes, fruit skin (thorns, hairs) and how it opens, where flowers sit, rhythm of growth | 7 | small | yes |
+| 2 | **Coat** | Coat: wool, hairs, crystals or crust along the stems | 15 | medium | yes |
+| 3 | **Turned one way** | Turned one way: leaves face one side, or up or down, and the whole plant can lean with them | 5 | medium | yes |
+| 4 | **Shut** | Shut: leaves curled into a ball or a bud. Always shut, without movement | 8 | medium | yes |
+| 5 | **Dead parts** | Dead parts that stay: a skirt of old leaves, dry crusts, bare tips. Has to look different from a sick plant | 8 | medium | yes |
+| 6 | **Floats** | Floats: bladders filled with gas on stems or leaves | 4 | medium | yes |
+| 7 | **Cups** | Cups: leaves that hold water | 5 | medium | no |
+| 8 | **Half buried** | Half buried: sand, ash or snow piled up, only the top comes out | 4 | medium | no |
+| 9 | **Roots above ground** | Roots above the ground, gripping it | 4 | medium | no |
+| 10 | **Webs** | Webs: skin stretched between stems, like a sail or a net | 5 | large | no |
+| 11 | **Scars** | Scars: broken tips, burnt bark, bites. Close to the signs of a sick plant | 5 | small | no |
+| 12 | **Climber stems** | Climber stems: twiner, tendril and root climber that differ | 1 | small | no |
+| 13 | **Glow** | Glow: light needs darkness around it, and the cases are pale | 4 | medium | no |
+| 14 | **From the ceiling** | Growing from the ceiling: turns case, soil, roots and care upside down | 1 | large | no |
+| 15 | **Host and guests** | Host and guests: two plants in one case | 1 | large | no |
+
 - New features should show in the outline first. Patterns and colours alone don't make a planet recognisable.
+- They should only appear when a recipe asks for them. Then plants that exist stay as they are, without versions of the generator.
+- Not for the generator: traits shared by a whole planet (one flower for all, one direction of the sun or wind). They belong to the label, in the recipe tool. "Turned one way" and "Single pollinator species" need them to work fully.
+
+**Label by label.** "Works now": can recipes make plants that fit it with what exists?
+
+| Group | Label | Works now | With what | Would gain from |
+|---|---|---|---|---|
+| Light | Tidally locked | hardly | Bare on one side only by luck | Turned one way |
+| Light | Months-long nights | partly | Bulbs and thick roots as a store, dark leaves | Shut, Glow |
+| Light | Two suns | partly | Upright needles, pale leaves | Turned one way, Coat, Webs |
+| Light | Glowing ground | partly | Drooping leaves, low bodies | Turned one way, Glow |
+| Light | Permanent eclipse | partly | Huge, thin, almost black leaves | Coat, Glow |
+| Light | Frequent solar flares | hardly | Fleshy, low bodies | Shut, Coat, Scars |
+| Water | Constant rain | yes | Five recipes written | Cups |
+| Water | Acid rain | hardly | Few, small, thick leaves | Coat, Dead parts |
+| Water | One rainfall a year | yes | Barrel is written; stores, spines, deep roots | Dead parts, Shut, Cups |
+| Water | Extreme tides | partly | Ribbons, wide roots | Floats, Roots above ground |
+| Water | Daily hailstorms | yes | Slots and ragged leaves, or small hard ones | Scars, Hidden looks |
+| Water | Salt flats | partly | Fleshy leaves, pale colours | Coat |
+| Water | Permanent snow | partly | Cushions, drooping branches | Coat, Shut, Half buried |
+| Air | Perennial fog | yes | Three recipes written | Coat, Cups, Webs |
+| Air | Extreme winds | yes | Two recipes written, three more with low gravity; only leaves lean | Turned one way, Webs |
+| Air | Dense atmosphere | hardly | Huge leaves on thin stems | Floats, Webs |
+| Air | Thin atmosphere | partly | Cushions, rosettes | Coat, Shut |
+| Air | Constant sandstorms | partly | Low bodies, deep roots | Half buried, Coat, Dead parts |
+| Air | Constant lightning | hardly | Tall bare columns, or very low bodies | Scars |
+| Air | Permanent dust clouds | partly | Steep, narrow leaves that shed dust | Coat, Webs |
+| Ground | Volcanic with frequent ashfall | partly | Stilts, tall bare trunks | Dead parts, Half buried, Coat |
+| Ground | Scorching ground | yes | Stilts, leaves high up | Hidden looks |
+| Ground | Bare rock without soil | partly | Stone shapes, hardly any roots below | Roots above ground |
+| Ground | Shifting dunes | partly | Rhizomes, creeping bodies | Half buried, Dead parts |
+| Ground | Constant earthquakes | yes | Springs, arches, many feet | Roots above ground |
+| Ground | Toxic soil | yes | Hanging roots, shallow roots, warts | Hidden looks |
+| Ground | Life only in caves | hardly | Pale colours, thin stems | From the ceiling, Glow, Turned one way |
+| Ground | Geyser fields | hardly | Fleshy cushions | Cups, Coat, Shut |
+| Gravity | Low gravity | yes | Three recipes, all need Extreme winds too | Floats |
+| Gravity | High gravity | yes | Flat, stout, creeping, drooping | Roots above ground |
+| Gravity | Strong lunar pull | partly | Tall, thin, steep; storage underground | Floats |
+| Heat and time | Boiling days and freezing nights | partly | Thick leaves, stores | Shut, Coat, Dead parts |
+| Heat and time | Forty-year winters | partly | Bulbs, tubers | Shut, Coat, Dead parts |
+| Heat and time | One-hour days | hardly | Spirals and coils, at most | Hidden looks |
+| Heat and time | Yearly wildfires | partly | Bulbs, high crowns | Dead parts, Scars, Hidden looks |
+| Life | Unidentified herbivore | yes | Spines, stone shapes, leaves out of reach | Scars, Hidden looks |
+| Life | Single pollinator species | yes | One flower shape in every recipe | Hidden looks |
+| Life | Succulents only | yes | Eight bodies to choose from | Coat |
+| Life | Climbing plants only | partly | Seven bodies, but three look alike | Climber stems |
+| Life | Epiphytes only | partly | Trailing bodies, hanging roots | Host and guests, Cups |
 
 # Versions of the generator
 Discussed 2026-12-24. Not built.

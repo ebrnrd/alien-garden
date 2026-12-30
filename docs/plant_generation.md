@@ -1745,6 +1745,14 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 4. **Pose each frame:** every segment is a damped angular spring, as in [[plant_generator]]. Herbaceous stems are springy, woody and fleshy stems stiff, climbers pinned.
 5. **Draw** stems as strips of cross-sections and leaves from their prepared maps, both dithered each frame (see [Drawing stems](#drawing-stems) and [How a leaf is drawn](#how-a-leaf-is-drawn)).
 
+### Coats
+Wool, hairs, crystals or a crust on the stems (approved by the user 2026-12-30). Not to be confused with the *coat* above, which only makes a branch darker or lighter. Drawn by `prototype/shared/coat.js` right after the stems, for plants with `p.coat`; only a recipe gives one, so no other plant changes.
+
+- Many small pieces, each stuck to a place on a stem. How far out the edge is, what other stems hide and which side of a crystal is lit is worked out once for each moment of growth, so nothing flickers.
+- Wool gives way to the cursor but never leaves its stem; hairs are combed over; crystals and crust are hard. A crusted stem bends about a third as far (heavy) or a bit more than half (light).
+- Signs of trouble are drawn over the coat, so they stay visible. The coat loses its colour with a weak plant and dries with its stem.
+- Siblings share it.
+
 ## How stems grow
 Drafted 2026-12-22, step 1 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `schedule` and `pose` in `prototype/shared/stem-engine.js`.
 
