@@ -1,4 +1,4 @@
-<!-- The bottom row of a case: all settings with the water in the middle, or the one that is being changed, or one button when nothing is left to set. -->
+<!-- The bottom row of a case: all settings, or the one that is being changed, or one button when nothing is left to set. -->
 <script lang="ts">
   import Button from '../../components/Button.svelte';
   import Icon from '../../components/Icon.svelte';
@@ -6,18 +6,17 @@
   import Slider from '../../components/Slider.svelte';
   import { dissolve } from '../../design/motion.ts';
   import { clear, isOver, settle, type PlantCase } from '../../game/game.svelte.ts';
-  import { SETTINGS, wetness, type Setting } from '../../game/settings.ts';
+  import { SETTINGS, type Setting } from '../../game/settings.ts';
   import { say } from '../../texts.ts';
 
   interface Props {
     box: PlantCase;
     /** False while another case is in front: then an open setting closes */
     active: boolean;
-    onpour: (down: boolean) => void;
     /** The player completes a fully grown plant */
     oncomplete: () => void;
   }
-  let { box, active, onpour, oncomplete }: Props = $props();
+  let { box, active, oncomplete }: Props = $props();
 
   let open: Setting | undefined = $state();
   let before = 0;
@@ -56,7 +55,7 @@
     <div class="all" in:dissolve={{ time: 'quick' }}>
       {@render tile('temperature', () => choose('temperature'))}
       {@render tile('light', () => choose('light'))}
-      <SettingTile icon="water" label={say('case.pour')} value={wetness(box.water)} onhold={onpour} />
+      {@render tile('water', () => choose('water'))}
       {@render tile('humidity', () => choose('humidity'))}
       {@render tile('soil', () => choose('soil'))}
     </div>
@@ -74,7 +73,7 @@
     padding-bottom: var(--space-4);
   }
   .all {
-    grid-template-columns: 1fr 1fr 1.2fr 1fr 1fr;
+    grid-template-columns: repeat(5, 1fr);
   }
   .one {
     grid-template-columns: 1fr 3.4fr 0.9fr;

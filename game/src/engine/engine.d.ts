@@ -67,7 +67,7 @@ declare module 'virtual:engine' {
 
   export const Case: {
     SPEED: number;
-    /** Soil dries and leaves fade at the pace of the slow test. Call it once, before anything lives or is drawn */
+    /** Plants made with plant() live at the pace of the slow test. Call it once, before any is made */
     week(): void;
     make(byHand: boolean): CaseLife;
     sow(c: CaseLife, key: string, id: number): void;
@@ -277,7 +277,7 @@ declare module 'virtual:heavens' {
     /** The label that can't go together with this one */
     clash(labels: string[], label: string): string | null;
   };
-  export const Star: { SURFACES: Record<string, string>; BORDERS: Record<string, string>; HUES: Record<import('./heavens.ts').StarHue, string>; REACH: Record<string, string>; random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
+  export const Star: { SURFACES: Record<string, string>; BORDERS: Record<string, string>; HUES: Record<string, string>; REACH: Record<string, string>; random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
 }
 
 /** content/recipes.json and names.json, as they were when the page was loaded (scripts/content-plugin.ts) */

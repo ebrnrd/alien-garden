@@ -13,7 +13,7 @@ The steps below describe the first prototype (`prototype/home`), where the slow 
 - The case shows its climate by itself: frost, heat shimmer, droplets, dimming with dither, soil texture.
 
 # To be tested or discussed
-- **Watering by hand or by knob.** The fear is that it becomes a chore. The first version had both; since 2026-12-23 all three cases are watered by hand (user). **Decided** 2026-12-26: by hand, without a "Dry the soil" button. Instead the soil is bone dry (0 %) whenever a plant is planted or removed. How fast it dries needs more testing, so that a mistake doesn't take too long to fix. The slow test keeps its button until it ends.
+- **Watering by hand or by knob.** The fear is that it becomes a chore. The first version had both; since 2026-12-23 all three cases are watered by hand (user). **Decided** 2026-12-26: by hand, without a "Dry the soil" button. Instead the soil is bone dry (0 %) whenever a plant is planted or removed. How fast it dries needs more testing, so that a mistake doesn't take too long to fix. The slow test keeps its button until it ends. **Changed** 2026-12-30 (user): in the game (`game/`) water is a setting like the others, set once with a slider, 0 to 100 %. Nothing dries out any more. The slow test still waters by hand.
 - **Tending** (pruning and so on): kept as an idea, as long as it stays simple.
 - **Rotating solar systems** with several planets, as the source of seeds: see [[game_design]].
 - **Online:** a shared catalogue of discovered plants: see [[game_design]]. It needs the same seed to always grow the same plant, so the generator has to be frozen or versioned before that.
@@ -67,6 +67,8 @@ Built 2026-12-23, the starting guess for every seed, not judged by the user yet.
 - Decided against: written field notes (too specific, and no generated text in the game), and light as a plain percentage.
 
 ## Watering by hand
+Only in the slow test. In the game water is a slider since 2026-12-30 (user).
+
 - Hold the button to pour. The soil dries about 4 % a day, faster when it is wet, warm or in dry air.
 - Dry soil turns pale from the top down, wet soil turns dark and glistens. All cases show it. A word beside the button says how it feels: bone dry, dry, damp, moist, soaked.
 

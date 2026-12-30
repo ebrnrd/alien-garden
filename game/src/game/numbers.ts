@@ -8,8 +8,6 @@ export interface Numbers {
   plants: { perPlayer: number; most: number };
   /** Days a plant needs with good care */
   growing: { fewest: number; most: number };
-  /** drying: how fast, times 4 % a day for soil that is half wet */
-  water: { drying: number };
   /** limit: so many full harms a plant can bear for ever; slow: how slowly it weakens and recovers */
   trouble: { limit: number; slow: number };
   /** far: how fast the difficulty rises when the climate is far from the middle; other: this part of the plants is a level easier, and as many a level harder; levels: [picky, tough] sliders */
@@ -28,7 +26,6 @@ export const FIRST_NUMBERS: Numbers = {
   seeds: { held: 3 },
   plants: { perPlayer: 1, most: 750 },
   growing: { fewest: 3, most: 7 },
-  water: { drying: 3 },
   trouble: { limit: 2.5, slow: 3 },
   difficulty: { far: 1.35, other: 0.2, levels: { 1: [0, 3], 2: [0, 2], 3: [1, 1], 4: [2, 0], 5: [3, 0] } },
   tolerance: { narrow: 0.6, medium: 1.2, wide: 2, perfect: 0.4 },

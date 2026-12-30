@@ -7,9 +7,6 @@ import { SvelteMap } from 'svelte/reactivity';
 import { CASE_WIDTH, dots } from '../engine/pictures.ts';
 import { DAY, HOUR, newDay, type Plant, type PlantCase } from './game.svelte.ts';
 import { speciesOf } from './planets.ts';
-import { wetness } from './settings.ts';
-
-Case.week(); // before anything lives: drying and fading as in the slow test
 
 const FRUIT = 0.2; // this part of the days goes into fruit, if the plant bears any
 
@@ -17,7 +14,7 @@ const FRUIT = 0.2; // this part of the days goes into fruit, if the plant bears 
 export class Living {
   /** Counts up whenever the plant looks different, for copies such as the small cases */
   changes = $state(0);
-  /** How wet its soil looks, in 40 steps */
+  /** How wet its soil looks, in 40 steps: as it is set, at once, like the climate on the glass */
   wet = $state(0);
   shown = { t: -1, f: -1, strength: -1, care: -1 };
   constructor(
@@ -40,13 +37,12 @@ export function fit(width: number, busy: () => boolean) {
 }
 
 // ---- lives
-const knobs = (c: PlantCase) => ({ temp: c.settings.temperature, light: c.settings.light, hum: c.settings.humidity, soil: c.settings.soil });
+const knobs = (c: PlantCase) => ({ temp: c.settings.temperature, light: c.settings.light, water: c.settings.water, hum: c.settings.humidity, soil: c.settings.soil });
 function lifeOf(c: PlantCase, plant: Plant): CaseLife {
   let k = lives.get(plant.id);
   if (!k) {
-    k = Case.make(true);
+    k = Case.make(false);
     Object.assign(k.set, knobs(c));
-    k.air.water = c.water;
     if (plant.life) {
       Object.assign(k.air, $state.snapshot(plant.air));
       k.plant = Case.unpack($state.snapshot(plant.life));
@@ -74,7 +70,7 @@ export function pass(c: PlantCase, to: number): 'grown' | 'dead' | undefined {
   const q = k.plant;
   // The examples of a new game were looked after perfectly until now
   if (plant.example && !plant.hours) {
-    c.settings = { temperature: wants.temp, light: wants.light, humidity: wants.hum, soil: wants.soil };
+    c.settings = { temperature: wants.temp, light: wants.light, water: wants.water, humidity: wants.hum, soil: wants.soil };
     plant.days[0] = newDay(c);
     Object.assign(k.air, wants);
   }
@@ -82,18 +78,15 @@ export function pass(c: PlantCase, to: number): 'grown' | 'dead' | undefined {
   while (to > plant.last) {
     const end = plant.planted + plant.days.length * DAY;
     const ms = Math.max(1, Math.min(to - plant.last, end - plant.last, HOUR));
-    if (plant.example && plant.example > plant.last) k.air.water = wants.water;
     Case.live(k, shape, view, ms / HOUR);
     plant.last += ms;
     plant.hours = q.hours;
-    c.water = k.air.water;
     q.log.splice(0, q.log.length - 1); // the diary is kept here, not by the rules
     const day = plant.days.at(-1)!;
     const well = q.life.s * Math.max(0, 1 - Case.harm(k, shape) / Rules.LIMIT);
     day.care = ((day.measured ? day.care * day.measured : 0) + well * ms) / (day.measured + ms);
     day.measured += ms;
     day.after = { ...c.settings };
-    day.water = wetness(c.water);
     const over = q.life.dead ? 'dead' : Case.grown(q, shape, view) ? 'grown' : undefined;
     if (over || plant.last >= end) day.mark = Past.mark(q);
     view.t = q.t;
@@ -102,17 +95,6 @@ export function pass(c: PlantCase, to: number): 'grown' | 'dead' | undefined {
     if (over) return over;
     if (plant.last >= end) plant.days.push(newDay(c));
   }
-}
-/** Water is felt at once, everything else after a while */
-export function feelWater(c: PlantCase) {
-  const k = lifeOf(c, c.plant!);
-  const picture = living.get(c.plant!.id);
-  k.air.water = c.water;
-  if (!picture) return;
-  Case.sense(k, picture.shape);
-  Case.trouble(k, picture.shape, 0);
-  Signs.follow(picture.view, k.plant.signs);
-  show([c]);
 }
 export function result(plant: Plant) {
   const q = lives.get(plant.id)!.plant;
@@ -178,7 +160,7 @@ export function prepare(cases: PlantCase[], first: number) {
 function follow(c: PlantCase, picture: Living, atOnce = false): boolean {
   const { plant: q } = lifeOf(c, c.plant!);
   const { view, shown } = picture;
-  const wet = Math.round(c.water / 2.5) / 40;
+  const wet = Math.round(c.settings.water / 2.5) / 40;
   Signs.follow(view, q.signs, atOnce);
   if (!atOnce && Math.abs(shown.t - q.t) <= 0.002 && Math.abs(shown.f - q.f) <= 0.01 && Math.abs(shown.strength - q.life.s) <= 0.01 && shown.care === q.care.v && picture.wet === wet) return false;
   picture.shown = { t: q.t, f: q.f, strength: q.life.s, care: q.care.v };
@@ -186,7 +168,7 @@ function follow(c: PlantCase, picture: Living, atOnce = false): boolean {
   picture.changes++;
   view.t = q.t;
   view.fruit = q.f;
-  view.wet = c.water / 100;
+  view.wet = c.settings.water / 100;
   view.ps = pose(view.p, view.t, false);
   return true;
 }
@@ -207,7 +189,7 @@ export function closer(c: PlantCase): View | undefined {
   view.signs.S.still = true;
   const { plant: q } = lifeOf(c, c.plant!);
   Signs.follow(view, q.signs, true);
-  Object.assign(view, { t: q.t, fruit: q.f, wet: c.water / 100, ps: pose(view.p, q.t, false) });
+  Object.assign(view, { t: q.t, fruit: q.f, wet: c.settings.water / 100, ps: pose(view.p, q.t, false) });
   view.hang = PlantView.hangs(view);
   PlantView.paint(view);
   PlantView.awake.delete(view);

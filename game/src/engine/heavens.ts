@@ -7,7 +7,8 @@ import { isCalm } from '../design/motion.ts';
 import type { OldKind } from 'virtual:engine';
 import { dots } from './pictures.ts';
 
-export type StarHue = 'white' | 'yellow' | 'orange' | 'red' | 'blue';
+/** One of Star.HUES, or any colour as #rrggbb */
+export type StarHue = 'white' | 'yellow' | 'orange' | 'red' | 'blue' | `#${string}`;
 /** What a star's picture follows from: keys of Star.SURFACES, BORDERS and REACH */
 export interface StarLook {
   seed: number;

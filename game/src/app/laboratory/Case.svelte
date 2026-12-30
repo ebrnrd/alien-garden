@@ -1,11 +1,11 @@
-<!-- A case, one object: glass, soil, and a base with its label, settings and water. Black at the bottom, so the soil goes on into the base. -->
+<!-- A case, one object: glass, soil, and a base with its label and settings. Black at the bottom, so the soil goes on into the base. -->
 <script lang="ts">
   import { GROUND } from 'virtual:engine';
   import Button from '../../components/Button.svelte';
   import Icon from '../../components/Icon.svelte';
   import { dissolve } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
-  import { dayOf, plant, pour, poured, type PlantCase } from '../../game/game.svelte.ts';
+  import { dayOf, plant, type PlantCase } from '../../game/game.svelte.ts';
   import CaseLabel from './CaseLabel.svelte';
   import CaseMenu from './CaseMenu.svelte';
   import CaseSettings from './CaseSettings.svelte';
@@ -27,22 +27,6 @@
     oncomplete: () => void;
   }
   let { box, index, width, glass, picture, active, onseeds, ondiary, oncatalogue, onsecret, oncomplete }: Props = $props();
-
-  // ---- water runs as long as the finger is down
-  let pouring = $state(false);
-  let last = 0;
-  let stream: ReturnType<typeof setInterval> | undefined;
-  function hold(down: boolean) {
-    pouring = down;
-    clearInterval(stream);
-    if (!down) return poured(box);
-    last = performance.now();
-    stream = setInterval(() => {
-      const time = performance.now();
-      pour(box, (time - last) / 1000);
-      last = time;
-    }, 40);
-  }
 
   // ---- in the corners of the glass: the day, and how the plant's life went
   const ENDS = { grown: say('case.grown'), dead: say('case.dead') };
@@ -67,7 +51,7 @@
 
 <section aria-label={say('case.number', { number: index + 1 })} style:width="{width}px">
   <div inert={menu}>
-    <Glass {box} {index} {width} height={glass} {picture} {active} {pouring} {over} />
+    <Glass {box} {index} {width} height={glass} {picture} {active} {over} />
     {#if box.plant}
       <div class="corners">
         {#if end}<p class="end on-black" in:dissolve><Icon name={end} size="small" />{ENDS[end]}</p>{/if}
@@ -83,7 +67,7 @@
     {#if falling}<span class="seed" style:--soil="{soil}px" onanimationend={() => (falling = false)}></span>{/if}
     <div class="base on-black">
       <CaseLabel {box} bind:over onmore={() => (menu = true)} />
-      <CaseSettings {box} {active} onpour={hold} {oncomplete} />
+      <CaseSettings {box} {active} {oncomplete} />
     </div>
   </div>
   {#if menu}<CaseMenu {box} onclose={() => (menu = false)} {ondiary} {oncatalogue} {onsecret} />{/if}

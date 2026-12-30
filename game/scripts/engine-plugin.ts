@@ -28,14 +28,14 @@ const MODULES: Record<string, { files: string[]; names: string[] }> = {
 };
 
 /** Per script: what is there, and what takes its place */
-function numbered({ water, trouble, growing, difficulty, tolerance, grades, rare }: Numbers): Record<string, [string, string][]> {
+function numbered({ trouble, growing, difficulty, tolerance, grades, rare }: Numbers): Record<string, [string, string][]> {
   const { narrow, medium, wide, perfect } = tolerance;
   const odds = Object.entries(rare).map(([what, one]) => `${what}: ${one ? 1 / one : 0}`).join(', ');
   return {
     'shared/plant-gen.js': [['const PICKINESS = { 1: [0, 3], 2: [0, 2], 3: [1, 1], 4: [2, 0], 5: [3, 0] }, OTHER = 0.2;', `const PICKINESS = ${JSON.stringify(difficulty.levels)}, OTHER = ${difficulty.other};`]],
     'shared/care.js': [['T = { narrow: 0.6, medium: 1.2, wide: 2 }', `T = ${JSON.stringify({ narrow, medium, wide })}`]],
     'shared/life.js': [['const LIMIT = 2.5,', `const LIMIT = ${trouble.limit},`]],
-    'shared/case.js': [['FADE = 3,', `FADE = ${trouble.slow},`], ['COMFORT = 0.4,', `COMFORT = ${perfect},`], ['const QUICK = 3,', `const QUICK = ${water.drying},`]],
+    'shared/case.js': [['FADE = 3,', `FADE = ${trouble.slow},`], ['COMFORT = 0.4,', `COMFORT = ${perfect},`]],
     'shared/grade.js': [["LETTERS = [['S', 0.97], ['A', 0.84], ['B', 0.7], ['C', 0.5], ['D', 0]]", `LETTERS = ${JSON.stringify([...Object.entries(grades), ['D', 0]])}`]],
     'shared/chance.js': [['ODDS = { coat: 1 / 20, turned: 1 / 25, shut: 1 / 30, floats: 1 / 80 }', `ODDS = { ${odds} }`]],
     // The numbers of the ship are saved with each game (game.world), so its past stays as it was. Games from before have none

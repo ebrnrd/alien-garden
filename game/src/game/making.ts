@@ -136,6 +136,7 @@ export interface StarKind {
   id: string;
   /** Players see it */
   name: string;
+  /** #rrggbb */
   hue: StarHue;
   /** From and to, in Suns. How far away its planets are follows from it, not how bright it is on them */
   brightness: [number, number];

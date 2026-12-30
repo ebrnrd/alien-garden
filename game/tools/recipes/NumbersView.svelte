@@ -57,7 +57,6 @@
     { group: 'growing', key: 'fewest', name: 'Fastest plant is grown after', tip: 'With good care. Every plant has its own number of days, all between these two equally often.', min: 1, max: 14, step: 1, says: days },
     { group: 'growing', key: 'most', name: 'Slowest plant is grown after', tip: 'With good care. Mistakes make every plant slower.', min: 1, max: 21, step: 1, says: days },
   ];
-  const DRY: Knob = { group: 'water', key: 'drying', name: 'How fast soil dries', tip: 'Decides how often players have to water. Warm, dry air makes it faster still, cool, damp air slower.', min: 0.5, max: 8, step: 0.25, says: (x) => `${Math.round(x * 4)}% a day` };
   const TOLERANCE: Knob[] = [
     { group: 'tolerance', key: 'narrow', name: 'Picky', tip: 'How far a setting can be off before it really harms a plant that is picky about it.', min: 0.2, max: 3, step: 0.05, says: around },
     { group: 'tolerance', key: 'medium', name: 'Ordinary', tip: 'The same for a plant that is neither picky nor tough about it.', min: 0.2, max: 3, step: 0.05, says: around },
@@ -84,7 +83,6 @@
   const HERB = 21; // days of a real plant until it has faded; a day here is 15 of them (life.js, case.js)
   const until = (harm: number) => (harm > n.trouble.limit ? ((HERB / 15) * n.trouble.slow * n.trouble.limit) / (harm - n.trouble.limit) : 0);
   const fate = (harm: number) => (until(harm) ? `dies in about ${days(until(harm))}` : 'never dies');
-  const wateringDays = $derived(Math.log((2 + 0.04 * 80) / (2 + 0.04 * 40)) / (0.04 * n.water.drying));
   const plantsFor = (players: number) => Math.min(n.plants.most, Math.round(players * n.plants.perPlayer));
 
   // Their climates don't follow from any number here, so they are made once, a few at a time
@@ -147,10 +145,9 @@
   </section>
 
   <section>
-    <h1>Growing and watering</h1>
+    <h1>Growing</h1>
     {#each GROW as k (k.key)}{@render knob(k)}{/each}
-    {@render knob(DRY)}
-    <p class="note">At 20 °C and 50% humidity, soil goes from 80% to 40% water in about {days(wateringDays)}. {n.growing.most > n.ship.stay ? 'The slowest plants need longer than the ship stays.' : ''}</p>
+    {#if n.growing.most > n.ship.stay}<p class="note">The slowest plants need longer than the ship stays.</p>{/if}
   </section>
 
   <section>

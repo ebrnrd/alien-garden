@@ -12,9 +12,8 @@
   import { CASE_HEIGHT, CASE_WIDTH, reach } from '../../engine/pictures.ts';
   import { paintSky } from '../../engine/sky.ts';
   import { isHollow, type PlantCase } from '../../game/game.svelte.ts';
-  import { brush, closer, letGo, living, nudge } from '../../game/life.svelte.ts';
+  import { brush, closer, letGo, living, nudge, show } from '../../game/life.svelte.ts';
   import { Closer, TIMES } from '../closer.svelte.ts';
-  import Drops from './Drops.svelte';
   import Soil from './Soil.svelte';
   import { say } from '../../texts.ts';
 
@@ -27,11 +26,10 @@
     picture: number;
     /** False while another case is in front, or this one is being swiped away */
     active: boolean;
-    pouring: boolean;
     /** So much of it is covered from below, by what is open in the label */
     over?: number;
   }
-  let { box, index, width, height, picture, active, pouring, over = 0 }: Props = $props();
+  let { box, index, width, height, picture, active, over = 0 }: Props = $props();
 
   const id = $derived(box.plant?.id);
   const alive = $derived(id === undefined ? undefined : living.get(id));
@@ -44,6 +42,12 @@
   const sky = (canvas: HTMLCanvasElement) => {
     $effect(() => paintSky(canvas, width, height, light.current));
   };
+
+  // ---- so does the soil, which is part of the plant's picture
+  $effect(() => {
+    void box.settings.water;
+    untrack(() => show([box]));
+  });
 
   // ---- the plant's own canvas is kept by the game; here it only finds its place
   const hang = (view: View, fine = false) => (node: HTMLElement) => {
@@ -96,7 +100,7 @@
   <div class="picture" {@attach zoom.place} style:width="{picture}px" style:height="{tall}px" style:left="{side}px" style:top="{Math.round(height - tall)}px">
     <canvas class="climate" {@attach climate.behind} style:left="{-side}px" aria-hidden="true"></canvas>
     {#if !alive}
-      <div out:stay><Soil width={picture} {side} wet={Math.round(box.water / 2.5) / 40} seed={77 + index} /></div>
+      <div out:stay><Soil width={picture} {side} wet={Math.round(box.settings.water / 2.5) / 40} seed={77 + index} /></div>
     {/if}
     <!-- a list of one or none, so a plant that leaves can still be seen while it dissolves -->
     {#each alive ? [alive] : [] as shown (id)}
@@ -113,7 +117,6 @@
     <canvas class="climate" {@attach climate.glass} style:left="{-side}px" aria-hidden="true"></canvas>
     <canvas class="climate" {@attach climate.air} style:left="{-side}px" aria-hidden="true"></canvas>
   </div>
-  <Drops {width} height={height - tall + (tall * GROUND) / CASE_HEIGHT} on={pouring} />
   {#if zoom.zoomed}
     <div class="out on-grey" style:--over="{over}px" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
   {/if}

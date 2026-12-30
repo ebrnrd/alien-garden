@@ -86,7 +86,7 @@ A plant used to be grown inside a case of 160 plant pixels, and branches that re
 | Tag | Filled: a measured number. Outlined: a property in words | yes |
 | ProgressBar | Thick for done, thin for left | yes |
 | Slider | A setting to drag | yes |
-| SettingTile | A setting at a glance; can be held down, like water | yes; turning around while held is suggested |
+| SettingTile | A setting at a glance | yes |
 | SectionLabel | The heading of a part of a list, from side to side. It stays below the top bar until the next one pushes it away. Black only for "Growing now" | changed by the user after the drawing |
 | Tabs | A few parts of one page, one of them open and filled | no, **suggested** |
 | SearchField | A search in the top bar | yes; 16 px text instead of 12, or iPhones zoom in |
@@ -115,7 +115,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | Laboratory | Places the three cases and lets you swipe between them |
 | Case | One case: the glass with its two corner labels, and under it the name and settings or a button |
 | Glass | Sky, soil and the living plant; brushing it, looking closer |
-| Soil, Drops | Bare soil, and soil beside the plant; falling water |
+| Soil | Bare soil, and soil beside the plant |
 | CaseLabel, CaseSettings | Name and planet; what is known about the planet opens in it; the five settings, one of them open |
 | CaseMenu | The menu of a growing plant, over its whole case |
 | SmallCase | The small picture of a case at the top |
@@ -149,7 +149,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | Changing case | The cases glide; while swiping they follow the finger. Swiping works everywhere, also on the plant (user) |
 | Opening a setting | Its slider takes the place of the five settings |
 | Changing the light | The sky changes with the slider, dot by dot |
-| Watering | Drops fall as long as the button is held, and the soil darkens |
+| Changing the water | The soil darkens or gets paler with the slider |
 | Planting | The seed falls from the button into the soil, the button dissolves |
 | Completing, clearing, removing | The plant dissolves and leaves bare soil |
 | Looking closer | Glides to twice the size around the finger |

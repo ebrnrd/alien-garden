@@ -13,7 +13,7 @@ import type { Plugin } from 'vite';
 import type { Text } from '../src/texts.ts';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const GROUPS = ['ship', 'seeds', 'plants', 'growing', 'water', 'trouble', 'difficulty', 'tolerance', 'grades', 'rare'];
+const GROUPS = ['ship', 'seeds', 'plants', 'growing', 'trouble', 'difficulty', 'tolerance', 'grades', 'rare'];
 /** Each file: the modules it is part of, and what it has to look like at least */
 const FILES = {
   recipes: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Array.isArray(x.recipes) },

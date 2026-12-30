@@ -9,7 +9,7 @@
     {
       "id": "orange",
       "name": "Orange dwarf",
-      "hue": "orange",
+      "hue": "#f79c40",
       "brightness": [
         0.4,
         0.75
@@ -19,7 +19,7 @@
     {
       "id": "yellow",
       "name": "Yellow star",
-      "hue": "yellow",
+      "hue": "#eec743",
       "brightness": [
         0.8,
         1.5
@@ -29,7 +29,7 @@
     {
       "id": "red",
       "name": "Red dwarf",
-      "hue": "red",
+      "hue": "#f99489",
       "brightness": [
         0.15,
         0.35
@@ -39,7 +39,7 @@
     {
       "id": "white",
       "name": "White star",
-      "hue": "white",
+      "hue": "#b2b2c6",
       "brightness": [
         1.8,
         3.2

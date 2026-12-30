@@ -2,7 +2,7 @@
 // How plants grow is in life.svelte.ts. What all players share comes from World, where a server will stand one day.
 import { names, numbers } from 'virtual:content';
 import { World, type Mark, type PackedLife, type Values } from 'virtual:engine';
-import { SETTINGS, wetness, type Setting, type Settings } from './settings.ts';
+import { SETTINGS, type Setting, type Settings } from './settings.ts';
 import { arrive, openStars, savedStars, speciesOf, starOf, type SavedStars } from './planets.ts';
 import { examples } from './example.ts';
 import * as life from './life.svelte.ts';
@@ -23,16 +23,15 @@ export interface Seed {
 interface Edit {
   at: number;
   text: string;
-  from?: string;
+  from: string;
 }
 export interface Day {
   before: Settings;
   after: Settings;
-  water: string;
   /** How well it went, 0 to 1, and over how many milliseconds that was measured */
   care: number;
   measured: number;
-  edits: Partial<Record<Setting | 'water', Edit[]>>;
+  edits: Partial<Record<Setting, Edit[]>>;
   mark?: Mark;
 }
 export interface Plant {
@@ -45,8 +44,8 @@ export interface Plant {
   last: number;
   hours: number;
   days: Day[];
-  /** Until then it was watered perfectly: the examples of a new game */
-  example?: number;
+  /** Looked after perfectly from the start: the examples of a new game */
+  example?: boolean;
   result?: { letter: string; quality: number };
   /** Not in the garden, as its owner wished */
   out?: boolean;
@@ -58,7 +57,6 @@ export interface Plant {
 export interface PlantCase {
   stage: 'empty' | 'ready' | 'growing' | 'grown' | 'dead';
   settings: Settings;
-  water: number;
   /** The seed lying ready */
   seed?: number;
   plant?: Plant;
@@ -81,7 +79,7 @@ interface Game {
   seen: string;
 }
 
-const SAVE = 'cosmic-garden-1';
+const SAVE = 'cosmic-garden-2'; // 1: when water was poured by hand
 export const game: Game = $state({ skipped: 0, world: { seed: 0, size: 0, t0: 0 }, next: 1, seeds: [], cases: [], at: 0, past: [], seen: '' });
 /** What the player did in the shared world. World adds to this list itself, so it stays a plain one */
 let log: unknown[] = [];
@@ -89,8 +87,8 @@ let log: unknown[] = [];
 export const clock = $state({ now: 0 });
 export const now = () => Date.now() + game.skipped;
 
-const emptyCase = (): PlantCase => ({ stage: 'empty', settings: { temperature: 20, light: 50, humidity: 50, soil: 2 }, water: 0 });
-export const newDay = (c: PlantCase): Day => ({ before: { ...c.settings }, after: { ...c.settings }, water: wetness(c.water), care: 1, measured: 0, edits: {} });
+const emptyCase = (): PlantCase => ({ stage: 'empty', settings: { temperature: 20, light: 50, water: 50, humidity: 50, soil: 2 } });
+export const newDay = (c: PlantCase): Day => ({ before: { ...c.settings }, after: { ...c.settings }, care: 1, measured: 0, edits: {} });
 
 // ---- what is known about a plant or a seed. Read again as time passes, because others discover and name plants too
 /** Taken as an unknown one, and nobody has discovered it since */
@@ -158,7 +156,6 @@ export function plant(c: PlantCase) {
   const seed = seedIn(c);
   if (c.stage !== 'ready' || !seed) return;
   const t = now();
-  c.water = 0;
   c.plant = { id: game.next++, key: seed.key, unknown: seed.unknown, planted: t, last: t, hours: 0, days: [newDay(c)] };
   c.seed = undefined;
   c.stage = 'growing';
@@ -185,9 +182,9 @@ export function keepOut(id: number, out: boolean) {
   save();
 }
 
-// ---- settings and water
+// ---- settings
 /** Writes an edit into the diary of the day. Edits of one setting within five minutes count as one */
-function note(c: PlantCase, what: Setting | 'water', text: string, from?: string) {
+function note(c: PlantCase, what: Setting, text: string, from: string) {
   const day = c.plant?.days.at(-1);
   if (!day || c.stage !== 'growing') return;
   day.edits[what] ??= [];
@@ -197,7 +194,7 @@ function note(c: PlantCase, what: Setting | 'water', text: string, from?: string
   if (last && at - last.at < 5 * 6e4) {
     last.at = at;
     last.text = text;
-    if (what !== 'water' && last.from === text) edits.pop();
+    if (last.from === text) edits.pop();
   } else edits.push({ at, text, from });
   if (!edits.length) delete day.edits[what];
 }
@@ -206,16 +203,6 @@ export function settle(c: PlantCase, setting: Setting, from: number) {
   const { show } = SETTINGS[setting];
   if (from === c.settings[setting]) return;
   note(c, setting, show(c.settings[setting]), show(from));
-  sync();
-  save();
-}
-const POUR = 9; // per second, of 100
-export function pour(c: PlantCase, seconds: number) {
-  c.water = Math.min(100, c.water + POUR * seconds);
-  if (c.stage === 'growing') life.feelWater(c);
-}
-export function poured(c: PlantCase) {
-  note(c, 'water', say('settings.watered'));
   sync();
   save();
 }
@@ -275,7 +262,7 @@ export function startAgain({ size = 50, others = false } = {}) {
     const c = game.cases[i];
     const planted = t - days * DAY;
     c.stage = 'growing';
-    c.plant = { id: game.next++, key, unknown: true, planted, last: planted, hours: 0, days: [newDay(c)], example: t };
+    c.plant = { id: game.next++, key, unknown: true, planted, last: planted, hours: 0, days: [newDay(c)], example: true };
     World.act(t, 'take', key);
   };
   const ripe = take((key) => World.days(key) < 8);

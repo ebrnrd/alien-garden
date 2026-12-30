@@ -32,10 +32,9 @@ flowchart TD
   A[Open: one large case] --> C[Look at the plant]
   C --> D{Something odd?}
   D -- yes --> E[Guide: what could it be?]
-  E --> F[Turn a knob or water]
-  D -- no --> G[Water if you like]
-  F --> H[Switch to the next case, or leave]
-  G --> H
+  E --> F[Turn a knob]
+  D -- no --> H[Switch to the next case, or leave]
+  F --> H
 ```
 
 ## Planting
@@ -49,7 +48,6 @@ flowchart TD
   E --> F
   F --> G[Set the knobs, with the planet's numbers in view]
   G --> H[Plant the seed]
-  H --> I[First watering: the soil is bone dry]
 ```
 After taking a seed, the player goes straight back to the empty case they came from.
 
@@ -89,7 +87,7 @@ There is no separate overview on the phone (user, 2026-12-26). The game opens on
 ## One case
 The question it answers: *what does this plant need?*
 1. The plant with its roots, as large as possible.
-2. Temperature, light, humidity, soil, and the button for water. The plant stays in view while you use them, because the glass reacts at once.
+2. Temperature, light, water, humidity and soil. The plant stays in view while you use them, because the glass reacts at once.
 3. The planet's numbers and labels. Needed most when planting, later only now and then.
 4. Name and day.
 5. Guide, diary, replay, and the way to brush and zoom.
@@ -100,7 +98,7 @@ The question it answers: *what does this plant need?*
 | | Its small case | The large case |
 |---|---|---|
 | First visit | All three empty | Empty: choose a seed |
-| Just planted | A bare case | Bare soil at 0 %, waiting for the first water |
+| Just planted | A bare case | Bare soil, as wet as it was set |
 | Growing | The plant, tiny | Healthy, and with something odd |
 | Fully grown | One stands out | The finish button |
 | Dead | One stands out | Clearing the case |
@@ -124,7 +122,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 ## The controls on a phone
 **From the user** (2026-12-26)
 - Every setting shows what it is and its value at a glance. Tapping it opens the real control.
-- Water is a button, set a little apart, to the right of the four settings.
+- Water is a button, set a little apart, to the right of the four settings. Changed 2026-12-30 (user): water is a slider like the others, in the middle of the five.
 
 **First sketch** (2026-12-26, in the chat): five tiles below the case. A tapped setting opens its slider in the row with the plant's name, so nothing covers the plant. Diary page, replay and removing are behind a "more" button beside the name.
 

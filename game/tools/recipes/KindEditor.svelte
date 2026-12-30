@@ -59,8 +59,8 @@
 <div class="kind">
   <div class="row">
     <label>Name <input aria-label="Name of the kind" value={kind.name} oninput={(e) => { const name = e.currentTarget.value; change('name', (k) => ({ ...k, name })); }} /></label>
-    <label data-tip="The colour of its light and its border. All stars stay almost white, because words are printed on them.">Colour
-      <select value={kind.hue} onchange={(e) => { const hue = e.currentTarget.value as StarHue; change('hue', (k) => ({ ...k, hue })); }}>{#each Object.entries(Star.HUES) as [key, name] (key)}<option value={key}>{name}</option>{/each}</select>
+    <label data-tip="The colour of its border. The star itself only gets a hint of it and stays almost white, because words are printed on it. Very dark colours are made lighter, so the border shows on black.">Colour
+      <input type="color" value={kind.hue} oninput={(e) => { const hue = e.currentTarget.value as StarHue; change('hue', (k) => ({ ...k, hue })); }} /> <span class="note">{kind.hue}</span>
     </label>
   </div>
   {#if !kind.name.trim()}<p class="warning">It needs a name: players see it.</p>{/if}

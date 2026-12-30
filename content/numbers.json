@@ -16,9 +16,6 @@
     "fewest": 3,
     "most": 7
   },
-  "water": {
-    "drying": 3
-  },
   "trouble": {
     "limit": 2.5,
     "slow": 3

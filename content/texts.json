@@ -264,10 +264,6 @@
     "where": "Not seen, only read aloud by screen readers: closes a setting",
     "text": "Done"
   },
-  "case.pour": {
-    "where": "Not seen, only read aloud by screen readers: the water button",
-    "text": "Water, hold to pour"
-  },
   "settings.temperature": {
     "where": "Name of a setting, in the case and in the diary",
     "text": "Temperature"
@@ -307,30 +303,6 @@
   "settings.soil5": {
     "where": "Kind of soil, 5 of 5: from poor to rich. Little room",
     "text": "Peat"
-  },
-  "settings.water1": {
-    "where": "How wet the soil is, 1 of 5: from dry to wet. Little room",
-    "text": "Bone dry"
-  },
-  "settings.water2": {
-    "where": "How wet the soil is, 2 of 5: from dry to wet. Little room",
-    "text": "Dry"
-  },
-  "settings.water3": {
-    "where": "How wet the soil is, 3 of 5: from dry to wet. Little room",
-    "text": "Damp"
-  },
-  "settings.water4": {
-    "where": "How wet the soil is, 4 of 5: from dry to wet. Little room",
-    "text": "Moist"
-  },
-  "settings.water5": {
-    "where": "How wet the soil is, 5 of 5: from dry to wet. Little room",
-    "text": "Soaked"
-  },
-  "settings.watered": {
-    "where": "In the diary, when a plant got water",
-    "text": "Watered"
   },
   "seeds.title": {
     "where": "Heading of the seeds in hand",

@@ -53,7 +53,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 2. The player looks at its planets: labels, numbers, how much is discovered, the plants found so far. They wonder what lives there.
 3. They take a seed: of an undiscovered plant, or of a known one from the catalogue.
 4. They plant a seed in a case and set the knobs from what they know about the planet. That is a first guess, not the answer.
-5. They visit about once a day, see what changed, water, maybe turn a knob, and leave. Later stages of growth can change what the plant needs.
+5. They visit about once a day, see what changed, maybe turn a knob, and leave. Later stages of growth can change what the plant needs.
 6. The plant is fully grown. A letter tells how it went, never what it wanted. Whoever discovered it votes on its name.
 7. It moves to the garden for good and needs nothing any more, or stays only in the diary if the player prefers that.
 8. Again: the same plant, another one, or another planet.
@@ -454,7 +454,7 @@ Discussed 2026-12-30. All its pages are built and await the user's verdict.
 - How often a star has two, three or four planets: `content/stars.json`, now 25, 50 and 25 % (Claude's first guess). Decided when the ship arrives and kept from then on. Stars that were there before keep three.
 - The number of plants of a star stays the same, about one per active player, so with four planets each has fewer. Simulated with 50 players: 98 % of stars with three planets are completed in time, 96 % with two, 97 % with four.
 - On a phone four planets are drawn smaller, so they fit without scrolling at 360 x 800. On lower screens the map scrolls.
-- **Kinds of stars** (built 2026-12-30): name, colour, brightness from and to, how often, and which surfaces, borders and border lengths it can have. They no longer take turns. The four there are keep their names and colours, equally often; the brightness ranges around the old values are Claude's guess.
+- **Kinds of stars** (built 2026-12-30): name, colour (any, from a colour picker), brightness from and to, how often, and which surfaces, borders and border lengths it can have. They no longer take turns. The four there are keep their names and colours, equally often; the brightness ranges around the old values are Claude's guess.
 - A star's kind, brightness and looks are saved with it. Its brightness decides how far away its planets are, not how bright it is on them.
 - Under Coming up, the kind, surface, border and border length of a single star can be chosen. A kind chosen there can't be deleted.
 
@@ -468,7 +468,7 @@ Discussed 2026-12-30. All its pages are built and await the user's verdict.
 - Games started with "other stars" ignore the choices. A running game keeps the stars it has reached.
 
 **The Numbers page** (built 2026-12-30, awaits verdict)
-- The numbers that shape how the game feels, in `content/numbers.json`: how long the ship stays and travels, late seeds and votes, plants per player, seeds in hand, days to grow, drying, how exact care has to be, difficulty, suffering and dying, grades, rare looks. The page says what follows from them, such as after how many days a plant dies.
+- The numbers that shape how the game feels, in `content/numbers.json`: how long the ship stays and travels, late seeds and votes, plants per player, seeds in hand, days to grow, how exact care has to be, difficulty, suffering and dying, grades, rare looks. The page says what follows from them, such as after how many days a plant dies.
 - They began exactly as they were. Plants, care, grades and the simulated world were compared with the version before: no difference. A button brings each number back to that.
 - `prototype/` is untouched, because the slow test runs on it: `game/scripts/engine-plugin.ts` puts the numbers in while the game is loaded, and stops with an error if it can't find their place.
 - How long the ship stays and travels, late seeds, votes and the number of plants are saved with each game, so they need a new game. The rest counts at once, also for plants that are growing.
@@ -553,11 +553,16 @@ From the user:
 - What matters is the texture and decorations around the edge, like the classic sun flares and patterns.
 
 How it works:
-- Four choices: surface (quiet, grains, threads, spots, contours, marble), border (only glow, flames, loops, classic sun, fine rays, petals, beads, rings), length of the border, colour (white, yellow, orange, red, blue).
+- Four choices: surface (quiet, grains, threads, spots, contours, marble), border (only glow, flames, loops, streamers, jets, plumes, bubbles, clumps, falling gas, rings), length of the border, colour (white, yellow, orange, red, blue).
 - The surface has three pale tints and one stronger one, which is kept for the edge and a few small spots. The strong colours are outside the edge.
 - It can be drawn whole or as only an edge, as at the top of the solar system screen. A huge star gets more pattern, not a larger one.
 - Everything moves slowly: the surface turns and changes, flames lick, loops rise and tear.
 - Not in the wireframe yet. There, long borders come close to the first planet.
+
+**New borders for the stars.** Approved and in the game and the recipe tool 2026-12-30.
+- The user found classic sun, fine rays, petals and beads too fake. The new ones should be more lifelike: they don't have to exist, but should be believable.
+- Chosen from eight: streamers, jets, plumes, bubbles, clumps, falling gas. Turned down: arches and needles.
+- What makes them believable: nothing repeats at an even distance, sizes differ a lot, some of the edge stays calm, and things rise, tear and fade.
 
 # New features for the generator
 **Decided** (user, 2026-12-30)
@@ -804,7 +809,6 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 - **Few players:** is it still fun for five people, or alone?
 - **The clear ending:** the letters S to D are a stand-in. Only the player who grew the plant sees them (user, 2026-12-26). A better idea than marks is wanted.
 - **Do single seeds feel right?** Being tried since 2026-12-27, also that a dead plant's seed is lost.
-- **How fast does the soil dry?** Needs more testing: a mistake with water shouldn't take too long to fix (user, 2026-12-26).
 - **More information about planets:** to be worked out later. Now: temperature range, distance to the star, luminosity.
 - **Tending** (pruning and so on): kept as an idea, as long as it stays simple.
 

@@ -13,7 +13,7 @@
 
   function add() {
     const id = crypto.randomUUID().slice(0, 8);
-    store.changeStars(`add:${id}`, { ...store.stars, kinds: [...store.stars.kinds, { id, name: 'New kind', hue: 'blue', brightness: [1, 2], often: 0 }] });
+    store.changeStars(`add:${id}`, { ...store.stars, kinds: [...store.stars.kinds, { id, name: 'New kind', hue: '#70bcfa', brightness: [1, 2], often: 0 }] });
     open = id;
   }
   const often = (id: string, value: number) => store.changeStars(`often:${id}`, { ...store.stars, kinds: store.stars.kinds.map((k) => (k.id === id ? { ...k, often: value } : k)) });

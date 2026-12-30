@@ -48,8 +48,6 @@
 
   let light = $state(70);
   let settled = $state(70);
-  let water = $state(30);
-  let pouring = $state(false);
   let open = $state(true);
   let place: Place = $state('plants');
   let words = $state('');
@@ -62,11 +60,6 @@
   let message: string | undefined = $state();
   let shown = $state({ quick: true, move: true, moment: true, press: true });
 
-  $effect(() => {
-    if (!pouring) return;
-    const timer = setInterval(() => (water = Math.min(100, water + 1)), 60);
-    return () => clearInterval(timer);
-  });
 </script>
 
 <main>
@@ -140,11 +133,11 @@
 
     <Example name="Switch" about="On or off. Filled and at the right: on." both><div class="stretch"><Switch {on} onchange={(x) => (on = x)}>What it switches</Switch></div></Example>
 
-    <Example name="SettingTile" about="A setting at a glance. Hold the water to pour." both>
+    <Example name="SettingTile" about="A setting at a glance." both>
       <div class="tiles">
         <SettingTile icon="temperature" value="23°" label="Temperature" />
         <SettingTile icon="light" value="{light}%" label="Light" />
-        <SettingTile icon="water" value="{water}%" label="Water" onhold={(down) => (pouring = down)} />
+        <SettingTile icon="water" value="50%" label="Water" />
         <SettingTile icon="humidity" value="50%" label="Humidity" />
         <SettingTile icon="soil" value="Loam" label="Soil" />
       </div>
@@ -201,7 +194,7 @@
     </Example>
     <Example name="StarPicture" about="A living star. The system page only shows the edge of a huge one." full>
       <div class="planets on-black">
-        {#each ['white', 'yellow', 'orange', 'red'] as const as hue, i}<StarPicture look={{ seed: 7 + i, hue, surface: 'grains', border: ['rings', 'flames', 'sun', 'petals'][i], reach: 'medium' }} width={160} height={160} x={80} y={80} radius={50} />{/each}
+        {#each ['white', 'yellow', 'orange', 'red'] as const as hue, i}<StarPicture look={{ seed: 7 + i, hue, surface: 'grains', border: ['rings', 'plumes', 'jets', 'bubbles'][i], reach: 'medium' }} width={160} height={160} x={80} y={80} radius={50} />{/each}
       </div>
     </Example>
     <Example name="Rings" about="A plant's life, a ring for each day. Thick: a good day. Finished, at one of its days, and still growing." both>
