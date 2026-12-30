@@ -474,18 +474,21 @@ How it works:
 | Turned one way | approved 2026-12-30, in the generator and the recipe tool |
 | Dead parts | skipped for now (user, 2026-12-30) |
 | Shut | **approved and in the generator** 2026-12-30: closed together, curled up |
-| Floats | second draft on the test page (`prototype/floats/`), awaits verdict |
+| Floats | approved 2026-12-30, in the generator and the recipe tool |
 
 **Coat: the user's verdict on the first draft** (2026-12-30)
 - **Decided:** on the stems only, in general. Dust is out for now: hard to read, and easily mistaken for a problem of the plant. It was meant for Permanent dust clouds, Constant sandstorms and Volcanic with frequent ashfall.
 - Wool: liked very much; should feel soft to the touch. Hairs: loved; shorter, a different length on each plant, and they should react to the cursor. Crystals: fine, but too many, too big on thin stems, and they flickered. Crust: not liked, too close to crystals and cluttered.
 
-**Floats, second draft** (`prototype/floats/`, 2026-12-30, awaits verdict). Not in the generator. See-through bladders full of gas, in the colours of the stem.
-- User on draft 1: see-through skin only; more shapes, all smooth and rounded; keep tips, along the stems and threads (on the leaves dropped); floats pull the branches up, the opposite of fruit, unless they are too stiff; threads may start at an angle but point almost up near the balloon. Worry: so distinctive that all plants with floats look alike, and maybe only one planet should have them.
-- Shapes: 12, times four skins (plain, ribs, rings, specks). One of each per plant, and its own size, number, spacing and stalks.
-- Pull: the balance that bends stems under fruit (`FruitMove.bend`) with a weight below zero. Thin branches rise, thick ones hardly give. Fruit and floats add up. It grows with the float.
-- Instead of leaves (tried because the user wondered about it): each float stands where a leaf would, so every species keeps its own arrangement.
-- Open: which places stay, and how rare floats are.
+**Floats, as approved by the user** (2026-12-30, page `prototype/floats/`). In the generator and the recipe tool. See-through bladders full of gas, a leaf type and nothing else: a plant has either leaves or floats.
+- Look (user): see-through skin only, no curved highlight, 12 smooth rounded shapes, four skins (plain, ribs, rings, specks). One shape and one skin per plant.
+- They take the place, size and two colours of the leaves, and grow, move, wilt, show signs of trouble, fall and die like them.
+- They always stand upright, to suggest that they float (user), and thin branches rise a little, the opposite of fruit.
+- They make room for each other and bump softly when touched, near the cursor only (user).
+- Crowded plants have a few less, big ones stay big (user).
+- Two settings under "Leaves": "Floats instead of leaves" and "Skin of the floats". Only a recipe asks for them, so existing plants are unchanged and floats stay as rare as the recipes make them. Asking for floats also gives leaves to a plant that would have none, unless the recipe says so.
+- With floats, the settings for the shape, edge, tip, holes, pattern and thickness of leaves do nothing, nor does "Leaves blown".
+- Dropped on the way: floats at the tips, along the stems and on threads beside the leaves; a solid skin.
 
 **Turned one way, as approved by the user** (2026-12-30, page `prototype/turned/`). In the generator and the recipe tool. It changes only the angle of the leaves and the angle at which the branches point; the trunk and the main stems never move (user). For good, not a movement. Four ways:
 - To one side: branches and leaves point left or right, as if blown by a wind. Up: a narrow, upright crown. Down: the branches weep outwards.

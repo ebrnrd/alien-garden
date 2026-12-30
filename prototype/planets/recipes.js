@@ -18,6 +18,7 @@ const Recipes = (() => {
     curve: stem('Stem line', 'curve'), taper: stem('Stem shape', 'taper'), arm: stem('Spines', 'arm'),
     span: { name: 'Arch lands', values: { none: 'not at all', near: 'close by', far: 'far away' } }, mesh: { name: 'Net woven', values: { loose: 'loosely', close: 'closely' } }, cross: { name: 'Borrowed trait', values: { none: 'none', ...same([...new Set(Object.values(G.CROSS).flat().map(c => c.trait))]) } },
     shut: { name: 'How the stems stand', values: { none: 'open', together: 'closed together', curled: 'curled up' } }, turned: { name: 'Turned one way', values: { none: 'no', side: 'to one side', up: 'up', down: 'down', light: 'toward the light' } }, turnwhat: { name: 'What turns', values: { both: 'leaves and branches', leaves: 'only the leaves' } }, coat: { name: 'Coat', values: { none: 'none', wool: 'wool', hairs: 'hairs', crystals: 'crystals', crust: 'crust' } }, coatmuch: { name: 'How much coat', values: same(['light', 'heavy']) }, coatcolour: { name: 'Coat colour', values: { pale: 'paler than the stem', own: 'as the stem' } },
+    floats: { name: 'Floats instead of leaves', values: { none: 'no', ...same(Object.keys(Floats.SHAPES)) } }, floatskin: { name: 'Skin of the floats', values: { plain: 'plain', ribs: 'ribbed', rings: 'ringed', specks: 'speckled' } },
     leaf: stem('Leaf size', 'leaf'), str: { name: 'Leaf kind', values: LeafShape.STRUCTURES }, outline: { name: 'Leaf outline', values: same(['needle', 'ribbon', 'lance', 'oval', 'wide', 'disc', 'fan', 'star']) },
     tip: { name: 'Leaf tip', values: { plain: 'plain', tail: 'long drip tip', notch: 'notched', fork: 'forked' } }, holes: { name: 'Holes in leaves', values: { none: 'none', slots: 'long slots', scatter: 'scattered', lace: 'lace', window: 'one big hole' } },
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
@@ -207,7 +208,8 @@ const Recipes = (() => {
     for (const [k, s] of Object.entries(SETTINGS)) if (s.param && !hard.includes(s.param)) { const [levels, p] = g.odds[s.param] || [[], []]; g.P[s.param] = keep(k, g.P[s.param], undefined, v => p[levels.indexOf(v)] || 0); }
     // how many leaves: none takes them all away; asking for few or many gives leaves to a plant that would have none
     const many = keep('amount', 'normal'), bare = many === 'none' && !LEAF_BODIED.includes(g.sub);
-    if (bare) g.P.leaf = 'none'; else if (W && g.P.leaf === 'none' && ['few', 'many'].includes(many)) { const [levels, p] = g.odds.leaf, some = levels.filter(l => l !== 'none'); g.P.leaf = some.length ? weighed(some, v => p[levels.indexOf(v)], R('leafed')) : 'small'; }
+    const floats = bare ? 'none' : keep('floats', 'none');      // asking for floats asks for leaves too: they take their places
+    if (bare) g.P.leaf = 'none'; else if (W && g.P.leaf === 'none' && (['few', 'many'].includes(many) || floats !== 'none' && !rules.leaf)) { const [levels, p] = g.odds.leaf, some = levels.filter(l => l !== 'none'); g.P.leaf = some.length ? weighed(some, v => p[levels.indexOf(v)], R('leafed')) : 'small'; }
     LeafPlan.prepare(g);
 
     // the leaf: rolled as always, then its kind, outline and thickness are held to the rules
@@ -241,7 +243,9 @@ const Recipes = (() => {
     // stems held in for good (../shared/shut.js), last, since everything on them moves along. Like a coat, only a recipe asks for it
     const shut = keep('shut', 'none'); if (shut !== 'none') Shut.put(p, shut);
     // leaves and branches turned one way (../shared/turned.js), after that. Stems held in stay so: then only the leaves turn. Only a recipe asks for it
-    const turned = keep('turned', 'none'); if (turned !== 'none') Turned.put(p, { kind: turned, side: Turned.sideOf(planet), only: shut !== 'none' || keep('turnwhat', 'both') === 'leaves' }); return p;
+    const turned = keep('turned', 'none'); if (turned !== 'none') Turned.put(p, { kind: turned, side: Turned.sideOf(planet), only: shut !== 'none' || keep('turnwhat', 'both') === 'leaves' });
+    // floats in the places of the leaves (../shared/floats.js), once those are settled. Only a recipe asks for them
+    if (floats !== 'none' && p.plan.leaves.length) Floats.put(p, { shape: floats, skin: keep('floatskin', Floats.SKINS[Math.floor(R('floats:skin') * Floats.SKINS.length)]) }); return p;
   }
 
   // RootPlan can fix the form and the hanging roots, not depth, width and density. Those are set on the way into RootGen.grow, for this one plant only.
@@ -266,7 +270,7 @@ const Recipes = (() => {
   function fits(p, rules, root) {
     const R = G.rndOf(root + ':fits'), asks = (k, v) => { const r = rules[k]; return !!r && r.mode === 'always' && r.values.length === 1 && r.values[0] === v; };
     const has = { cross: p.gen.cross || 'none' }; if (p.P.form === 'arch') { const a = p.rootsAt.map(r => r.x); has.span = a.length < 2 ? 'none' : Math.abs(a[1] - a[0]) < SPAN ? 'near' : 'far'; } if (p.P.form === 'net') has.mesh = p.links.length >= WOVEN ? 'close' : 'loose';
-    if (rules.sway && !p.turned) has.sway = sway(p);
+    if (rules.sway && !p.turned && !p.floats) has.sway = sway(p);
     for (const k in has) if (hold(rules[k], has[k], Object.keys(SETTINGS[k].values), R, k) !== has[k]) return false;
     if (asks('hanging', 'yes') && !(p.roots.hang && p.roots.hang.sys.axes.filter(A => A.rest0 && A.rest0[1] < GROUND - HIGH).length >= HANGING)) return false;
     return !(asks('amount', 'many') || asks('amount', 'normal')) || p.plan.leaves.length >= LEAFY;

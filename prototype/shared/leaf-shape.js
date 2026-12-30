@@ -233,6 +233,7 @@ const LeafShape = (() => {
   }
   // leaf: which leaf of the plant this is; every leaf gets its own holes and wobble, the rest is the plant's
   function build(g0, L, leaf = 0) {
+    if (g0.float) return Floats.build(g0, L, leaf);
     const g = simplify(g0, L), { B, S } = layout(g, L); let x0 = -1, x1 = 1, y = 1;
     const blades = B.map((o, i) => { const m = makeBlade(g.b, o.l, g.seed + i * 13, g.asym * o.mirror, o.mirror, g.wob, g.seed + i * 13 + leaf * 7919), c = Math.cos(o.a), s = Math.sin(o.a); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const [px, py] of m.pts) { const X = o.x + px * c - py * s, Y = o.y + px * s + py * c; a0 = Math.min(a0, X - m.pad); a1 = Math.max(a1, X + m.pad); b0 = Math.min(b0, Y - m.pad); b1 = Math.max(b1, Y + m.pad); } x0 = Math.min(x0, a0); x1 = Math.max(x1, a1); y = Math.max(y, -b0, b1); return { ...o, ...m, own: g.seed + i * 13 + leaf * 7919, c, s, box: [a0, a1, b0, b1], D: 0 }; });
     for (const o of S) for (const [px, py] of o.P) { x0 = Math.min(x0, px - 2); x1 = Math.max(x1, px + 2); y = Math.max(y, Math.abs(py) + 2); }

@@ -170,7 +170,8 @@ const FlowerPlan = (() => {
 
   // C: from PlantView.create. q: the plan. f: the flower (FlowerGen.roll). opts.edge: as FlowerRender.bake; opts.fruit: from FruitPlan.roll.
   // C.fruit, 0..1: how far fruiting has come once the plant is grown (0: in flower, 1: ripe)
-  function attach(C, q, f, opts = {}) {
+  function attach(C, q, f, opts) { flowersOn(C, q, f, opts); if (C.p.lg.float) Floats.attach(C); }      // floats pull at the stems together with the fruit, so they come after it
+  function flowersOn(C, q, f, opts = {}) {
     const p = C.p, FR = FlowerRender, FM = FlowerMove;
     if (!q || q.none || !f) { C.bloom = () => {}; C.onBrush = C.onStep = null; return; }
     const PX = C.PX, base = inks(FR, f.c), rest = pose(p, 1, false), made = new Map(), FP = {}, hsh = k => (h32(p.seed + ':fl:' + k) % 100000) / 100000;

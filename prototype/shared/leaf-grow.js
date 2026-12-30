@@ -58,7 +58,7 @@ const LeafGrow = (() => {
 
   // keep: a map made before for the same leaf, whose memory is used again
   function fold(map, way, k, up = -1, keep) {
-    if (k >= 1) return map;
+    if (k >= 1 || map.float) return map;      // a float swells as a whole, it has nothing to unfold
     const { m, w, h } = map, { lo, hi, big, mid: line } = reachOf(map), cy = h / 2, S = (map.back + map.stalk) * SS, len = w - S, mid = 1 + Math.round(map.tone * LEVELS); let W = w, H = h, coil = null;
     if (way === 'curl') {      // the coil at the tip: as much of the leaf as is still rolled up, wound at an even spacing
       const from = S + len * clamp(k * 1.35 - 0.05), left = Math.max(0, w - from), th = clamp(len * 0.085, 3, 13), r0 = Math.sqrt(left * th / PI) + th * 0.5; coil = { from, left, th, r0 }; H = 2 * Math.ceil(Math.max(cy, r0 * 2 + th + 2)); W = w + Math.ceil(r0 + th) + 2;

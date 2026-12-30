@@ -226,6 +226,7 @@ const LeafRender = (() => {
   }
   let rowA = new Int32Array(0), rowB = rowA;
   function drawBent(px, W, Ht, leaf, bx, by, a, pose, inkDark, inkLight, edge = true, scale = 1, coat = 0) {
+    if (leaf.float) return Floats.draw(px, W, Ht, leaf, bx, by, a, pose, inkDark, inkLight, edge, scale, coat);
     if (Math.abs(pose.stalk) < 0.004 && Math.abs(pose.blade) < 0.004 && pose.narrow > 0.999) return draw(px, W, Ht, leaf, bx, by, a, inkDark, inkLight, edge, scale, coat);
     curl(leaf, pose, scale); const { m, w, h } = leaf, { n, t: lut } = leaf.screen, nn = n * n, c = Math.cos(a), s = Math.sin(a), k = SS / scale, kv = k / C.f, back = leaf.back * SS;
     if (rowA.length < Ht) { rowA = new Int32Array(Ht); rowB = new Int32Array(Ht); } let y0 = 1e6, y1 = -1e6; rowA.fill(1e6, 0, Ht); rowB.fill(-1e6, 0, Ht);
@@ -270,7 +271,9 @@ const LeafRender = (() => {
     let r = t * (0.99997726 + z * (-0.33262347 + z * (0.19354346 + z * (-0.11643287 + z * (0.05265332 - z * 0.01172120))))); if (p > q) r = 1.5707963267948966 - r; if (x < 0) r = Math.PI - r; return y < 0 ? -r : r;
   }
   // Is there leaf within r pixels of a point on screen? Fills out with the place on the leaf and the way it points there.
+  const STRAIGHT = { stalk: 0, blade: 0, narrow: 1 };
   function locate(leaf, bx, by, a, pose, x, y, r, out, scale = 1) {
+    if (leaf.float) { const f = Floats.origin(leaf, bx, by, a, pose, scale); bx = f.x; by = f.y; a = f.a; pose = STRAIGHT; }
     curl(leaf, pose, scale); const k = SS / scale, c = Math.cos(a), s = Math.sin(a), { m, w, h } = leaf;
     for (let q = 0, all = scale < 1 ? 25 : 9; q < all; q++) { const z = q * PI4, d = !q ? 0 : q < 9 ? r : q < 17 ? r * 0.35 : r * 0.7,      // a small bud could slip between the middle and the outer ring
       X = x + (q ? Math.cos(z) * d : 0) - bx, Y = y + (q ? Math.sin(z) * d : 0) - by; if (!flatten(X * c + Y * s, Y * c - X * s)) continue; const u = UV.u * k + leaf.back * SS, v = UV.v * k / C.f + h / 2; if (u >= 0 && v >= 0 && u < w && v < h && m[(v | 0) * w + (u | 0)]) { out.u = Math.max(0, UV.u); out.v = UV.v; out.head = a + UV.a; return true; } }

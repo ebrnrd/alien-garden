@@ -22,6 +22,7 @@ const NAMES: Record<string, { name?: string; values?: Record<string, string> }> 
   str: { name: 'Leaf made of', values: { single: 'one blade', pair: 'a pair', trio: 'three', feather: 'a feather of leaflets', fan: 'a fan of leaflets', wheel: 'a wheel of leaflets', chain: 'a chain', fork: 'forking strips', feather2: 'a double feather', trio2: 'three times three' } },
   outline: { values: { fan: 'fan-shaped blade' } },
   tip: { values: { fork: 'split in two' } },
+  floats: { values: { round: 'round', cap: 'mushroom', beads: 'string of beads', twin: 'two together', trio: 'three together' } },
   flowers: { name: 'How many flowers', values: { some: 'some (about 4 to 12)', many: 'many (more than that)' } },
   fruits: { name: 'How many fruits', values: { some: 'some (about 4 to 12)', many: 'as many as fit' } },
   usize: { values: { middle: 'medium', big: 'large' } },
@@ -41,7 +42,7 @@ export const SETTINGS: Record<string, Setting> = Object.fromEntries(
     { name: NAMES[key]?.name ?? name, values: Object.fromEntries(Object.entries(values).filter(([v]) => !LEFT_OUT[key]?.includes(v)).map(([v, text]) => [v, NAMES[key]?.values?.[v] ?? text.toLowerCase()])) },
   ]),
 );
-const LEAVES = ['amount', 'leaf', 'str', 'outline', 'tip', 'holes', 'edge', 'deco', 'lflesh', 'langle', 'habit', 'sway'];
+const LEAVES = ['amount', 'leaf', 'floats', 'floatskin', 'str', 'outline', 'tip', 'holes', 'edge', 'deco', 'lflesh', 'langle', 'habit', 'sway'];
 const FLOWERS = ['flowers', 'fsize', 'flook'];
 const FRUIT = ['fruits', 'usize', 'ulook'];
 export const PARTS: Record<string, string[]> = {
@@ -106,6 +107,8 @@ const KEEP_LEAVES = ['rosette', 'tuft', 'leaf rosette', ...BULBS, 'periscope', '
 const OFTEN_BARE = ['column', 'candelabra', 'globe', 'pads', 'balloon stack', 'spring'];
 const WHOLE = ['disc', 'fan', 'star'];
 const SHAPES = ['outline', 'tip', 'holes', 'edge'];
+// What floats don't have: they are smooth, see-through and always upright
+const NOT_ON_FLOATS = [...SHAPES, 'str', 'deco', 'lflesh', 'sway'];
 
 // The most flowers a plant can have, and the fewest it needs for so much fruit: steps of the same scale
 const STEPS = ['none', 'one', 'few', 'some', 'many'];
@@ -142,6 +145,11 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
   if (key === 'sway' && rules.turned?.values.length && !left('turned', rules).includes('none')) return { off: `"${SETTINGS.turned.name}" already decides it` };
 
   if (LEAVES.includes(key) && key !== 'amount' && left('amount', rules).join() === 'none' && !bodies.some((b) => KEEP_LEAVES.includes(b))) return { off: 'it has no leaves' };
+  // no plant has floats unless its recipe asks for them
+  const floats = !!rules.floats?.values.length && !left('floats', rules).includes('none');
+  if (key === 'floatskin' && (!rules.floats?.values.length || left('floats', rules).join() === 'none')) return { off: 'it has no floats' };
+  if (floats && NOT_ON_FLOATS.includes(key)) return { off: 'it has floats instead of leaves' };
+  if (floats && key === 'turnwhat' && left(key, rules).join() === 'leaves') return { note: 'Floats always stand upright, so little will turn.' };
   if (SHAPES.includes(key) && left('lflesh', rules).join() === 'fleshy') return { off: 'fleshy leaves have shapes of their own' };
 
   const fixed = { lrule: 'chue', frule: 'fhue', urule: 'uhue' }[key];

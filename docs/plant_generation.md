@@ -1768,6 +1768,17 @@ Leaves can all face, and branches all point, the same way for good (approved by 
 - `only`: just the leaves. Always so on shut stems, and in effect on bodies without branches.
 - Growth, touch, care, signs of trouble and siblings work as on any plant.
 
+### Floats
+Leaves can be see-through bladders filled with gas (approved by the user 2026-12-30): `p.floats` is `{ shape, skin }`. Code: `prototype/shared/floats.js`, given to the plant after shut stems and turning; only a recipe asks for it, so no other plant changes.
+
+- A float is a leaf whose map is a bladder: `LeafShape`, `LeafShade`, `LeafGrow`, `LeafMove` and `LeafRender` hand over to `Floats` when they meet one. Everything else (place, colours, coats, care, signs, falling, picking) is the leaves' own.
+- Drawn in two passes, the dark dots and the skin; what neither covers shows what is behind. Over something else the skin is denser.
+- The stalk leaves the stem at the leaf's angle and bends up in an even curve, always on the side it has at rest, or a hard push would flip the float over. A drooping float rolls back so that it rests on the soil.
+- Pull: `FruitMove.bend` with a weight below zero, worked out once per picture (`Floats.attach`, called last by `FlowerPlan.attach`) and growing with the floats. It pulls less where something would leave the case. Fruit and floats add up.
+- Collisions only between floats of the same layer, in front of the stems or behind, each float standing for one to three circles. At rest they turn aside until they overlap less, without counting the fruit. After a touch, floats that press closer than at rest push each other; the push halves with every float it passes, is limited per float, and fades within a second or two.
+- Crowding: the most covered floats are left out, at most a third; crowded ones shrink by 7 %.
+- Siblings share shape, skin and size, and grow from the plant as it was before (`Floats.before`).
+
 ## How stems grow
 Drafted 2026-12-22, step 1 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `schedule` and `pose` in `prototype/shared/stem-engine.js`.
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cosmic Garden: floats</title>
-<!-- A draft to judge: plants with bladders full of gas, beside the same plants without. The generator does not know about it. docs/game_design.md, "New features for the generator". Works with a double-click. -->
+<!-- Floats, approved by the user on 2026-12-30: each plant beside itself with floats. The real code: ../shared/floats.js. docs/plant_generation.md, "Floats". Works with a double-click. -->
 <style>
   :root { --ink:#111; --mute:#595959; --line:#ddd; }
   * { box-sizing:border-box; }
@@ -72,11 +72,11 @@
 <script src="../shared/fruit-plan.js"></script>
 <script src="../shared/shut.js"></script>
 <script src="../shared/turned.js"></script>
+<script src="../shared/floats.js"></script>
 <script src="../planets/recipes.js"></script>
-<script src="floats.js"></script>
 <script>
 'use strict';
-const $ = id => document.getElementById(id), KINDS = [null, ...Object.keys(Floats.KINDS)], ROWS = 160, only = v => ({ mode: 'always', values: v });
+const $ = id => document.getElementById(id), KINDS = [0, 1, 2, 3], ROWS = 160, only = v => ({ mode: 'always', values: v });
 // leaves and bodies that differ a lot, so it has to work on all of them
 const some = only(['normal', 'many']), BODIES = [
   ['Large leaves', { body: only(['upright', 'fountain']), leaf: only(['large', 'huge']), amount: only(['few', 'normal']) }], ['Shrub', { body: only(['shrub']), amount: some }], ['Tree', { body: only(['tree']), amount: some }], ['Rosette', { body: only(['rosette']), amount: some }],
@@ -85,13 +85,15 @@ const some = only(['normal', 'many']), BODIES = [
 ];
 let set = 1, jobs = [], open = null, shown = null; const plants = [];
 const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
-function draw(canvas, p, px, kind, t = 1) { const v = PlantView.create(canvas, p, Floats.plan(p, kind), { px, rows: ROWS, t }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); Floats.put(v, kind); PlantView.paint(v); return v; }
+// each plant is shown with three of the shapes, others every time
+const float = (p, k) => { const names = Object.keys(Floats.SHAPES), n = h32(p.seed + ':page') % 997; return [names[(n + k * 5) % names.length], Floats.SKINS[(n + k) % 4]]; }, called = (p, k) => k ? float(p, k).join(', ').replace(', plain', '') : 'Its own leaves';
+function draw(canvas, p0, px, kind, t = 1) { const p = kind ? Floats.plant(p0, ...float(p0, kind)) : p0, v = PlantView.create(canvas, p, p.plan, { px, rows: ROWS, t }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v); return v; }
 BODIES.forEach(([name], i) => {
   const box = el('section'), row = el('div'); row.className = 'row'; box.append(el('h2', name), row); $('plants').append(box); plants[i] = { name, row, p: null, views: [] };
-  KINDS.forEach((k, j) => { const b = el('button'), c = el('canvas'); c.width = c.height = 320; b.append(c, el('span', k ? Floats.KINDS[k] : 'As now')); b.onclick = () => plants[i].p && show(plants[i].p, k, name); row.append(b); });
+  KINDS.forEach((k, j) => { const b = el('button'), c = el('canvas'); c.width = c.height = 320; b.append(c, el('span')); b.onclick = () => plants[i].p && show(plants[i].p, k, name); row.append(b); });
 });
 function fill(same) {
-  jobs = []; plants.forEach((q, i) => { if (!same) jobs.push(() => { q.p = Recipes.grow({ climate: {} }, { name: q.name, rules: BODIES[i][1] }, `floats${set}-${i}`); q.views = []; }); KINDS.forEach((k, j) => jobs.push(() => { q.views[j] = draw(q.row.children[j].firstChild, q.p, 2, k); })); });
+  jobs = []; plants.forEach((q, i) => { if (!same) jobs.push(() => { q.p = Recipes.grow({ climate: {} }, { name: q.name, rules: BODIES[i][1] }, `floats${set}-${i}`); q.views = []; }); KINDS.forEach((k, j) => jobs.push(() => { q.views[j] = draw(q.row.children[j].firstChild, q.p, 2, k); q.row.children[j].lastChild.textContent = called(q.p, k); })); });
 }
 { // every shape there is, once with each skin
   const box = el('section'), row = el('div'); row.className = 'shapes'; box.append(el('h2', 'All the shapes: ' + Object.keys(Floats.SHAPES).length + ', each in four skins'), row); $('plants').prepend(box);
@@ -99,7 +101,7 @@ function fill(same) {
 }
 setInterval(() => { if (jobs.length) { try { jobs.shift()(); } catch (e) { console.error(e); } } $('state').textContent = jobs.length ? 'Drawing…' : ''; }, 10);
 $('again').onclick = () => { set++; fill(); };
-function show(p, kind, name) { shown = { p, kind }; $('grow').value = 1; $('bigName').textContent = `${name}, ${kind ? Floats.KINDS[kind].toLowerCase() : 'as now'}. Brush it with the cursor`; $('big').showModal(); enlarge(1); }
+function show(p, kind, name) { shown = { p, kind }; $('grow').value = 1; $('bigName').textContent = `${name}, ${called(p, kind).toLowerCase()}. Brush it with the cursor`; $('big').showModal(); enlarge(1); }
 function enlarge(t) { if (open) PlantView.unfeel(open); open = draw($('big').querySelector('canvas'), shown.p, 4, shown.kind, t); PlantView.feel(open); }
 $('grow').oninput = () => enlarge(+$('grow').value); $('big').onclose = () => { if (open) PlantView.unfeel(open); open = null; }; $('close').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
 fill();

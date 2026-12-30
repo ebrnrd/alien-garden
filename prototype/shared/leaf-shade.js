@@ -76,7 +76,7 @@ const LeafShade = (() => {
     return out;
   }
   // angle: which way the leaf points at rest, so the light falls right
-  const bake = (geo, angle = 0, s = geo.g.s) => LR.bake({ geo, ground: s.ground, k: s.k, fleshy: geo.g.flesh, light: s.form === 'flat' ? null : light(geo, s, angle) });
+  const bake = (geo, angle = 0, s = geo.g.s) => geo.float ? Floats.bake(geo) : LR.bake({ geo, ground: s.ground, k: s.k, fleshy: geo.g.flesh, light: s.form === 'flat' ? null : light(geo, s, angle) });
   const describe = s => FORMS[s.form][0].toLowerCase() + ' shading, ' + s.ground + ' leaf';
   return { FORMS, NAMES, BUSY, roll, light, bake, describe };
 })();
