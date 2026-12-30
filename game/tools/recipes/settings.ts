@@ -244,3 +244,9 @@ export function blocked(key: string, value: string, rules: Rules): string {
   if (key === 'str' && value !== 'single' && left('outline', rules).every((v) => WHOLE.includes(v))) return 'disc, fan and star are one blade';
   return '';
 }
+/** Rules in words: "flower shape: bell, coat: never wool" */
+export const describe = (rules: Record<string, Rule>) =>
+  Object.entries(rules)
+    .filter(([key, { values }]) => key in SETTINGS && values.length)
+    .map(([key, { mode, values }]) => `${SETTINGS[key].name.toLowerCase()}: ${mode === 'always' ? '' : `${MODES.find(([m]) => m === mode)![1].toLowerCase()} `}${values.map((v) => (SETTINGS[key].values[v] ?? v).toLowerCase()).join(' or ')}`)
+    .join(', ');

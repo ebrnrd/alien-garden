@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: shared traits</title>
+<!-- A test page: four planets with the same label, and a trait that all plants of a planet have in common. The planet draws it once; a recipe that fixes the same setting wins. Not in the recipe tool or the game. docs/game_design.md, "Shared traits". Works with a double-click. -->
+<style>
+  :root { --ink:#111; --mute:#595959; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; position:sticky; top:0; z-index:1; }
+  h1 { font-size:18px; margin:0; } h2 { font-size:15px; margin:0; }
+  button, select { font:inherit; color:var(--ink); border:1px solid #888; background:#fff; border-radius:4px; padding:4px 8px; }
+  button { cursor:pointer; } button:hover { background:#f0f0f0; }
+  label { display:flex; align-items:center; gap:6px; }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  #state, .facts { color:var(--mute); margin:0; }
+  main { padding:14px; display:flex; flex-direction:column; gap:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  .shared { margin:0 0 8px; font-weight:600; min-height:20px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fill, minmax(248px, 1fr)); gap:6px; }
+  .row button { padding:0; border:2px solid transparent; display:flex; justify-content:center; min-height:244px; }
+  .row button:hover { border-color:#bbb; background:#fff; }
+  canvas { display:block; image-rendering:pixelated; }
+  .small { width:240px; height:240px; }
+  .two { display:flex; flex-wrap:wrap; gap:12px; } .two canvas { width:480px; height:480px; cursor:crosshair; } figure { margin:0; } figcaption { text-align:center; }
+  dialog { border:1px solid var(--ink); border-radius:6px; padding:12px; max-width:calc(100vw - 20px); max-height:calc(100vh - 20px); }
+  dialog::backdrop { background:#0006; }
+  dialog .bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shared traits</h1>
+  <label>Label <select id="label"></select></label>
+  <label>Shared trait <select id="often"><option value="0">Off</option><option value="0.5">On two of the four planets</option><option value="1" selected>On every planet</option></select></label>
+  <label><input type="checkbox" id="tell"> Say what is shared</label>
+  <button id="again">Other planets</button>
+  <span id="state" role="status"></span>
+</header>
+<main id="planets"></main>
+<dialog id="big"><div class="bar"><strong id="bigName"></strong><button id="close">Close</button></div><div class="two"><figure><canvas id="with"></canvas><figcaption>With the shared trait</figcaption></figure><figure><canvas id="without"></canvas><figcaption>Without it</figcaption></figure></div></dialog>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/coat.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="../shared/shut.js"></script>
+<script src="../shared/turned.js"></script>
+<script src="../shared/floats.js"></script>
+<script src="../shared/chance.js"></script>
+<script src="../planets/recipes.js"></script>
+<script src="../planet-style/planet.js"></script>
+<script src="../planet-style/rules.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), PLANETS = 4, PLANTS = 12, FOLLOW = 8, ROWS = 160;
+// What the plants of a planet with this label share. The planet draws one value for each setting
+const SHARED = {
+  pollen: { flook: ['star', 'pompon', 'spider', 'trumpet', 'bell', 'lantern'], fhue: ['blue', 'violet', 'red', 'yellow', 'white'] },
+  locked: { turned: ['side', 'light'] },
+  snow: { coat: ['wool', 'hairs', 'crystals'] },
+  toxic: { shue: ['teal', 'violet', 'red', 'yellow', 'grey'] },
+};
+// The second label of a planet brings the recipes that exist: two plants in three follow one
+const BESIDE = [[['fog'], 'fog'], [['rain'], 'rain'], [['light', 'winds'], 'wind']];
+const { CLIMATE, LABELS, limits, clash } = PlanetRules, G = PlantGen;
+let set = 1, jobs = [], open = [];
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+for (const l in SHARED) { const o = el('option', LABELS[l].name); o.value = l; $('label').append(o); }
+
+const mixed = (list, key) => list.map(x => [key(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+// As the game makes planets (game/src/game/making.ts): the climate hangs together, within what the labels allow
+function planet(label, n) {
+  const seed = `shared-${label}-${set}-${n}`, R = G.rndOf(seed), fits = BESIDE.filter(([ls]) => ls.every((l, i) => !clash([label, ...ls.slice(0, i)], l))), [more, brings] = fits[Math.floor(R('beside') * fits.length)], labels = [label, ...more], all = {};
+  for (const what of G.ORDER) {
+    const may = what in CLIMATE ? limits(labels, what) : G.LV[what], odds = G.habitatProbs(what, all).map((p, i) => may.includes(G.LV[what][i]) ? Math.sqrt(p) : 0); let r = R('climate:' + what) * odds.reduce((a, b) => a + b, 0);
+    all[what] = may.find(v => (r -= odds[G.LV[what].indexOf(v)]) < 0) ?? may[may.length - 1];
+  }
+  const rules = {}; for (const [k, values] of Object.entries(SHARED[label])) rules[k] = { mode: 'always', values: [values[Math.floor(R('shared:' + k) * values.length)]] };
+  const recipes = mixed(Recipes.PLANETS[brings].recipes, r => R('recipe:' + r.name)), turn = mixed([...Array(PLANTS).keys()], i => R('place:' + i));
+  return { seed, labels, rules, chance: R('has it'), P: { weigh: true, hue: Math.round(R('hue') * 360), climate: Object.fromEntries(Object.keys(CLIMATE).map(k => [k, all[k]])) }, recipe: i => { const at = turn.indexOf(i); return at < FOLLOW ? recipes[at % recipes.length] : null; } };
+}
+// The recipe wins where both fix the same setting
+const plant = (q, i, on) => Recipes.grow(q.P, { rules: { ...(on ? q.rules : {}), ...(q.recipe(i)?.rules) } }, `${q.seed}-${i}`);
+const words = q => Object.entries(q.rules).map(([k, r]) => `${Recipes.SETTINGS[k].name.toLowerCase()}: ${String(Recipes.SETTINGS[k].values[r.values[0]]).toLowerCase()}`).join(', ');
+function draw(canvas, p, px) { const v = PlantView.create(canvas, p, p.plan, { px, rows: ROWS, t: 1 }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v); return v; }
+function fill() {
+  jobs = []; $('planets').replaceChildren();
+  const all = [...Array(PLANETS).keys()].map(n => planet($('label').value, n + 1)), having = new Set(mixed(all, q => q.chance).slice(0, PLANETS * $('often').value));
+  for (let n = 1; n <= PLANETS; n++) {
+    const q = all[n - 1], on = having.has(q), s = el('section'), row = el('div', '', 'row');
+    s.append(el('h2', `Planet ${n}`), el('p', `${q.labels.map(l => LABELS[l].name).join(', ')}. ${Object.entries(q.P.climate).map(([k, v]) => `${CLIMATE[k].name}: ${v}`).join(', ')}`, 'facts'));
+    s.append(el('p', $('tell').checked ? on ? `Shared: ${words(q)}` : 'Nothing shared' : '', 'shared'), row); $('planets').append(s);
+    for (let i = 0; i < PLANTS; i++) { const b = el('button'), c = el('canvas', '', 'small'); c.width = c.height = 240; b.setAttribute('aria-label', `Planet ${n}, plant ${i + 1}: look closer`); b.append(c); row.append(b); b.onclick = () => show(q, n, i); jobs.push(() => draw(c, plant(q, i, on), 1.5)); }
+  }
+}
+setInterval(() => { const t = performance.now(); while (jobs.length && performance.now() - t < 12) { try { jobs.shift()(); } catch (e) { console.error(e); } } $('state').textContent = jobs.length ? 'Drawing…' : ''; }, 16);
+$('label').onchange = $('often').onchange = $('tell').onchange = fill; $('again').onclick = () => { set++; fill(); };
+function show(q, n, i) { const r = q.recipe(i); $('bigName').textContent = `Planet ${n}, plant ${i + 1}. ${r ? `Recipe: ${r.name}` : 'No recipe'}. Shared: ${words(q)}`; $('big').showModal(); open = [draw($('with'), plant(q, i, true), 3), draw($('without'), plant(q, i, false), 3)]; open.forEach(v => PlantView.feel(v)); }
+$('big').onclose = () => { open.forEach(v => PlantView.unfeel(v)); open = []; }; $('close').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+fill();
+</script>
+</body>
+</html>

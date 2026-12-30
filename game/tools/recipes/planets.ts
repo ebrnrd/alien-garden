@@ -1,15 +1,21 @@
 // Which climates a recipe can meet, and what keeps it from growing anywhere. The rules for planets are the game's own (src/game/making.ts).
 import { PlanetRules } from 'virtual:heavens';
-import { fits, hueOf, labelsWithRecipes, recipeOf, roll, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
+import { drawn, fits, hueOf, labelsWithRecipes, ordinaryOf, recipeOf, roll, sharedFor, sharedOf, together, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
 
-export { fits, hueOf, labelsWithRecipes, roll, type Climate, type Place };
+export { drawn, fits, hueOf, labelsWithRecipes, ordinaryOf, roll, sharedFor, sharedOf, together, type Climate, type Place };
 const { LABELS, limits, clash } = PlanetRules;
 
 export const nameOf = (label: string) => LABELS[label]?.name ?? label;
 /** For each plant its recipe, or null where only the climate decides */
-export function shareOut({ share, recipes }: Content, place: Place, seed: string, count: number): (Recipe | null)[] {
-  const fitting = recipes.filter((r) => fits(r, place));
-  return Array.from({ length: count }, (_, i) => recipeOf(fitting, share, seed, i));
+export function shareOut(content: Content, place: Place, seed: string, count: number): (Recipe | null)[] {
+  const fitting = ordinaryOf(content, place);
+  return Array.from({ length: count }, (_, i) => recipeOf(fitting, content.share, seed, i));
+}
+/** On how many of the planets where it fits a shared recipe ends up, 0 to 1: others can compete for them. Null if none of those tried has room for it */
+export function reach(content: Content, recipe: Recipe): number | null {
+  const pool = labelsWithRecipes(content);
+  const chances = recipe.labels.filter((l) => pool.includes(l)).flatMap((l) => Array.from({ length: 150 }, (_, n) => sharedFor(content, roll(n + 1, pool, l)).find((x) => x.recipe.id === recipe.id)?.chance ?? []).flat());
+  return chances.length ? chances.reduce((a, b) => a + b) / chances.length : null;
 }
 
 const EDGES = [
@@ -55,7 +61,7 @@ export function bare(content: Content, planets: number) {
   let count = 0;
   for (let n = 1; n <= planets; n++) {
     const place = roll(n, pool);
-    if (!content.recipes.some((r) => fits(r, place))) count++;
+    if (!ordinaryOf(content, place).length) count++;
   }
   return count;
 }

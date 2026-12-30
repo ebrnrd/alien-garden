@@ -3,7 +3,8 @@
   import { Planet, PlanetRules } from 'virtual:heavens';
   import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
-  import { fits, labelsWithRecipes, nameOf, roll, shareOut } from './planets.ts';
+  import { describe } from './settings.ts';
+  import { labelsWithRecipes, nameOf, ordinaryOf, roll, sharedFor, sharedOf, shareOut, together } from './planets.ts';
   import { queue } from './plants.svelte.ts';
   import { store } from './store.svelte.ts';
 
@@ -25,7 +26,9 @@
     return PlanetRules.propose({ climate, labels, colour: 'hint' }, number, 1)[0];
   });
   const hue = $derived(Math.round(PlanetRules.mainHue(look.spec)));
-  const fitting = $derived(store.content.recipes.filter((r) => fits(r, place)));
+  const fitting = $derived(ordinaryOf(store.content, place));
+  const able = $derived(sharedFor(store.content, place));
+  const shared = $derived(sharedOf(store.content, place, `shared-${number}`));
   const plants = $derived(shareOut(store.content, place, `plants-${number}-${round}`, COUNT));
 
   const turning = (box: HTMLElement) => {
@@ -53,6 +56,11 @@
     <h2>Climate</h2>
     <dl>{#each Object.entries(place.climate) as [what, level] (what)}<dt>{CLIMATE[what].name}</dt><dd>{level}</dd>{/each}<dt>Main colour</dt><dd><PlanetColour {hue} /></dd></dl>
     {#if !hidden}
+      <h2>Shared by all plants</h2>
+      <p>{shared ? `${shared.name}: ${describe(shared.rules) || 'nothing yet'}` : 'Nothing'}</p>
+      {#if able.length}
+        <ul>{#each able as { recipe, chance } (recipe.id)}<li><button class="link" onclick={() => edit(recipe.id)}>{recipe.name}</button> {Math.round(chance * 100)}%{recipe.id === shared?.id ? ', picked' : ''}</li>{/each}</ul>
+      {/if}
       <h2>Recipes that fit</h2>
       <ul>{#each fitting as r (r.id)}<li><button class="link" onclick={() => edit(r.id)}>{r.name}</button></li>{:else}<li>None: only the climate decides</li>{/each}</ul>
     {/if}
@@ -73,7 +81,7 @@
     <div class="plants">
       {#each plants as recipe, n (n)}
         {const title = $derived(hidden ? `Plant ${n + 1}` : (recipe?.name ?? 'Climate only'))}
-        <Plant job={{ climate: place.climate, hue, rules: recipe?.rules ?? null, seed: `planet-${number}-${round}-${n}` }} name="plant {n + 1}" caption={title} open={(shape) => open(shape, title)} />
+        <Plant job={{ climate: place.climate, hue, rules: together(shared, recipe?.rules ?? null), seed: `planet-${number}-${round}-${n}` }} name="plant {n + 1}" caption={title} open={(shape) => open(shape, title)} />
       {/each}
     </div>
   </section>

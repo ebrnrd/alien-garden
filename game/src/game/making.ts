@@ -1,5 +1,6 @@
 // Planets made by rule, and which plants grow there. The game and the recipe tool (tools/recipes) share these rules.
 //   roll(seed, pool): a climate and labels;  fits(recipe, place);  recipeOf(planet, i): what the plant with this number follows
+//   sharedOf(content, place, seed): what all plants of a planet have in common;  together(shared, own): the rules a plant follows in the end
 import { PlantGen, type Rule } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
 
@@ -17,8 +18,13 @@ export interface Recipe {
   without: string[];
   /** Only in these climates. What isn't named doesn't matter */
   when: Record<string, string[]>;
-  rules: Record<string, Rule>;
+  rules: Rules;
+  /** A shared recipe: it is for all plants of a planet at once. How likely a planet picks it, 0 to 1. Missing: an ordinary recipe */
+  shared?: number;
 }
+export type Rules = Record<string, Rule>;
+/** The shared recipe a planet picked, with the values it drew */
+export type Shared = Pick<Recipe, 'id' | 'name' | 'rules'>;
 export interface Content {
   /** How many of a planet's plants follow a recipe, 0 to 1 */
   share: number;
@@ -36,7 +42,7 @@ export const shuffled = <T>(list: T[], key: (item: T) => number) => list.map((it
 
 /** Labels that bring plants with them. Planets only get these */
 export function labelsWithRecipes({ recipes }: Content) {
-  const used = new Set(recipes.filter((r) => r.on).flatMap((r) => r.labels));
+  const used = new Set(recipes.filter((r) => r.on && r.shared !== 0).flatMap((r) => r.labels));
   return Object.keys(LABELS).filter((l) => used.has(l));
 }
 
@@ -66,6 +72,39 @@ export const fits = (recipe: Recipe, { labels, climate }: Place) =>
   recipe.with.every((l) => labels.includes(l)) &&
   !recipe.without.some((l) => labels.includes(l)) &&
   Object.entries(recipe.when).every(([what, levels]) => levels.includes(climate[what]));
+
+/** The ordinary recipes of a planet, which its plants share out among themselves */
+export const ordinaryOf = ({ recipes }: Content, place: Place) => recipes.filter((r) => r.shared === undefined && fits(r, place));
+/** The shared recipes a planet can pick from, each with its chance. What is left over is the chance of none; if they ask for more than there is, all get less */
+export function sharedFor({ recipes }: Content, place: Place) {
+  const able = recipes.filter((r) => r.shared && fits(r, place));
+  const all = Math.max(1, able.reduce((sum, r) => sum + r.shared!, 0));
+  return able.map((recipe) => ({ recipe, chance: recipe.shared! / all }));
+}
+/** A shared recipe as one planet has it: where a rule allows several values, the planet draws one for all its plants */
+export function drawn({ id, name, rules }: Shared, seed: string): Shared {
+  const R = PlantGen.rndOf(seed);
+  const one = ([key, { mode, values }]: [string, Rule]): [string, Rule] => [key, { mode, values: mode === 'never' || mode === 'less' ? [...values] : [values[Math.floor(R(`value:${key}`) * values.length)]] }];
+  return { id, name, rules: Object.fromEntries(Object.entries(rules).filter(([, r]) => r.values.length).map(one)) };
+}
+/** What all plants of a planet have in common: at most one shared recipe, or null */
+export function sharedOf(content: Content, place: Place, seed: string): Shared | null {
+  let r = PlantGen.rndOf(seed)('which');
+  const picked = sharedFor(content, place).find(({ chance }) => (r -= chance) < 0);
+  return picked ? drawn(picked.recipe, seed) : null;
+}
+/** The rules of one plant. Its own recipe wins where it settles the same thing; a mere nudge doesn't, nor a "never" that leaves room for the shared value */
+export function together(shared: Shared | null, own: Rules | null): Rules | null {
+  if (!shared) return own;
+  const rules: Rules = { ...own };
+  for (const [key, rule] of Object.entries(shared.rules)) {
+    const mine = own?.[key];
+    if (!mine?.values.length || mine.mode === 'more' || mine.mode === 'less') rules[key] = rule;
+    else if (mine.mode === 'never' && rule.mode === 'never') rules[key] = { mode: 'never', values: [...new Set([...mine.values, ...rule.values])] };
+    else if (mine.mode === 'never' && !rule.values.some((v) => mine.values.includes(v))) rules[key] = rule;
+  }
+  return rules;
+}
 
 const TOGETHER = 12; // so many plants share the recipes out among themselves, then the next ones do
 /** What the plant with this number (from 0) follows, or null where only the climate decides. Every recipe that fits gets its turn */

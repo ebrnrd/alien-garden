@@ -3,19 +3,30 @@
   import Editor from './Editor.svelte';
   import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
-  import { edges, hueOf, labelsWithRecipes, nameOf, problem } from './planets.ts';
+  import { describe } from './settings.ts';
+  import { drawn, edges, hueOf, labelsWithRecipes, nameOf, problem } from './planets.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
   let { chosen = $bindable(), open }: { chosen: string; open: (shape: GrownShape, title: string) => void } = $props();
 
   const EACH = 4;
+  const PLANETS = 4;
   let round = $state(1);
   let search = $state('');
   const recipes = $derived(store.content.recipes);
   const used = $derived(labelsWithRecipes(store.content));
   const recipe = $derived(recipes.find((r) => r.id === chosen) ?? recipes[0]);
   // Each climate stands for one planet, which has a colour of its own. "Other plants" are on other planets
-  const climates = $derived((recipe ? edges(recipe) : []).map((c, i) => ({ ...c, hue: Math.round(hueOf(round * 10 + i, c)) })));
+  // A shared recipe always shows several, since each of them draws its own values
+  const climates = $derived.by(() => {
+    const all = recipe ? edges(recipe) : [];
+    const shared = recipe?.shared !== undefined;
+    return Array.from({ length: all.length && shared ? PLANETS : all.length }, (_, i) => {
+      const at = all[i % all.length];
+      const { rules } = shared ? drawn(recipe, `try-${round}-${i}`) : recipe;
+      return { ...at, hue: Math.round(hueOf(round * 10 + i, at)), rules, says: shared ? describe(rules) : '' };
+    });
+  });
   const planetly = $derived(recipe?.rules.lrule?.values.length);
   // Under its first label. Those without one come first: they still need something
   const groups = $derived.by(() => {
@@ -50,7 +61,7 @@
     {#each groups as [label, list] (label)}
       <h2>{label ? nameOf(label) : 'Without a label'}</h2>
       {#each list as r (r.id)}
-        <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{!r.on ? ' (off)' : problem(r, used) ? ' (!)' : ''}</button>
+        <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{r.shared !== undefined ? ', shared' : ''}{!r.on ? ' (off)' : problem(r, used) ? ' (!)' : ''}</button>
       {/each}
     {:else}
       <p class="note">Nothing found</p>
@@ -61,13 +72,14 @@
     <section aria-label="Plants of this recipe">
       <div class="top">
         <button onclick={() => round++}>Other plants</button>
-        <span class="note">Each row is a climate this recipe can meet. Plants below each other come from the same seed, so what differs is the climate.</span>
+        <span class="note">{recipe.shared === undefined ? 'Each row is a climate this recipe can meet. Plants below each other come from the same seed, so what differs is the climate.' : 'Each row is a planet that picked this recipe. Its plants follow no other recipe here; the Planets page shows both together.'}</span>
       </div>
-      {#each climates as { name, labels, climate, hue } (name)}
+      {#each climates as { name, labels, climate, hue, rules, says }, i (i)}
         <h2>{name} <span class="note">{Object.values(climate).join(', ')}{labels.length ? `. ${labels.map(nameOf).join(', ')}` : ''}</span>{#if planetly}<span class="planet">Planet: <PlanetColour {hue} /></span>{/if}</h2>
+        {#if says}<p>This planet drew {says}</p>{/if}
         <div class="row">
           {#each { length: EACH }, n (n)}
-            <Plant job={{ climate, hue, rules: recipe.rules, seed: `try-${round}-${n}` }} name="plant {n + 1}, {name}" open={(shape) => open(shape, `${recipe.name}, ${name.toLowerCase()}`)} />
+            <Plant job={{ climate, hue, rules, seed: `try-${round}-${n}` }} name="plant {n + 1}, {name}" open={(shape) => open(shape, `${recipe.name}, ${name.toLowerCase()}`)} />
           {/each}
         </div>
       {:else}

@@ -290,7 +290,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - A recipe belongs to a label, so a planet gets the recipes of all its labels. A recipe can also name labels it needs or can't go with: Streamer needs low gravity.
 - Only labels that have recipes are rolled. The list grows as recipes get written.
 
-- **A label can give all plants of its planet something in common** (user: "it can happen, sure"). It is a possibility, not something every label does.
+- **A label can give all plants of its planet something in common** (user: "it can happen, sure"). It is a possibility, not something every label does. See "Shared recipes" below.
 
 **How it fits together** (suggested 2026-12-29, except what is decided above)
 
@@ -298,7 +298,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 |---|---|
 | Planet | A climate, one to three labels, a look. All rolled by rule |
 | Climate | Nudges every choice nobody else made, also in plants without a recipe |
-| Label | Its recipes, and sometimes shared traits: rolled once per planet, for every plant on it |
+| Label | Its recipes, some of them shared: at most one per planet, for every plant on it |
 | Recipe | A name, an idea, the labels it belongs to, conditions ("only when cold"), and a short list of settings, each with a strength |
 
 - Strengths: must (always or never), usually (about six in seven), nudge (more or less likely, on top of the climate).
@@ -340,7 +340,15 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
 - **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Without a recipe about 1 plant in 20 has one ("By chance", below). A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
 - **Shut stems** (approved and built 2026-12-30): "How the stems stand", under Body and stems: open, closed together or curled up. Without a recipe about 1 plant in 30 has it ("By chance", below).
-- Still to do in step 2: shared traits. They wait until there are more recipes.
+- **Shared recipes** (last part of step 2; how they work was decided by the user on 2026-12-30 after the test page `prototype/shared-traits/`; built and approved the same day). In the recipe tool and the game.
+  - A recipe can be switched to "Shared: for all plants of a planet". It belongs to labels and has conditions like any other, but every plant of the planet gets it, also those without a recipe.
+  - **A planet has one shared recipe at most** (user). Each has a chance of its own, and what is left over is the chance of none (user): with 40 and 20 %, four planets in ten have none. If they add up to more than 100 %, all get less in proportion and there is always one. So 100 % is only certain while no other shared recipe fits the planet; the tool says on how many planets it really ends up.
+  - From several values the planet draws one, for all its plants. "Never" and "less likely" stay as they are.
+  - A plant's own recipe wins where both settle the same setting. A nudge in it doesn't, nor a "never" that leaves room for the shared value.
+  - A label that only has a shared recipe can turn up on planets too.
+  - Looks only, never care. The game doesn't say what is shared.
+  - Best kept to one or two settings. The recipe and the values drawn are saved with the star; stars made before have none.
+  - The tool: the Recipes page shows four planets with what each drew, the Planets page the picked one with all chances and both kinds of recipes together. The test page is older and still gives every planet of a label its trait.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
 - **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.
@@ -575,7 +583,7 @@ All 40 labels gone through on 2026-12-30 (Claude), replacing a first list of eig
 
 - New features should show in the outline first. Patterns and colours alone don't make a planet recognisable.
 - They should only appear when a recipe asks for them. Then plants that exist stay as they are, without versions of the generator.
-- Not for the generator: traits shared by a whole planet (one flower for all, one direction of the sun or wind). They belong to the label, in the recipe tool. "Turned one way" and "Single pollinator species" need them to work fully.
+- Not for the generator: traits shared by a whole planet (one flower for all, one direction of the sun or wind). They are shared recipes now, in the recipe tool.
 
 **Label by label.** "Works now": can recipes make plants that fit it with what exists?
 

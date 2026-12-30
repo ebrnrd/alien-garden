@@ -35,14 +35,15 @@
       {#each rows(group) as [label, { name: title }] (label)}
         {const mine = $derived(recipes.filter((r) => r.labels.includes(label)))}
         {const on = $derived(mine.filter((r) => r.on))}
+        {const ordinary = $derived(on.filter((r) => r.shared === undefined))}
         <tr>
           <th scope="row" class={{ empty: !on.length }}><button class="link" title="See planets with it" onclick={() => planets(label)}>{title}</button></th>
           <td class="note">{#each asks(label) as line (line)}<div>{line}</div>{:else}Any{/each}</td>
           <td>
             {#each mine as r (r.id)}
-              <div><button class="link" onclick={() => edit(r.id)}>{r.name || 'Without a name'}</button>{r.on ? '' : ' (off)'}{#if r.with.some((l) => l !== label)}<span class="note with">only with {r.with.filter((l) => l !== label).map(nameOf).join(', ')}</span>{/if}</div>
+              <div><button class="link" onclick={() => edit(r.id)}>{r.name || 'Without a name'}</button>{r.shared === undefined ? '' : ', shared'}{r.on ? '' : ' (off)'}{#if r.with.some((l) => l !== label)}<span class="note with">only with {r.with.filter((l) => l !== label).map(nameOf).join(', ')}</span>{/if}</div>
             {:else}<span class="note">None yet</span>{/each}
-            {#if on.length && !on.some((r) => aloneOn(r, label))}<p class="warning">None grows where this is the only label.</p>{/if}
+            {#if ordinary.length && !ordinary.some((r) => aloneOn(r, label))}<p class="warning">None grows where this is the only label.</p>{/if}
           </td>
           <td><form onsubmit={(e) => jot(e, label)}><input name="idea" aria-label="New idea for {title}" placeholder="Name: how it lives" autocomplete="off" /><button>Add</button></form></td>
         </tr>

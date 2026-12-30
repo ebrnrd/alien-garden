@@ -2,7 +2,7 @@
   import type { Mode } from 'virtual:engine';
   import { PlanetRules } from 'virtual:heavens';
   import LabelPicker from './LabelPicker.svelte';
-  import { empty, labelsWithRecipes, problem } from './planets.ts';
+  import { empty, labelsWithRecipes, problem, reach } from './planets.ts';
   import { blocked, MODES, PARTS, SETTINGS, stageOf, state, swatch } from './settings.ts';
   import { stage } from './plants.svelte.ts';
   import { store, type Recipe } from './store.svelte.ts';
@@ -11,6 +11,8 @@
 
   const { CLIMATE } = PlanetRules;
   const wrong = $derived(problem(recipe, labelsWithRecipes(store.content)));
+  const percent = (part: number) => Math.round(part * 100);
+  const reached = $derived(recipe.on && recipe.shared ? reach(store.content, recipe) : null);
   const change = (what: string, how: (r: Recipe) => void) => {
     const { id } = recipe;
     store.change(`${id}:${what}`, (content) => how(content.recipes.find((r) => r.id === id)!));
@@ -37,6 +39,14 @@
     <button onclick={copy}>Duplicate</button>
     <button onclick={remove}>Delete</button>
   </div>
+  <label><input type="checkbox" checked={recipe.shared !== undefined} onchange={(e) => { const on = e.currentTarget.checked; change('shared', (r) => { if (on) r.shared = 0.5; else delete r.shared; }); }} /> Shared: for all plants of a planet</label>
+  {#if recipe.shared !== undefined}
+    <label class="chance">Chance that a planet picks it: {percent(recipe.shared)}%
+      <input type="range" min="0" max="1" step="0.05" value={recipe.shared} oninput={(e) => { const chance = +e.currentTarget.value; change('chance', (r) => (r.shared = chance)); }} />
+    </label>
+    {#if reached !== null && percent(reached) !== percent(recipe.shared)}<p class="note">Other shared recipes compete for the same planets, so it ends up on about {percent(reached)}% of those it fits.</p>{/if}
+    <p class="note">A planet has one shared recipe at most. From several values it draws one, for all its plants. A plant's own recipe wins where both settle the same thing. Best kept to one or two settings.</p>
+  {/if}
   {#if wrong}<p class="warning">{wrong}</p>{/if}
   {#if recipe.on && empty(recipe)}<p class="warning">It fixes nothing yet, so its plants are like those without a recipe.</p>{/if}
 
@@ -103,6 +113,7 @@
   h2 { margin: 12px 0 0; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .actions label { margin-right: auto; }
+  .chance { flex-direction: column; align-items: stretch; }
   .rule { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 6px; align-items: center; border-top: 1px solid #ddd; padding-top: 8px; }
   .rule.off strong { text-decoration: line-through; }
   .rule .chips, .rule p { grid-column: 1 / -1; }

@@ -7,7 +7,7 @@ import { Kinds, World, type Made, type OldKind, type Rule } from 'virtual:engine
 import { PlanetRules } from 'virtual:heavens';
 import type { PlanetLook, StarHue } from '../engine/heavens.ts';
 import { game } from './game.svelte.ts';
-import { fits, hueOf, labelsWithRecipes, recipeOf, roll, shuffled, type Climate } from './making.ts';
+import { hueOf, labelsWithRecipes, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Shared } from './making.ts';
 
 export interface Planet {
   name: string;
@@ -47,6 +47,8 @@ interface SavedPlanet {
   /** How many of its plants follow a recipe, 0 to 1 */
   share: number;
   recipes: { id: string; name: string; rules: Record<string, Rule> }[];
+  /** What all its plants have in common, if anything */
+  shared?: Shared | null;
 }
 export interface SavedStars {
   /** Stars up to this number are from before planets were made by rule */
@@ -100,8 +102,8 @@ function planetsAt(n: number): SavedPlanet[] {
       .map((seed, p): SavedPlanet => {
         const place = roll(seed, pool, firsts[p % firsts.length]);
         const light = Math.round(LIGHT[place.climate.light] + 14 * (hash(`${seed}:light`) - 0.5));
-        const recipes = content.recipes.filter((r) => fits(r, place)).map(({ id, name, rules }) => ({ id, name, rules: structuredClone(rules) }));
-        return { seed, ...place, light, hue: Math.round(hueOf(seed, place)), share: content.share, recipes };
+        const recipes = ordinaryOf(content, place).map(({ id, name, rules }) => ({ id, name, rules: structuredClone(rules) }));
+        return { seed, ...place, light, hue: Math.round(hueOf(seed, place)), share: content.share, recipes, shared: sharedOf(content, place, `shared-${seed}`) };
       })
       .sort((a, b) => b.light - a.light); // the brightest planet is the nearest
   })());
@@ -116,7 +118,7 @@ function hash(words: string) {
 
 // ---- as the pages see them
 type Rest = Omit<Planet, 'name' | 'distance'>;
-function byRule({ seed, labels, climate, light, hue, share, recipes }: SavedPlanet): Rest {
+function byRule({ seed, labels, climate, light, hue, share, recipes, shared = null }: SavedPlanet): Rest {
   const plants = new Map<number, Made>();
   // The further from the middle, the harder. How picky its plants are follows from it (levelTolerance in plant-gen.js)
   const far = Object.entries(climate).reduce((sum, [what, level]) => {
@@ -132,7 +134,7 @@ function byRule({ seed, labels, climate, light, hue, share, recipes }: SavedPlan
     labels: labels.map((l) => PlanetRules.LABELS[l]?.name ?? l),
     plant(number) {
       let made = plants.get(number);
-      if (!made) plants.set(number, (made = { seed: `${seed}-${number}`, climate, rules: recipeOf(recipes, share, `plants-${seed}`, number)?.rules ?? null, hard, ...(hue !== undefined && { hue }) }));
+      if (!made) plants.set(number, (made = { seed: `${seed}-${number}`, climate, rules: together(shared, recipeOf(recipes, share, `plants-${seed}`, number)?.rules ?? null), hard, ...(hue !== undefined && { hue }) }));
       return made;
     },
   };
