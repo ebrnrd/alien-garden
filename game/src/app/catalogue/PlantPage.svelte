@@ -5,7 +5,6 @@
 <script lang="ts">
   import Button from '../../components/Button.svelte';
   import Grid from '../../components/Grid.svelte';
-  import Icon from '../../components/Icon.svelte';
   import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
   import Tray from '../../components/Tray.svelte';
@@ -16,6 +15,7 @@
   import { best, discoveredBy, everyone, findersOf, grownBy, written } from '../../game/catalogue.svelte.ts';
   import { game, isOffered, MOST_SEEDS, nameOf, takeKnown } from '../../game/game.svelte.ts';
   import { speciesOf } from '../../game/planets.ts';
+  import HomeOf from '../HomeOf.svelte';
   import LivePlant from '../LivePlant.svelte';
   import { say } from '../../texts.ts';
 
@@ -27,7 +27,8 @@
     height: number;
     from: () => Element | undefined;
     onback: () => void;
-    onplanet: () => void;
+    /** Shows its star in the catalogue, or its planet */
+    onplace: (star: number, planet?: number) => void;
     /** A seed was taken. from: where the plant is on the screen */
     ontake: (from: DOMRect) => void;
     /** Opens one of the player's own plants in the diary */
@@ -35,9 +36,9 @@
     /** Opens the vote on its name, as long as there is one */
     onname?: () => void;
   }
-  let { species, visitor = false, width, height, from, onback, onplanet, ontake, ondiary, onname }: Props = $props();
+  let { species, visitor = false, width, height, from, onback, onplace, ontake, ondiary, onname }: Props = $props();
 
-  const { planet, code } = $derived(speciesOf(species));
+  const { code } = $derived(speciesOf(species));
   const name = $derived(nameOf({ key: species, unknown: false }));
   const all = $derived(everyone(species));
   /** Whose plant is seen large. Without a choice: the best one */
@@ -96,7 +97,7 @@
           <div class="name"><h1>{name}</h1>{#if onname}<Pencil onclick={onname} />{/if}</div>
           <span>{code}</span>
         </div>
-        <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
+        <HomeOf {species} {large} {onplace} />
         <div class="credits">
             <p class="quiet">{say('people.discoveredBy')}</p>
             {#if finders.length > 1}<button type="button" class="people" aria-haspopup="dialog" onclick={() => (people = true)}>{discoveredBy(species)}</button>
@@ -189,10 +190,6 @@
   .large h1 {
     font: var(--text-24);
   }
-  .large .planet {
-    gap: var(--space-8);
-    font: var(--text-16);
-  }
   .large .credits {
     margin-top: var(--space-20);
     font: var(--text-14);
@@ -225,17 +222,6 @@
   h1 {
     font: var(--text-20);
   }
-  .planet {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    width: fit-content;
-    font: var(--text-14);
-    text-decoration: underline;
-    text-underline-offset: var(--space-4);
-  }
-  .planet::before,
   .people::before {
     content: '';
     position: absolute;

@@ -215,7 +215,7 @@
       <Finder star={where.star} inert={!!where.plant} onchoose={(star) => choose(star)} onback={stop} children={searching ? matches : undefined} />
     {/if}
     {#if where.plant && width}
-      <PlantPage species={where.plant} {visitor} {width} {height} {from} onback={back} onplanet={() => choose(speciesOf(where.plant!).n, speciesOf(where.plant!).p)} ontake={take} {ondiary} onname={nameable(where.plant) ? () => onname(where.plant!) : undefined} />
+      <PlantPage species={where.plant} {visitor} {width} {height} {from} onback={back} onplace={choose} ontake={take} {ondiary} onname={nameable(where.plant) ? () => onname(where.plant!) : undefined} />
     {/if}
   </div>
   {#if flying}<FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />{/if}

@@ -878,7 +878,7 @@
     ]
   },
   "garden.search": {
-    "where": "In the search field",
+    "where": "In the search bar, also before it is opened",
     "text": "Search the garden"
   },
   "garden.nothing": {
@@ -904,13 +904,6 @@
   "garden.title": {
     "where": "Not seen, only read aloud by screen readers: the garden",
     "text": "Your garden"
-  },
-  "garden.openSearch": {
-    "where": "Not seen, only read aloud by screen readers: the button for the search",
-    "text": "{name}, search the garden",
-    "with": [
-      "name"
-    ]
   },
   "guide.title": {
     "where": "Heading",

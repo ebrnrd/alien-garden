@@ -7,7 +7,8 @@ import { Kinds, World, type Made, type OldKind } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
 import type { PlanetLook, StarLook } from '../engine/heavens.ts';
 import { game } from './game.svelte.ts';
-import { hardOf, madeOf, nameStars, planetsOf, sunOf, type SavedPlanet, type Source, type StarNames, type Sun } from './stars.ts';
+import { degrees } from './settings.ts';
+import { codeOf, hardOf, madeOf, nameStars, planetsOf, sunOf, type SavedPlanet, type Source, type StarNames, type Sun } from './stars.ts';
 
 export interface Planet {
   name: string;
@@ -131,7 +132,6 @@ export function starOf(n: number): Star {
   return star;
 }
 
-const degrees = (v: number) => String(v).replace('-', '−');
 export const rangeOf = ({ range: [a, b] }: Planet) => `${degrees(a)}–${degrees(b)}°C`;
 export const distanceOf = ({ distance }: Planet) => `${distance.toFixed(2)}AU`;
 
@@ -142,5 +142,5 @@ export function speciesOf(key: string) {
   /** days: how many it grows when it is looked after well */
   /** code: stays the same whatever the plant is called */
   /** made: what it looks like follows from this */
-  return { n, p, star, planet, made: planet.plant(i), code: `${p + 1}-${String(i + 1).padStart(2, '0')}`, days: World.days(key) };
+  return { n, p, star, planet, made: planet.plant(i), code: codeOf(n, p, i), days: World.days(key) };
 }

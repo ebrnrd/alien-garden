@@ -14,23 +14,23 @@ export interface Standing {
   look: Look;
 }
 
-/** The newest star first, and the newest plant first within a star. A late one stands with its own star */
+/** In the order in which they were placed there: the newest one last */
 export const standing = (): Standing[] =>
   game.past
     .filter((x) => x.how === 'grown' && !x.out)
     .map((x) => ({ id: x.id, species: x.key, name: nameOf({ key: x.key, unknown: false }), star: speciesOf(x.key).n, look: own(x) }))
-    .sort((a, b) => b.star - a.star);
+    .reverse();
 
 export interface Found {
   /** The newest plant of that species */
   first: Standing;
   count: number;
 }
-/** By name or star. A species that was grown several times comes once */
+/** By name or star, the newest plant first. A species that was grown several times comes once */
 export function find(all: Standing[], words: string): Found[] {
   const fits = finder(words);
   const species = new Map<string, Found>();
-  for (const x of all) {
+  for (const x of [...all].reverse()) {
     if (!fits(x.name, starOf(x.star).name)) continue;
     const found = species.get(x.species);
     if (found) found.count++;
@@ -38,5 +38,6 @@ export function find(all: Standing[], words: string): Found[] {
   }
   return [...species.values()];
 }
-export const starsOf = (all: Standing[]) => [...new Set(all.map((x) => x.star))].map((star) => ({ star, first: all.find((x) => x.star === star)!, count: all.filter((x) => x.star === star).length }));
+/** The stars they come from, the newest star first, each with its plants, the newest plant first */
+export const starsOf = (all: Standing[]) => [...new Set(all.map((x) => x.star))].sort((a, b) => b - a).map((star) => ({ star, plants: all.filter((x) => x.star === star).reverse() }));
 export const plants = (n: number) => say('garden.plants', { count: n });

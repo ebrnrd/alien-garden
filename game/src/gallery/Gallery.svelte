@@ -143,7 +143,7 @@
       </div>
     </Example>
 
-    <Example name="SectionLabel" about="The heading of a part of a list. It stays at the top while its part is scrolled. Black: what is happening now." full><SectionLabel filled>Growing now</SectionLabel><SectionLabel>Star name</SectionLabel></Example>
+    <Example name="SectionLabel" about="The heading of a part of a list. It stays at the top while its part is scrolled. Black: what is happening now." full><SectionLabel filled>Growing now</SectionLabel><SectionLabel icon="system">Star name</SectionLabel></Example>
 
     <Example name="Tabs" about="Parts of one page, one of them open." full><Tabs label="Parts" names={['One', 'Two', 'Three parts']} at={tab} onchoose={(i) => (tab = i)} /></Example>
 

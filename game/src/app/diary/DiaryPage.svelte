@@ -21,12 +21,12 @@
     from: () => Element | undefined;
     onback: () => void;
     ontry: (plant: number) => void;
-    onplanet: () => void;
+    onplace: (star: number, planet?: number) => void;
     oncatalogue: () => void;
     /** Opens the vote on its name, as long as there is one */
     onname?: () => void;
   }
-  let { entry, plant, width, height, from, onback, ontry, onplanet, oncatalogue, onname }: Props = $props();
+  let { entry, plant, width, height, from, onback, ontry, onplace, oncatalogue, onname }: Props = $props();
 
   const at = $derived(Math.max(0, entry.tries.findIndex((x) => x.plant.id === plant)));
   const one = $derived(entry.tries[at]);
@@ -91,7 +91,7 @@
     <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
       {#each entry.tries as x, i (x.plant.id)}
         {#if Math.abs(i - at) < 2}
-          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} {foot} footer={known ? button : undefined} zoomable from={small} onday={life.set} onplay={life.toggle} {onplanet} onname={x.here ? undefined : onname} />
+          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} {foot} footer={known ? button : undefined} zoomable from={small} onday={life.set} onplay={life.toggle} {onplace} onname={x.here ? undefined : onname} />
         {:else}<div style:flex="none" style:width="{width}px"></div>{/if}
       {/each}
     </div>

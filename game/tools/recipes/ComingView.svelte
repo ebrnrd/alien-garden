@@ -5,7 +5,7 @@
   import { PlanetRules, Star } from 'virtual:heavens';
   import { FEWEST } from '../../src/game/making.ts';
   import { LONGEST, PLANETS, wordsOf } from '../../src/game/naming.ts';
-  import { followedBy, hardOf, madeOf, nameStars, planetsOf, sunOf, type PlanetChoice, type Source, type StarChoice, type SunChoice } from '../../src/game/stars.ts';
+  import { codeOf, followedBy, hardOf, madeOf, nameStars, planetsOf, sunOf, type PlanetChoice, type Source, type StarChoice, type SunChoice } from '../../src/game/stars.ts';
   import LabelPicker from './LabelPicker.svelte';
   import Plant from './Plant.svelte';
   import { previews } from './previews.ts';
@@ -212,7 +212,7 @@
     <div class="plants">
       {#each Array.from({ length: many }, (_, i) => i) as number (`${star}-${planet.slot}-${number}`)}
         {const made = $derived(madeOf(planet, number, store.numbers.difficulty.far))}
-        {const title = $derived(`${at + 1}-${String(number + 1).padStart(2, '0')} ${followedBy(planet, number)?.name ?? 'Climate only'}`)}
+        {const title = $derived(`${codeOf(star, at, number)} ${followedBy(planet, number)?.name ?? 'Climate only'}`)}
         <Plant job={{ climate: made.climate, hue: made.hue ?? 0, rules: made.rules, seed: made.seed }} name="plant {number + 1}" caption={title} open={(shape) => open(shape, title)} />
       {/each}
     </div>

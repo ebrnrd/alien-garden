@@ -38,7 +38,7 @@
   let where: Where | undefined = $state();
   /** What is open in the diary */
   let page: Page = $state({ ...START });
-  /** Where to go in the garden. Without a plant: to its beginning */
+  /** Where to go in the garden. Without a plant: to the newest one */
   let spot: { plant?: number } = $state({});
   // Another game has other plants
   $effect(() => {
@@ -74,14 +74,14 @@
     if (next === 'garden') spot = {};
     open(next);
   }
-  /** A second tap leads one step back: from a planet to all of them, from a plant to the list, then to its top, and in the garden to its beginning */
+  /** A second tap leads one step back: from a planet to all of them, from a plant to the list, then to its top, and in the garden to the newest plant */
   function again() {
     if (place === 'system') planet = undefined;
     if (place === 'catalogue' && where) where = where.star > starHere() ? { star: starHere(), top: 0 } : where.plant ? { ...where, plant: undefined } : { star: where.star, planet: where.planet, top: 0 };
     if (place === 'diary') page = { ...page, plant: undefined, top: page.plant === undefined ? 0 : page.top };
     if (place === 'garden') spot = {};
   }
-  function browse(star: number, planet: number) {
+  function browse(star: number, planet?: number) {
     where = { star, planet, top: 0 };
     open('catalogue');
   }
@@ -89,10 +89,10 @@
     page = { ...START, plant };
     open('diary');
   }
-  function find(species: string, whole: boolean) {
+  function find(species: string) {
     const { n, p } = speciesOf(species);
     browse(n, p);
-    if (whole) where!.plant = species;
+    where!.plant = species;
   }
   function get() {
     wanted = place === 'plants' && isHollow(game.cases[game.at]);
@@ -178,15 +178,15 @@
     {#each [place] as here (here)}
       <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
         {#if here === 'plants'}
-          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={() => (guide = true)} ondiary={read} oncatalogue={(species) => find(species, true)} onsecret={() => (message = say('case.secret'))} oncomplete={complete} />{/if}
+          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={() => (guide = true)} ondiary={read} oncatalogue={find} onsecret={() => (message = say('case.secret'))} oncomplete={complete} />{/if}
         {:else if here === 'system'}
           {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
         {:else if here === 'catalogue' && where}
           <Catalogue bind:where visitor={!account.signedIn} onseeds={seeds} onplayer={player} ontaken={taken} ondiary={read} onname={(species) => (named = species)} />
         {:else if here === 'diary'}
-          <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
+          <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onplace={browse} onname={(species) => (named = species)} />
         {:else if here === 'garden'}
-          <Garden to={spot} onseeds={seeds} onplayer={player} oncatalogue={find} onname={(species) => (named = species)} />
+          <Garden to={spot} onseeds={seeds} onplayer={player} oncatalogue={find} onplace={browse} onname={(species) => (named = species)} />
         {/if}
       </div>
     {/each}

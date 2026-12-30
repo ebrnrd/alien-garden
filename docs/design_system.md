@@ -132,7 +132,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 
 | Setting | Low | High |
 |---|---|---|
-| Temperature | Below 11°: frost grows in from the edges, also over the soil | Above 29°: the plant shimmers, thin streaks rise behind it (the streaks are new and **suggested**: without a plant, heat couldn't be seen) |
+| Temperature (−20° to 40° since 2026-12-30, user) | Below 11°: frost grows in from the edges, also over the soil. It keeps growing down to −20° (user, 2026-12-30) | Above 29°: the plant shimmers, thin streaks rise behind it (the streaks are new and **suggested**: without a plant, heat couldn't be seen) |
 | Humidity | Below 40%: dust hangs in the air | Above 60%: drops on the glass, now and then one runs down |
 | Light | The sky gets darker | White spreads from the top left |
 | Water | Dry soil is pale | Wet soil is dark and glistens |
@@ -177,7 +177,7 @@ In `game/src/app/system/`.
 
 **Made in advance** (user). The star and its planets are drawn in the background soon after the game opens, for exactly the size they will have, and the finer pictures of planets up close once the map is there (`prepare` in `engine/heavens.ts`). The next star is prepared during the journey.
 
-**Fitting the screen.** On a low screen all moves closer together. Between one planet with its facts and the next there are always at least 24 px; if they don't fit, the planets can be scrolled and pass behind the star. From 720 px on, the planets stand side by side with their facts below (**suggested**).
+**Fitting the screen.** On a low screen all moves closer together. Between one planet with its facts and the next there are always at least 24 px; if they don't fit, the planets can be scrolled and pass behind the star. Two planets stand closer together, around the middle (user, 2026-12-30). From 720 px on, the planets stand side by side with their facts below (**suggested**).
 
 | Moment | Motion (all **suggested**) |
 |---|---|
@@ -201,11 +201,12 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | PlanetChoice | The planets side by side, in the bar that opens |
 | PlanetColumn | On a computer: the star and its planets, in the column at the left |
 | StarList | Choosing a star: the current one and all that were left. On a phone in the Finder, on a computer in the column |
-| Finder | On a phone, behind the star's name at the top, as in the garden: the stars to go to, or the plants found while something is typed |
+| Finder | On a phone, behind the star's name at the top, similar to the garden's: the stars to go to, or the plants found while something is typed |
 | PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |
+| HomeOf (in `app/`) | A plant's star › planet below its name, each with its icon and leading to its own page in the catalogue. The arrow says that the planet belongs to the star; it is quiet and never underlined, because it is no button. The same in the garden and the diary (user, 2026-12-30) |
 | LivePlant (in `app/`) | A finished plant, large and alive. The diary uses it too, at any moment of its life. On a plant's page in both it can be looked at from closer |
 
-**Searching** goes through the discovered plants of all stars, by the start of any word in a name, or by number, such as "3-05". On a phone it works like the garden's, on a computer the field is at the bottom of the column, like the diary's (user, 2026-12-29). A plant opened from what was found leads back to it.
+**Searching** goes through the discovered plants of all stars, by the start of any word in a name, or by code, such as "1-B-2". On a phone it works like the garden's, on a computer the field is at the bottom of the column, like the diary's (user, 2026-12-29). A plant opened from what was found leads back to it.
 
 **Whose plant is seen large** stands in the bottom right corner of its picture: "Grown by …" (user, 2026-12-29). A tap on one of the small pictures shows that plant large instead; its name then stands on black, the others on warm grey, all with a 2 px outline around the whole card (user). Whoever opens the page again sees the best one first (user). The player's own plants work the same way, and "you" in the corner leads to the plant's page in the diary (**suggested**; before, the small picture led there). The credit goes while the plant is looked at from closer.
 
@@ -242,7 +243,7 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 
 **Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. The small squares at the top right show how many there are. Next to the name stands which one it is, "#2", as large as the name, on a light ground (user, 2026-12-29); a plant with one try has no number. On a wide page the button moves along with its try when swiping (user).
 
-**Ways in:** the bar, "View in your diary" behind the three dots in the laboratory, and "Grown by you" on a species' page in the catalogue. **Ways out:** the planet's name and "Open in the catalogue".
+**Ways in:** the bar, "View in your diary" behind the three dots in the laboratory, and "Grown by you" on a species' page in the catalogue. **Ways out:** the names of the star and the planet, and "Open in the catalogue".
 
 **A new game starts with invented plants in the diary** (`game/src/game/example.ts`), only for the prototype.
 
@@ -284,16 +285,16 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 
 | Part | What it does |
 |---|---|
-| Garden | One long path with all completed plants: the newest star first, the newest plant first within a star. No letters, no rings |
-| plan.ts | Where each plant, border and piece of soil is |
-| Soil | One piece of soil per star, under all its plants |
-| Finder | Behind the star's name at the top: the stars to go to, or plants by name while something is typed |
+| Garden | One long path with all completed plants in the order in which they were placed, whatever star they come from: the oldest at the left, the newest at the right end, where it opens (user, 2026-12-30). No letters, no rings |
+| plan.ts | Where each plant and piece of soil is |
+| Soil | One piece of soil under up to 40 plants. The next piece goes on without a step |
+| Finder | Behind "Search the garden" at the top: the stars, each opens and shows its plants from the garden, or plants by name or star while something is typed. The first tap already opens the keyboard (user, 2026-12-30) |
 
-**The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands below. A dashed line, from the ground up, marks where the next star begins (user). It is not a button, although dashes otherwise mean one. Everything under the ground is black down to the bottom bar, so the button is warm grey (user).
+**The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands below, with its star and its planet under it, each with its icon and leading to its own page in the catalogue (user, 2026-12-30). Nothing marks where a plant comes from on the path (user, 2026-12-30; before, a dashed line stood between stars). Everything under the ground is black down to the bottom bar, so the button is warm grey (user).
 
 **With a finger,** a swipe always walks, and holding the plant touches it (see Motion). **With a mouse,** passing over the plant brushes it, dragging or the wheel walks. The arrow keys walk too. Tapping another plant walks there.
 
-**Looking closer** works as everywhere else (see Motion), and Escape leads back too. The plants around and the dashed lines dissolve, so only the one in the middle is left with its soil, and come back on the way out (user, 2026-12-29): with neighbours in view, it seemed as if one could drag on to them. The view moves as far as the plant's own branches can reach. Meanwhile nobody walks.
+**Looking closer** works as everywhere else (see Motion), and Escape leads back too. The plants around dissolve, so only the one in the middle is left with its soil, and come back on the way out (user, 2026-12-29): with neighbours in view, it seemed as if one could drag on to them. The view moves as far as the plant's own branches can reach. Meanwhile nobody walks.
 
 **What stands in it is chosen once,** when a plant is completed: "Add to the garden" or "Only keep it in the diary". After that there is no button to take it out or put it in (user, 2026-12-29).
 
@@ -302,7 +303,7 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 | Moment | Motion |
 |---|---|
 | Walking | The browser's own scrolling, which stops at a plant |
-| Choosing a star or plant | The path moves there |
+| Choosing a plant | The path moves there |
 | Looking closer | Glides to twice the size around the finger, while the neighbours dissolve |
 | After completing a plant | The garden is already behind the screen when that dissolves, with the plant in the middle |
 

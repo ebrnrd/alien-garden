@@ -36,6 +36,9 @@ export interface Sun {
 /** set: the names it had before the author changed some, so the list knows that it was given out */
 export type StarNames = NameSet & { set?: NameSet };
 
+/** The code of a plant: star, planet, plant, as in 1-B-2. planet and plant count from 0. The planets have letters, the nearest to its star first */
+export const codeOf = (star: number, planet: number, plant: number) => `${star}-${String.fromCharCode(65 + planet)}-${plant + 1}`;
+
 /** What the author chose for one planet. All that is missing is left to the rules */
 export interface PlanetChoice {
   /** How often it was made again */

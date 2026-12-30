@@ -37,12 +37,14 @@
     where: Where;
     onseeds: () => void;
     onplayer: () => void;
-    /** Shows its planet in the catalogue, or with whole also the species' own page */
-    oncatalogue: (species: string, whole: boolean) => void;
+    /** Shows a species' own page in the catalogue */
+    oncatalogue: (species: string) => void;
+    /** Shows a star in the catalogue, or one of its planets */
+    onplace: (star: number, planet?: number) => void;
     /** Opens the vote on a name */
     onname: (species: string) => void;
   }
-  let { where = $bindable(), onseeds, onplayer, oncatalogue, onname }: Props = $props();
+  let { where = $bindable(), onseeds, onplayer, oncatalogue, onplace, onname }: Props = $props();
 
   const all = $derived(chapters());
   const found = $derived(search(all, where.words));
@@ -99,7 +101,7 @@
     <div class="list" tabindex="0" role="region" aria-label={say('diary.list')} inert={!!entry} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
       {#each found as chapter (chapter.title)}
         <section>
-          <div class="heading"><SectionLabel filled={chapter.now} large={desktop.current}>{chapter.title}</SectionLabel></div>
+          <div class="heading"><SectionLabel filled={chapter.now} large={desktop.current} icon={chapter.now ? undefined : 'system'}>{chapter.title}</SectionLabel></div>
           <div class="rows">
             <Grid size={desktop.current ? 'whole' : 'large'}>
               {#each chapter.entries as x (x.id)}
@@ -137,7 +139,7 @@
     </div>
     {#if desktop.current}<div class="finder on-grey" inert={!!entry}>{@render finder()}</div>{/if}
     {#if entry && width}
-      <DiaryPage {entry} plant={where.plant!} {width} {height} {from} onback={back} ontry={(id) => (where.plant = id)} onplanet={() => oncatalogue(entry.species, false)} oncatalogue={() => oncatalogue(entry.species, true)} onname={isOpen(entry.species) ? () => onname(entry.species) : undefined} />
+      <DiaryPage {entry} plant={where.plant!} {width} {height} {from} onback={back} ontry={(id) => (where.plant = id)} {onplace} oncatalogue={() => oncatalogue(entry.species)} onname={isOpen(entry.species) ? () => onname(entry.species) : undefined} />
     {/if}
   </div>
 </div>

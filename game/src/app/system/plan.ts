@@ -10,6 +10,9 @@ export const DISC = 0.345;
 export const LOWER = 94;
 const SIZES = [162, 200, 181]; // of the planets' pictures
 const FOUR = 0.78; // on a phone four planets are this much smaller, so they fit without scrolling
+const MIDDLE = 0.541; // of the way from the star down to the bar: around it the planets stand on a phone
+const STEP = 0.271; // from one to the next
+const TWO = 0.34; // when there are only two
 const WIDE = 720;
 const GAP = 24; // between one planet with its facts and the next
 const BELOW = 16; // the last one
@@ -24,6 +27,8 @@ export function planOf(width: number, height: number, count: number, facts: numb
   const wide = width >= WIDE;
   const between = count > 1 ? 1 / (count - 1) : 0;
 
+  // Four need the room down to the bar
+  const [first, step] = count > 3 ? [0.27, 0.63 * between] : count === 2 ? [MIDDLE - TWO / 2, TWO] : [MIDDLE - (STEP * (count - 1)) / 2, STEP];
   const column = Math.min(width, 440);
   const left = (width - column) / 2;
   const planets = Array.from({ length: count }, (_, i) => {
@@ -33,7 +38,7 @@ export function planOf(width: number, height: number, count: number, facts: numb
       const y = edge + free * (0.25 + 0.24 * i * between);
       return { x, y, size, info: { x: x - 110, y: y + size * DISC + 24, width: 220 } };
     }
-    const y = edge + free * (0.27 + (count > 3 ? 0.63 : 0.542) * i * between); // four need the room down to the bar
+    const y = edge + free * (first + step * i);
     return { x: left + 57.5, y, size, info: { x: left + 161, y, width: column - 161 - 16 } };
   });
   const length = Math.max(height, makeRoom());

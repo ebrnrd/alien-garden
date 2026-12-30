@@ -250,6 +250,8 @@ Done for the wireframe (user, 2026-12-27).
 # The garden on a phone
 Done for the wireframe (user, 2026-12-27).
 
+**Changed on 2026-12-30 (user), in the real game:** plants stand in the order in which they were placed, the newest at the right, no longer star by star and without dashed lines. The top says "Search the garden" instead of the star's name; behind it each star opens and shows its plants. Below the plant's name stand its star and planet. Where the notes below say otherwise, this counts.
+
 **From the user** (2026-12-27)
 - **One long path** with all finished plants side by side, not one garden per star system.
 - **Search by name,** with suggestions that appear while typing.

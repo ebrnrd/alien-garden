@@ -239,7 +239,7 @@ Three cases for now (user, 2026-12-26); the user isn't sure about the number yet
 - **Two players propose the same name at the same moment** (user, 2026-12-27): the first to arrive gets it. The other is told it was just taken, and by which plant, and chooses again with their words still selected.
 - **Losing names are free again only when the plant's name is final** (user, 2026-12-27). Votes can change until then, so any proposal could still win.
 - **One open proposal per player per plant** (user, 2026-12-27). Proposing another name frees the old one, if nobody else voted for it.
-- The code (3-07) stays visible, so a plant can be found after its name changed.
+- The code stays visible, so a plant can be found after its name changed. It is star, planet, plant, such as 1-B-2: the planets have letters, the nearest to its star first (user, 2026-12-30; before, 3-07 without the star).
 - With many players only the leading proposals are shown.
 
 **Open**
@@ -810,6 +810,7 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 - **The clear ending:** the letters S to D are a stand-in. Only the player who grew the plant sees them (user, 2026-12-26). A better idea than marks is wanted.
 - **Do single seeds feel right?** Being tried since 2026-12-27, also that a dead plant's seed is lost.
 - **More information about planets:** to be worked out later. Now: temperature range, distance to the star, luminosity.
+- **No plant wants it below 0° (for later, user, 2026-12-30).** The temperature slider reaches −20°, but the coldest-loving plants want about 1°, so everything below is too cold for all of them. The coldest planets go from −8 to 10° (`RANGE` in `game/src/game/planets.ts`), and what a plant wants is kept between 1 and 39° (`prototype/wireframe/kinds.js`). Plants for real frost need both to be colder. It changes how plants are made, so first on a test page.
 - **Tending** (pruning and so on): kept as an idea, as long as it stays simple.
 
 # Decided against

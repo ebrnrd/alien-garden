@@ -53,8 +53,8 @@
   const same = $derived(rows.find((x) => x.name === built));
   const title = $derived(!building || !open ? nameOf({ key: species, unknown: false }) : (built ?? (first ? `${first} …` : second ? `… ${second}` : rows.length ? say('naming.choose') : say('naming.needed'))));
   const note = $derived.by(() => {
-    // the sign after the dash keeps the number in one line
-    if (other) return say('naming.used', { number: speciesOf(other).code.replace('-', '-\u2060'), star: speciesOf(other).star.name });
+    // the sign after each dash keeps the number in one line
+    if (other) return say('naming.used', { number: speciesOf(other).code.replaceAll('-', '-\u2060'), star: speciesOf(other).star.name });
     return same ? say('naming.proposed', { count: same.n }) : '';
   });
   let list: HTMLElement | undefined = $state();

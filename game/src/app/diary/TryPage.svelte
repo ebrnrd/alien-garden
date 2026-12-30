@@ -10,6 +10,7 @@
   import { dissolve, grow, push, time, type Small } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { describe, type Entry, type Try } from '../../game/diary.svelte.ts';
+  import HomeOf from '../HomeOf.svelte';
   import { speciesOf } from '../../game/planets.ts';
   import LivePlant from '../LivePlant.svelte';
   import DaySettings from './DaySettings.svelte';
@@ -42,17 +43,17 @@
     from: (plant: number) => Small | undefined;
     onday: (day: number) => void;
     onplay: () => void;
-    onplanet?: () => void;
+    onplace?: (star: number, planet?: number) => void;
     /** Its life is being played for the first time, and so many days have passed. */
     played?: number;
     onready?: () => void;
     /** Opens the vote on its name */
     onname?: () => void;
   }
-  let { entry, one, number, width, wide, height, least = 200, end, day, playing, active, foot = 0, footer, zoomable = false, from, onday, onplay, onplanet, played, onready, onname }: Props = $props();
+  let { entry, one, number, width, wide, height, least = 200, end, day, playing, active, foot = 0, footer, zoomable = false, from, onday, onplay, onplace, played, onready, onname }: Props = $props();
 
   const id = untrack(() => one.plant.id);
-  const { planet, code } = $derived(speciesOf(entry.species));
+  const { code } = $derived(speciesOf(entry.species));
   /** On a low window the rings get smaller, down to the height of the settings */
   const rings = $derived(Math.max(5 * (size('touch') + size('space-4')), Math.min(size('rings-large'), height - foot - size('plant-head') - 2 * size('space-24'))));
   const about = $derived(describe(one));
@@ -98,13 +99,9 @@
         <div class="name"><h1>{entry.name}</h1>{#if entry.tries.length > 1}<span class="number on-grey"><span class="unseen">{say('diary.tryWord')} </span><span aria-hidden="true">#</span>{number}</span>{/if}{#if onname}<Pencil onclick={onname} />{/if}</div>
         <span>{code}</span>
       </div>
-      <div class="line">
-        {#if onplanet}<button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
-        {:else}<span class="planet"><Icon name="planet" size="small" /><span>{planet.name}</span></span>{/if}
-        {#if !large}<span>{about}</span>{/if}
-      </div>
+      <HomeOf species={entry.species} {large} {onplace} />
       <div class="time">
-        <Slider label={say('diary.day', { day: index + 1 })} min={0.03} max={one.length} step={0.01} text={say('diary.day', { day: index + 1 })} note={large ? about : undefined} bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
+        <Slider label={say('diary.day', { day: index + 1 })} min={0.03} max={one.length} step={0.01} text={say('diary.day', { day: index + 1 })} note={about} bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
         <button type="button" class="play" aria-label={playing ? say('diary.pause') : say('diary.play')} onclick={onplay}><Icon name={playing ? 'pause' : 'play'} size={large ? 'large' : 'normal'} /></button>
       </div>
     </section>
@@ -187,22 +184,6 @@
   h1 {
     font: var(--text-20);
   }
-  .planet {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    font: var(--text-14);
-  }
-  button.planet {
-    text-decoration: underline;
-    text-underline-offset: var(--space-4);
-  }
-  .planet::before {
-    content: '';
-    position: absolute;
-    inset: calc(-1 * var(--space-12)) 0;
-  }
   .time {
     position: relative;
     z-index: 2; /* can be used while a tap anywhere else skips the first playback */
@@ -252,10 +233,6 @@
   .large h1,
   .large .number {
     font: var(--text-24);
-  }
-  .large .planet {
-    gap: var(--space-8);
-    font: var(--text-16);
   }
   .large .time {
     align-items: center;

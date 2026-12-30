@@ -14,7 +14,7 @@ import { CASE_HEIGHT, CASE_WIDTH, dots } from './pictures.ts';
 const limit = (x: number) => Math.max(0, Math.min(1, x));
 /** How strong each one is, 0 to 1 */
 const STRENGTH = {
-  cold: (s: Settings) => limit((11 - s.temperature) / 11),
+  cold: (s: Settings) => limit((11 - s.temperature) / 31), // all of it at the lowest setting, −20°
   hot: (s: Settings) => limit((s.temperature - 29) / 11),
   damp: (s: Settings) => limit((s.humidity - 60) / 40),
   dry: (s: Settings) => limit((40 - s.humidity) / 40),

@@ -1,14 +1,13 @@
-<!-- The garden: all completed plants side by side on one long path, the newest star first. The player walks past them; the plants stand still.
+<!-- The garden: all completed plants side by side on one long path, in the order in which they were placed: the newest at the right end. The player walks past them; the plants stand still.
      They are pictures. Only the one in the middle comes alive, once the player stays with it, and can then be touched.
      A double tap or two fingers look closer (closer.svelte.ts): then the path gets larger around that plant, and its neighbours dissolve until the player looks at the whole again.
-     to: where to go. Another object walks there, without a plant to the beginning. -->
+     to: where to go. Another object walks there, without a plant to the newest. -->
 <script lang="ts">
   import { GROUND, type View } from 'virtual:engine';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { on } from 'svelte/events';
   import { SvelteSet } from 'svelte/reactivity';
   import Button from '../../components/Button.svelte';
-  import Icon from '../../components/Icon.svelte';
   import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
   import SquareButton from '../../components/SquareButton.svelte';
@@ -18,12 +17,13 @@
   import { dissolve, isCalm } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, reach as reachOf, ROOM } from '../../engine/pictures.ts';
   import { game } from '../../game/game.svelte.ts';
-  import { plants, standing } from '../../game/garden.svelte.ts';
+  import { standing } from '../../game/garden.svelte.ts';
   import { brush, letGo, nudge } from '../../game/life.svelte.ts';
   import { isOpen } from '../../game/names.svelte.ts';
-  import { speciesOf, starOf } from '../../game/planets.ts';
+  import { speciesOf } from '../../game/planets.ts';
   import { desktop } from '../../design/desktop.ts';
   import { Closer, TIMES } from '../closer.svelte.ts';
+  import HomeOf from '../HomeOf.svelte';
   import LivePlant from '../LivePlant.svelte';
   import Finder from './Finder.svelte';
   import { plan, type Land } from './plan.ts';
@@ -34,19 +34,21 @@
     to: { plant?: number };
     onseeds: () => void;
     onplayer: () => void;
-    /** Shows its planet in the catalogue, or with whole the species' own page */
-    oncatalogue: (species: string, whole: boolean) => void;
+    /** Shows a species' own page in the catalogue */
+    oncatalogue: (species: string) => void;
+    /** Shows a star in the catalogue, or one of its planets */
+    onplace: (star: number, planet?: number) => void;
     /** Opens the vote on a name */
     onname: (species: string) => void;
   }
-  let { to, onseeds, onplayer, oncatalogue, onname }: Props = $props();
+  let { to, onseeds, onplayer, oncatalogue, onplace, onname }: Props = $props();
 
   const all = $derived(standing());
   // Pages look twice a second whether something changed. The path only changes with its plants
-  const order = $derived(all.map((x) => `${x.id}/${x.star}`).join());
+  const order = $derived(all.map((x) => x.id).join());
   let width = $state(0);
   let height = $state(0);
-  const path = $derived.by(() => plan(order ? order.split(',').map((x) => +x.split('/')[1]) : [], width, height));
+  const path = $derived.by(() => plan(order ? order.split(',').length : 0, width, height));
 
   /** The plant in the middle */
   let at = $state(0);
@@ -92,7 +94,11 @@
     const from = land.from + Math.max(0, Math.floor((seen.from - land.from) / step)) * step;
     return { from, length: Math.min(seen.to, land.to) - from };
   }
-  const standingOn = (land: Land, from: number, times = 1) => all.slice(land.first, land.last).map(({ look }, i) => ({ look, from: times * (path.middles[land.first + i] - path.across / 2 - from) }));
+  /** The plants of a land, and the next one on each side, so the ground goes on without a step where two lands meet */
+  function standingOn(land: Land, from: number, times = 1) {
+    const first = Math.max(0, land.first - 1);
+    return all.slice(first, land.last + 1).map(({ look }, i) => ({ look, from: times * (path.middles[first + i] - path.across / 2 - from) }));
+  }
   // The browser would scroll with two fingers
   const pinch = (node: HTMLElement) => on(node, 'touchmove', (event) => void (event.touches.length > 1 && event.cancelable && event.preventDefault()), { passive: false });
 
@@ -109,14 +115,18 @@
   function look() {
     if (walk && path.middles.length) at = nearest(walk.scrollLeft + width / 2);
   }
+  /** The newest one if it isn't there */
+  const indexOf = (plant?: number) => {
+    const i = all.findIndex((x) => x.id === plant);
+    return i < 0 ? all.length - 1 : i;
+  };
   // It opens where it was asked to, and stays with its plant when the page gets another size or the path other plants
   let stood: number | undefined;
   $effect(() => {
     void path;
     if (!walk || !width) return;
     untrack(() => {
-      const i = all.findIndex((x) => x.id === (stood ?? to.plant));
-      go(Math.max(0, i), true);
+      go(indexOf(stood ?? to.plant), true);
       look();
       stood = all[at]?.id;
     });
@@ -126,12 +136,13 @@
     if (to === asked) return;
     asked = to;
     untrack(() => {
-      searching = false;
-      go(Math.max(0, all.findIndex((x) => x.id === to.plant)));
+      if (searching) void found();
+      go(indexOf(to.plant));
     });
   });
   $effect(() => {
-    stood = id;
+    const now = id;
+    if (stood !== undefined) stood = now; // not before it has opened at its first plant
   });
 
   // ---- the plant in the middle comes alive when nobody walks any more
@@ -229,13 +240,11 @@
   // ---- finding
   let searching = $state(false);
   let words = $state('');
-  function search() {
-    words = '';
-    searching = true;
-  }
-  function found(plant?: number) {
+  async function found(plant?: number) {
     searching = false;
-    if (plant !== undefined) go(all.findIndex((x) => x.id === plant));
+    words = '';
+    if (plant !== undefined) go(indexOf(plant));
+    await tick(); // until then the path can't take the focus from the field
     walk?.focus({ preventScroll: true });
   }
 </script>
@@ -243,16 +252,10 @@
 <svelte:window onkeydown={(event) => event.key === 'Escape' && !document.querySelector('dialog') && (searching ? found() : zoom.zoomed && zoom.back())} />
 
 <div class="page">
-  <!-- On a computer the seeds and the player are in the bar above; the star's name keeps its row -->
+  <!-- On a computer the seeds and the player are in the bar above; the search keeps its row -->
   <TopBar seeds={desktop.current ? undefined : game.seeds.length} {onseeds} {onplayer}>
     <div class="middle">
-      {#if searching}<SearchField label={say('garden.search')} bind:value={words} />
-      {:else if one}
-        <button type="button" class="star" aria-label={say('garden.openSearch', { name: starOf(one.star).name })} onclick={search}>
-          <Icon name="search" />
-          <span class="titles"><span class="title">{starOf(one.star).name}</span><span class="small">{plants(all.filter((x) => x.star === one.star).length)}</span></span>
-        </button>
-      {/if}
+      {#if one}<div class="search" onfocusin={() => (searching = true)}><SearchField label={say('garden.search')} bind:value={words} /></div>{/if}
     </div>
   </TopBar>
   <div class="body">
@@ -281,7 +284,6 @@
         >
           <div class="path" {@attach zoom.place} style:width="{path.length * path.size}px" style:transform-origin="{((path.middles[at] ?? 0) - path.across / 2) * path.size}px {height - (picture * CASE_HEIGHT) / CASE_WIDTH}px">
             {#each path.middles as middle (middle)}<div class="stop" style:left="{middle * path.size}px"></div>{/each}
-            {#each path.borders as border (border)}{#if !zoom.zoomed}<div class="border" transition:dissolve style:left="{border * path.size}px"></div>{/if}{/each}
             {#each path.lands as land (land.from)}
               {#if isNear(land.from, land.to)}
                 <div class={{ hidden: sharp.has(`soil ${land.from}`) }}>
@@ -331,18 +333,18 @@
       {/if}
     </div>
     {#if one}
-      {const { planet, code } = $derived(speciesOf(one.species))}
+      {const { code } = $derived(speciesOf(one.species))}
       <section class="on-black" inert={searching}>
         <div class="words">
           <div class="line" aria-live="polite">
             <div class="name"><h1>{one.name}</h1>{#if isOpen(one.species)}<Pencil onclick={() => onname(one.species)} />{/if}</div>
             <span>{code}</span>
           </div>
-          <button type="button" class="planet" onclick={() => oncatalogue(one.species, false)}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
+          <HomeOf species={one.species} {onplace} />
         </div>
       </section>
       <footer class="on-black" inert={searching}>
-        <div><Button size="large" wide onclick={() => oncatalogue(one.species, true)}>{say('catalogue.open')}</Button></div>
+        <div><Button size="large" wide onclick={() => oncatalogue(one.species)}>{say('catalogue.open')}</Button></div>
       </footer>
     {/if}
     {#if searching}<Finder {all} {words} onfind={found} onback={() => found()} />{/if}
@@ -369,25 +371,8 @@
     width: 100%;
     max-width: calc(1.2 * var(--column));
   }
-  .middle > :global(label) {
+  .search {
     width: 100%;
-  }
-  .star {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    height: var(--top-bar);
-  }
-  .titles {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .title {
-    font: var(--text-20);
-  }
-  .small {
-    font: var(--text-10);
   }
   .view {
     position: relative;
@@ -438,14 +423,6 @@
     translate: -50% 0;
     scroll-snap-align: center;
   }
-  /* The soil lies in front of it */
-  .border {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: var(--line);
-    background: repeating-linear-gradient(var(--ink) 0 var(--dash), transparent 0 calc(2 * var(--dash)));
-  }
   .plant {
     position: absolute;
     bottom: 0;
@@ -493,20 +470,6 @@
   }
   h1 {
     font: var(--text-20);
-  }
-  .planet {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    font: var(--text-14);
-    text-decoration: underline;
-    text-underline-offset: var(--space-4);
-  }
-  .planet::before {
-    content: '';
-    position: absolute;
-    inset: calc(-1 * var(--space-12)) 0;
   }
   footer {
     padding: var(--space-12) var(--space-16) var(--space-16);
