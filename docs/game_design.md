@@ -424,13 +424,13 @@ Discussed 2026-12-30. The Labels, Names and Coming up pages and the start of the
 
 **Suggested**
 - The recipe tool gets more pages, instead of a new program.
-- Pages: Labels, Names (stars, planets, words for plants), Stars (types), Coming up (the next stars as the game would make them), Texts, Numbers. Order: Labels, Names, Coming up, then the rest.
+- Pages: Labels, Names (stars, planets, words for plants), Stars (types), Coming up (the next stars as the game would make them), Texts, Numbers. Order: Labels, Names, Coming up, then the rest. The tabs, by the user (2026-12-30): Stars, Planet Labels, Recipes, Planets, Names, Coming up.
 - A label can be switched off, not deleted, because recipes and saved stars refer to it. A new label combines looks that exist; a new kind of ground or cloud has to be drawn first.
 - Stepping in: make a star or one planet again, or set its labels, climate or name by hand. Only what was changed is saved; the rest stays by rule. Not possible once the ship has arrived.
 - **All games have the same stars** (built 2026-12-30): they follow from `seed` in `content/stars.json`, and another number gives a whole new list. The simulated players still differ from game to game. For testing, the game's menu has "Start again with other stars". Beginning at star 3 is only for testing, so there is something to find already (`FIRST` in `game.svelte.ts`). **The real game begins at star 1** (user, 2026-12-30), with one calendar shared by all players, which comes with the server.
 - A star nobody touched can still change until the ship arrives, when recipes or labels change. "Keep it like this" would fix it.
 
-**The Labels page** (built 2026-12-30, awaits verdict; in the recipe tool, `game/tools/recipes`)
+**The Planet Labels page** (built 2026-12-30, awaits verdict; in the recipe tool, `game/tools/recipes`)
 - The labels are in `content/labels.json`. The game, its planet pictures and the tool all read them there. Moving them changed no planet: 12,000 looks compared. The prototype pages keep their own older set in `rules.js`.
 - A label has a name, a group, the climate it allows, labels it can't share a planet with, and how it shows. What isn't settled is left to the climate and to chance.
 - Six planets that have only this label show what it brings, in pictures and in words.

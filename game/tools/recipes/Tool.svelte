@@ -56,11 +56,12 @@
 <svelte:window onkeydown={keys} onbeforeunload={leaving} />
 
 <header>
-  <button aria-pressed={view === 'labels'} data-tip="What planets are like: their labels, climate and looks." onclick={() => { if (view === 'labels') label = ''; view = 'labels'; }}>Labels</button>
+  <!-- Stars, what their planets are like, what grows there, both together, what it is all called, and the stars that come of it -->
+  <button aria-pressed={view === 'stars'} data-tip="How many planets stars have." onclick={() => (view = 'stars')}>Stars</button>
+  <button aria-pressed={view === 'labels'} data-tip="What planets are like: their labels, climate and looks." onclick={() => { if (view === 'labels') label = ''; view = 'labels'; }}>Planet Labels</button>
   <button aria-pressed={view === 'recipes'} data-tip="How plants live: what they look like, and on which planets." onclick={() => (view = 'recipes')}>Recipes</button>
   <button aria-pressed={view === 'planets'} data-tip="Planets as the game makes them, with their plants." onclick={() => (view = 'planets')}>Planets</button>
   <button aria-pressed={view === 'names'} data-tip="What stars and planets are called, and the words players name plants with." onclick={() => (view = 'names')}>Names</button>
-  <button aria-pressed={view === 'stars'} data-tip="How many planets stars have." onclick={() => (view = 'stars')}>Stars</button>
   <button aria-pressed={view === 'coming'} data-tip="The stars of the game in their order. Here you can change single ones." onclick={() => (view = 'coming')}>Coming up</button>
   <span class="gap"></span>
   {#if view === 'recipes' || view === 'planets' || view === 'coming'}
