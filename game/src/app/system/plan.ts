@@ -14,6 +14,8 @@ const MIDDLE = 0.541; // of the way from the star down to the bar: around it the
 const STEP = 0.271; // from one to the next
 const TWO = 0.34; // when there are only two
 const WIDE = 720;
+const COMPUTER = 1024; // as in design/desktop.ts
+const LARGEST = 1500; // the star's radius on a computer: it ends in the black at both sides, however wide the window is
 const GAP = 24; // between one planet with its facts and the next
 const BELOW = 16; // the last one
 
@@ -22,7 +24,7 @@ export function planOf(width: number, height: number, count: number, facts: numb
   const room = limit((height - 580) / (739 - 580)); // 0 on a low screen, 1 where all is as drawn
   const edge = mix(112, 142, room); // lowest point of the star
   const unit = mix(46, 63, room);
-  const radius = Math.max(1.27 * width, width ** 2 / (8 * 45)); // so flat that the buttons in the corners still stand on it
+  const radius = width >= COMPUTER ? LARGEST : Math.max(1.27 * width, width ** 2 / (8 * 45)); // so flat that the buttons in the corners still stand on it. A computer has none there
   const free = height - edge;
   const wide = width >= WIDE;
   const between = count > 1 ? 1 / (count - 1) : 0;
@@ -65,8 +67,14 @@ export function planOf(width: number, height: number, count: number, facts: numb
 }
 export type Plan = ReturnType<typeof planOf>;
 
-/** The star's picture: its lower edge, and below that room for its rays */
-export const starIn = ({ width, edge, radius, unit }: Plan) => ({ width, height: Math.round(edge + LOWER + 2.1 * unit), x: width / 2, y: edge + LOWER - radius, radius, unit });
+/** The star's picture: its lower edge, and around that room for its rays. Only as wide as the star is there, in the middle of the page */
+export function starIn({ width, edge, radius, unit }: Plan) {
+  const rays = 2.1 * unit;
+  const y = edge + LOWER - radius;
+  const beside = Math.max(0, Math.floor(width / 2 - Math.sqrt((radius + rays) ** 2 - y ** 2))); // stays black
+  const across = width - 2 * beside;
+  return { width: across, height: Math.round(edge + LOWER + rays), x: across / 2, y, radius, unit };
+}
 
 /** One planet up close: as large as fits between the star and its panel, which starts at top. FULL is the DISC of the planets that fill their picture most */
 const FULL = 0.42;

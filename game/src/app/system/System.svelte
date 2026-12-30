@@ -120,6 +120,11 @@
       scale: mix(close[i].size / planet.size, 1, Math.min(1, n)),
     };
   }
+  // The planet up close is in front of the others, also while it glides back
+  let foremost: number | undefined = $state();
+  $effect(() => {
+    if (focus !== undefined) foremost = focus;
+  });
   // Up close a planet gets a finer picture, once it has come near
   let fine: number | undefined = $state();
   $effect(() => {
@@ -135,6 +140,7 @@
     if (finer) prepare(JSON.parse(finer));
   });
 
+  const starPicture = $derived(starIn(plan));
   const edgeOf = $derived(scene === 'arrive' ? shown + 1 : shown);
   const starPlace = $derived(scene === 'welcome' || scene === 'arrive' ? 0 : -LOWER - (focus === undefined ? 0 : plan.edge - plan.near));
 
@@ -198,7 +204,7 @@
         {#each star.planets as planet, i (planet.name)}
           {const { x, y, scale } = $derived(placeOf(i))}
           {const { size } = $derived(plan.planets[i])}
-          <div class={['planet', { gliding: !swipe.dragging && settled }]} style:width="{size}px" style:height="{size}px" style:transform="translate({x - size / 2}px, {y - size / 2}px) scale({scale})">
+          <div class={['planet', { gliding: !swipe.dragging && settled, foremost: i === foremost }]} style:width="{size}px" style:height="{size}px" style:transform="translate({x - size / 2}px, {y - size / 2}px) scale({scale})">
             <PlanetPicture star={shown} planet={i} kind={planet.kind} {size} onready={() => ready++} />
             {#if fine === i && focus !== undefined}<div class="fine" out:dissolve={{ time: 'quick' }}><PlanetPicture star={shown} planet={i} kind={planet.kind} size={close[i].size} /></div>{/if}
           </div>
@@ -224,8 +230,8 @@
       {/if}
     </div>
     <!-- During the short moments of the journey it already waits underneath -->
-    {#if scene !== 'travel'}<div class="star" style:transform="translateY({starPlace}px)">
-      <StarPicture look={starOf(edgeOf).look} {...starIn(plan)} />
+    {#if scene !== 'travel'}<div class="star" style:left="{(width - starPicture.width) / 2}px" style:transform="translateY({starPlace}px)">
+      <StarPicture look={starOf(edgeOf).look} {...starPicture} covered={-starPlace} />
     </div>{/if}
     {#if scene === 'map'}
       {#if focus !== undefined}
@@ -307,6 +313,7 @@
   }
   .map {
     inset: 0;
+    isolation: isolate; /* what is in front in here still passes behind the star */
     overflow: hidden;
     scrollbar-width: none;
   }
@@ -341,6 +348,9 @@
   }
   .planet {
     pointer-events: none;
+  }
+  .planet.foremost {
+    z-index: 1;
   }
   .planet.gliding {
     transition: transform calc(2 * var(--time-move)) var(--pace-glide);

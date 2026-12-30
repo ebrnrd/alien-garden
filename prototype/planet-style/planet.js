@@ -11,9 +11,14 @@ const Planet = (() => {
 
   // ---- noise in space, so that it closes around the ball without a seam
   const hash = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  // the same hash, written out corner by corner, because nothing is called more often. Each corner has one of twelve directions
+  const lean = (h, X, Y, Z) => { h = Math.imul(h ^ h >>> 13, 1103515245); h = ((h ^ h >>> 16) >>> 0) / 4294967296 * 12 | 0; const p = h < 8 ? X : Y, q = h < 4 ? Y : Z; return (h & 1 ? -p : p) + (h & 2 ? -q : q); };
   function noise(x, y, z) {
     const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), X = x - i, Y = y - j, Z = z - k, u = X * X * X * (X * (X * 6 - 15) + 10), v = Y * Y * Y * (Y * (Y * 6 - 15) + 10), w = Z * Z * Z * (Z * (Z * 6 - 15) + 10);
-    const g = (a, b, c) => { const h = hash(i + a, j + b, k + c) * 12 | 0, p = h < 8 ? X - a : Y - b, q = h < 4 ? Y - b : Z - c; return (h & 1 ? -p : p) + (h & 2 ? -q : q); }, e = (b, c) => { const p = g(0, b, c); return p + (g(1, b, c) - p) * u; }, l = (c) => { const p = e(0, c); return p + (e(1, c) - p) * v; }, n = l(0); return (n + (l(1) - n) * w) * 1.45;
+    const X1 = X - 1, Y1 = Y - 1, Z1 = Z - 1, a = Math.imul(i, 374761393), a1 = a + 374761393 | 0, b = Math.imul(j, 668265263), b1 = b + 668265263 | 0, c = Math.imul(k, 1274126177), c1 = c + 1274126177 | 0, bc = b + c | 0, b1c = b1 + c | 0, bc1 = b + c1 | 0, b1c1 = b1 + c1 | 0;
+    const p = lean(a + bc | 0, X, Y, Z), q = lean(a + b1c | 0, X, Y1, Z), r = lean(a + bc1 | 0, X, Y, Z1), s = lean(a + b1c1 | 0, X, Y1, Z1);
+    const e = p + (lean(a1 + bc | 0, X1, Y, Z) - p) * u, f = q + (lean(a1 + b1c | 0, X1, Y1, Z) - q) * u, g = r + (lean(a1 + bc1 | 0, X1, Y, Z1) - r) * u, h = s + (lean(a1 + b1c1 | 0, X1, Y1, Z1) - s) * u, n = e + (f - e) * v;
+    return (n + (g + (h - g) * v - n) * w) * 1.45;
   }
   const fbm = (x, y, z, n) => { let s = 0, a = 1, all = 0; for (let i = 0; i < n; i++) { s += a * noise(x, y, z); all += a; a *= 0.5; x = x * 2.03 + 7.1; y = y * 2.03 + 3.7; z = z * 2.03 + 5.3; } return s / all; };
   function each(W, f) { const H = W / 2; for (let j = 0; j < H; j++) { const la = (j + 0.5) / H * Math.PI, y = -Math.cos(la), r = Math.sin(la); for (let i = 0; i < W; i++) { const lo = i / W * TAU; f(r * Math.cos(lo), y, r * Math.sin(lo), j * W + i); } } }

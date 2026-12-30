@@ -238,7 +238,8 @@ declare module 'virtual:heavens' {
   /** A picture that moves: draw() brings it to a moment, in seconds */
   export interface Moving {
     canvas: HTMLCanvasElement;
-    draw(seconds: number): void;
+    /** covered: so many rows at the top of a star stay as they were */
+    draw(seconds: number, covered?: number): void;
   }
   type Spec = Record<string, unknown>;
   /** A planet's label, as in content/labels.json. What isn't there is left to chance and to the climate */

@@ -1,4 +1,4 @@
-// Draws the star and the planets away from the page, and keeps them moving. All of them share one clock, so a planet looks the same in every size.
+// Draws stars or planets away from the page, and keeps them moving. It runs twice, once for each (heavens.ts). All planets share one clock, so one looks the same in every size.
 import { Planet, PlanetRules, Star, type Moving } from 'virtual:heavens';
 import type { HeavenJob, HeavenMessage } from './heavens.ts';
 
@@ -12,6 +12,8 @@ interface Body {
   job: HeavenJob;
   canvas: OffscreenCanvas;
   view?: Moving;
+  /** So many rows at the top can't be seen */
+  covered?: number;
 }
 const bodies = new Map<number, Body>();
 const views = new Map<string, Moving>();
@@ -45,8 +47,8 @@ function make(job: HeavenJob): Moving {
   if (views.size > KEPT) views.delete(views.keys().next().value!);
   return view;
 }
-function draw({ view, canvas }: Body, time: number) {
-  view!.draw(time);
+function draw({ view, canvas, covered }: Body, time: number) {
+  view!.draw(time, covered);
   const context = canvas.getContext('2d')!;
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.drawImage(view!.canvas, 0, 0);
@@ -60,7 +62,7 @@ function work() {
   // Preparing one takes a while, so only one at a time, and nothing moves until all are there
   if (next) {
     next.view = make(next.job);
-    draw(next, time);
+    draw({ ...next, covered: 0 }, time); // the first one whole, so there is something at the top when it comes into sight
     scope.postMessage(next.id);
   }
   else if (early.length) make(early.shift()!).draw(time); // the first drawing takes the longest
@@ -70,7 +72,10 @@ function work() {
 scope.onmessage = ({ data }) => {
   if (data.do === 'add') bodies.set(data.id, { id: data.id, job: data.job, canvas: data.canvas });
   else if (data.do === 'prepare') early = data.jobs;
-  else if (data.do === 'remove') bodies.delete(data.id);
+  else if (data.do === 'cover') {
+    const body = bodies.get(data.id);
+    if (body) body.covered = data.rows;
+  } else if (data.do === 'remove') bodies.delete(data.id);
   else ({ calm, hidden } = data);
   timer ??= setTimeout(work, 0);
 };
