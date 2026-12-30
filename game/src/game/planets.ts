@@ -54,11 +54,11 @@ export interface SavedStars {
   made: Record<number, SavedPlanet[]>;
 }
 
-const OLD: Pick<Planet, 'hard' | 'range' | 'labels'>[] = [
-  { hard: 2, range: [24, 40], labels: ['Constant rain'] },
-  { hard: 4, range: [0, 30], labels: ['Boiling days and freezing nights', 'Frequent solar flares', 'Perennial fog'] },
-  { hard: 1, range: [4, 26], labels: ['Low gravity', 'Extreme winds'] },
-  { hard: 5, range: [-6, 12], labels: ['Eternal twilight', 'Extreme winds', 'Perennial fog'] },
+const OLD: Pick<Planet, 'range' | 'labels'>[] = [
+  { range: [24, 40], labels: ['Constant rain'] },
+  { range: [0, 30], labels: ['Boiling days and freezing nights', 'Frequent solar flares', 'Perennial fog'] },
+  { range: [4, 26], labels: ['Low gravity', 'Extreme winds'] },
+  { range: [-6, 12], labels: ['Eternal twilight', 'Extreme winds', 'Perennial fog'] },
 ];
 const STARS: Pick<Star, 'brightness' | 'kind' | 'hue'>[] = [
   { brightness: 0.6, kind: 'Orange dwarf', hue: 'orange' },
@@ -118,20 +118,21 @@ function hash(words: string) {
 type Rest = Omit<Planet, 'name' | 'distance'>;
 function byRule({ seed, labels, climate, light, hue, share, recipes }: SavedPlanet): Rest {
   const plants = new Map<number, Made>();
-  // The further from the middle, the harder: a placeholder until there is a rule for it
+  // The further from the middle, the harder. How picky its plants are follows from it (levelTolerance in plant-gen.js)
   const far = Object.entries(climate).reduce((sum, [what, level]) => {
     const { values } = PlanetRules.CLIMATE[what];
     return sum + Math.abs((2 * values.indexOf(level)) / (values.length - 1) - 1);
   }, 0);
+  const hard = Math.max(1, Math.min(5, Math.round(far * 1.35)));
   return {
     kind: { seed, climate, labels },
-    hard: Math.max(1, Math.min(5, Math.round(far * 1.35))),
+    hard,
     range: RANGE[climate.temp],
     light,
     labels: labels.map((l) => PlanetRules.LABELS[l]?.name ?? l),
     plant(number) {
       let made = plants.get(number);
-      if (!made) plants.set(number, (made = { seed: `${seed}-${number}`, climate, rules: recipeOf(recipes, share, `plants-${seed}`, number)?.rules ?? null, ...(hue !== undefined && { hue }) }));
+      if (!made) plants.set(number, (made = { seed: `${seed}-${number}`, climate, rules: recipeOf(recipes, share, `plants-${seed}`, number)?.rules ?? null, hard, ...(hue !== undefined && { hue }) }));
       return made;
     },
   };
@@ -140,7 +141,7 @@ const oldOnes = (n: number): Rest[] =>
   [0, 1, 2]
     .map((p) => ((p + n + 5) % 4) as OldKind)
     .sort((a, b) => Kinds.LIGHT[b] - Kinds.LIGHT[a])
-    .map((kind) => ({ kind, light: Kinds.LIGHT[kind], ...OLD[kind], plant: () => kind }));
+    .map((kind) => ({ kind, light: Kinds.LIGHT[kind], hard: Kinds.HARD[kind], ...OLD[kind], plant: () => kind }));
 
 export function starOf(n: number): Star {
   void game.world.seed; // a new game has other stars: the pages look again

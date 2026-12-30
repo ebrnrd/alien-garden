@@ -103,7 +103,7 @@ declare module 'virtual:engine' {
   export type OldKind = 0 | 1 | 2 | 3;
   /** Everything that decides what a plant looks like, except the drawing code */
   /** hue: the main colour of its planet, in degrees */
-  export type Made = OldKind | { seed: string; climate: Record<string, string>; rules: Record<string, Rule> | null; hue?: number };
+  export type Made = OldKind | { seed: string; climate: Record<string, string>; rules: Record<string, Rule> | null; hue?: number; hard: number };
   export const Kinds: {
     /** art: how the plant was made, or the number of one of the four old kinds of planet */
     sibling(key: string, art: Made, sibling: number | string): Shape;
@@ -111,6 +111,8 @@ declare module 'virtual:engine' {
     draw(canvas: HTMLCanvasElement, shape: Shape, life: Life, px: number): View;
     /** How bright each kind of planet is, on the scale of the light setting */
     LIGHT: number[];
+    /** How hard the plants of each kind of planet are to grow, 1 to 5 */
+    HARD: number[];
     /** A plant that met the sides of its case is grown once more without them */
     freed(shape: GrownShape, again: () => GrownShape): GrownShape;
   };

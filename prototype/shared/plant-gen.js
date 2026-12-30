@@ -140,6 +140,18 @@
   };
   const tolProbs = (k, h) => combine([1, 2, 1], Object.entries(TOL[k]).map(([src, rows]) => rows[h[src]] || [1, 1, 1]), HAB_STRENGTH, HAB_FLOOR);
   const genTolerance = (R, h) => Object.fromEntries(Object.keys(TOL).map(k => [k, TOLERANCE[pick(tolProbs(k, h), R('tol:' + k))]]));
+  // The same on a planet with a difficulty, 1 to 5 (docs/game_design.md, "Difficulty"): the level says how many sliders the plant is picky and tough about, where it lives says which.
+  // Some plants are a level easier or harder than their planet
+  const PICKINESS = { 1: [0, 3], 2: [0, 2], 3: [1, 1], 4: [2, 0], 5: [3, 0] }, OTHER = 0.2;
+  function levelTolerance(seed, h, hard) {
+    const R = rndOf(seed + ':picky'), r = R('level'), [picky, tough] = PICKINESS[Math.max(1, Math.min(5, hard + (r < OTHER ? -1 : r >= 1 - OTHER ? 1 : 0)))];
+    const tol = Object.fromEntries(Object.keys(TOL).map(k => [k, 'medium']));
+    const give = (name, many) => {      // the likelier ones win more often
+      const i = TOLERANCE.indexOf(name), at = k => -Math.log(Math.max(1e-9, R(name + ':' + k))) / tolProbs(k, h)[i];
+      Object.keys(tol).filter(k => tol[k] === 'medium').map(k => [at(k), k]).sort((a, b) => a[0] - b[0]).slice(0, many).forEach(([, k]) => { tol[k] = name; });
+    };
+    give('narrow', picky); give('wide', tough); return tol;
+  }
 
   // ---------------------------------------------------------------------------
   //  2 · Type, sub-form, cross-trait
@@ -662,7 +674,7 @@
 
   const api = {
     h32, rndOf, combine, pick,
-    LV, ORDER, CHAIN, HAB_STRENGTH, HAB_FLOOR, habitatProbs, genHabitat, TOLERANCE, TOL, tolProbs, genTolerance,
+    LV, ORDER, CHAIN, HAB_STRENGTH, HAB_FLOOR, habitatProbs, genHabitat, TOLERANCE, TOL, tolProbs, genTolerance, levelTolerance,
     TYPES, TYPE_NAMES, TB, TM, typeProbs, SF, subformProbs, typeOfSub, CROSS, crossProbs,
     PARAMS, BRANCH, LABELS, DEFAULTS, FORMS, HM, RARE, SHARPEN, HM_STRENGTH, paramProbs, ignoredParams, applyCross, signatures, SIGW,
     generate,

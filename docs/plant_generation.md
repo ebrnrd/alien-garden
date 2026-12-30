@@ -285,6 +285,8 @@ After the chain, each care variable except soil rolls its **tolerance** (narrow,
 | **Humidity** | saturated, perched | dry air |
 | **Light** | deep shade, understory (shade plants scorch) | open ground |
 
+**In the game the planet's difficulty decides how many** (since 2026-12-30): from none narrow and three wide at level 1 to three narrow and none wide at level 5. The table above then only says which ones are likelier. `PlantGen.levelTolerance`, see "Difficulty" in [[game_design]].
+
 The generator rolls it in `PlantGen.genTolerance`; what it does to the plant is in [How care shapes a plant](#how-care-shapes-a-plant).
 
 Soil is a pick, not a slider, so it has no tolerance roll. How wrong a soil is goes by its distance along gritty → lean → loam → rich → peat; first numbers in [[game_experience]].

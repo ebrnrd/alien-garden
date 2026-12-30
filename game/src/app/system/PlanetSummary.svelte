@@ -22,6 +22,7 @@
   <div class="tags">
     <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Temperature ' : ''}{rangeOf(planet)}</Tag>
     <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Distance ' : ''}{distanceOf(planet)}</Tag>
+    {#if large}<Tag filled size="large">Difficulty {planet.hard} of 5</Tag>{/if}
   </div>
   <div class="tags">
     {#each planet.labels as label}<Tag wrap size={large ? 'large' : 'normal'}>{label}</Tag>{/each}

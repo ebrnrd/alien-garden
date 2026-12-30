@@ -97,10 +97,34 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 **Decided**
 - The player chooses the planet freely.
 - To choose, they see the average difficulty of its plants, and how much of the planet is discovered, as numbers with a bar, "6 of 20" (user, 2026-12-27; before that probably a percentage).
+- **Difficulty is how picky a planet's plants are** (user, 2026-12-30): how exactly the care has to be right. See "Difficulty" below.
 
 **Suggested**
-- Difficulty comes from real values: how extreme the planet is, how narrow its temperature range, how much its plants forgive.
 - Hard planets should fill up more slowly, so towards the end they are where something new can still be found.
+
+## Difficulty
+**Decided** (user, 2026-12-30): difficulty, 1 to 5, means how picky the planet's plants are. The rule below was built the same day at the user's wish, for all plants, also those of old stars. Its numbers await a verdict from playing. Before, the number changed nothing for the player's plants and wasn't shown.
+
+**The rule** (`levelTolerance` in `prototype/shared/plant-gen.js`)
+- The climate sets the level, with the formula that is there: the further from the middle, the harder. Levels 1 to 5 come up in 2, 27, 34, 25 and 12 % of planets.
+- The level sets how many of the four sliders (temperature, light, humidity, water) a plant is picky or tough about; the rest are medium:
+
+| Level | Picky | Tough |
+|---|---|---|
+| 1 | 0 | 3 |
+| 2 | 0 | 2 |
+| 3 | 1 | 1 |
+| 4 | 2 | 0 |
+| 5 | 3 | 0 |
+
+- Up close, a planet shows it as "Difficulty 3 of 5". On the map it isn't shown.
+- Simulated players' plants still die more often on harder planets, as before.
+- About 2 in 5 plants are one level easier or harder than their planet, so its number is an average.
+- The habitat still decides which sliders, but no longer how many ("Tolerance" in [[plant_generation]]).
+- Set from the planet's facts and never corrected, about 1 in 5 plants of level 5 slowly weaken, and none of level 1 (simulated).
+- A narrow temperature range doesn't make a planet harder, as suggested before: it is a better hint.
+
+**Open:** should every star have an easy planet (1 or 2) and a hard one (4 or 5)? With today's planets 45 % have both.
 
 # Seeds
 **Decided**
@@ -322,7 +346,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.
 - When the ship leaves for a star, that star is made once and saved: each planet's seed, labels, climate, light, and a copy of the recipes that fit. After that recipes can be changed, added or deleted freely; only later stars change with them.
 - Planets only get labels that have recipes. The three planets of a star each start with a different label.
-- Temperature range and distance follow from the climate. Difficulty is a placeholder: the further the climate is from the middle, the harder.
+- Temperature range and distance follow from the climate. So does difficulty: the further the climate is from the middle, the harder ("Difficulty" under "Choosing a planet").
 - Games saved before this keep their old stars as they were; their next star is the first one made by rule. "Start again" makes all of them by rule.
 - The recipes are built into the finished game. While developing, the game has a changed recipe the next time its page is loaded.
 - **Still open:** the drawing code isn't protected by the copy. A change to `recipes.js` or `shared/` may not change plants that exist, see [Versions of the generator](#versions-of-the-generator). With a server, the saved stars belong there, as all players share them.

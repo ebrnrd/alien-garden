@@ -1,19 +1,21 @@
 // The species of the wireframe: which real plant belongs to a key like "3-0-14". Nothing in ../shared or ../planets is changed.
 //   species(key, art): the plant itself;  sibling(key, art, v): the same species in another shape, one per player and try (0: the species itself)
-//   LIGHT: how bright each kind of planet is, on the scale of the light setting;  wants(key, art, p, range): what the species wants, on every setting
+//   LIGHT: how bright each kind of planet is, on the scale of the light setting;  HARD: how hard its plants are to grow, 1 to 5;  wants(key, art, p, range): what the species wants, on every setting
 const Kinds = (() => {
   const { rain, fog, wind } = Recipes.PLANETS, ODD = 6, TRY = 10; // every sixth plant follows no recipe
   // By kind of planet (art in core.js). The fourth has no recipes of its own yet: the wind plants, in its own climate
-  const PLANETS = [rain, fog, wind, { ...wind, climate: { temp: 'frigid', water: 'dry', hum: 'saturated', light: 'deep shade', niche: 'open' } }], LIGHT = [38, 33, 62, 12];
+  const PLANETS = [rain, fog, wind, { ...wind, climate: { temp: 'frigid', water: 'dry', hum: 'saturated', light: 'deep shade', niche: 'open' } }], LIGHT = [38, 33, 62, 12], HARD = [2, 4, 1, 5];
   const made = new Map(), MOST = 24, keep = (id, f) => { const x = made.get(id) || f(); made.delete(id); made.set(id, x); if (made.size > MOST) made.delete(made.keys().next().value); return x; }, part = s => (h32('wireframe:' + s) % 100003) / 100003;
   // Where a page has room beside the case (the game), a plant that met a wall is grown once more without walls: the same plant, but its branches aren't cut short. boxed: how it was
   const met = p => { if (!WALL) return false; const ps = pose(p, 1, false); return p.segs.some((s, i) => ps.g[i] > 0 && !s.stub && (ps.ex[i] < WALL + 4 || ps.ex[i] > CW - WALL - 4)); };
   function freed(p, again) { if (!met(p)) return p; Walls.open = true; try { const q = again(); q.free = true; q.boxed = p; return q; } finally { Walls.open = false; } }
-  // In the game art can also be how a plant was made: { seed, climate, rules, hue }, rules from a recipe or null, hue: its planet's main colour. Kept with its star, so it stays the same plant whatever becomes of the recipe
+  // In the game art can also be how a plant was made: { seed, climate, rules, hue, hard }, rules from a recipe or null, hue: its planet's main colour, hard: its planet's difficulty. Kept with its star, so it stays the same plant whatever becomes of the recipe
   const made_ = (key, art) => typeof art === 'object' ? key + JSON.stringify(art) : key;
+  // How picky it is follows from its planet's difficulty. Its siblings have it from here
+  function picky(p, seed, hard) { for (const q of [p, p.boxed]) if (q) q.gen.tol = PlantGen.levelTolerance(seed, q.gen.habitat, hard); return p; }
   function species(key, art) {
-    if (typeof art === 'object') return keep(made_(key, art), () => { const P = { weigh: true, climate: art.climate, hue: art.hue }, recipe = art.rules && { rules: art.rules }, p = Recipes.grow(P, recipe, art.seed); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
-    return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art], recipe = i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], p = Recipes.grow(P, recipe, 'wireframe-' + key); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
+    if (typeof art === 'object') return keep(made_(key, art), () => { const P = { weigh: true, climate: art.climate, hue: art.hue }, recipe = art.rules && { rules: art.rules }, p = Recipes.grow(P, recipe, art.seed); return picky(freed(p, () => Recipes.once(P, recipe, p.seed)), art.seed, art.hard); });
+    return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art], recipe = i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], p = Recipes.grow(P, recipe, 'wireframe-' + key); return picky(freed(p, () => Recipes.once(P, recipe, p.seed)), 'wireframe-' + key, HARD[art]); });
   }
   // As in the catalogue mock-up (../catalogue/catalogue.js): body, leaf, colours, flower, fruit, kind of roots and size stay; how it branches and where its leaves, flowers and roots sit is its own.
   // What a recipe asks for can get lost on the way, so a few seeds are tried until it stands like its species.
@@ -48,5 +50,5 @@ const Kinds = (() => {
     const v = PlantView.create(canvas, p, p.plan, { rows, px, t: q.t, care: q.care, life: q.life }); v.fruit = q.f; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan });
     v.p.seed = (p.kin || p).seed; Signs.attach(v); delete v.p.seed; Signs.follow(v, q.signs, true); return v;
   }
-  return { species, sibling, wants, draw, freed, LIGHT };
+  return { species, sibling, wants, draw, freed, LIGHT, HARD };
 })();
