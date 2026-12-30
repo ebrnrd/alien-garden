@@ -17,7 +17,7 @@ const Recipes = (() => {
     size: stem('Plant size', 'size'), stout: stem('Stems', 'stout'), depth: stem('Branching levels', 'depth'), angle: stem('Branch angle', 'angle'), place: stem('Branches sit', 'place'),
     curve: stem('Stem line', 'curve'), taper: stem('Stem shape', 'taper'), arm: stem('Spines', 'arm'),
     span: { name: 'Arch lands', values: { none: 'not at all', near: 'close by', far: 'far away' } }, mesh: { name: 'Net woven', values: { loose: 'loosely', close: 'closely' } }, cross: { name: 'Borrowed trait', values: { none: 'none', ...same([...new Set(Object.values(G.CROSS).flat().map(c => c.trait))]) } },
-    coat: { name: 'Coat', values: { none: 'none', wool: 'wool', hairs: 'hairs', crystals: 'crystals', crust: 'crust' } }, coatmuch: { name: 'How much coat', values: same(['light', 'heavy']) }, coatcolour: { name: 'Coat colour', values: { pale: 'paler than the stem', own: 'as the stem' } },
+    shut: { name: 'How the stems stand', values: { none: 'open', together: 'closed together', curled: 'curled up' } }, coat: { name: 'Coat', values: { none: 'none', wool: 'wool', hairs: 'hairs', crystals: 'crystals', crust: 'crust' } }, coatmuch: { name: 'How much coat', values: same(['light', 'heavy']) }, coatcolour: { name: 'Coat colour', values: { pale: 'paler than the stem', own: 'as the stem' } },
     leaf: stem('Leaf size', 'leaf'), str: { name: 'Leaf kind', values: LeafShape.STRUCTURES }, outline: { name: 'Leaf outline', values: same(['needle', 'ribbon', 'lance', 'oval', 'wide', 'disc', 'fan', 'star']) },
     tip: { name: 'Leaf tip', values: { plain: 'plain', tail: 'long drip tip', notch: 'notched', fork: 'forked' } }, holes: { name: 'Holes in leaves', values: { none: 'none', slots: 'long slots', scatter: 'scattered', lace: 'lace', window: 'one big hole' } },
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
@@ -237,7 +237,9 @@ const Recipes = (() => {
 
     if (bare) p.plan.leaves = [];      // soft branches on a woody stem grow leaves of their own accord
     flowers(p, keep, rules, W, R);
-    fruit(p, keep, rules, W, R); return p;
+    fruit(p, keep, rules, W, R);
+    // stems held in for good (../shared/shut.js), last, since everything on them moves along. Like a coat, only a recipe asks for it
+    const shut = keep('shut', 'none'); if (shut !== 'none') Shut.put(p, shut); return p;
   }
 
   // RootPlan can fix the form and the hanging roots, not depth, width and density. Those are set on the way into RootGen.grow, for this one plant only.

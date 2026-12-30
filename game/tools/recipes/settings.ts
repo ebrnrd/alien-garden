@@ -45,7 +45,7 @@ const LEAVES = ['amount', 'leaf', 'str', 'outline', 'tip', 'holes', 'edge', 'dec
 const FLOWERS = ['flowers', 'fsize', 'flook'];
 const FRUIT = ['fruits', 'usize', 'ulook'];
 export const PARTS: Record<string, string[]> = {
-  'Body and stems': ['body', 'size', 'stout', 'curve', 'taper', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross'],
+  'Body and stems': ['body', 'size', 'stout', 'curve', 'shut', 'taper', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross'],
   Coat: ['coat', 'coatmuch', 'coatcolour'],
   Leaves: LEAVES,
   Roots: ['roots', 'rdeep', 'rwide', 'rdense', 'hanging'],
@@ -75,6 +75,7 @@ const NOTHING: Record<string, string[]> = {
   taper: ['globe'],
   arm: ['leaf rosette'],
   coat: ['leaf rosette'],
+  shut: ['stilt', 'ladder', 'globe', 'pads', 'balloon stack', 'leaf rosette'], // measured 2026-12-30
   langle: ['periscope'],
   habit: ONE_POINT,
   lflesh: FLESHY,
@@ -89,6 +90,7 @@ const NOTHING: Record<string, string[]> = {
 };
 const WHY: Record<string, string> = {
   coat: 'they have almost no stem',
+  shut: 'their stems are too stiff, too short or held in place',
   roots: 'they have roots of their own',
   habit: 'their leaves all grow from one point',
   lflesh: 'their leaves are always fleshy',

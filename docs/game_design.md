@@ -315,6 +315,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - The planet's main colour is saved with its star. Planets saved before have none, but their recipes don't ask for it.
   - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
 - **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Only a recipe gives a coat, the climate never does. A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
+- **Shut stems** (approved and built 2026-12-30): "How the stems stand", under Body and stems: open, closed together or curled up. As with coats, only a recipe asks for it, the climate never does.
 - Still to do in step 2: shared traits. They wait until there are more recipes.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
@@ -472,12 +473,20 @@ How it works:
 | Coat | **approved and in the generator** 2026-12-30: wool, hairs, crystals, crust |
 | Turned one way | not started |
 | Dead parts | skipped for now (user, 2026-12-30) |
-| Shut | not started |
+| Shut | **approved and in the generator** 2026-12-30: closed together, curled up |
 | Floats | not started |
 
 **Coat: the user's verdict on the first draft** (2026-12-30)
 - **Decided:** on the stems only, in general. Dust is out for now: hard to read, and easily mistaken for a problem of the plant. It was meant for Permanent dust clouds, Constant sandstorms and Volcanic with frequent ashfall.
 - Wool: liked very much; should feel soft to the touch. Hairs: loved; shorter, a different length on each plant, and they should react to the cursor. Crystals: fine, but too many, too big on thin stems, and they flickered. Crust: not liked, too close to crystals and cluttered.
+
+**Shut, as approved by the user** (2026-12-30) and built into the generator. Drawn by `prototype/shared/shut.js`, judged on `prototype/shut/`. It changes only the stems and with them the silhouette, never the leaves (user). Two ways, always shut, not a movement:
+- Closed together: stems and branches draw in around the middle, like a closed umbrella. The stems take up about half the width they had.
+- Whole plant curled up: the stems wind in. Thick trunks and stems that carry branches stand, and the branches curl. A stem that would hit the soil or the glass winds tighter at its tip, like a fern.
+- Leaves keep their shape and their angle to the stem. They only turn away (rarely: get shorter) where they would end up in the soil or the glass. Flowers turn with their stem and keep clear of the soil.
+- No effect on stilt, ladder, globe, pads, balloon stack and leaf rosette; often little on nets and on the pinned stems of climbers.
+- Known and accepted by the user: a shut plant can be mistaken for one that is not doing well ("it could be a cheeky addition").
+- Dropped by the user: balls, buds and rolls (they looked like other kinds of leaves), then leaves folding around their shoot (only the stems should change).
 
 **Coat, as approved by the user** (2026-12-30, all four kinds) and built into the generator. Drawn by `prototype/shared/coat.js`, judged on `prototype/coat/`
 - Wool: every tuft is a small spring. It gives way to the cursor and comes back slowly, but never leaves the stem (user: in the second draft the tufts floated in the air for a moment). Made a little less responsive once more at the user's request.
@@ -493,7 +502,7 @@ All 40 labels gone through on 2026-12-30 (Claude), replacing a first list of eig
 | 1 | **Hidden looks** | Settings for looks that exist but no recipe can ask for: bark and stem surface, stem outline (knotty, warty, ringed), kind of leaf pattern, how leaves bend (cupped, folded, rolled), fleshy leaf shapes, fruit skin (thorns, hairs) and how it opens, where flowers sit, rhythm of growth | 7 | small | yes |
 | 2 | **Coat** | Coat: wool, hairs, crystals or crust along the stems | 15 | medium | yes |
 | 3 | **Turned one way** | Turned one way: leaves face one side, or up or down, and the whole plant can lean with them | 5 | medium | yes |
-| 4 | **Shut** | Shut: leaves curled into a ball or a bud. Always shut, without movement | 8 | medium | yes |
+| 4 | **Shut** | Shut: stems drawn in around the middle, or curled up; the leaves stay as they are. Always shut, without movement | 8 | medium | yes |
 | 5 | **Dead parts** | Dead parts that stay: a skirt of old leaves, dry crusts, bare tips. Has to look different from a sick plant | 8 | medium | yes |
 | 6 | **Floats** | Floats: bladders filled with gas on stems or leaves | 4 | medium | yes |
 | 7 | **Cups** | Cups: leaves that hold water | 5 | medium | no |

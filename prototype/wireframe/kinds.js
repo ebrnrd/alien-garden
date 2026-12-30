@@ -28,7 +28,7 @@ const Kinds = (() => {
         try { q.roots = RootPlan.roll(q, { form: p.roots.form, hanging: p.roots.hang ? 'yes' : 'none' }); } finally { RootGen.grow = real; } if (p.dyed) q.roots.c = p.roots.c;
         const o = { size: p.plan.size, ...(p.plan.habit ? { habit: p.plan.habit } : {}) }, free = LeafPlan.plan(q, q.gen, q.lg, o); q.plan = LeafPlan.plan(q, q.gen, q.lg, { ...o, full: p.plan.full / free.full * (.8 + .4 * part(seed + 'full')), scale: p.plan.len / free.len * (.9 + .2 * part(seed + 'len')) });
         const f = q.flower = p.flower; q.fplan = FlowerPlan.roll(q, { hold: f.view === 'side' ? f.hold : 'front', flowers: p.fplan.none ? 'none' : 'yes', ...(p.fplan.none ? {} : { spot: p.fplan.groups[0]?.sp, budget: p.fplan.budget, ...p.fplan.made }) }); q.uplan = FruitPlan.roll(q, q.fplan, p.uplan.f || FruitPlan.fruit(p, 0), { fruit: p.uplan.none ? 'none' : 'yes', size: p.uplan.size, ripen: p.uplan.ripen, ...p.uplan.made });
-        return q;
+        if (p.shut) Shut.put(q, p.shut); return q;
       };
       for (let n = 0; n < TRY && least > 0; n++) {
         const q = make(n), b = side(q), tall = high(q) / Math.max(1, high(p)), off = (Math.abs(a) > 8 && (b * a < 0 || Math.abs(b) < 5) ? 2 : 0) + ((p.rootsAt.length > 1) !== (q.rootsAt.length > 1) ? 3 : 0) + (tall < .65 || tall > 1.5 ? 1 : 0) + (q.plan.leaves.length < p.plan.leaves.length * .5 ? 1 : 0);

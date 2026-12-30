@@ -1753,6 +1753,13 @@ Wool, hairs, crystals or a crust on the stems (approved by the user 2026-12-30).
 - Signs of trouble are drawn over the coat, so they stay visible. The coat loses its colour with a weak plant and dries with its stem.
 - Siblings share it.
 
+### Shut stems
+A plant can hold its stems in for good (approved by the user 2026-12-30): `p.shut` is `together` (drawn in around the middle) or `curled` (wound in). Worked out by `prototype/shared/shut.js` once the plant is finished; only a recipe asks for it, so no other plant changes.
+
+- The skeleton gets new angles. Leaves keep their shape and their angle to the stem, and only turn away from the soil and the glass. Flowers turn with their stem.
+- Thick trunks and stems that carry branches stand. A stem that would hit the soil or the glass winds tighter at its tip.
+- Growth, touch, care, signs of trouble and siblings work as on any plant.
+
 ## How stems grow
 Drafted 2026-12-22, step 1 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `schedule` and `pose` in `prototype/shared/stem-engine.js`.
 
