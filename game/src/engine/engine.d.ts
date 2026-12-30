@@ -215,7 +215,7 @@ declare module 'virtual:engine' {
     undiscovered(star: number, planet: number): string[];
     unknown(star: number, planet: number, held: string[]): string | undefined;
     since(key: string): number;
-    /** Can its seed be taken? Only here, or shortly after a late discovery */
+    /** Can its seed be taken? Every discovered plant, also of past stars, but not while the ship travels */
     canTake(key: string): boolean;
     /** Who discovered it, the player first */
     finders(key: string): string[];

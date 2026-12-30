@@ -66,8 +66,8 @@ export interface PlantCase {
 interface Game {
   /** How far the clock was put forward, for testing */
   skipped: number;
-  /** Days of stay, late and vote, hours of travel, and per and most, as in numbers.ts: kept, so changing them never changes the past. Missing in older games: 14, 4, 4, 1, 1 and 750 */
-  world: { seed: number; size: number; t0: number; stay?: number; travel?: number; late?: number; vote?: number; per?: number; most?: number };
+  /** Days of stay and vote, hours of travel, and per and most, as in numbers.ts: kept, so changing them never changes the past. Missing in older games: 14, 4, 1, 1 and 750 */
+  world: { seed: number; size: number; t0: number; stay?: number; travel?: number; vote?: number; per?: number; most?: number };
   next: number;
   seeds: Seed[];
   cases: PlantCase[];

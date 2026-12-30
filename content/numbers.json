@@ -2,7 +2,6 @@
   "ship": {
     "stay": 14,
     "travel": 1,
-    "late": 4,
     "vote": 4
   },
   "seeds": {

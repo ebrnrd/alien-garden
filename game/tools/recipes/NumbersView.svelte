@@ -45,7 +45,6 @@
   const TIME: Knob[] = [
     { group: 'ship', key: 'stay', name: 'The ship stays at a star', tip: 'How long players have for one star, before the ship flies on.', min: 3, max: 30, step: 1, says: days },
     { group: 'ship', key: 'travel', name: 'Travel to the next star', tip: 'How long the ship is on its way between two stars. Players can look after their plants, but not get seeds.', min: 0.25, max: 24, step: 0.25, says: hours },
-    { group: 'ship', key: 'late', name: 'Seeds of a late discovery', tip: 'A plant that is discovered after the ship has left: for so long others can still take a seed of it.', min: 0.5, max: 14, step: 0.5, says: days },
     { group: 'ship', key: 'vote', name: 'Voting on a name', tip: 'From the first proposal until the name is final.', min: 0.5, max: 14, step: 0.5, says: days },
   ];
   const WORLD: Knob[] = [
@@ -133,8 +132,7 @@
   <section>
     <h1>Time and the ship</h1>
     {#each TIME as k (k.key)}{@render knob(k)}{/each}
-    <p class="note">About {Math.round(365 / (n.ship.stay + n.ship.travel / 24))} stars a year. A game that has started keeps these four: start again in the game's test menu to try them.</p>
-    {#if n.ship.travel >= n.ship.late * 24}<p class="warning">The journey takes at least as long as late seeds are kept, so some can never be taken.</p>{/if}
+    <p class="note">About {Math.round(365 / (n.ship.stay + n.ship.travel / 24))} stars a year. A game that has started keeps these three: start again in the game's test menu to try them.</p>
   </section>
 
   <section>

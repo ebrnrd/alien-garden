@@ -7,6 +7,8 @@ How sure each point is:
 
 Solar systems, seeds, the catalogue and naming are built in the real front end (`game/`, 2026-12-28 and 29), with simulated players. The variety of stars and planets is still a placeholder there. What to do next: [[before_the_prototype]], "What is open now".
 
+> **VERY IMPORTANT, before release** (user, 2026-12-30): find a way to keep old plants as they are when the generator or the numbers change. Every discovered plant can be grown for good, so it must stay the same plant for good. Possible solutions: [Versions of the generator](#versions-of-the-generator).
+
 # Pillars
 **Decided** 2026-12-24, from what the user felt while playing the prototype. New ideas are judged by these. They can still change: the slow test is running, and nothing with other players has been tried.
 
@@ -66,7 +68,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 **Decided**
 - **Discovering is the pull of the week:** finding new plants and adding to a shared effort.
 - **Collecting is what lasts:** the plants a player grew stay in their personal garden. Picking a plant from a catalogue is a weaker pull alone, and gets stronger because you keep it.
-- **Some fear of missing out is wanted.** If everyone could grow plants of past systems at any time, the rotation would lose its appeal.
+- **What can be missed is the discovery, not the plant** (user, 2026-12-30). While a system is here, its unknown plants can be discovered; once discovered, a plant can be grown by everyone, for good. Before: "Some fear of missing out is wanted. If everyone could grow plants of past systems at any time, the rotation would lose its appeal."
 - **Reminders** (user, 2026-12-26): one message when a new solar system arrives, off by default. Nothing about finished plants, thirst or missed days.
 
 **Suggested**
@@ -76,8 +78,8 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 **Decided**
 - One solar system is active at a time, with several planets. It stays **two weeks** (user, 2026-12-26), then it leaves and another one comes. That is time for about two rounds of the slowest plants or four of the fastest.
 - **Between two systems, all players travel for one hour** aboard the same spaceship (user, 2026-12-27). No new seeds during that time; everything else goes on. It also moves the hour of the departure by one each time. Screens in [[user_flow]].
-- **When it leaves, its seeds are gone, for everyone** (user, 2026-12-26). Only the seeds a player still holds, three at most, can be planted. After that, that plant can't be grown again, not even by those who have it in their garden.
-- **Leaving means only that: no more seeds** (user, 2026-12-26). The catalogue stays open. An undiscovered seed that finishes later, even after the system has changed, is still added to its place and counts as a discovery.
+- **Every discovered plant can be grown for good** (user, 2026-12-30): its seeds can be taken from the catalogue also after its system has left, by everyone. This replaces "When it leaves, its seeds are gone, for everyone" (user, 2026-12-26).
+- **Leaving means only: no more unknown seeds.** What nobody has discovered by then can only still be found from seeds in hand or in a case. The catalogue stays open. An undiscovered seed that finishes later, even after the system has changed, is still added to its place and counts as a discovery.
 - Somebody who joins shortly before the end gets no special treatment (user, 2026-12-26).
 - Each system has a shared catalogue of its plants, which players fill together.
 - Each system needs its own character. Without it there is no reason to care about this one: the plants are random and give nothing, so only filling the catalogue would be left.
@@ -133,7 +135,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 2. They take **one seed**: either of a plant already discovered, picked from the catalogue, or of a random undiscovered one.
 3. A player holds at most three seeds, in any mix of known and unknown. Each is planted once.
 4. A seed can be thrown away for another one. There is no daily allowance.
-5. **A seed whose plant died is lost** (user, 2026-12-27): it can't be planted again. A known plant can be taken from the catalogue once more while its system is here; an undiscovered one can't be asked for.
+5. **A seed whose plant died is lost** (user, 2026-12-27): it can't be planted again. A known plant can be taken from the catalogue once more; an undiscovered one can't be asked for.
 6. A seed shows when its plant has been discovered in the meantime, so the player knows before planting it.
 
 **Single seeds instead of packets of three** (user, 2026-12-27), to be judged by how it feels. While testing, most plants reached full growth, so two seeds were left over each time and thrown away to get something new. The three were meant as three tries, from a time when plants died more easily.
@@ -142,7 +144,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 **Decided** (user, 2026-12-26), after a simulation. Two goals behind them, both from the user: a system must be completable while it is here "at all costs", and people who come late should still get to discover something.
 1. **Every plant can be found from the first day,** about one plant per active player of the system before.
 2. **An unknown seed is of the undiscovered plant of that planet that the fewest people have started.**
-3. **When the system leaves, there are no more seeds.** A plant discovered after that still counts, and its seeds can be taken for four days.
+3. **When the system leaves, there are no more unknown seeds.** Discovered plants can still be taken (user, 2026-12-30). A plant discovered after the departure still counts, and can be taken from then on like any other.
 4. **A name is final four days after its first proposal, always** (user, 2026-12-27; before: when the system leaves, but never earlier than four days after the discovery). While nobody has proposed one, voting stays open.
 
 | Simulated | Plants | Complete in time | Last plant found (typical) |
@@ -196,7 +198,7 @@ The table is with automatic discoveries (see "Discovering a plant"). Before, whe
 Three cases for now (user, 2026-12-26); the user isn't sure about the number yet.
 
 **Suggested**
-- The last day of a system is a choice of which three seeds to take along.
+- The last day of a system is a choice of which three unknown seeds to take along.
 
 # Discovering a plant
 **Decided**
@@ -210,13 +212,13 @@ Three cases for now (user, 2026-12-26); the user isn't sure about the number yet
 # The catalogue
 **Decided**
 - The picture of a plant comes from the player who has grown it best, with a credit of its own.
-- Someone who grows it later, when it is already known, can take over the picture. It stays open for good (user, 2026-12-26), and ends by itself when nobody has seeds left.
+- Someone who grows it later, when it is already known, can take over the picture. It stays open for good (user, 2026-12-26). Since seeds of past systems can be taken, it never ends by itself any more.
 - So there are two credits:
 
 | Credit | Who | Can it change? |
 |---|---|---|
 | Discovered by | Everyone who planted it while undiscovered and grew it to full | No |
-| Picture grown by | Whoever has grown it best so far | Yes, as long as someone still has seeds |
+| Picture grown by | Whoever has grown it best so far | Yes, always |
 
 - An entry can be opened to see everyone's versions, with the best one as the cover. They are siblings, not clones (user, 2026-12-24): one species, but every plant has its own shape, and care leaves its marks on top.
 - It should not turn into a contest: no scores shown, no message to whoever loses the picture.
@@ -468,10 +470,10 @@ Discussed 2026-12-30. All its pages are built and await the user's verdict.
 - Games started with "other stars" ignore the choices. A running game keeps the stars it has reached.
 
 **The Numbers page** (built 2026-12-30, awaits verdict)
-- The numbers that shape how the game feels, in `content/numbers.json`: how long the ship stays and travels, late seeds and votes, plants per player, seeds in hand, days to grow, how exact care has to be, difficulty, suffering and dying, grades, rare looks. The page says what follows from them, such as after how many days a plant dies.
+- The numbers that shape how the game feels, in `content/numbers.json`: how long the ship stays and travels, votes, plants per player, seeds in hand, days to grow, how exact care has to be, difficulty, suffering and dying, grades, rare looks. The page says what follows from them, such as after how many days a plant dies.
 - They began exactly as they were. Plants, care, grades and the simulated world were compared with the version before: no difference. A button brings each number back to that.
 - `prototype/` is untouched, because the slow test runs on it: `game/scripts/engine-plugin.ts` puts the numbers in while the game is loaded, and stops with an error if it can't find their place.
-- How long the ship stays and travels, late seeds, votes and the number of plants are saved with each game, so they need a new game. The rest counts at once, also for plants that are growing.
+- How long the ship stays and travels, votes and the number of plants are saved with each game, so they need a new game. The rest counts at once, also for plants that are growing.
 
 **The Texts page** (built 2026-12-30, awaits verdict)
 - All words players read, in `content/texts.json`: 265 texts, sorted by where they are met, each with a note on where it stands. They were moved there word for word. Code asks for them with `say()` (`game/src/texts.ts`).
@@ -705,6 +707,10 @@ Discussed 2026-12-24. Not built.
 
 **The problem:** a saved plant is its seed and its care, and its look is grown again from the seed. In a trial, one new herbaceous body shape changed 11% of 5,000 old plants; most of those jumped to a different old shape, because a new option shifts the odds of the others.
 
+**It matters more since 2026-12-30,** because every discovered plant can be grown for good. What a past star's plants depend on today:
+- **Kept with the star:** seeds, climate, light, main colour and a copy of the recipes. Changing recipes, or which labels a planet can get, never touches them.
+- **Not kept, so a change reaches old plants too:** the drawing code; the Numbers page's odds of rare looks, difficulty, tolerance and days to grow; what a label is called and how its planet looks.
+
 **The user's idea:** the generator comes in versions, and each plant knows which one it belongs to.
 
 **Suggested**
@@ -713,6 +719,14 @@ Discussed 2026-12-24. Not built.
 - A set of old plants from each version is compared automatically after every change.
 - A solar system can arrive with a new version, but doesn't have to: recipes made of existing parts change no old plants.
 - All plants of today are version 1. To be built after the slow test, before the generator gets new shapes.
+
+**VERY IMPORTANT, to look into before release** (user, 2026-12-30). Nothing is chosen yet. Possible solutions:
+- **Save the numbers with each star,** as the recipes are. Small, but covers only the Numbers page.
+- **One generator that knows its history,** as suggested above. Covers the generator; every change needs care.
+- **A full copy of the generator for each version.** Simple and safe, but the game grows with each copy, and a bug has to be fixed in all of them.
+- **Save each species as it was made** (its finished shape and what it wants) instead of growing it again from its seed. To find out: how large that is, and how siblings, which are grown from the species, would work.
+- Whichever it is: compare a set of old plants automatically after every change.
+- Until release nothing is needed: test plants may change.
 
 **Open**
 - Which version does a plant bred from two versions get?
@@ -829,6 +843,5 @@ Discussed 2026-12-24, for the version with other players. It is about paying for
 | Hiding a discovered plant in the catalogue until it has a name | Weird edge cases, too complicated (user, 2026-12-27). It is shown as "Unnamed"; in the simulation half are named within a day |
 | Latin names made by the game, with the discoverer's username in them | Usernames need moderation too, and combining words is more fun |
 | Giving out an unknown plant for only two days, or opening a few unknown plants per day | The last ones open too late: systems were hardly ever completed in time (simulated) |
-| Planting a species again from the garden after its system has left | Only seeds still in hand: leaving has to mean something |
 | Written field notes about a seed | Too specific, and no generated text in the game |
 | Showing what a plant wanted, or a picture of the perfect plant | Takes away the reason to try again |

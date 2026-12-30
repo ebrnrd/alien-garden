@@ -65,7 +65,7 @@ flowchart TD
 
 # Holes this showed
 **Decided** (user, 2026-12-26)
-- **Late discoveries count.** When a system leaves, only its seeds are gone; the catalogue goes on as before (see [[game_design]]).
+- **Late discoveries count.** When a system leaves, only its unknown seeds are gone; the catalogue goes on as before (see [[game_design]]).
 - **Signing in comes first,** on a normal page at the start. Without an account you can look around in the catalogue; growing needs one. Built 2026-12-29 with a pretended email: [[design_system]], "Signing in".
 - **Dead plants are kept in the diary,** which is a place of its own.
 - **The picture stays open.** A name is final four days after its first proposal.
@@ -201,7 +201,7 @@ A drag on the plant brushes it, or moves the view while zoomed. Cases are switch
 - One page for everything: the system at the top (change it to go to a past one), the planets as a filter below, then the plants.
 - With one planet chosen, its name, progress and labels stand above the plants.
 - Choosing the planet: a fixed row of small planets was tried first and didn't work well. The user's idea (2026-12-27): an expandable section with the planets in a row, which also works with more planets. Sketched: a bar names the chosen planet and its progress; a tap opens a row of larger planets over the list, swiped sideways when there are more than three; choosing one closes it. Awaits verdict.
-- A plant's page: the best one large, name and voting, discoverers, then everyone's versions in three columns. "Take its seeds" is always in view, and missing for past systems.
+- A plant's page: the best one large, name and voting, discoverers, then everyone's versions in three columns. "Take its seeds" is always in view, also for past systems (user, 2026-12-30).
 - Sketched in the chat, awaits verdict.
 - Undiscovered plants: empty places when one planet is chosen, only a number when all plants are shown.
 - Decided (user, 2026-12-27): ~~the star map has one wide button, "Open the catalogue".~~ Removed the same day, because the catalogue got its own icon in the bottom bar. Past systems are reached from inside the catalogue.
@@ -300,7 +300,7 @@ Done for the wireframe (user, 2026-12-27).
 - After the journey, the old system's results are in the catalogue.
 - Facts of the welcome: planets, plants to discover, distance, kind of star, players aboard, days until departure.
 - Laboratory, diary, garden and catalogue work as always during the journey; only new seeds can't be taken. The laboratory is never interrupted: a small mark on "Solar system" is enough.
-- Seeds in hand stay. For a plant of an old system, "Take a seed" is gone.
+- Seeds in hand stay. Discovered plants of old systems can still be taken once the journey is over (user, 2026-12-30).
 - Whoever was away for several systems gets only the welcome of the current one.
 - The server decides whether a seed was taken in time.
 
@@ -377,7 +377,7 @@ All phone screens in one, asked for by the user on 2026-12-27: `prototype/wirefr
 - The wireframe has a shared world. Made-up players take seeds, plant, lose plants, discover, propose names and vote, also while the page is closed. Their usernames are put together at random from invented and everyday words (user, 2026-12-27).
 - **5, 50 or 1,000 players,** you included, chosen beside the phone (on a real phone: player button, last row). Choosing starts again.
 - Now real instead of invented: how much is discovered, who discovered and grew a plant, the picture by whoever grew it best, names and votes, the number of plants per star.
-- An unknown seed is of the plant the fewest people have. A plant discovered after the departure gives seeds for four more days.
+- An unknown seed is of the plant the fewest people have. Every discovered plant gives seeds, also after its star has been left (user, 2026-12-30).
 - If a seed's plant is discovered before you plant it, the seed shows its name and "Discovered since you took it" (words are placeholders).
 - If somebody takes a name in the same moment, you are told which plant has it, and your words stay selected.
 - `world.js` knows nothing about the page: all screens ask it through a few functions, so a server can take its place later. Still outside it: how your own plants grow and what they want.

@@ -43,7 +43,6 @@ function numbered({ trouble, growing, difficulty, tolerance, grades, rare }: Num
       ['STAY = 14 * DAY, ', ''],
       ['const arriveAt = n => o.t0 + (n - 1) * (STAY + HOUR), leaveAt = n => arriveAt(n) + STAY;', 'const stay = () => (o.stay || 14) * DAY, way = () => (o.travel || 1) * HOUR, arriveAt = n => o.t0 + (n - 1) * (stay() + way()), leaveAt = n => arriveAt(n) + stay();'],
       ['(t - o.t0) / (STAY + HOUR)', '(t - o.t0) / (stay() + way())'],
-      ['t < r.since + 4 * DAY', 't < r.since + (o.late || 4) * DAY'],
       ['r.voting + 4 * DAY', 'r.voting + (o.vote || 4) * DAY'],
       ['return 3 + Math.floor(rnd(n * 6151 + p * 769 + i * 97 + 11)() * 5);', `return ${growing.fewest} + Math.floor(rnd(n * 6151 + p * 769 + i * 97 + 11)() * ${growing.most - growing.fewest + 1});`],
     ],

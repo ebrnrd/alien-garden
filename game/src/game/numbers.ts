@@ -1,8 +1,8 @@
 // The numbers that shape how the game feels, in content/numbers.json. The recipe tool changes them (its page Numbers).
 // The rules of plants and of the shared world are in ../../prototype, which stays as it is: scripts/engine-plugin.ts puts these numbers in their place.
 export interface Numbers {
-  /** Days, only travel is in hours. stay: at a star; travel: to the next one; late: a seed can still be taken so long after its discovery, if that was after the departure; vote: on a plant's name */
-  ship: { stay: number; travel: number; late: number; vote: number };
+  /** Days, only travel is in hours. stay: at a star; travel: to the next one; vote: on a plant's name */
+  ship: { stay: number; travel: number; vote: number };
   seeds: { held: number };
   /** perPlayer: plants of a star for each active player; most: of one star */
   plants: { perPlayer: number; most: number };
@@ -22,7 +22,7 @@ export interface Numbers {
 
 /** What the numbers were when the page Numbers was made */
 export const FIRST_NUMBERS: Numbers = {
-  ship: { stay: 14, travel: 1, late: 4, vote: 4 },
+  ship: { stay: 14, travel: 1, vote: 4 },
   seeds: { held: 3 },
   plants: { perPlayer: 1, most: 750 },
   growing: { fewest: 3, most: 7 },

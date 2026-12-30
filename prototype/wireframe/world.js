@@ -32,7 +32,7 @@ const World = (() => {
   }
   // ---------- seeds ----------
   const undiscovered = (n, p) => stars[n] ? stars[n].planets[p].all.filter(r => !r.since) : [];
-  const canTake = (r, t) => r.since && !travelling(t) && (r.n === starAt(t) || r.since >= leaveAt(r.n) && t < r.since + 4 * DAY); // found after the departure: four more days
+  const canTake = (r, t) => r.since && !travelling(t); // every discovered plant, also of stars the ship has left
   // An unknown seed is of the undiscovered plant that the fewest people have
   function unknown(n, p, held, r) { let best = [], m = 1 / 0; for (const x of undiscovered(n, p)) if (!held.includes(x.key)) { if (x.out < m) { m = x.out; best = []; } if (x.out === m) best.push(x); } return best[Math.floor(r() * best.length)]; }
 
