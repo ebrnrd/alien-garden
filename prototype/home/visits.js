@@ -19,8 +19,14 @@ const Visits = (() => {
     const d = box(), text = el('textarea'), end = el('div', 'end'), copy = button('Copy', async () => { text.select(); try { await navigator.clipboard.writeText(text.value); } catch { document.execCommand('copy'); } copy.textContent = 'Copied'; }); text.readOnly = true; text.rows = 14; text.setAttribute('aria-label', 'All visits');
     text.value = (S.visits || []).map(v => `${when(v.at)} | wanted to open: ${v.want || '-'} | hoped to see: ${v.hope || '-'}`).join('\n') || 'No visits yet. The questions come when you return after more than three hours.'; end.append(copy, button('Close', () => d.close())); d.onclose = null; d.replaceChildren(el('p', '', 'Your visits'), text, end); d.showModal();
   }
+  // everything the test knows, to look into it elsewhere: every plant with its settings day by day and what it felt. Nothing is changed or saved
+  async function data(b) {
+    const text = JSON.stringify({ at: Date.now(), last: S.last, day: DAY, visits: S.visits || [], cases: S.cases.map(c => ({ ...c, plant: Case.pack(c.plant) })), past: S.past }); let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+    b.textContent = ok ? 'Copied' : 'Copying failed'; setTimeout(() => { b.textContent = 'Copy test data'; }, 2000);
+  }
   function start() {
-    document.title = 'Cosmic Garden: slow test'; document.querySelector('h1').textContent = 'Cosmic Garden, slow test'; document.getElementById('bSkip').hidden = true; document.getElementById('bOver').before(button('Visits', list));
+    document.title = 'Cosmic Garden: slow test'; document.querySelector('h1').textContent = 'Cosmic Garden, slow test'; document.getElementById('bSkip').hidden = true; document.getElementById('bOver').before(button('Visits', list), button('Copy test data', e => data(e.currentTarget)));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) arrive(); }); arrive();
   }
   return { start, asking: () => asked };

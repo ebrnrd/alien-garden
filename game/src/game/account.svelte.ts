@@ -4,9 +4,10 @@
 import { World } from 'virtual:engine';
 import { startAgain } from './game.svelte.ts';
 import { starHere } from './journey.ts';
+import { SLOW } from './mode.ts';
 import { say } from '../texts.ts';
 
-const SAVE = 'cosmic-garden-account';
+const SAVE = SLOW ? 'cosmic-garden-slow-account' : 'cosmic-garden-account';
 interface Account {
   email: string;
   username: string;

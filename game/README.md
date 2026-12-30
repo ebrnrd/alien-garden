@@ -42,6 +42,8 @@ How a plant lives follows the wireframe's `grow.js`. On 2026-12-28 sixteen lives
 
 **Online:** `npm run build:online` makes the version for a page of its own, in `dist/online`. Claude puts it online as an artifact to open on a phone (public since 2026-12-28, so Claude asks before changing it): https://claude.ai/artifact/HQw77a6j9FgywzKMYkALBv. It is a copy: it changes only when it is put there again. Each browser has its own game.
 
+**Slow test:** `npm run build:slow` makes the second slow test in `dist/slow` (`npm run dev:slow` shows it): the same game with other rules for care, in real time, with its own save. Its rules are all in `scripts/slow-test.ts`, the rest where `SLOW` (`src/game/mode.ts`) is asked for. The game itself is not changed by it. Online since 2026-12-31 as a private artifact: https://claude.ai/artifact/2CxsF5RiYkcPx2rQY4TLVs. Don't change its rules while the test runs.
+
 ## Next
 All pages are there: laboratory, system, catalogue, diary, garden, completing and naming a plant, the care guide, signing in (only pretended, `src/game/account.svelte.ts`) and the player's menu. The other players are simulated.
 

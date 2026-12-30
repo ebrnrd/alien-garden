@@ -18,6 +18,8 @@ declare module 'virtual:engine' {
     flower?: unknown;
     wants?: Values;
     days?: { grow: number; fruit: number; fade: number };
+    /** Only in the slow test: Case.shoot */
+    shoot?: number;
   }
   /** A plant's life so far, as the care rules keep it */
   export interface Life {
@@ -78,6 +80,8 @@ declare module 'virtual:engine' {
     trouble(c: CaseLife, shape: Shape, hours: number): void;
     pack(life: Life): PackedLife;
     unpack(life: PackedLife): Life;
+    /** Only in the slow test: how far a plant has grown when its shoot can be seen, 0 to 1 */
+    shoot?(shape: Shape): number;
     /** Everything a plant is made of, from any words. The slow test and the guide use it */
     plant(seed: string): Shape;
   };

@@ -8,6 +8,8 @@
   import Switch from '../../components/Switch.svelte';
   import Tray from '../../components/Tray.svelte';
   import { account, remind } from '../../game/account.svelte.ts';
+  import { SLOW } from '../../game/mode.ts';
+  import { testData } from '../../game/slow.svelte.ts';
   import { say } from '../../texts.ts';
 
   interface Props {
@@ -26,6 +28,26 @@
   // Once the account is gone, its name stays until the tray has closed
   const name = account.username;
   const email = account.email;
+
+  // Only in the slow test
+  const COPY = 'Copy test data';
+  let copied = $state(COPY);
+  async function copy() {
+    const text = testData();
+    let ok = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      ok = document.execCommand('copy');
+      area.remove();
+    }
+    copied = ok ? 'Copied' : 'Copying failed';
+    setTimeout(() => (copied = COPY), 2000);
+  }
 
   async function show(next: View) {
     const before = view;
@@ -47,7 +69,7 @@
       <div class="row"><Switch on={account.reminder} onchange={remind}>{say('player.remind')}</Switch></div>
       {@render row(say('player.privacy'), () => show('privacy'), 'privacy')}
       {@render row(say('player.delete'), () => show('delete'), 'delete')}
-      {@render row('For testing', ontest)}
+      {#if SLOW}{@render row(copied, copy)}{:else}{@render row('For testing', ontest)}{/if}
       <div class="buttons"><Button size="large" wide onclick={onleave}>{say('player.signOut')}</Button></div>
     </div>
     <div class={{ open: view === 'privacy' }}>

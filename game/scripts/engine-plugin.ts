@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import type { Numbers } from '../src/game/numbers.ts';
 import { pathOf } from './content-plugin.ts';
+import { slowNumbers, slowRules } from './slow-test.ts';
 
 /** In plant pixels, on each side of the 160 of a case. The slow test has none */
 const ROOM = 40;
@@ -53,14 +54,16 @@ function numbered({ trouble, growing, difficulty, tolerance, grades, rare }: Num
 const withoutNode = (code: string) =>
   code.replace(/if \(typeof module !== 'undefined'(?: && module\.exports)?\) module\.exports = \w+;/g, '').replace(/\brequire\('[^']+'\)/g, 'undefined');
 
-export function engine(): Plugin {
+/** slow: with the rules of the second slow test (slow-test.ts) */
+export function engine(slow = false): Plugin {
   return {
     name: 'cosmic-garden-engine',
     resolveId: (id) => (id in MODULES ? '\0' + id : undefined),
     load(id) {
       const module = id.startsWith('\0') && MODULES[id.slice(1)];
       if (!module) return;
-      const numbers = numbered(JSON.parse(readFileSync(pathOf('numbers'), 'utf8')) as Numbers);
+      const all = JSON.parse(readFileSync(pathOf('numbers'), 'utf8')) as Numbers;
+      const numbers = numbered(slow ? slowNumbers(all) : all);
       const parts = module.files.map((file) => {
         this.addWatchFile(PROTOTYPE + file);
         let code = withoutNode(readFileSync(PROTOTYPE + file, 'utf8'));
@@ -68,6 +71,7 @@ export function engine(): Plugin {
           if (code.split(from).length !== 2) this.error(`A number has moved in ${file}: ${from}`);
           code = code.replace(from, () => to);
         }
+        if (slow) code = slowRules(file, code);
         if (file === 'shared/stem-engine.js' && !code.includes('const CW = 160,')) this.error('The width of a case has moved: give plants their room some other way');
         return `// ---- ${file}\n${code.replace('const CW = 160,', `const CW = ${160 + 2 * ROOM},`)}`;
       });

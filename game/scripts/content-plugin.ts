@@ -11,6 +11,7 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import type { Text } from '../src/texts.ts';
+import { slowNumbers } from './slow-test.ts';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const GROUPS = ['ship', 'seeds', 'plants', 'growing', 'trouble', 'difficulty', 'tolerance', 'grades', 'rare'];
@@ -46,11 +47,13 @@ const MODULE = '\0virtual:content';
 const read = (name: Name) => JSON.stringify(JSON.parse(readFileSync(pathOf(name), 'utf8')));
 /** Without the notes for their author */
 const words = () => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(readFileSync(pathOf('texts'), 'utf8')) as Record<string, Text>).map(([name, { text, one }]) => [name, { text, one }])));
-export function recipes(): Plugin {
+/** slow: with the numbers of the second slow test (slow-test.ts) */
+export function recipes(slow = false): Plugin {
+  const numbers = () => (slow ? JSON.stringify(slowNumbers(JSON.parse(read('numbers')))) : read('numbers'));
   return {
     name: 'cosmic-garden-recipes',
     resolveId: (id) => (id === 'virtual:content' ? MODULE : undefined),
-    load: (id) => (id === MODULE ? `export default ${read('recipes')};\nexport const names = ${read('names')};\nexport const stars = ${read('stars')};\nexport const coming = ${read('coming')};\nexport const numbers = ${read('numbers')};\nexport const texts = ${words()};` : undefined),
+    load: (id) => (id === MODULE ? `export default ${read('recipes')};\nexport const names = ${read('names')};\nexport const stars = ${read('stars')};\nexport const coming = ${read('coming')};\nexport const numbers = ${numbers()};\nexport const texts = ${words()};` : undefined),
     configureServer(server) {
       server.watcher.add(NAMES.map(pathOf));
       server.watcher.on('change', (file) => {

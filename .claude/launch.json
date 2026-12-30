@@ -24,6 +24,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "game"],
       "port": 5173
+    },
+    {
+      "name": "game-slow-test",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:slow", "--prefix", "game"],
+      "port": 5175
     }
   ]
 }

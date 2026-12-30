@@ -10,6 +10,8 @@
   import { account, deleteAccount, signOut } from '../game/account.svelte.ts';
   import { clear, game, isHollow, lay, start, type PlantCase } from '../game/game.svelte.ts';
   import { planetJob, prepare, starJob } from '../engine/heavens.ts';
+  import { SLOW } from '../game/mode.ts';
+  import { visited } from '../game/slow.svelte.ts';
   import { isTravelling, stage, starHere } from '../game/journey.ts';
   import { speciesOf, starOf } from '../game/planets.ts';
   import PlayerTray from './account/PlayerTray.svelte';
@@ -165,7 +167,22 @@
   onMount(() => {
     const stop = start();
     game.at = 0;
-    return stop;
+    if (!SLOW) return stop;
+    // A moment later, once the plants have lived through the time that passed
+    let soon: ReturnType<typeof setTimeout>;
+    const visit = () => {
+      clearTimeout(soon);
+      soon = setTimeout(visited, 5000);
+    };
+    visit();
+    const beat = setInterval(visited, 6e4);
+    document.addEventListener('visibilitychange', visit);
+    return () => {
+      clearInterval(beat);
+      clearTimeout(soon);
+      document.removeEventListener('visibilitychange', visit);
+      stop();
+    };
   });
 </script>
 
@@ -203,7 +220,7 @@
 {#if hand}<SeedTray onclose={() => (hand = false)} onlaid={() => (close(), open('plants'))} onget={get} />{/if}
 {#if tray === 'player'}
   <PlayerTray onclose={() => (tray = undefined)} onleave={() => leave()} ondelete={() => leave(true)} ontest={() => (tray = 'test')} />
-{:else if tray === 'test'}
+{:else if tray === 'test' && !SLOW}
   <TestTray onclose={() => (tray = undefined)} />
 {/if}
 {#if guide}<Guide onclose={() => (guide = false)} />{/if}

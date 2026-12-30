@@ -6,6 +6,7 @@ import { SETTINGS, type Setting, type Settings } from './settings.ts';
 import { arrive, openStars, savedStars, speciesOf, starOf, type SavedStars } from './planets.ts';
 import { examples } from './example.ts';
 import * as life from './life.svelte.ts';
+import { SLOW } from './mode.ts';
 import { say } from '../texts.ts';
 
 export const HOUR = 36e5;
@@ -79,7 +80,7 @@ interface Game {
   seen: string;
 }
 
-const SAVE = 'cosmic-garden-2'; // 1: when water was poured by hand
+const SAVE = SLOW ? 'cosmic-garden-slow' : 'cosmic-garden-2'; // 1: when water was poured by hand
 export const game: Game = $state({ skipped: 0, world: { seed: 0, size: 0, t0: 0 }, next: 1, seeds: [], cases: [], at: 0, past: [], seen: '' });
 /** What the player did in the shared world. World adds to this list itself, so it stays a plain one */
 let log: unknown[] = [];
@@ -235,6 +236,7 @@ export function sync() {
   if (changed) save();
 }
 export function skip(hours: number) {
+  if (SLOW) return;
   game.skipped += hours * HOUR;
   sync();
   save();
@@ -251,6 +253,7 @@ export function startAgain({ size = 50, others = false } = {}) {
   const t = Date.now();
   const { ship, plants } = numbers;
   const stay = ship.stay * DAY;
+  if (SLOW) return startSlow(t, size);
   const leaves = t + Math.min(6 * DAY + 4 * HOUR, stay * 0.45);
   Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - stay - (FIRST - 1) * (stay + ship.travel * HOUR), ...ship, per: plants.perPlayer, most: plants.most }, next: 1, seeds: [], at: 0, past: [], seen: `${FIRST}`, cases: [emptyCase(), emptyCase(), emptyCase()] });
   openWorld([]);
@@ -273,6 +276,19 @@ export function startAgain({ size = 50, others = false } = {}) {
   const known = World.planets(FIRST).flatMap((p) => World.known(FIRST, p))[0];
   if (known) addSeed(known, false);
   game.past = examples((star) => World.planets(star).flatMap((p) => World.known(star, p)), t, () => game.next++);
+  sync();
+  save();
+}
+
+/** The slow test: the ship arrives right now at a star with three planets, and everybody begins there. Nothing grows yet */
+function startSlow(t: number, size: number) {
+  const { ship, plants } = numbers;
+  let star = FIRST;
+  while (starOf(star).planets.length !== 3) star++;
+  const world = { seed: Math.floor(Math.random() * 1e6), size, t0: t - (star - 1) * (ship.stay * DAY + ship.travel * HOUR), ...ship, per: plants.perPlayer, most: plants.most };
+  Object.assign(game, { skipped: 0, world, next: 1, seeds: [], at: 0, past: [], seen: '', cases: [emptyCase(), emptyCase(), emptyCase()] });
+  openWorld([]);
+  World.to(t);
   sync();
   save();
 }

@@ -154,6 +154,28 @@ Set up 2026-12-24. Open `prototype/slow/index.html` with a double-click; no serv
 - It has its own plants, diary and garden. The normal version is unchanged.
 - **To judge after about a week:** is there still curiosity on day four? What was hoped for, and did it come?
 
+### Result
+2026-12-31, from the user's visits and the test data ("Copy test data" on the page), replayed day by day. The replay matches the times of the visits.
+- **User:** the pace felt a bit too slow. All three plants got a D, for growth and for the end, which surprised them: they acted on the signs and saw improvement. They often changed most of the settings the guide suggested.
+- 12 visits: 8 wanted "Yes", 4 "A little", none "No"; the last two "A little".
+- **Left (bulb):** its shoot came out after about 4 days, about 2 with perfect care. Temperature and soil were right on day 2 and moved away again on day 3, while the old signs were still fading (2 to 3 days). Light stayed wrong all along.
+- **Middle (succulent):** four to six signs at once from day 2, each with two or three possible causes. Humidity was moved the wrong way, soil was wrong until day 5.
+- **Right (woody):** from day 3 everything was right except water. With water right it would have been an A, the other two a C.
+- Changes after day 1, net per day: 6 helped, 3 hurt, 4 made no difference.
+
+**Suggested** (Claude, nothing decided): show only the worst one or two problems at a time; let signs fade faster once a setting is right; a shoot within the first day for every plant; 3 to 5 days instead of 3 to 7, and mistakes slow growth less. Water no longer dries by itself in the game.
+
+## The second slow test
+Built 2026-12-31 at the user's request: the real game (`game/`) with the changes suggested above, as a private artifact to open on the phone. Awaits the user's verdict; the game itself keeps its rules until then.
+- **Decided** (user): no way to skip time; it starts as the ship arrives at a star with three planets, with the simulated players.
+- **Only the worst one or two problems show.** The next comes once one of them is solved and has mostly faded. Only a problem that is much worse pushes another aside.
+- **Signs come and go within a day** (24 hours at most to come, 20 to go; before up to 72).
+- **Every shoot is out within about 15 hours,** whatever its type and care. The rest of the growth takes the rest of the days, and the grown plant is the same.
+- **3 to 5 days** instead of 3 to 7. Mistakes slow a plant to three quarters at most, before to half.
+- The grades and the difficulty are as they were.
+- "Copy test data" in the player's menu copies the plants, every change, and what they showed at each visit.
+- Simulated on 60 plants, old and new rules: shoot after at most 86 hours, now 15; all settings right from hour 36, no sign left after 34 hours, now 18; with only the planet's hints 6.1 days, now 4.1. About half of those still get a D: the plants are not easier, only clearer.
+
 ## First feedback
 2026-12-22, from skipping days:
 - Without any hint, leaving the knobs in the middle feels like the best strategy (about two thirds survive that way). Now the planet of origin (above).

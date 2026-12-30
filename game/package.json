@@ -7,6 +7,8 @@
     "dev": "vite --port 5173 --strictPort",
     "build": "vite build",
     "build:online": "vite build --mode online",
+    "dev:slow": "vite --mode slow --port 5175 --strictPort",
+    "build:slow": "vite build --mode slow",
     "preview": "vite preview --port 5174 --strictPort",
     "check:types": "svelte-check --tsconfig ./tsconfig.json",
     "check:design": "node scripts/check-design.mjs"

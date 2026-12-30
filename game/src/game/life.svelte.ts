@@ -6,6 +6,7 @@ import { Case, Grade, Kinds, Life as Rules, Past, PlantView, pose, Signs, type C
 import { SvelteMap } from 'svelte/reactivity';
 import { CASE_WIDTH, dots } from '../engine/pictures.ts';
 import { DAY, HOUR, newDay, type Plant, type PlantCase } from './game.svelte.ts';
+import { SLOW } from './mode.ts';
 import { speciesOf } from './planets.ts';
 
 const FRUIT = 0.2; // this part of the days goes into fruit, if the plant bears any
@@ -60,6 +61,7 @@ function prepared(plant: Plant, shape: Shape) {
   const growing = shape.uplan.none ? 1 : 1 - FRUIT;
   shape.wants = Kinds.wants(plant.key, planet, kin, planet.range);
   shape.days = { grow: all * growing, fruit: all * FRUIT, fade: Math.min(Rules.times(kin.gen, plant.key).fade, Rules.DAYS.herb.fade) };
+  if (SLOW) shape.shoot = Case.shoot!(shape);
   return shape;
 }
 export function pass(c: PlantCase, to: number): 'grown' | 'dead' | undefined {
