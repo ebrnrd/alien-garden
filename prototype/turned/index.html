@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: turned one way</title>
+<!-- Plants turned one way, beside the same plants as they grow without it. Approved 2026-12-30 and in the generator: ../shared/turned.js. docs/game_design.md, "New features for the generator". Works with a double-click. -->
+<style>
+  :root { --ink:#111; --mute:#595959; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; position:sticky; top:0; z-index:1; }
+  h1 { font-size:18px; margin:0; } h2 { font-size:15px; margin:0 0 8px; }
+  button, select { font:inherit; color:var(--ink); border:1px solid #888; background:#fff; border-radius:4px; padding:4px 8px; }
+  button { cursor:pointer; } button:hover { background:#f0f0f0; }
+  label { display:flex; align-items:center; gap:6px; }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  #state { color:var(--mute); }
+  main { padding:14px; display:flex; flex-direction:column; gap:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:10px; }
+  .row button { padding:0 0 6px; border-color:transparent; display:flex; flex-direction:column; align-items:center; overflow:hidden; }
+  .row button:hover { border-color:#888; background:#fff; }
+  canvas { display:block; image-rendering:pixelated; }
+  .row canvas { width:320px; height:320px; }
+  dialog { border:1px solid var(--ink); border-radius:6px; padding:12px; max-width:calc(100vw - 20px); max-height:calc(100vh - 20px); }
+  dialog::backdrop { background:#0006; }
+  dialog .bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin-bottom:8px; }
+  dialog canvas { width:640px; height:640px; cursor:crosshair; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Turned one way</h1>
+  <label>Side <select id="side"><option value="1">right</option><option value="-1">left</option></select></label>
+  <label>What turns <select id="only"><option value="">leaves and branches</option><option value="1">only the leaves</option></select></label>
+  <button id="again">Other plants</button>
+  <span id="state" role="status"></span>
+</header>
+<main id="plants"></main>
+<dialog id="big"><div class="bar"><strong id="bigName"></strong><label>Growth <input type="range" id="grow" min="0.05" max="1" step="0.01" value="1"></label><button id="close">Close</button></div><canvas></canvas></dialog>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="../shared/shut.js"></script>
+<script src="../shared/turned.js"></script>
+<script src="../planets/recipes.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), KINDS = [null, ...Object.keys(Turned.KINDS)], ROWS = 160, only = v => ({ mode: 'always', values: v });
+// leaves and bodies that differ a lot, so it has to work on all of them
+const some = only(['normal', 'many']), BODIES = [
+  ['Large leaves', { body: only(['upright', 'fountain']), leaf: only(['large', 'huge']), amount: only(['few', 'normal']) }], ['Shrub', { body: only(['shrub']), amount: some }], ['Tree', { body: only(['tree']), amount: some }], ['Rosette', { body: only(['rosette']), amount: some }],
+  ['Fleshy rosette', { body: only(['leaf rosette']) }], ['Grass or bulb', { body: only(['tuft', 'bulb']), amount: some }], ['Divided leaves', { body: only(['upright', 'shrub', 'arch']), str: only(['feather', 'fork']), amount: some }], ['Climber', { body: only(['twiner', 'trailing', 'scrambler']), amount: some }],
+  ['Cushion', { body: only(['cushion', 'mat']), amount: some }], ['Tentacles', { body: only(['tentacle']), amount: some }],
+];
+let set = 1, jobs = [], open = null, shown = null; const plants = [];
+const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+function draw(canvas, p0, px, kind, t = 1) { const p = kind ? Turned.plant(p0, kind, +$('side').value, !!$('only').value) : p0, v = PlantView.create(canvas, p, p.plan, { px, rows: ROWS, t }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v); return v; }
+BODIES.forEach(([name], i) => {
+  const box = el('section'), row = el('div'); row.className = 'row'; box.append(el('h2', name), row); $('plants').append(box); plants[i] = { name, row, p: null, views: [] };
+  KINDS.forEach((k, j) => { const b = el('button'), c = el('canvas'); c.width = c.height = 320; b.append(c, el('span', k ? Turned.KINDS[k] : 'As now')); b.onclick = () => plants[i].p && show(plants[i].p, k, name); row.append(b); });
+});
+function fill(same) {
+  jobs = []; plants.forEach((q, i) => { if (!same) jobs.push(() => { q.p = Recipes.grow({ climate: {} }, { name: q.name, rules: BODIES[i][1] }, `turned${set}-${i}`); q.views = []; }); KINDS.forEach((k, j) => jobs.push(() => { q.views[j] = draw(q.row.children[j].firstChild, q.p, 2, k); })); });
+}
+setInterval(() => { if (jobs.length) { try { jobs.shift()(); } catch (e) { console.error(e); } } $('state').textContent = jobs.length ? 'Drawing…' : ''; }, 10);
+$('side').onchange = $('only').onchange = () => fill(true); $('again').onclick = () => { set++; fill(); };
+function show(p, kind, name) { shown = { p, kind }; $('grow').value = 1; $('bigName').textContent = `${name}, ${kind ? Turned.KINDS[kind].toLowerCase() : 'as now'}. Brush it with the cursor`; $('big').showModal(); enlarge(1); }
+function enlarge(t) { if (open) PlantView.unfeel(open); open = draw($('big').querySelector('canvas'), shown.p, 4, shown.kind, t); PlantView.feel(open); }
+$('grow').oninput = () => enlarge(+$('grow').value); $('big').onclose = () => { if (open) PlantView.unfeel(open); open = null; }; $('close').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+fill();
+</script>
+</body>
+</html>

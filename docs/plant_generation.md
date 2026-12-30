@@ -1760,6 +1760,14 @@ A plant can hold its stems in for good (approved by the user 2026-12-30): `p.shu
 - Thick trunks and stems that carry branches stand. A stem that would hit the soil or the glass winds tighter at its tip.
 - Growth, touch, care, signs of trouble and siblings work as on any plant.
 
+### Plants turned one way
+Leaves can all face, and branches all point, the same way for good (approved by the user 2026-12-30): `p.turned` is `{ kind, side, only }`, kind `side`, `up`, `down` or `light`. Worked out by `prototype/shared/turned.js` once the plant is finished, after shut stems; only a recipe asks for it, so no other plant changes.
+
+- A branch turns three quarters of the way, where it starts. Leaves turn at their foot nearly all the way. The trunk and the main stems (`order` 0) stay. Shapes and sizes stay; a branch that would hit the soil or the glass turns less.
+- `light` aims at one spot just outside the upper left corner of the case. `side` (1 right, -1 left) comes from the planet (`Turned.sideOf`: its climate and main colour), so it needs nothing new in saved games.
+- `only`: just the leaves. Always so on shut stems, and in effect on bodies without branches.
+- Growth, touch, care, signs of trouble and siblings work as on any plant.
+
 ## How stems grow
 Drafted 2026-12-22, step 1 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `schedule` and `pose` in `prototype/shared/stem-engine.js`.
 

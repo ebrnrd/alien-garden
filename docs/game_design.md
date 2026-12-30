@@ -471,14 +471,30 @@ How it works:
 |---|---|
 | Hidden looks | not started |
 | Coat | **approved and in the generator** 2026-12-30: wool, hairs, crystals, crust |
-| Turned one way | not started |
+| Turned one way | approved 2026-12-30, in the generator and the recipe tool |
 | Dead parts | skipped for now (user, 2026-12-30) |
 | Shut | **approved and in the generator** 2026-12-30: closed together, curled up |
-| Floats | not started |
+| Floats | second draft on the test page (`prototype/floats/`), awaits verdict |
 
 **Coat: the user's verdict on the first draft** (2026-12-30)
 - **Decided:** on the stems only, in general. Dust is out for now: hard to read, and easily mistaken for a problem of the plant. It was meant for Permanent dust clouds, Constant sandstorms and Volcanic with frequent ashfall.
 - Wool: liked very much; should feel soft to the touch. Hairs: loved; shorter, a different length on each plant, and they should react to the cursor. Crystals: fine, but too many, too big on thin stems, and they flickered. Crust: not liked, too close to crystals and cluttered.
+
+**Floats, second draft** (`prototype/floats/`, 2026-12-30, awaits verdict). Not in the generator. See-through bladders full of gas, in the colours of the stem.
+- User on draft 1: see-through skin only; more shapes, all smooth and rounded; keep tips, along the stems and threads (on the leaves dropped); floats pull the branches up, the opposite of fruit, unless they are too stiff; threads may start at an angle but point almost up near the balloon. Worry: so distinctive that all plants with floats look alike, and maybe only one planet should have them.
+- Shapes: 12, times four skins (plain, ribs, rings, specks). One of each per plant, and its own size, number, spacing and stalks.
+- Pull: the balance that bends stems under fruit (`FruitMove.bend`) with a weight below zero. Thin branches rise, thick ones hardly give. Fruit and floats add up. It grows with the float.
+- Instead of leaves (tried because the user wondered about it): each float stands where a leaf would, so every species keeps its own arrangement.
+- Open: which places stay, and how rare floats are.
+
+**Turned one way, as approved by the user** (2026-12-30, page `prototype/turned/`). In the generator and the recipe tool. It changes only the angle of the leaves and the angle at which the branches point; the trunk and the main stems never move (user). For good, not a movement. Four ways:
+- To one side: branches and leaves point left or right, as if blown by a wind. Up: a narrow, upright crown. Down: the branches weep outwards.
+- Toward the light (asked for by the user): the upper left corner, where the light of the case comes from. Every leaf and branch aims at that one spot, so the angle follows from where it sits: low leaves point steeply up, high ones more to the side.
+- The planet decides left or right, from its climate and main colour, so all its plants agree. It isn't shown or set anywhere yet; labels may decide it later.
+- Two settings under "Body and stems": "Turned one way" and "What turns" (leaves and branches, or only the leaves). Only a recipe asks for it, so existing plants are unchanged.
+- With shut stems only the leaves turn. "Leaves blown" does nothing on a turned plant; whether to remove that setting is open.
+- Toward the light looks almost like a plant that gets too little light (the sign "lean"). The real sign also makes leaves pale, which hardly shows on some plants. Accepted, as with shut stems.
+- Dropped by the user: the whole plant leaning.
 
 **Shut, as approved by the user** (2026-12-30) and built into the generator. Drawn by `prototype/shared/shut.js`, judged on `prototype/shut/`. It changes only the stems and with them the silhouette, never the leaves (user). Two ways, always shut, not a movement:
 - Closed together: stems and branches draw in around the middle, like a closed umbrella. The stems take up about half the width they had.
@@ -501,7 +517,7 @@ All 40 labels gone through on 2026-12-30 (Claude), replacing a first list of eig
 |---|---|---|---|---|---|
 | 1 | **Hidden looks** | Settings for looks that exist but no recipe can ask for: bark and stem surface, stem outline (knotty, warty, ringed), kind of leaf pattern, how leaves bend (cupped, folded, rolled), fleshy leaf shapes, fruit skin (thorns, hairs) and how it opens, where flowers sit, rhythm of growth | 7 | small | yes |
 | 2 | **Coat** | Coat: wool, hairs, crystals or crust along the stems | 15 | medium | yes |
-| 3 | **Turned one way** | Turned one way: leaves face one side, or up or down, and the whole plant can lean with them | 5 | medium | yes |
+| 3 | **Turned one way** | Turned one way: leaves face and branches point to one side, up, down or toward the light; the trunk stays | 5 | medium | yes |
 | 4 | **Shut** | Shut: stems drawn in around the middle, or curled up; the leaves stay as they are. Always shut, without movement | 8 | medium | yes |
 | 5 | **Dead parts** | Dead parts that stay: a skirt of old leaves, dry crusts, bare tips. Has to look different from a sick plant | 8 | medium | yes |
 | 6 | **Floats** | Floats: bladders filled with gas on stems or leaves | 4 | medium | yes |

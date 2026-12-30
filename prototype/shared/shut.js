@@ -1,6 +1,7 @@
 // Shut: plants whose stems are held in for good, which changes their silhouette. Only plants whose recipe asks for it: p.shut = 'together' or 'curled'.
 // Approved by the user on 2026-12-30, on the page ../shut.
 //   plant(p, kind): the same plant held shut (a copy; the plant itself isn't changed)
+//   room, bloom: also for turned plants (turned.js)
 //   put(p, kind): shuts a finished plant for good, once its leaves, flowers and fruit have their places
 // together: the stems and branches draw in around the middle, like a closed umbrella. curled: they wind in.
 // Only the stems change (user, 2026-12-30): the leaves keep their shape and stay open, and ride along on their stem.
@@ -38,7 +39,7 @@ const Shut = (() => {
   function bloom(p, q, ps, old) {
     const f = p.fplan; if (!f || f.none) return;
     q.fplan = { ...f, groups: f.groups.map(g0 => { if (g0.seg < 0) return g0; const i = g0.seg, g = { ...g0, a0: g0.a0 + ps.abs[i] - old.abs[i] }; [g.x, g.y] = g.sp === 'armpit' ? LeafPlan.spot(q, ps, g) : [ps.ex[i], ps.ey[i]];
-      const u = p.uplan && !p.uplan.none ? p.uplan : null, worst = a => { let w = 0; for (const sag of u ? [0, u.sag || 0] : [0]) for (const m of FlowerPlan.members({ groups: [{ ...g, a0: a }] }, sag)) { const fr = u && u.set.get(g.i + ':' + m.j), R = Math.max(f.R * g.mem[m.j].k, fr ? fr.R * Math.max(1, u.down || 1) : 0); w = Math.max(w, m.y + R - GROUND, 2 + R - m.x, m.x + R - CW + 2, 2 + R - m.y); } return w; };
+      const u = p.uplan && !p.uplan.none ? p.uplan : null, worst = a => { let w = 0; for (const sag of u ? [0, u.sag || 0] : [0]) for (const m of FlowerPlan.members({ groups: [{ ...g, a0: a }] }, sag)) { const fr = u && u.set.get(g.i + ':' + m.j), R = Math.max(f.R * g.mem[m.j].k, fr ? fr.R * Math.max(1, u.down || 1) : 0); w = Math.max(w, m.y + R - GROUND, Walls.left() + 2 + R - m.x, m.x + R - Walls.right() + 2, 2 + R - m.y); } return w; };
       let best = g.a0, low = worst(g.a0); for (let d = 0.15; d < PI && low > 0; d += 0.15) for (const s of [1, -1]) { const w = worst(g.a0 + s * d); if (w < low - 0.2) { low = w; best = g.a0 + s * d; } } g.a0 = best; return g; }) };
   }
   function plant(p, kind) {
@@ -48,6 +49,6 @@ const Shut = (() => {
     bloom(p, q, ps, old); return q;
   }
   function put(p, kind) { const { segs, plan, fplan } = plant(p, kind); Object.assign(p, { segs, plan, fplan, shut: kind }); return p; }
-  return { KINDS, plant, put };
+  return { KINDS, plant, put, room, bloom };
 })();
 if (typeof module !== 'undefined') module.exports = Shut;

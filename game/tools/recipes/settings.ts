@@ -45,7 +45,7 @@ const LEAVES = ['amount', 'leaf', 'str', 'outline', 'tip', 'holes', 'edge', 'dec
 const FLOWERS = ['flowers', 'fsize', 'flook'];
 const FRUIT = ['fruits', 'usize', 'ulook'];
 export const PARTS: Record<string, string[]> = {
-  'Body and stems': ['body', 'size', 'stout', 'curve', 'shut', 'taper', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross'],
+  'Body and stems': ['body', 'size', 'stout', 'curve', 'shut', 'turned', 'turnwhat', 'taper', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross'],
   Coat: ['coat', 'coatmuch', 'coatcolour'],
   Leaves: LEAVES,
   Roots: ['roots', 'rdeep', 'rwide', 'rdense', 'hanging'],
@@ -76,6 +76,7 @@ const NOTHING: Record<string, string[]> = {
   arm: ['leaf rosette'],
   coat: ['leaf rosette'],
   shut: ['stilt', 'ladder', 'globe', 'pads', 'balloon stack', 'leaf rosette'], // measured 2026-12-30
+  turnwhat: ['palm-like', 'rosette', 'tuft', 'tentacle', 'globe', 'leaf rosette', 'balloon stack', 'pads', 'column', 'spring', 'woody spring', 'soft spring', 'stilt', ...BULBS, 'lantern', 'periscope'], // the same
   langle: ['periscope'],
   habit: ONE_POINT,
   lflesh: FLESHY,
@@ -91,6 +92,7 @@ const NOTHING: Record<string, string[]> = {
 const WHY: Record<string, string> = {
   coat: 'they have almost no stem',
   shut: 'their stems are too stiff, too short or held in place',
+  turnwhat: 'they have no branches that can turn, so only their leaves do',
   roots: 'they have roots of their own',
   habit: 'their leaves all grow from one point',
   lflesh: 'their leaves are always fleshy',
@@ -133,6 +135,11 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
 
   // no plant has a coat unless its recipe gives it one
   if (key.startsWith('coat') && key !== 'coat' && (!rules.coat?.values.length || left('coat', rules).join() === 'none')) return { off: 'it has no coat' };
+
+  // the same with turning. Stems held in stay so, and leaves that are turned can't be blown as well
+  if (key === 'turnwhat' && (!rules.turned?.values.length || left('turned', rules).join() === 'none')) return { off: "it isn't turned" };
+  if (key === 'turnwhat' && !left('shut', rules).includes('none') && rules.shut?.values.length) return { off: 'its stems are held in, so only its leaves turn' };
+  if (key === 'sway' && rules.turned?.values.length && !left('turned', rules).includes('none')) return { off: `"${SETTINGS.turned.name}" already decides it` };
 
   if (LEAVES.includes(key) && key !== 'amount' && left('amount', rules).join() === 'none' && !bodies.some((b) => KEEP_LEAVES.includes(b))) return { off: 'it has no leaves' };
   if (SHAPES.includes(key) && left('lflesh', rules).join() === 'fleshy') return { off: 'fleshy leaves have shapes of their own' };
