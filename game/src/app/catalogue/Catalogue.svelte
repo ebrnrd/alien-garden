@@ -3,6 +3,7 @@
      The search goes through all stars. On a phone it starts at the star's name, which also leads to the other stars; on a computer it is in the column.
      where: what is open. It is kept by the game's frame, so other pages can open it at a plant or planet. -->
 <script lang="ts" module>
+  import { say } from '../../texts.ts';
   export interface Where {
     star: number;
     /** undefined: all planets */
@@ -139,23 +140,23 @@
     <p class="code">{code}</p>
     {#if everywhere}<p>{star.name}</p>{/if}
     {#if everywhere || !planet}<button type="button" class="planet" onclick={() => choose(n, p)}><Icon name="planet" size="small" /><span>{home.name}</span></button>{/if}
-    <p><span class="quiet">Discovered by</span><br />{discoveredBy(key)}</p>
-    <p><span class="quiet">Grown by</span><br />{grownBy(key)}</p>
+    <p><span class="quiet">{say('people.discoveredBy')}</span><br />{discoveredBy(key)}</p>
+    <p><span class="quiet">{say('people.grownBy')}</span><br />{grownBy(key)}</p>
   </PlantRow>
 {/snippet}
 {#snippet matches()}
   <Grid size={desktop.current ? 'half' : 'large'}>{#each results as key (key)}{@render row(key, true)}{/each}</Grid>
-  {#if !results.length}<p class="nothing">No plant with this name or number</p>{/if}
+  {#if !results.length}<p class="nothing">{say('catalogue.nothing')}</p>{/if}
 {/snippet}
 
 <div class="page" tabindex="-1" bind:this={page}>
   {#if !desktop.current}<TopBar seeds={visitor ? undefined : game.seeds.length} {onseeds} {onplayer}>
     {#if where.words !== undefined}
       <!-- Whoever searches again wants to see the list -->
-      <div class="search" onfocusin={() => (where.plant = undefined)}><SearchField label="Search all plants" bind:value={() => where.words ?? '', look} /></div>
-    {:else}<button type="button" class="star" aria-label="{star.name}, search the catalogue" onclick={() => ((open = false), (where.plant = undefined), (where.words = ''))}>
+      <div class="search" onfocusin={() => (where.plant = undefined)}><SearchField label={say('catalogue.search')} bind:value={() => where.words ?? '', look} /></div>
+    {:else}<button type="button" class="star" aria-label={say('catalogue.openSearch', { name: star.name })} onclick={() => ((open = false), (where.plant = undefined), (where.words = ''))}>
       <Icon name="search" />
-      <span class="words"><span class="name">{star.name}</span><span class="small">{where.star === starHere() && !isTravelling() ? 'Current system' : 'Departed'}</span></span>
+      <span class="words"><span class="name">{star.name}</span><span class="small">{where.star === starHere() && !isTravelling() ? say('catalogue.current') : say('catalogue.departed')}</span></span>
     </button>{/if}
   </TopBar>{/if}
   <div class="body" bind:clientWidth={width} bind:clientHeight={height}>
@@ -163,9 +164,9 @@
       {#if desktop.current}<PlanetColumn star={where.star} planet={where.planet} bind:choosing words={where.words ?? ''} onsearch={look} onchoose={choose} />
       {:else}<Fold bind:open>
         {#snippet summary()}
-          <span class="title">{planet?.name ?? 'All planets'}</span>
-          <span class="count">{found} of {all} plants discovered</span>
-          <ProgressBar value={found} max={all} label="Discovered on {planet?.name ?? 'all planets'}" />
+          <span class="title">{planet?.name ?? say('catalogue.allPlanets')}</span>
+          <span class="count">{say('catalogue.found', { found, all })}</span>
+          <ProgressBar value={found} max={all} label={planet ? say('other.discoveredOn', { name: planet.name }) : say('other.discoveredAll')} />
           {#if planet}
             <span class="tags">
               <Tag filled>{rangeOf(planet)}</Tag>
@@ -178,7 +179,7 @@
       </Fold>{/if}
       <div class="view">
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="list" tabindex="0" role="region" aria-label="Plants" bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
+        <div class="list" tabindex="0" role="region" aria-label={say('catalogue.plants')} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
           {#if searching && desktop.current}{@render matches()}
           {:else if planet || desktop.current}
             <Grid size={desktop.current ? 'half' : 'large'}>
@@ -200,7 +201,7 @@
               {/each}
             </Grid>
           {/if}
-          {#if !searching || !desktop.current}<p class={['end', { line: plants.length }]}>{found === all ? 'All plants discovered' : `${all - found} still undiscovered`}</p>{/if}
+          {#if !searching || !desktop.current}<p class={['end', { line: plants.length }]}>{found === all ? say('catalogue.end') : say('catalogue.left', { count: all - found })}</p>{/if}
           {#if missing.length && !(searching && desktop.current)}
             <ul>
               {#each missing as code (code)}<li>{code}</li>{/each}

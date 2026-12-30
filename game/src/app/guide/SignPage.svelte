@@ -4,6 +4,7 @@
   import SectionLabel from '../../components/SectionLabel.svelte';
   import type { Sign } from '../../game/guide.ts';
   import SignPicture from './SignPicture.svelte';
+  import { say } from '../../texts.ts';
 
   let { sign, wide }: { sign: Sign; wide: boolean } = $props();
 </script>
@@ -12,7 +13,7 @@
   <div class="pair">
     <figure>
       <div class="picture"><SignPicture guide={sign.picture} healthy /></div>
-      <figcaption>Healthy</figcaption>
+      <figcaption>{say('guide.healthy')}</figcaption>
     </figure>
     <figure>
       <div class="picture"><SignPicture guide={sign.picture} /></div>
@@ -20,7 +21,7 @@
     </figure>
   </div>
   <section>
-    <SectionLabel>It could be</SectionLabel>
+    <SectionLabel>{say('guide.causes')}</SectionLabel>
     <ul>
       {#each sign.causes as { name, icon } (name)}<li><Icon name={icon} />{name}</li>{/each}
     </ul>

@@ -8,13 +8,21 @@ import type { OldKind } from 'virtual:engine';
 import { dots } from './pictures.ts';
 
 export type StarHue = 'white' | 'yellow' | 'orange' | 'red' | 'blue';
+/** What a star's picture follows from: keys of Star.SURFACES, BORDERS and REACH */
+export interface StarLook {
+  seed: number;
+  hue: StarHue;
+  surface: string;
+  border: string;
+  reach: string;
+}
 /** What a planet's picture follows from. A number: one of the four old kinds */
 export type PlanetLook = OldKind | { seed: number; climate: Record<string, string>; labels: string[] };
 /** All sizes in dots */
 export type HeavenJob =
   | { what: 'planet'; star: number; planet: number; kind: PlanetLook; size: number }
   /** x, y: where its middle is, also outside the picture. unit: how large its pattern and border are at most */
-  | { what: 'star'; star: number; hue: StarHue; width: number; height: number; x: number; y: number; radius: number; unit: number };
+  | { what: 'star'; look: StarLook; width: number; height: number; x: number; y: number; radius: number; unit: number };
 export type HeavenMessage =
   | { do: 'prepare'; jobs: HeavenJob[] }
   | { do: 'add'; id: number; job: HeavenJob; canvas: OffscreenCanvas } | { do: 'remove'; id: number } | { do: 'mood'; calm: boolean; hidden: boolean };
@@ -29,9 +37,9 @@ export interface StarPlace {
   radius: number;
   unit: number;
 }
-export function starJob(star: number, hue: StarHue, { width, height, x, y, radius, unit }: StarPlace) {
+export function starJob({ seed, hue, surface, border, reach }: StarLook, { width, height, x, y, radius, unit }: StarPlace) {
   const dot = dots(width).size;
-  return { what: 'star' as const, star, hue, width: Math.round(width / dot), height: Math.round(height / dot), x: x / dot, y: y / dot, radius: radius / dot, unit: unit / dot };
+  return { what: 'star' as const, look: { seed, hue, surface, border, reach }, width: Math.round(width / dot), height: Math.round(height / dot), x: x / dot, y: y / dot, radius: radius / dot, unit: unit / dot };
 }
 
 const waiting = new Map<number, () => void>();

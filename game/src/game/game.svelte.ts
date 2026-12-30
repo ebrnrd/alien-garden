@@ -1,17 +1,17 @@
 // Everything the player has, and everything they can do. The pages only read `game` and call the functions here.
 // How plants grow is in life.svelte.ts. What all players share comes from World, where a server will stand one day.
-import { names } from 'virtual:content';
+import { names, numbers } from 'virtual:content';
 import { World, type Mark, type PackedLife, type Values } from 'virtual:engine';
 import { SETTINGS, wetness, type Setting, type Settings } from './settings.ts';
 import { arrive, openStars, savedStars, speciesOf, starOf, type SavedStars } from './planets.ts';
 import { examples } from './example.ts';
 import * as life from './life.svelte.ts';
+import { say } from '../texts.ts';
 
 export const HOUR = 36e5;
 export const DAY = 24 * HOUR;
-const STAY = 14 * DAY; // how long the ship stays at a star; the next one is an hour away
 const FIRST = 3; // a new game starts at this star, so there is something to find already
-export const MOST_SEEDS = 3;
+export const MOST_SEEDS = numbers.seeds.held;
 
 export interface Seed {
   id: number;
@@ -68,7 +68,8 @@ export interface PlantCase {
 interface Game {
   /** How far the clock was put forward, for testing */
   skipped: number;
-  world: { seed: number; size: number; t0: number };
+  /** Days of stay, late and vote, hours of travel, and per and most, as in numbers.ts: kept, so changing them never changes the past. Missing in older games: 14, 4, 4, 1, 1 and 750 */
+  world: { seed: number; size: number; t0: number; stay?: number; travel?: number; late?: number; vote?: number; per?: number; most?: number };
   next: number;
   seeds: Seed[];
   cases: PlantCase[];
@@ -94,7 +95,7 @@ export const newDay = (c: PlantCase): Day => ({ before: { ...c.settings }, after
 // ---- what is known about a plant or a seed. Read again as time passes, because others discover and name plants too
 /** Taken as an unknown one, and nobody has discovered it since */
 export const isSecret = (x: { key: string; unknown: boolean }) => (void clock.now, x.unknown && !World.since(x.key));
-export const nameOf = (x: { key: string; unknown: boolean }) => (void clock.now, isSecret(x) || (x.unknown && !World.name(x.key)) ? 'Unknown' : World.name(x.key) || 'Unnamed');
+export const nameOf = (x: { key: string; unknown: boolean }) => (void clock.now, isSecret(x) || (x.unknown && !World.name(x.key)) ? say('people.unknown') : World.name(x.key) || say('people.unnamed'));
 export const isHere = (key: string) => speciesOf(key).n === World.starAt(clock.now);
 /** The day it is in, from 1. After its end: how many days it lived */
 export const dayOf = (plant: Plant) => Math.max(1, Math.ceil(plant.hours / 24 - 1e-6));
@@ -214,7 +215,7 @@ export function pour(c: PlantCase, seconds: number) {
   if (c.stage === 'growing') life.feelWater(c);
 }
 export function poured(c: PlantCase) {
-  note(c, 'water', 'Watered');
+  note(c, 'water', say('settings.watered'));
   sync();
   save();
 }
@@ -261,8 +262,10 @@ export function startAgain({ size = 50, others = false } = {}) {
   life.forgetAll();
   openStars({ old: 0, made: {}, ...(others && { seed: Math.floor(Math.random() * 1e6) }) });
   const t = Date.now();
-  const leaves = t + 6 * DAY + 4 * HOUR;
-  Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - STAY - (FIRST - 1) * (STAY + HOUR) }, next: 1, seeds: [], at: 0, past: [], seen: `${FIRST}`, cases: [emptyCase(), emptyCase(), emptyCase()] });
+  const { ship, plants } = numbers;
+  const stay = ship.stay * DAY;
+  const leaves = t + Math.min(6 * DAY + 4 * HOUR, stay * 0.45);
+  Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - stay - (FIRST - 1) * (stay + ship.travel * HOUR), ...ship, per: plants.perPlayer, most: plants.most }, next: 1, seeds: [], at: 0, past: [], seen: `${FIRST}`, cases: [emptyCase(), emptyCase(), emptyCase()] });
   openWorld([]);
   World.to(t);
   const left = World.planets(FIRST).flatMap((p) => World.undiscovered(FIRST, p));
@@ -307,7 +310,7 @@ export function start(): () => void {
     const { log: done = [], stars, ...rest } = saved;
     Object.assign(game, { seen: '' }, rest);
     // Saved before planets were made by rule: the stars until now stay as they were
-    openStars(stars ?? { old: Math.floor((now() - game.world.t0) / (STAY + HOUR)) + 1, made: {} });
+    openStars(stars ?? { old: Math.floor((now() - game.world.t0) / ((game.world.stay ?? 14) * DAY + (game.world.travel ?? 1) * HOUR)) + 1, made: {} });
     openWorld(done);
     sync();
   } else startAgain();

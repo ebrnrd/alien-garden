@@ -5,6 +5,7 @@
   import { discovered } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
   import PlanetSummary from './PlanetSummary.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     star: number;
@@ -18,14 +19,14 @@
   const planet = $derived(starOf(star).planets[index]);
   const { found, all } = $derived(discovered(star, index));
   // If there is nothing to get, the button says why
-  const why = $derived(found === all ? 'All discovered' : game.seeds.length >= MOST_SEEDS ? `You hold ${MOST_SEEDS} seeds` : canTake(index) ? '' : 'None left to take');
+  const why = $derived(found === all ? say('system.allFound') : game.seeds.length >= MOST_SEEDS ? say('seeds.full', { count: MOST_SEEDS }) : canTake(index) ? '' : say('system.noneLeft'));
 </script>
 
 <section aria-label={planet.name}>
   <PlanetSummary {planet} {found} {all} large />
   <div class="buttons">
-    <Button size="large" wide disabled={!!why} onclick={ontake}>{why || 'Get undiscovered seed'}</Button>
-    <Button size="large" look="text" wide onclick={onchoose}>Get already discovered seed</Button>
+    <Button size="large" wide disabled={!!why} onclick={ontake}>{why || say('system.unknownSeed')}</Button>
+    <Button size="large" look="text" wide onclick={onchoose}>{say('system.knownSeed')}</Button>
   </div>
 </section>
 

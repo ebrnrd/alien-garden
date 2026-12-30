@@ -4,5 +4,47 @@
     "2": 35,
     "3": 65,
     "4": 20
-  }
+  },
+  "kinds": [
+    {
+      "id": "orange",
+      "name": "Orange dwarf",
+      "hue": "orange",
+      "brightness": [
+        0.4,
+        0.75
+      ],
+      "often": 25
+    },
+    {
+      "id": "yellow",
+      "name": "Yellow star",
+      "hue": "yellow",
+      "brightness": [
+        0.8,
+        1.5
+      ],
+      "often": 25
+    },
+    {
+      "id": "red",
+      "name": "Red dwarf",
+      "hue": "red",
+      "brightness": [
+        0.15,
+        0.35
+      ],
+      "often": 25
+    },
+    {
+      "id": "white",
+      "name": "White star",
+      "hue": "white",
+      "brightness": [
+        1.8,
+        3.2
+      ],
+      "often": 25
+    }
+  ]
 }

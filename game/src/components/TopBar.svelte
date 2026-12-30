@@ -4,6 +4,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import SquareButton from './SquareButton.svelte';
+  import { say } from '../texts.ts';
 
   interface Props {
     seeds?: number;
@@ -16,10 +17,10 @@
 </script>
 
 <header>
-  {#if seeds !== undefined}<SquareButton icon="seeds" label="Seeds" badge={seeds} onclick={onseeds} />{/if}
+  {#if seeds !== undefined}<SquareButton icon="seeds" label={say('menu.seeds')} badge={seeds} onclick={onseeds} />{/if}
   <div class={{ balanced: aside }}>{@render children?.()}</div>
   {@render aside?.()}
-  {#if seeds !== undefined}<SquareButton icon="player" label="Player" onclick={onplayer} />{/if}
+  {#if seeds !== undefined}<SquareButton icon="player" label={say('menu.player')} onclick={onplayer} />{/if}
 </header>
 
 <style>

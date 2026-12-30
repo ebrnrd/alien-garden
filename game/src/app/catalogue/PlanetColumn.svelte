@@ -10,6 +10,7 @@
   import { discovered, discoveredAll, isTravelling, starHere } from '../../game/journey.ts';
   import { distanceOf, rangeOf, starOf } from '../../game/planets.ts';
   import StarList from './StarList.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     star: number;
@@ -31,22 +32,22 @@
 {#snippet summary(name: string, { found, all }: { found: number; all: number })}
   <span class="words">
     <span>{name}</span>
-    <span class="count">{found} of {all} plants discovered</span>
-    <ProgressBar value={found} max={all} label="Discovered on {name}" />
+    <span class="count">{say('catalogue.found', { found, all })}</span>
+    <ProgressBar value={found} max={all} label={say('other.discoveredOn', { name })} />
   </span>
 {/snippet}
 
 <div class="column">
   <button type="button" class="star" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>
-    <span><span class="name">{name}</span><span class="small">{star === starHere() && !isTravelling() ? 'Current system' : 'Departed'}</span></span>
+    <span><span class="name">{name}</span><span class="small">{star === starHere() && !isTravelling() ? say('catalogue.current') : say('catalogue.departed')}</span></span>
     <span class={['arrow', { choosing }]}><Icon name="down" /></span>
   </button>
   {#if choosing}
     <div class="stars" in:dissolve={{ time: 'quick' }}><StarList {star} onchoose={(star) => onchoose(star)} /></div>
   {:else}
-    <div class="planets" role="group" aria-label="Planets" in:dissolve={{ time: 'quick' }}>
+    <div class="planets" role="group" aria-label={say('catalogue.planets')} in:dissolve={{ time: 'quick' }}>
       <button type="button" class={['all', { 'on-black': !searching && planet === undefined }]} aria-pressed={!searching && planet === undefined} onclick={() => onchoose(star)}>
-        <span class="line"><span class="picture"><span class="number">{planets.length}</span></span>{@render summary('All planets', discoveredAll(star))}</span>
+        <span class="line"><span class="picture"><span class="number">{planets.length}</span></span>{@render summary(say('catalogue.allPlanets'), discoveredAll(star))}</span>
       </button>
       {#each planets as x, i (x.name)}
         <button type="button" class={{ 'on-black': !searching && i === planet }} aria-pressed={!searching && i === planet} onclick={() => onchoose(star, i)}>
@@ -63,7 +64,7 @@
       {/each}
     </div>
   {/if}
-  <div class="search"><SearchField label="Search all plants" bind:value={() => words, onsearch} /></div>
+  <div class="search"><SearchField label={say('catalogue.search')} bind:value={() => words, onsearch} /></div>
 </div>
 
 <style>

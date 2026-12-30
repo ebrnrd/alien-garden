@@ -16,6 +16,7 @@
   import { Playback } from '../diary/playback.svelte.ts';
   import TryPage from '../diary/TryPage.svelte';
   import Naming from './Naming.svelte';
+  import { say } from '../../texts.ts';
 
   let { plant: id, onend }: { plant: number; onend: (garden: boolean) => void } = $props();
 
@@ -84,7 +85,7 @@
   }
 </script>
 
-<Screen label="Your plant is complete" oncancel={() => part !== 'over' && finish()}>
+<Screen label={say('finish.title')} oncancel={() => part !== 'over' && finish()}>
   <div class="page" bind:clientWidth={width} bind:clientHeight={height}>
     {#if width && !naming}
       <div class="life" bind:this={cover}>
@@ -95,12 +96,12 @@
         {#if part === 'over'}
           <footer class={['on-grey', { beside }]} in:rise out:dissolve|global>
             <div>
-              <Button size="large" wide onclick={() => choose(false)}>Add to the garden</Button>
-              <Button size="large" look="text" wide onclick={() => choose(true)}>Only keep it in the diary</Button>
+              <Button size="large" wide onclick={() => choose(false)}>{say('finish.garden')}</Button>
+              <Button size="large" look="text" wide onclick={() => choose(true)}>{say('finish.diary')}</Button>
             </div>
           </footer>
         {/if}
-        {#if part !== 'over'}<button type="button" class="skip" aria-label="Skip to the end" onclick={finish}></button>{/if}
+        {#if part !== 'over'}<button type="button" class="skip" aria-label={say('finish.skip')} onclick={finish}></button>{/if}
       </div>
     {:else if naming}
       <Naming species={plant.key} look={one.look} discovery from={naming.from} image={naming.image} {width} {height} onend={() => onend(naming!.garden)} />

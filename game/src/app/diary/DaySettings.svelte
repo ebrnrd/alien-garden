@@ -4,11 +4,12 @@
   import type { IconName } from '../../design/icons.ts';
   import type { Day } from '../../game/game.svelte.ts';
   import { SETTINGS, type Setting } from '../../game/settings.ts';
+  import { say } from '../../texts.ts';
 
   let { day, large = false }: { day: Day; large?: boolean } = $props();
   type Row = Setting | 'water';
   const ROWS: Row[] = ['temperature', 'light', 'water', 'humidity', 'soil'];
-  const about = (row: Row): { name: string; icon: IconName } => (row === 'water' ? { name: 'Water', icon: 'water' } : SETTINGS[row]);
+  const about = (row: Row): { name: string; icon: IconName } => (row === 'water' ? { name: say('settings.water'), icon: 'water' } : SETTINGS[row]);
   function value(row: Row) {
     if (row === 'water') return day.water;
     const { show } = SETTINGS[row];
@@ -22,7 +23,7 @@
 
 <div class={['settings', { large }]}>
   {#if open && edits}
-    <button type="button" class="row" aria-label="Back to all settings" onclick={() => (open = undefined)}><Icon name="back" size="small" /><span>{about(open).name}</span></button>
+    <button type="button" class="row" aria-label={say('diary.allSettings')} onclick={() => (open = undefined)}><Icon name="back" size="small" /><span>{about(open).name}</span></button>
     <ul>
       {#each edits as { at, from, text }}<li><span class="quiet">{clock(at)}</span><span>{from ? `${from} → ${text}` : text}</span></li>{/each}
     </ul>

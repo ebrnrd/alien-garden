@@ -3,6 +3,7 @@
 import { names } from 'virtual:content';
 import { World } from 'virtual:engine';
 import { clock, DAY, game, HOUR, now, save } from './game.svelte.ts';
+import { say } from '../texts.ts';
 
 export const WORDS = names;
 
@@ -22,7 +23,7 @@ export function timeLeft(species: string): string {
   const left = World.lastVote(species) - clock.now;
   if (left === Infinity) return '';
   const hours = Math.max(1, Math.ceil(left / HOUR));
-  return left > DAY ? `Final in ${Math.ceil(left / DAY)} days` : `Final in ${hours} hour${hours > 1 ? 's' : ''}`;
+  return left > DAY ? say('naming.days', { count: Math.ceil(left / DAY) }) : say('naming.hours', { count: hours });
 }
 
 function tell(what: 'vote' | 'propose', species: string, name: string) {

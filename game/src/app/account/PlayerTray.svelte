@@ -8,6 +8,7 @@
   import Switch from '../../components/Switch.svelte';
   import Tray from '../../components/Tray.svelte';
   import { account, remind } from '../../game/account.svelte.ts';
+  import { say } from '../../texts.ts';
 
   interface Props {
     onclose: () => void;
@@ -19,7 +20,7 @@
   let { onclose, onleave, ondelete, ontest }: Props = $props();
 
   type View = 'menu' | 'privacy' | 'delete';
-  const TITLES: Record<View, string | undefined> = { menu: undefined, privacy: 'Privacy', delete: 'Delete your account?' };
+  const TITLES: Record<View, string | undefined> = { menu: undefined, privacy: say('player.privacy'), delete: say('player.deleteTitle') };
   let view: View = $state('menu');
   let views: HTMLElement;
   // Once the account is gone, its name stays until the tray has closed
@@ -42,23 +43,23 @@
 <Tray title={TITLES[view] ?? name} side="right" {onclose}>
   <div class="views" bind:this={views}>
     <div class={{ open: view === 'menu' }}>
-      <Fact name="Email" value={email} />
-      <div class="row"><Switch on={account.reminder} onchange={remind}>Email me when a new star system arrives</Switch></div>
-      {@render row('Privacy', () => show('privacy'), 'privacy')}
-      {@render row('Delete account', () => show('delete'), 'delete')}
+      <Fact name={say('player.email')} value={email} />
+      <div class="row"><Switch on={account.reminder} onchange={remind}>{say('player.remind')}</Switch></div>
+      {@render row(say('player.privacy'), () => show('privacy'), 'privacy')}
+      {@render row(say('player.delete'), () => show('delete'), 'delete')}
       {@render row('For testing', ontest)}
-      <div class="buttons"><Button size="large" wide onclick={onleave}>Sign out</Button></div>
+      <div class="buttons"><Button size="large" wide onclick={onleave}>{say('player.signOut')}</Button></div>
     </div>
     <div class={{ open: view === 'privacy' }}>
-      <p>This is a test version. The game sends nothing: your email address, your username and your plants stay in this browser.</p>
-      <p>Once people play together, others will see your username, the plants you completed, and the names you propose for plants. Never your email address.</p>
-      <div class="buttons"><Button size="large" wide onclick={() => show('menu')}>Back</Button></div>
+      <p>{say('player.privacyTest')}</p>
+      <p>{say('player.privacyLater')}</p>
+      <div class="buttons"><Button size="large" wide onclick={() => show('menu')}>{say('player.back')}</Button></div>
     </div>
     <div class={{ open: view === 'delete' }}>
-      <p>Your email address, your username, your seeds, and all plants in your cases, diary and garden are deleted. This can't be undone.</p>
+      <p>{say('player.deleteText')}</p>
       <div class="buttons">
-        <Button size="large" wide onclick={() => show('menu')}>Keep my account</Button>
-        <Button size="large" look="text" wide onclick={ondelete}>Delete it for good</Button>
+        <Button size="large" wide onclick={() => show('menu')}>{say('player.keep')}</Button>
+        <Button size="large" look="text" wide onclick={ondelete}>{say('player.sure')}</Button>
       </div>
     </div>
   </div>

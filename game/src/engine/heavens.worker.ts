@@ -27,8 +27,6 @@ const KINDS: { climate: Record<'temp' | 'water' | 'hum' | 'light', string>; labe
   { climate: { temp: 'mild', water: 'dry', hum: 'moderate', light: 'bright' }, labels: ['light', 'winds'] },
   { climate: { temp: 'cold', water: 'moderate', hum: 'humid', light: 'deep shade' }, labels: ['locked', 'winds', 'fog'] },
 ];
-/** The star the user drew with */
-const DRAWN = { seed: 7, surface: 'grains', border: 'rings', reach: 'medium' };
 
 function make(job: HeavenJob): Moving {
   const key = JSON.stringify(job);
@@ -39,7 +37,7 @@ function make(job: HeavenJob): Moving {
       const [about, seed] = typeof kind === 'number' ? [KINDS[kind], job.star * 13 + job.planet * 5] : [kind, kind.seed];
       view = Planet.view(PlanetRules.propose({ ...about, colour: 'hint' }, seed, 1)[0].spec, job.size, 512);
     }
-    else view = Star.view({ ...(job.star === 3 ? DRAWN : Star.random(job.star * 7 + 1)), hue: job.hue }, job.width, job.height, job.x, job.y, job.radius, job.unit);
+    else view = Star.view({ ...job.look }, job.width, job.height, job.x, job.y, job.radius, job.unit);
   }
   // The latest one goes to the end, the oldest one is forgotten
   views.delete(key);

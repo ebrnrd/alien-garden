@@ -5,6 +5,7 @@
   import { clock, DAY } from '../../game/game.svelte.ts';
   import { discoveredAll, leavesAt, playersAboard } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
+  import { say } from '../../texts.ts';
 
   let { star, onenter }: { star: number; onenter: () => void } = $props();
   const { away, kind, planets } = $derived(starOf(star));
@@ -13,14 +14,14 @@
 
 <section>
   <div>
-    <Fact name="Planets" value={String(planets.length)} />
-    <Fact name="Plants to discover" value={String(discoveredAll(star).all)} />
-    <Fact name="Distance travelled" value="{away.toFixed(1)} light years" />
-    <Fact name="Star" value={kind} />
-    <Fact name="Players aboard" value={playersAboard().toLocaleString('en')} />
-    <Fact name="Departure in" value="{days} {days === 1 ? 'day' : 'days'}" />
+    <Fact name={say('system.planets')} value={String(planets.length)} />
+    <Fact name={say('system.plants')} value={String(discoveredAll(star).all)} />
+    <Fact name={say('system.distance')} value={say('system.lightYears', { distance: away.toFixed(1) })} />
+    <Fact name={say('system.star')} value={kind} />
+    <Fact name={say('system.players')} value={playersAboard().toLocaleString('en')} />
+    <Fact name={say('system.departure')} value={say('system.days', { count: days })} />
   </div>
-  <Button size="large" wide onclick={onenter}>See the system</Button>
+  <Button size="large" wide onclick={onenter}>{say('system.enter')}</Button>
 </section>
 
 <style>

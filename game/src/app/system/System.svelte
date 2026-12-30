@@ -21,6 +21,7 @@
   import PlanetPanel from './PlanetPanel.svelte';
   import PlanetSummary from './PlanetSummary.svelte';
   import Welcome from './Welcome.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     focus: number | undefined;
@@ -211,7 +212,7 @@
             <button
               type="button"
               class="hit"
-              aria-label="{planet.name}, {discovered(shown, i).found} of {discovered(shown, i).all} discovered"
+              aria-label={say('system.planet', { name: planet.name, ...discovered(shown, i) })}
               style:left="{plan.wide ? spot.x - broad / 2 : 0}px"
               style:top="{from}px"
               style:width="{broad}px"
@@ -224,7 +225,7 @@
     </div>
     <!-- During the short moments of the journey it already waits underneath -->
     {#if scene !== 'travel'}<div class="star" style:transform="translateY({starPlace}px)">
-      <StarPicture star={edgeOf} hue={starOf(edgeOf).hue} {...starIn(plan)} />
+      <StarPicture look={starOf(edgeOf).look} {...starIn(plan)} />
     </div>{/if}
     {#if scene === 'map'}
       {#if focus !== undefined}
@@ -235,7 +236,7 @@
             <button type="button" class="hit" aria-label={star.planets[focus + by].name} style:left="{by < 0 ? 0 : width / 2 + disc}px" style:top="{here.y - disc}px" style:width="{width / 2 - disc}px" style:height="{2 * disc}px" onclick={() => (focus! += by)}></button>
           {/if}
         {/each}
-        <button type="button" class="hit round" aria-label="All plants of {star.planets[focus].name}" style:left="{width / 2 - disc}px" style:top="{here.y - disc}px" style:width="{2 * disc}px" style:height="{2 * disc}px" onclick={() => onplants(focus!)}></button>
+        <button type="button" class="hit round" aria-label={say('system.allPlants', { name: star.planets[focus].name })} style:left="{width / 2 - disc}px" style:top="{here.y - disc}px" style:width="{2 * disc}px" style:height="{2 * disc}px" onclick={() => onplants(focus!)}></button>
       {/if}
       <!-- All three panels are there, so that they can be swiped, and their height is known before one is needed -->
       {#each star.planets as planet, i (planet.name)}
@@ -249,7 +250,7 @@
         </div>
       {/each}
       {#if focus !== undefined}
-        <div class={['back', { beside: desktop.current, sliding }]} style:top={desktop.current ? `${height - (panels[focus] ?? 0)}px` : undefined} in:dissolve out:dissolve={{ time: 'quick' }}><Button look="outline" icon="back" onclick={() => (focus = undefined)}>System</Button></div>
+        <div class={['back', { beside: desktop.current, sliding }]} style:top={desktop.current ? `${height - (panels[focus] ?? 0)}px` : undefined} in:dissolve out:dissolve={{ time: 'quick' }}><Button look="outline" icon="back" onclick={() => (focus = undefined)}>{say('system.back')}</Button></div>
       {/if}
     {:else if scene === 'welcome'}
       <div class="welcome" style:top="{plan.edge + LOWER}px" in:dissolve out:dissolve={{ time: 'quick' }}><Welcome star={shown} onenter={see} /></div>
@@ -262,10 +263,10 @@
     {#if !desktop.current}<TopBar seeds={game.seeds.length} {onseeds} {onplayer} />{/if}
     {#if width && !journey}
       <div class={['title', { near: focus !== undefined }]} style:top="{scene === 'welcome' ? plan.edge + LOWER - 150 : focus === undefined ? plan.edge - 110 : plan.near - 65}px">
-        {#if scene === 'welcome'}<p out:dissolve={{ time: 'quick' }}>Welcome to</p>{/if}
+        {#if scene === 'welcome'}<p out:dissolve={{ time: 'quick' }}>{say('system.welcome')}</p>{/if}
         <h1>{star.name}</h1>
         {#if scene === 'map' && focus === undefined}
-          <div in:dissolve out:dissolve={{ time: 'quick' }}><Countdown to={leavesAt()} days label="until departure" /></div>
+          <div in:dissolve out:dissolve={{ time: 'quick' }}><Countdown to={leavesAt()} days label={say('system.untilDeparture')} /></div>
         {/if}
       </div>
     {/if}

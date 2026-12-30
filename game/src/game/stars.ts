@@ -2,11 +2,12 @@
 // The game asks when the ship arrives and saves the answer. The recipe tool (tools/recipes) shows the same stars before that.
 //   planetsOf(source, 5): its planets, from the nearest to its star to the furthest
 //   nameStars(source, 5, done): the names of all stars up to this one
-//   hardOf(climate), madeOf(planet, 3): how hard a planet's plants are, and what the plant with this number follows from
+//   sunOf(source, 5): the star itself: its kind, its brightness and what it looks like
+//   hardOf(climate, by), madeOf(planet, 3, by) (by: numbers.difficulty.far): how hard a planet's plants are, and what the plant with this number follows from
 import type { Made, Rule } from 'virtual:engine';
-import { PlanetRules } from 'virtual:heavens';
-import type { StarHue } from '../engine/heavens.ts';
-import { climateFor, countOf, hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Content, type Shared, type StarRules } from './making.ts';
+import { PlanetRules, Star } from 'virtual:heavens';
+import type { StarLook } from '../engine/heavens.ts';
+import { climateFor, countOf, hueOf, kindsOf, labelsOn, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Content, type Shared, type StarKind, type StarRules } from './making.ts';
 import { nextSet, wordsOf, type Names, type NameSet } from './naming.ts';
 
 /** A planet as it is saved, with everything its plants follow from */
@@ -25,6 +26,13 @@ export interface SavedPlanet {
   /** What all its plants have in common, if anything */
   shared?: Shared | null;
 }
+/** The star itself, as it is saved */
+export interface Sun {
+  kind: string;
+  /** In Suns */
+  brightness: number;
+  look: StarLook;
+}
 /** set: the names it had before the author changed some, so the list knows that it was given out */
 export type StarNames = NameSet & { set?: NameSet };
 
@@ -37,15 +45,18 @@ export interface PlanetChoice {
   /** Only the levels that were chosen. One that the labels don't allow is left out */
   climate?: Climate;
 }
+/** kind: its id. The others: keys of Star.SURFACES, BORDERS and REACH */
+export type SunChoice = Partial<Record<'kind' | 'surface' | 'border' | 'reach', string>>;
 export interface StarChoice {
   again?: number;
   name?: string;
   /** How many planets */
   count?: number;
+  sun?: SunChoice;
   /** By slot */
   planets?: Record<string, PlanetChoice>;
   /** Exactly like this, whatever becomes of labels, recipes, names and rules */
-  kept?: { names: StarNames; planets: SavedPlanet[] };
+  kept?: { names: StarNames; planets: SavedPlanet[]; sun: Sun };
 }
 /** content/coming.json: by the number of the star */
 export type Coming = Record<string, StarChoice>;
@@ -57,13 +68,6 @@ export interface Source {
   coming: Coming;
 }
 
-/** The kinds of stars. They take turns. brightness: in Suns */
-export const STARS: { brightness: number; kind: string; hue: StarHue }[] = [
-  { brightness: 0.6, kind: 'Orange dwarf', hue: 'orange' },
-  { brightness: 1.1, kind: 'Yellow star', hue: 'yellow' },
-  { brightness: 0.3, kind: 'Red dwarf', hue: 'red' },
-  { brightness: 2.4, kind: 'White star', hue: 'white' },
-];
 const LIGHT: Record<string, number> = { 'deep shade': 13, partial: 36, bright: 62, blazing: 84 };
 
 /** Always the same number from 0 to 1 for the same words */
@@ -75,6 +79,32 @@ function hash(words: string) {
 }
 const again = (times?: number) => (times ? `:again${times}` : '');
 const copy = <T>(what: T): T => JSON.parse(JSON.stringify(what)) as T;
+
+/** A star of this kind. from: what its chances follow from */
+export function sunLike(kind: StarKind, from: string, own: SunChoice = {}): Sun {
+  const pick = (what: 'surface' | 'border' | 'reach', all: Record<string, string>, may?: string[]) => {
+    const chosen = own[what];
+    if (chosen && chosen in all) return chosen;
+    const list = may?.filter((key) => key in all) ?? [];
+    const keys = list.length ? list : Object.keys(all);
+    return keys[Math.floor(hash(`${from}:${what}`) * keys.length)];
+  };
+  const [low, high] = kind.brightness;
+  return {
+    kind: kind.name,
+    brightness: +(low + (high - low) * hash(`${from}:brightness`)).toFixed(2),
+    look: { seed: Math.floor(1e6 * hash(`${from}:look`)), hue: kind.hue, surface: pick('surface', Star.SURFACES, kind.surfaces), border: pick('border', Star.BORDERS, kind.borders), reach: pick('reach', Star.REACH, kind.reaches) },
+  };
+}
+export function sunOf({ rules, coming }: Source, n: number): Sun {
+  const { kept, sun: own = {}, again: times } = coming[n] ?? {};
+  if (kept) return copy(kept.sun);
+  const from = `${rules.seed}:${n}${again(times)}:sun`;
+  const all = kindsOf(rules).filter(({ chance }) => chance > 0);
+  let luck = hash(`${from}:kind`);
+  const kind = rules.kinds.find(({ id }) => id === own.kind) ?? (all.find(({ chance }) => (luck -= chance) < 0) ?? all.at(-1)!).kind;
+  return sunLike(kind, from, own);
+}
 
 export function planetsOf({ content, rules, coming }: Source, n: number): SavedPlanet[] {
   const star = coming[n] ?? {};
@@ -130,17 +160,17 @@ export function nameStars(source: Source, upTo: number, done: Record<number, Sta
 }
 
 /** 1 to 5: the further its climate from the middle, the harder. How picky its plants are follows from it (levelTolerance in plant-gen.js) */
-export function hardOf(climate: Climate): number {
+export function hardOf(climate: Climate, by: number): number {
   const far = Object.entries(climate).reduce((sum, [what, level]) => {
     const { values } = PlanetRules.CLIMATE[what];
     return sum + Math.abs((2 * values.indexOf(level)) / (values.length - 1) - 1);
   }, 0);
-  return Math.max(1, Math.min(5, Math.round(far * 1.35)));
+  return Math.max(1, Math.min(5, Math.round(far * by)));
 }
 /** The recipe that the plant with this number (from 0) follows, or null where only the climate decides */
 export const followedBy = ({ seed, recipes, share }: SavedPlanet, number: number) => recipeOf(recipes, share, `plants-${seed}`, number);
 /** What the plant with this number follows from */
-export function madeOf(planet: SavedPlanet, number: number): Exclude<Made, number> {
+export function madeOf(planet: SavedPlanet, number: number, by: number): Exclude<Made, number> {
   const { seed, climate, shared = null, hue } = planet;
-  return { seed: `${seed}-${number}`, climate, rules: together(shared, followedBy(planet, number)?.rules ?? null), hard: hardOf(climate), ...(hue !== undefined && { hue }) };
+  return { seed: `${seed}-${number}`, climate, rules: together(shared, followedBy(planet, number)?.rules ?? null), hard: hardOf(climate, by), ...(hue !== undefined && { hue }) };
 }

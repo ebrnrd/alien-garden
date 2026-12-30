@@ -10,6 +10,7 @@
   import CaseMenu from './CaseMenu.svelte';
   import CaseSettings from './CaseSettings.svelte';
   import Glass from './Glass.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     box: PlantCase;
@@ -44,7 +45,7 @@
   }
 
   // ---- in the corners of the glass: the day, and how the plant's life went
-  const ENDS = { grown: 'Fully grown', dead: 'Dead' };
+  const ENDS = { grown: say('case.grown'), dead: say('case.dead') };
   const end = $derived(box.stage === 'grown' || box.stage === 'dead' ? box.stage : undefined);
   /** How far the label reaches up over the glass while something is open in it */
   let over = $state(0);
@@ -64,19 +65,19 @@
   }
 </script>
 
-<section aria-label="Case {index + 1}" style:width="{width}px">
+<section aria-label={say('case.number', { number: index + 1 })} style:width="{width}px">
   <div inert={menu}>
     <Glass {box} {index} {width} height={glass} {picture} {active} {pouring} {over} />
     {#if box.plant}
       <div class="corners">
         {#if end}<p class="end on-black" in:dissolve><Icon name={end} size="small" />{ENDS[end]}</p>{/if}
-        <p class="day on-grey">Day {dayOf(box.plant)}</p>
+        <p class="day on-grey">{say('case.day', { day: dayOf(box.plant) })}</p>
       </div>
     {/if}
     {#if box.stage === 'empty' || box.stage === 'ready'}
       <div class="start" in:dissolve out:dissolve={{ time: 'quick' }}>
-        {#if box.stage === 'empty'}<Button size="large" onclick={onseeds}>Choose a seed</Button>
-        {:else}<Button size="large" onclick={sow}>Plant the seed</Button>{/if}
+        {#if box.stage === 'empty'}<Button size="large" onclick={onseeds}>{say('case.choose')}</Button>
+        {:else}<Button size="large" onclick={sow}>{say('case.plant')}</Button>{/if}
       </div>
     {/if}
     {#if falling}<span class="seed" style:--soil="{soil}px" onanimationend={() => (falling = false)}></span>{/if}

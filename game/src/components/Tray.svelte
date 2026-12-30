@@ -7,6 +7,7 @@
   import { desktop } from '../design/desktop.ts';
   import { dissolve, rise, slide } from '../design/motion.ts';
   import Icon from './Icon.svelte';
+  import { say } from '../texts.ts';
 
   interface Props {
     title: string;
@@ -35,7 +36,7 @@
 {#snippet inside()}
   <header>
     <h2 {id}>{title}</h2>
-    <button type="button" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+    <button type="button" aria-label={say('other.close')} onclick={onclose}><Icon name="close" /></button>
   </header>
   <div class="content">{@render children()}</div>
   {#if footer}<footer>{@render footer()}</footer>{/if}

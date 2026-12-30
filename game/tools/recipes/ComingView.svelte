@@ -2,10 +2,10 @@
 <script lang="ts">
   import type { GrownShape } from 'virtual:engine';
   import { onMount } from 'svelte';
-  import { PlanetRules } from 'virtual:heavens';
+  import { PlanetRules, Star } from 'virtual:heavens';
   import { FEWEST } from '../../src/game/making.ts';
   import { LONGEST, PLANETS, wordsOf } from '../../src/game/naming.ts';
-  import { followedBy, hardOf, madeOf, nameStars, planetsOf, STARS, type PlanetChoice, type Source, type StarChoice } from '../../src/game/stars.ts';
+  import { followedBy, hardOf, madeOf, nameStars, planetsOf, sunOf, type PlanetChoice, type Source, type StarChoice, type SunChoice } from '../../src/game/stars.ts';
   import LabelPicker from './LabelPicker.svelte';
   import Plant from './Plant.svelte';
   import { previews } from './previews.ts';
@@ -17,6 +17,7 @@
   const SIZE = 220;
   const WAIT = 150; // after the last change, until the planets are drawn
   const { CLIMATE } = PlanetRules;
+  const LOOKS = [['surface', 'Surface', Star.SURFACES], ['border', 'Border', Star.BORDERS], ['reach', 'Border length', Star.REACH]] as const;
   const SLOTS = Array.from({ length: PLANETS }, (_, i) => i);
 
   let shown = $state(Math.ceil(star / YEAR) * YEAR);
@@ -29,13 +30,14 @@
   const counts = $derived((void store.labels, Array.from({ length: shown }, (_, i) => planetsOf(source, i + 1).length)));
   const own = $derived<StarChoice>(store.coming[star] ?? {});
   const planets = $derived((void store.labels, planetsOf(source, star)));
+  const sun = $derived(sunOf(source, star));
   const called = $derived(names[star]);
   const kept = $derived(!!own.kept);
   const planet = $derived(planets.find(({ slot }) => slot === picked) ?? planets[0]);
   const at = $derived(planets.indexOf(planet));
 
   /** Something about it was chosen by hand, besides keeping it */
-  const isChanged = ({ again, name, count, planets }: StarChoice = {}) => !!(again || name || count || planets);
+  const isChanged = ({ again, name, count, planets, sun }: StarChoice = {}) => !!(again || name || count || planets || sun);
   const stateOf = (n: number) => (store.coming[n]?.kept ? 'kept' : isChanged(store.coming[n]) ? 'changed' : '');
   const byHand = (slot: number) => {
     const { again, name, labels, climate } = own.planets?.[slot] ?? {};
@@ -65,6 +67,7 @@
         if (!Object.keys(p).length) delete choice.planets![slot];
       }
       if (choice.planets && !Object.keys(choice.planets).length) delete choice.planets;
+      if (choice.sun && !Object.keys(choice.sun).length) delete choice.sun;
       if (!choice.name) delete choice.name;
       if (!Object.keys(choice).length) delete coming[n];
     });
@@ -73,7 +76,13 @@
     picked = slot; // it can move to another place
     change(`${slot}:${what}`, (choice) => how(((choice.planets ??= {})[slot] ??= {})));
   };
-  /** All its planets are new, so only the star's own name stays, and how many planets it has if that was chosen */
+  const changeSun = (what: keyof SunChoice, value: string) =>
+    change(`sun:${what}`, (choice) => {
+      const own = (choice.sun ??= {});
+      if (value) own[what] = value;
+      else delete own[what];
+    });
+  /** All its planets are new. What was chosen for the star itself stays, and how many planets it has */
   const anew = () =>
     change('again', (choice) => {
       choice.again = (choice.again ?? 0) + 1;
@@ -86,7 +95,7 @@
       delete p.climate;
     });
   const keep = () => {
-    const now = { names: called, planets };
+    const now = { names: called, planets, sun };
     change('keep', (choice) => (choice.kept = JSON.parse(JSON.stringify(now)) as typeof now));
   };
   const fitting = (labels: string[]) => (label: string) => !PlanetRules.clash(labels, label);
@@ -98,7 +107,8 @@
   }
 
   // The pictures
-  const specs = $derived(JSON.stringify(planets.map(({ seed, climate, labels }) => JSON.stringify(PlanetRules.propose({ climate, labels, colour: 'hint' }, seed, 1)[0].spec))));
+  // The star first
+  const specs = $derived(JSON.stringify([JSON.stringify({ star: sun.look }), ...planets.map(({ seed, climate, labels }) => JSON.stringify(PlanetRules.propose({ climate, labels, colour: 'hint' }, seed, 1)[0].spec))]));
   const canvases: HTMLCanvasElement[] = $state([]);
   let pictures = $state.raw<ReturnType<typeof previews>>();
   onMount(() => {
@@ -128,7 +138,6 @@
   <section aria-label="Star {star}">
     <div class="bar">
       <label data-tip="Empty it to go back to the name from your list.">Star {star} <input class="title" aria-label="Name of the star" disabled={kept} value={own.kept ? called.star : (own.name ?? called.star)} oninput={(e) => { const name = e.currentTarget.value; change('name', (choice) => (choice.name = name)); }} onblur={(e) => (e.currentTarget.value = called.star)} /></label>
-      <span class="note">{STARS[star % STARS.length].kind}</span>
       <label data-tip="How many planets this star has. By itself it follows the chances on the Stars page.">Planets
         <select disabled={kept} value={planets.length} onchange={(e) => { const count = +e.currentTarget.value; change('count', (choice) => (choice.count = count)); }}>{#each { length: PLANETS - FEWEST + 1 }, i}<option value={FEWEST + i}>{FEWEST + i}</option>{/each}</select>
       </label>
@@ -138,8 +147,8 @@
         <button data-tip="Lets you change it again. It then also follows changes to labels, recipes and names, so it may look different." onclick={() => change('keep', (choice) => delete choice.kept)}>Let it change again</button>
         <strong>Kept like this.</strong>
       {:else}
-        <button data-tip="Fixes this star with its planets, names and plants. Later changes to labels, recipes, names and chances don't touch it any more." onclick={keep}>Keep it like this</button>
-        <button data-tip="Other planets with other labels, climates and plants. Of your own choices, only the star's name and the number of planets stay." onclick={anew}>Make this star again</button>
+        <button data-tip="Fixes this star with its looks, planets, names and plants. Later changes to labels, recipes, names and chances don't touch it any more." onclick={keep}>Keep it like this</button>
+        <button data-tip="Other planets with other labels, climates and plants. What you chose for the star itself stays, and the number of planets." onclick={anew}>Make this star again</button>
         <span data-tip="Takes away everything you chose for this star."><button disabled={!isChanged(own)} onclick={() => change('rules', (choice) => { for (const key of Object.keys(choice)) delete choice[key as keyof StarChoice]; })}>Back to how it was</button></span>
         <span class="note">It can still change, when you change labels, recipes, names or chances.</span>
       {/if}
@@ -147,10 +156,24 @@
     {#if wrong.length}<p class="warning">{wrong.join(' ')}</p>{/if}
 
     <div class="planets">
+      <article>
+        <canvas bind:this={canvases[0]} width={SIZE} height={SIZE} aria-label="The star"></canvas>
+        <div class="about">
+          <strong>{sun.kind}, {sun.brightness.toFixed(2)} Suns</strong>
+          <div class="climate">
+            <span>Kind</span>
+            {#if kept}<span>{sun.kind}</span>{:else}<select aria-label="Kind of star" value={own.sun?.kind ?? ''} onchange={(e) => changeSun('kind', e.currentTarget.value)}><option value="">By chance</option>{#each store.stars.kinds as { id, name } (id)}<option value={id}>{name}</option>{/each}</select>{/if}
+            {#each LOOKS as [key, name, all] (key)}
+              <span>{name}</span>
+              {#if kept}<span>{all[sun.look[key]]}</span>{:else}<select aria-label="{name} of the star" value={own.sun?.[key] ?? ''} onchange={(e) => changeSun(key, e.currentTarget.value)}><option value="">{own.sun?.[key] ? "By chance" : `${all[sun.look[key]]} (by chance)`}</option>{#each Object.entries(all) as [value, text] (value)}<option {value}>{text}</option>{/each}</select>{/if}
+            {/each}
+          </div>
+        </div>
+      </article>
       {#each SLOTS as i (i)}
         {const p = $derived(planets[i])}
         <article hidden={!p} class={{ picked: p === planet }}>
-          <canvas bind:this={canvases[i]} width={SIZE} height={SIZE} aria-label="Planet {i + 1}"></canvas>
+          <canvas bind:this={canvases[i + 1]} width={SIZE} height={SIZE} aria-label="Planet {i + 1}"></canvas>
           {#if p}
             {const { slot, labels, climate } = $derived(p)}
             {const hand = $derived(byHand(slot))}
@@ -166,7 +189,7 @@
                   <span>{name}</span>
                   <select aria-label="{name} of planet {i + 1}" disabled={kept} value={climate[what]} onchange={(e) => { const level = e.currentTarget.value; changePlanet(slot, what, (choice) => ((choice.climate ??= {})[what] = level)); }}>{#each kept ? [climate[what]] : PlanetRules.limits(labels, what) as level (level)}<option value={level}>{level}</option>{/each}</select>
                 {/each}
-                <span>Difficulty</span><span>{hardOf(climate)} of 5</span>
+                <span>Difficulty</span><span>{hardOf(climate, store.numbers.difficulty.far)} of 5</span>
               </div>
               <div class="chips">
                 <button aria-pressed={p === planet} data-tip="Shows the plants of this planet below." onclick={() => ((picked = slot), (many = 6))}>Plants</button>
@@ -188,7 +211,7 @@
     </p>
     <div class="plants">
       {#each Array.from({ length: many }, (_, i) => i) as number (`${star}-${planet.slot}-${number}`)}
-        {const made = $derived(madeOf(planet, number))}
+        {const made = $derived(madeOf(planet, number, store.numbers.difficulty.far))}
         {const title = $derived(`${at + 1}-${String(number + 1).padStart(2, '0')} ${followedBy(planet, number)?.name ?? 'Climate only'}`)}
         <Plant job={{ climate: made.climate, hue: made.hue ?? 0, rules: made.rules, seed: made.seed }} name="plant {number + 1}" caption={title} open={(shape) => open(shape, title)} />
       {/each}

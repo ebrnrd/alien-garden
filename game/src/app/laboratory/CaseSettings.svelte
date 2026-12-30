@@ -7,6 +7,7 @@
   import { dissolve } from '../../design/motion.ts';
   import { clear, isOver, settle, type PlantCase } from '../../game/game.svelte.ts';
   import { SETTINGS, wetness, type Setting } from '../../game/settings.ts';
+  import { say } from '../../texts.ts';
 
   interface Props {
     box: PlantCase;
@@ -41,7 +42,7 @@
 <div class="row">
   {#if isOver(box)}
     <div class="end" in:dissolve>
-      <Button size="large" wide onclick={() => (box.stage === 'dead' ? clear(box) : oncomplete())}>{box.stage === 'dead' ? 'Clear the case' : 'Complete'}</Button>
+      <Button size="large" wide onclick={() => (box.stage === 'dead' ? clear(box) : oncomplete())}>{box.stage === 'dead' ? say('case.clear') : say('case.complete')}</Button>
     </div>
   {:else if open}
     {const setting = $derived(open)}
@@ -49,13 +50,13 @@
     <div class="one" in:dissolve={{ time: 'quick' }}>
       {@render tile(setting, () => (open = undefined))}
       <Slider label={name} {min} {max} bind:value={box.settings[setting]} text={show(box.settings[setting])} onsettle={() => done(setting)} />
-      <button type="button" class="done" aria-label="Done" onclick={() => (open = undefined)}><Icon name="check" size="large" /></button>
+      <button type="button" class="done" aria-label={say('case.done')} onclick={() => (open = undefined)}><Icon name="check" size="large" /></button>
     </div>
   {:else}
     <div class="all" in:dissolve={{ time: 'quick' }}>
       {@render tile('temperature', () => choose('temperature'))}
       {@render tile('light', () => choose('light'))}
-      <SettingTile icon="water" label="Water, hold to pour" value={wetness(box.water)} onhold={onpour} />
+      <SettingTile icon="water" label={say('case.pour')} value={wetness(box.water)} onhold={onpour} />
       {@render tile('humidity', () => choose('humidity'))}
       {@render tile('soil', () => choose('soil'))}
     </div>

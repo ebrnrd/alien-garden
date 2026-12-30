@@ -25,6 +25,7 @@
   import { planOf, starIn } from './system/plan.ts';
   import System from './system/System.svelte';
   import TestTray from './TestTray.svelte';
+  import { say } from '../texts.ts';
 
   let place: Place = $state('plants');
   /** On a phone one tray at a time. On a computer the seeds are at the left and the rest at the right, so both can be open */
@@ -123,7 +124,7 @@
     close();
     if (forGood) {
       deleteAccount();
-      message = 'Account deleted';
+      message = say('player.deleted');
     } else signOut();
     // Once the title screen covers everything
     setTimeout(() => {
@@ -144,7 +145,7 @@
       spot = { plant: finished };
       open('garden');
       await tick();
-    } else message = 'Kept in the diary';
+    } else message = say('finish.kept');
     finished = undefined;
   }
 
@@ -154,9 +155,9 @@
   const nextStar = $derived(game.cases.length ? starHere() + (isTravelling() ? 1 : 0) : undefined);
   $effect(() => {
     if (!width || !height || nextStar === undefined) return;
-    const { hue, planets } = starOf(nextStar);
+    const { look, planets } = starOf(nextStar);
     const plan = planOf(width, height, planets.length, []);
-    const jobs = [starJob(nextStar, hue, starIn(plan)), ...planets.map(({ kind }, i) => planetJob(nextStar, i, kind, plan.planets[i].size))];
+    const jobs = [starJob(look, starIn(plan)), ...planets.map(({ kind }, i) => planetJob(nextStar, i, kind, plan.planets[i].size))];
     const soon = setTimeout(() => prepare(jobs), 4 * time('move'));
     return () => clearTimeout(soon);
   });
@@ -171,13 +172,13 @@
 <div class={['app', { desktop: desktop.current }]} inert={outside}>
   {#if desktop.current}
     {#if account.signedIn || outside}<DesktopBar current={place} {news} seeds={game.seeds.length} open={{ seeds: hand, player: !!tray }} ongo={go} onseeds={() => (hand = !hand)} onplayer={() => (tray = tray ? undefined : 'player')} />
-    {:else}<DesktopBar current={place}><Button size="medium" onclick={() => (account.visiting = false)}>Sign in to grow plants</Button></DesktopBar>{/if}
+    {:else}<DesktopBar current={place}><Button size="medium" onclick={() => (account.visiting = false)}>{say('signIn.toGrow')}</Button></DesktopBar>{/if}
   {/if}
   <main bind:clientWidth={width} bind:clientHeight={height}>
     {#each [place] as here (here)}
       <div class="place on-grey" in:dither={{ time: finished === undefined ? 'move' : 'press' }} out:stay={{ time: finished === undefined ? 'move' : 'press' }}>
         {#if here === 'plants'}
-          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={() => (guide = true)} ondiary={read} oncatalogue={(species) => find(species, true)} onsecret={() => (message = 'This plant isn’t discovered yet')} oncomplete={complete} />{/if}
+          {#if game.cases.length}<Laboratory onseeds={seeds} onplayer={player} onguide={() => (guide = true)} ondiary={read} oncatalogue={(species) => find(species, true)} onsecret={() => (message = say('case.secret'))} oncomplete={complete} />{/if}
         {:else if here === 'system'}
           {#if game.cases.length}<System bind:focus={planet} onseeds={seeds} onplayer={player} onplants={(p) => browse(starHere(), p)} ontaken={taken} />{/if}
         {:else if here === 'catalogue' && where}
@@ -192,11 +193,11 @@
   </main>
   {#if desktop.current}<!-- its bar is at the top -->
   {:else if account.signedIn || outside}<BottomBar current={place} {news} ongo={go} />
-  {:else}<footer class="on-grey"><Button size="large" wide onclick={() => (account.visiting = false)}>Sign in to grow plants</Button></footer>{/if}
+  {:else}<footer class="on-grey"><Button size="large" wide onclick={() => (account.visiting = false)}>{say('signIn.toGrow')}</Button></footer>{/if}
 </div>
 
 {#if outside && game.cases.length}
-  <div class="door" in:dither={{ time: left ? 'move' : 'press' }} out:dither={{ time: 'moment' }}><SignIn onvisit={visit} onsent={() => (message = 'Sent again')} /></div>
+  <div class="door" in:dither={{ time: left ? 'move' : 'press' }} out:dither={{ time: 'moment' }}><SignIn onvisit={visit} onsent={() => (message = say('signIn.sentAgain'))} /></div>
 {/if}
 
 {#if hand}<SeedTray onclose={() => (hand = false)} onlaid={() => (close(), open('plants'))} onget={get} />{/if}

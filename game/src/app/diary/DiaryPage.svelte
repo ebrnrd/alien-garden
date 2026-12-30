@@ -9,6 +9,7 @@
   import { isKnown, type Entry } from '../../game/diary.svelte.ts';
   import { Playback } from './playback.svelte.ts';
   import TryPage from './TryPage.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     entry: Entry;
@@ -70,7 +71,7 @@
   const small = (id: number) => (id === open ? from() : undefined);
 </script>
 
-{#snippet button()}<Button size="large" wide onclick={oncatalogue}>Open in the catalogue</Button>{/snippet}
+{#snippet button()}<Button size="large" wide onclick={oncatalogue}>{say('catalogue.open')}</Button>{/snippet}
 
 <div class="page">
   <div class="back on-grey" transition:dissolve></div>
@@ -79,7 +80,7 @@
     class="scroll"
     tabindex="0"
     role="region"
-    aria-label={entry.tries.length > 1 ? `${entry.name}, try ${entry.tries.length - at} of ${entry.tries.length}` : entry.name}
+    aria-label={entry.tries.length > 1 ? say('diary.tryOf', { name: entry.name, number: entry.tries.length - at, all: entry.tries.length }) : entry.name}
     onkeydown={key}
     onpointerdown={swipe.press}
     onpointermove={swipe.move}
@@ -100,7 +101,7 @@
     <div>{@render button()}</div>
   </footer>
   <div class={['return', { wide }]} transition:dissolve>
-    <Button look="outline" icon="back" onclick={onback}>Diary</Button>
+    <Button look="outline" icon="back" onclick={onback}>{say('diary.back')}</Button>
     {#if entry.tries.length > 1}<div class="tries" aria-hidden="true">{#each entry.tries as x, i (x.plant.id)}<span class={{ now: i === at }}></span>{/each}</div>{/if}
   </div>
 </div>

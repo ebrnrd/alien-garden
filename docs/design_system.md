@@ -20,7 +20,7 @@ A layer only uses the ones above it, and the game through its few open doors. So
 5. **Never colour alone.** Whatever matters also differs in shape, line, brightness or words: the user is colourblind.
 6. **Easy to hit.** What a finger presses reaches about 44 px, even if it looks smaller.
 7. **Built for any width.** Sizes come from the space there is, not from a 360 px drawing.
-8. No text for the game is invented here. Words in the gallery are placeholders.
+8. Words are never written into a page or component: they are in `content/texts.json`, and code asks for them with `say()`. No text for the game is invented here. Words in the gallery are placeholders.
 
 # Variables
 **Colours.** Black and warm grey carry everything. White and dusk are only for the sky of a case. Quiet (less important text) and faint (the empty part of a slider) are mixed from the two, so they fit every surface. Quiet is slightly stronger than the 50 % in Figma, which was hard to read when small.

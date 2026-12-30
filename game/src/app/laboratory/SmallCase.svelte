@@ -5,10 +5,11 @@
   import { colour, size } from '../../design/measure.ts';
   import { isHollow, isOver, type PlantCase } from '../../game/game.svelte.ts';
   import { living } from '../../game/life.svelte.ts';
+  import { say } from '../../texts.ts';
 
   let { box, index, current, onclick }: { box: PlantCase; index: number; current: boolean; onclick: () => void } = $props();
   const alive = $derived(box.plant && living.get(box.plant.id));
-  const state = $derived({ empty: ', empty', ready: ', a seed is ready', growing: '', grown: ', fully grown', dead: ', dead' }[box.stage]);
+  const state = $derived({ empty: say('case.isEmpty'), ready: say('case.isReady'), growing: '', grown: say('case.isGrown'), dead: say('case.isDead') }[box.stage]);
   const SHARP = 4; // dots per pixel, for fine screens
 
   const draw = (canvas: HTMLCanvasElement) => {
@@ -31,7 +32,7 @@
   };
 </script>
 
-<button type="button" class={{ current, over: isOver(box) }} aria-label="Case {index + 1}{state}" aria-current={current} {onclick}>
+<button type="button" class={{ current, over: isOver(box) }} aria-label="{say('case.number', { number: index + 1 })}{state}" aria-current={current} {onclick}>
   {#if box.stage === 'grown' || box.stage === 'dead'}<Icon name={box.stage} />
   {:else if !isHollow(box)}<canvas width={SHARP * size('small-case-width')} height={SHARP * size('small-case-height')} {@attach draw} aria-hidden="true"></canvas>{/if}
 </button>

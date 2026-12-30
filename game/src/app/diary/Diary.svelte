@@ -2,6 +2,7 @@
      On a computer the headings and the search stand in a column at the left.
      where: what is open. It is kept by the game's frame, so other pages can open it at a plant. -->
 <script lang="ts" module>
+  import { say } from '../../texts.ts';
   export interface Where {
     /** The number of the plant whose page is open */
     plant?: number;
@@ -84,7 +85,7 @@
 
 {#snippet finder()}
   <!-- Whoever starts to search wants to see the list -->
-  <div class="search" onfocusin={() => (where.plant = undefined)}><SearchField label="Search the diary" bind:value={() => where.words, look} /></div>
+  <div class="search" onfocusin={() => (where.plant = undefined)}><SearchField label={say('diary.search')} bind:value={() => where.words, look} /></div>
 {/snippet}
 
 {#snippet rings({ plant, state }: Try)}
@@ -95,7 +96,7 @@
   {#if !desktop.current}<TopBar seeds={game.seeds.length} {onseeds} {onplayer}>{@render finder()}</TopBar>{/if}
   <div class={['body', { desktop: desktop.current }]} bind:clientWidth={width} bind:clientHeight={height}>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="list" tabindex="0" role="region" aria-label="Your plants" inert={!!entry} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
+    <div class="list" tabindex="0" role="region" aria-label={say('diary.list')} inert={!!entry} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
       {#each found as chapter (chapter.title)}
         <section>
           <div class="heading"><SectionLabel filled={chapter.now} large={desktop.current}>{chapter.title}</SectionLabel></div>
@@ -108,16 +109,16 @@
                 <div class={['entry', { here: best.here }]} data-plant={several ? undefined : best.plant.id}>
                   <PlantRow size={desktop.current ? 'large' : 'normal'} name={x.name} {...best.look} dark={best.here} expanded={several ? unfolded : undefined} onclick={() => (several ? unfold(x) : (where.plant = best.plant.id))} onname={isOpen(x.species) ? () => onname(x.species) : undefined}>
                     <p class="code">{speciesOf(x.species).code}</p>
-                    {#if several}<p class={['count', { unfolded }]}><span>{x.tries.length} tries</span><Icon name="down" size="small" /></p>
+                    {#if several}<p class={['count', { unfolded }]}><span>{say('diary.tries', { count: x.tries.length })}</span><Icon name="down" size="small" /></p>
                     {:else}<p>{describe(best)}</p>{/if}
-                    {#if best.here}<p>Day {dayOf(best.plant)}</p>{/if}
+                    {#if best.here}<p>{say('diary.day', { day: dayOf(best.plant) })}</p>{/if}
                     {#snippet side()}{#if !best.here}{@render rings(best)}{/if}{/snippet}
                   </PlantRow>
                   {#if unfolded}
                     <div class="tries" transition:dissolve={{ time: 'quick' }}>
                       {#each x.tries as t, i (t.plant.id)}
                         <div data-plant={t.plant.id}>
-                          <PlantRow size={desktop.current ? 'large' : 'normal'} name="Try {x.tries.length - i}" {...t.look} inset onclick={() => (where.plant = t.plant.id)}>
+                          <PlantRow size={desktop.current ? 'large' : 'normal'} name={say('diary.try', { number: x.tries.length - i })} {...t.look} inset onclick={() => (where.plant = t.plant.id)}>
                             <p>{describe(t)}</p>
                             {#snippet side()}{@render rings(t)}{/snippet}
                           </PlantRow>
@@ -131,7 +132,7 @@
           </div>
         </section>
       {:else}
-        <p class="nothing">{all.length ? 'No plant with this name' : 'No plants yet'}</p>
+        <p class="nothing">{all.length ? say('diary.nothing') : say('diary.empty')}</p>
       {/each}
     </div>
     {#if desktop.current}<div class="finder on-grey" inert={!!entry}>{@render finder()}</div>{/if}

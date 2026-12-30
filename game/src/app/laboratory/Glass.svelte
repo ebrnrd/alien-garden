@@ -16,6 +16,7 @@
   import { Closer, TIMES } from '../closer.svelte.ts';
   import Drops from './Drops.svelte';
   import Soil from './Soil.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     box: PlantCase;
@@ -114,7 +115,7 @@
   </div>
   <Drops {width} height={height - tall + (tall * GROUND) / CASE_HEIGHT} on={pouring} />
   {#if zoom.zoomed}
-    <div class="out on-grey" style:--over="{over}px" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
+    <div class="out on-grey" style:--over="{over}px" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
   {/if}
 </div>
 

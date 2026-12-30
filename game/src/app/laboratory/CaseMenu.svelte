@@ -6,6 +6,7 @@
   import Icon from '../../components/Icon.svelte';
   import { dissolve, rise } from '../../design/motion.ts';
   import { clear, isSecret, nameOf, type PlantCase } from '../../game/game.svelte.ts';
+  import { say } from '../../texts.ts';
 
   interface Props {
     box: PlantCase;
@@ -39,17 +40,17 @@
   <div class="panel on-grey" role="dialog" aria-labelledby={id} tabindex="-1" {@attach open} transition:rise|global>
     <header>
       <h2 {id}>{box.plant ? nameOf(box.plant) : ''}</h2>
-      <button type="button" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+      <button type="button" aria-label={say('other.close')} onclick={onclose}><Icon name="close" /></button>
     </header>
     <div class="buttons">
       {#if sure}
-        <Button size="large" wide onclick={() => (sure = false)}>Keep growing</Button>
+        <Button size="large" wide onclick={() => (sure = false)}>{say('case.keep')}</Button>
         <!-- not by the second tap of a double tap on the button before -->
-        <Button size="large" look="text" wide onclick={(event) => event.detail < 2 && clear(box)}>Discard it for good</Button>
+        <Button size="large" look="text" wide onclick={(event) => event.detail < 2 && clear(box)}>{say('case.sure')}</Button>
       {:else}
-        <Button size="large" wide onclick={() => ondiary(box.plant!.id)}>View in your diary</Button>
-        <Button size="large" wide aria-disabled={secret} onclick={() => (secret ? onsecret() : oncatalogue(box.plant!.key))}>View in the catalogue</Button>
-        <Button size="large" look="text" wide onclick={() => (sure = true)}>Discard this plant</Button>
+        <Button size="large" wide onclick={() => ondiary(box.plant!.id)}>{say('case.toDiary')}</Button>
+        <Button size="large" wide aria-disabled={secret} onclick={() => (secret ? onsecret() : oncatalogue(box.plant!.key))}>{say('case.toCatalogue')}</Button>
+        <Button size="large" look="text" wide onclick={() => (sure = true)}>{say('case.discard')}</Button>
       {/if}
     </div>
   </div>

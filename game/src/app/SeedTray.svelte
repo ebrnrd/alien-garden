@@ -1,4 +1,4 @@
-<!-- The seeds in hand, three at most: choose one, plant it or throw it away. -->
+<!-- The seeds in hand: choose one, plant it or throw it away. -->
 <script lang="ts">
   import Button from '../components/Button.svelte';
   import Icon from '../components/Icon.svelte';
@@ -7,6 +7,7 @@
   import { game, isHere, isHollow, isSecret, lay, MOST_SEEDS, nameOf, throwAway } from '../game/game.svelte.ts';
   import { speciesOf } from '../game/planets.ts';
   import PlanetFacts from './PlanetFacts.svelte';
+  import { say } from '../texts.ts';
 
   /** onlaid: a seed lies in a case. onget: the player wants another one */
   let { onclose, onlaid, onget }: { onclose: () => void; onlaid: () => void; onget: () => void } = $props();
@@ -16,14 +17,14 @@
   const free = $derived(game.cases.some(isHollow));
 </script>
 
-<Tray title="Seeds" side="left" {onclose}>
+<Tray title={say('seeds.title')} side="left" {onclose}>
   <div class="seeds">
     {#each { length: MOST_SEEDS }, i}
       {const s = $derived(game.seeds[i])}
       {#if s}
         {const { made, planet, star } = $derived(speciesOf(s.key))}
         <button type="button" class={['seed', { chosen: s === seed }]} aria-pressed={s === seed} onclick={() => ((chosen = i), (sure = false))}>
-          <span class="star">{isHere(s.key) ? 'Current star' : star.name}</span>
+          <span class="star">{isHere(s.key) ? say('seeds.current') : star.name}</span>
           <span class="picture">{#if isSecret(s)}<span class="unknown" aria-hidden="true">?</span>{:else}<PlantPicture species={s.key} planet={made} />{/if}</span>
           <span class="words">{nameOf(s)}<br />{planet.name}</span>
         </button>
@@ -31,7 +32,7 @@
         <button type="button" class="seed none" onclick={onget}>
           <!-- an unseen seed, so an empty place is as high as a full one -->
           <span class="star" aria-hidden="true">&nbsp;</span><span class="picture"></span><span class="words"></span>
-          <span class="get"><Icon name="planet" /><span>Get a seed</span></span>
+          <span class="get"><Icon name="planet" /><span>{say('seeds.get')}</span></span>
         </button>
       {/if}
     {/each}
@@ -39,11 +40,11 @@
   {#if seed}<PlanetFacts species={seed.key} />{/if}
   {#snippet footer()}
     {#if seed && sure}
-      <Button size="large" wide onclick={() => (sure = false)}>Keep</Button>
-      <Button size="large" look="text" wide onclick={() => (throwAway(seed), (sure = false))}>Throw it away</Button>
+      <Button size="large" wide onclick={() => (sure = false)}>{say('seeds.keep')}</Button>
+      <Button size="large" look="text" wide onclick={() => (throwAway(seed), (sure = false))}>{say('seeds.sure')}</Button>
     {:else if seed}
-      <Button size="large" wide disabled={!free} onclick={() => lay(seed) && onlaid()}>{free ? 'Plant this seed' : 'All cases are full'}</Button>
-      <Button size="large" look="text" wide onclick={() => (sure = true)}>Throw away</Button>
+      <Button size="large" wide disabled={!free} onclick={() => lay(seed) && onlaid()}>{free ? say('seeds.plant') : say('seeds.noCase')}</Button>
+      <Button size="large" look="text" wide onclick={() => (sure = true)}>{say('seeds.throw')}</Button>
     {/if}
   {/snippet}
 </Tray>

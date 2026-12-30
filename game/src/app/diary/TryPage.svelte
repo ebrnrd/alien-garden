@@ -13,6 +13,7 @@
   import { speciesOf } from '../../game/planets.ts';
   import LivePlant from '../LivePlant.svelte';
   import DaySettings from './DaySettings.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     entry: Entry;
@@ -94,7 +95,7 @@
   <div class="words" style:height={wide ? `${height - foot}px` : undefined} transition:dissolve|global>
     <section class="on-black">
       <div class="line">
-        <div class="name"><h1>{entry.name}</h1>{#if entry.tries.length > 1}<span class="number on-grey"><span class="unseen">Try </span><span aria-hidden="true">#</span>{number}</span>{/if}{#if onname}<Pencil onclick={onname} />{/if}</div>
+        <div class="name"><h1>{entry.name}</h1>{#if entry.tries.length > 1}<span class="number on-grey"><span class="unseen">{say('diary.tryWord')} </span><span aria-hidden="true">#</span>{number}</span>{/if}{#if onname}<Pencil onclick={onname} />{/if}</div>
         <span>{code}</span>
       </div>
       <div class="line">
@@ -103,8 +104,8 @@
         {#if !large}<span>{about}</span>{/if}
       </div>
       <div class="time">
-        <Slider label="Day {index + 1}" min={0.03} max={one.length} step={0.01} text="Day {index + 1}" note={large ? about : undefined} bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
-        <button type="button" class="play" aria-label={playing ? 'Pause' : 'Play'} onclick={onplay}><Icon name={playing ? 'pause' : 'play'} size={large ? 'large' : 'normal'} /></button>
+        <Slider label={say('diary.day', { day: index + 1 })} min={0.03} max={one.length} step={0.01} text={say('diary.day', { day: index + 1 })} note={large ? about : undefined} bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
+        <button type="button" class="play" aria-label={playing ? say('diary.pause') : say('diary.play')} onclick={onplay}><Icon name={playing ? 'pause' : 'play'} size={large ? 'large' : 'normal'} /></button>
       </div>
     </section>
     {#if large}<div class="room"></div>{/if}

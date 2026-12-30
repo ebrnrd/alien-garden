@@ -1,12 +1,11 @@
 <!-- A living star, or only the edge of a huge one: its middle may lie outside the picture. White enough to print black words on it. -->
 <script lang="ts">
   import { appear } from '../design/motion.ts';
-  import { heaven, starJob, type StarHue } from '../engine/heavens.ts';
+  import { heaven, starJob, type StarLook } from '../engine/heavens.ts';
   import { dots } from '../engine/pictures.ts';
 
   interface Props {
-    star: number;
-    hue: StarHue;
+    look: StarLook;
     /** Of the picture, in pixels. The rest is measured from its top left corner */
     width: number;
     height: number;
@@ -19,10 +18,10 @@
     sudden?: boolean;
     onready?: () => void;
   }
-  let { star, hue, width, height, x, y, radius, unit = 44, sudden = false, onready }: Props = $props();
+  let { look, width, height, x, y, radius, unit = 44, sudden = false, onready }: Props = $props();
   let canvas: HTMLCanvasElement = $state()!;
   const dot = $derived(dots(width).size);
-  const job = $derived(starJob(star, hue, { width, height, x, y, radius, unit }));
+  const job = $derived(starJob(look, { width, height, x, y, radius, unit }));
 </script>
 
 {#key JSON.stringify(job)}

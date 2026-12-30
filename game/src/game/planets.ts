@@ -2,12 +2,12 @@
 //   starOf(3), speciesOf('3-0-14'): star, planet, number
 // A star is made once, when the ship gets there, and saved with everything its plants follow from: climate, labels and a copy of the recipes.
 // So recipes can change at any time, and only the plants of later stars change with them. When a server stands behind World, this belongs there: it is the same for all players.
-import content, { coming, names, stars as rules } from 'virtual:content';
+import content, { coming, names, numbers, stars as rules } from 'virtual:content';
 import { Kinds, World, type Made, type OldKind } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
-import type { PlanetLook, StarHue } from '../engine/heavens.ts';
+import type { PlanetLook, StarLook } from '../engine/heavens.ts';
 import { game } from './game.svelte.ts';
-import { hardOf, madeOf, nameStars, planetsOf, STARS, type SavedPlanet, type Source, type StarNames } from './stars.ts';
+import { hardOf, madeOf, nameStars, planetsOf, sunOf, type SavedPlanet, type Source, type StarNames, type Sun } from './stars.ts';
 
 export interface Planet {
   name: string;
@@ -30,7 +30,7 @@ export interface Star {
   /** In Suns */
   brightness: number;
   kind: string;
-  hue: StarHue;
+  look: StarLook;
   /** From the star before, in light years */
   away: number;
   planets: Planet[];
@@ -44,6 +44,7 @@ export interface SavedStars {
   made: Record<number, SavedPlanet[]>;
   /** What the stars and their planets are called, so changes to the list never rename a place. Missing in games saved before 2026-12-30 */
   names?: Record<number, StarNames>;
+  suns?: Record<number, Sun>;
 }
 
 const OLD: Pick<Planet, 'range' | 'labels'>[] = [
@@ -73,6 +74,7 @@ const source = (): Source => (saved.seed === undefined ? { content, names, rules
 export function arrive(star: number): boolean {
   for (let n = saved.old + 1; n <= star; n++) planetsAt(n);
   namesOf(star);
+  for (let n = 1; n <= star; n++) sunAt(n);
   const any = unsaved;
   unsaved = false;
   return any;
@@ -85,6 +87,9 @@ function namesOf(n: number): StarNames {
   }
   return all[n];
 }
+function sunAt(n: number): Sun {
+  return ((saved.suns ??= {})[n] ??= ((unsaved = true), sunOf(source(), n)));
+}
 function planetsAt(n: number): SavedPlanet[] {
   return (saved.made[n] ??= ((unsaved = true), planetsOf(source(), n)));
 }
@@ -96,13 +101,13 @@ function byRule(planet: SavedPlanet): Rest {
   const { seed, climate, labels, light } = planet;
   return {
     kind: { seed, climate, labels },
-    hard: hardOf(climate),
+    hard: hardOf(climate, numbers.difficulty.far),
     range: RANGE[climate.temp],
     light,
     labels: labels.flatMap((l) => PlanetRules.LABELS[l]?.name ?? []),
     plant(number) {
       let made = plants.get(number);
-      if (!made) plants.set(number, (made = madeOf(planet, number)));
+      if (!made) plants.set(number, (made = madeOf(planet, number, numbers.difficulty.far)));
       return made;
     },
   };
@@ -117,10 +122,10 @@ export function starOf(n: number): Star {
   void game.world.seed; // a new game can have other stars: the pages look again
   let star = stars.get(n);
   if (!star) {
-    const { brightness } = STARS[n % 4];
+    const sun = sunAt(n);
     const { star: name, planets: called } = namesOf(n);
     const planets = n <= saved.old ? oldOnes(n) : planetsAt(n).map(byRule);
-    star = { ...STARS[n % 4], name, away: 3 + ((n * 1.7) % 6), planets: planets.map((planet, p) => ({ name: called[p], distance: Math.sqrt((SUN * brightness) / planet.light), ...planet })) };
+    star = { ...sun, name, away: 3 + ((n * 1.7) % 6), planets: planets.map((planet, p) => ({ name: called[p], distance: Math.sqrt((SUN * sun.brightness) / planet.light), ...planet })) };
     stars.set(n, star);
   }
   return star;

@@ -1,0 +1,1217 @@
+{
+  "title.first": {
+    "where": "The game's name on the first page, first line",
+    "text": "Cosmic"
+  },
+  "title.second": {
+    "where": "The game's name on the first page, second line",
+    "text": "Garden"
+  },
+  "signIn.title": {
+    "where": "Heading",
+    "text": "Sign in"
+  },
+  "signIn.email": {
+    "where": "Above the field",
+    "text": "Email"
+  },
+  "signIn.emailHint": {
+    "where": "Below the field",
+    "text": "We send you a link. No password needed."
+  },
+  "signIn.send": {
+    "where": "Button",
+    "text": "Send me a link"
+  },
+  "signIn.visit": {
+    "where": "Button for visitors",
+    "text": "Look around without an account"
+  },
+  "signIn.noEmail": {
+    "where": "When something else was typed",
+    "text": "This doesn't look like an email address"
+  },
+  "signIn.emailMissing": {
+    "where": "When nothing was typed",
+    "text": "Your email address is needed"
+  },
+  "signIn.check": {
+    "where": "Heading after the link was sent",
+    "text": "Check your email"
+  },
+  "signIn.sentTo": {
+    "where": "Before the email address",
+    "text": "We sent a link to"
+  },
+  "signIn.open": {
+    "where": "Button",
+    "text": "Open the link"
+  },
+  "signIn.other": {
+    "where": "Button",
+    "text": "Another address"
+  },
+  "signIn.again": {
+    "where": "Button",
+    "text": "Send again"
+  },
+  "signIn.sentAgain": {
+    "where": "Short message after \"Send again\"",
+    "text": "Sent again"
+  },
+  "signIn.chooseName": {
+    "where": "Heading for new players",
+    "text": "Choose a username"
+  },
+  "signIn.username": {
+    "where": "Above the field",
+    "text": "Username"
+  },
+  "signIn.usernameHint": {
+    "where": "Below the field",
+    "text": "{least} to {most} characters. Other players see it beside your plants.",
+    "with": [
+      "least",
+      "most"
+    ]
+  },
+  "signIn.start": {
+    "where": "Button",
+    "text": "Start"
+  },
+  "signIn.test": {
+    "where": "At the bottom, as long as this is a test version",
+    "text": "Test version: no email is sent, and your address stays in this browser. Any address works."
+  },
+  "signIn.letters": {
+    "where": "Username not allowed",
+    "text": "Only letters a to z, numbers, dots and underscores"
+  },
+  "signIn.oneLetter": {
+    "where": "Username not allowed",
+    "text": "At least one letter or number"
+  },
+  "signIn.short": {
+    "where": "Username not allowed",
+    "text": "At least {count} characters",
+    "with": [
+      "count"
+    ]
+  },
+  "signIn.long": {
+    "where": "Username not allowed",
+    "text": "At most {count} characters",
+    "with": [
+      "count"
+    ]
+  },
+  "signIn.taken": {
+    "where": "Username not allowed",
+    "text": "Somebody has this name already"
+  },
+  "signIn.toGrow": {
+    "where": "Button that visitors see on every page",
+    "text": "Sign in to grow plants"
+  },
+  "menu.system": {
+    "where": "One of the five places. On a phone there is little room",
+    "text": "System"
+  },
+  "menu.catalogue": {
+    "where": "One of the five places. On a phone there is little room",
+    "text": "Catalogue"
+  },
+  "menu.plants": {
+    "where": "One of the five places. On a phone there is little room",
+    "text": "Plants"
+  },
+  "menu.diary": {
+    "where": "One of the five places. On a phone there is little room",
+    "text": "Diary"
+  },
+  "menu.garden": {
+    "where": "One of the five places. On a phone there is little room",
+    "text": "Garden"
+  },
+  "menu.seeds": {
+    "where": "Not seen, only read aloud by screen readers: the button for the seeds",
+    "text": "Seeds"
+  },
+  "menu.player": {
+    "where": "Not seen, only read aloud by screen readers: the button for the player",
+    "text": "Player"
+  },
+  "menu.places": {
+    "where": "Not seen, only read aloud by screen readers: the menu itself",
+    "text": "Places"
+  },
+  "menu.new": {
+    "where": "Not seen, only read aloud by screen readers: the mark on a place where something happened",
+    "text": "New"
+  },
+  "case.empty": {
+    "where": "Below an empty case",
+    "text": "Empty case"
+  },
+  "case.choose": {
+    "where": "Button in an empty case",
+    "text": "Choose a seed"
+  },
+  "case.plant": {
+    "where": "Button in a case with a seed",
+    "text": "Plant the seed"
+  },
+  "case.day": {
+    "where": "Above a growing plant",
+    "text": "Day {day}",
+    "with": [
+      "day"
+    ]
+  },
+  "case.grown": {
+    "where": "Above a plant that is done, and in the diary",
+    "text": "Fully grown"
+  },
+  "case.dead": {
+    "where": "Above a dead plant, and in the diary",
+    "text": "Dead"
+  },
+  "case.clear": {
+    "where": "Button below a dead plant",
+    "text": "Clear the case"
+  },
+  "case.complete": {
+    "where": "Button below a grown plant",
+    "text": "Complete"
+  },
+  "case.temperature": {
+    "where": "What is known about its planet",
+    "text": "Temperature {range}",
+    "with": [
+      "range"
+    ]
+  },
+  "case.star": {
+    "where": "What is known about its planet",
+    "text": "Star {brightness}L",
+    "with": [
+      "brightness"
+    ]
+  },
+  "case.distance": {
+    "where": "What is known about its planet",
+    "text": "Distance {distance}",
+    "with": [
+      "distance"
+    ]
+  },
+  "case.guide": {
+    "where": "Button for the guide, and its name",
+    "text": "Plants Care Guide"
+  },
+  "case.secret": {
+    "where": "Short message: a plant can't be opened in the catalogue yet",
+    "text": "This plant isn’t discovered yet"
+  },
+  "case.toDiary": {
+    "where": "In the menu of a plant",
+    "text": "View in your diary"
+  },
+  "case.toCatalogue": {
+    "where": "In the menu of a plant",
+    "text": "View in the catalogue"
+  },
+  "case.discard": {
+    "where": "In the menu of a plant",
+    "text": "Discard this plant"
+  },
+  "case.keep": {
+    "where": "After \"Discard this plant\"",
+    "text": "Keep growing"
+  },
+  "case.sure": {
+    "where": "After \"Discard this plant\"",
+    "text": "Discard it for good"
+  },
+  "case.number": {
+    "where": "Not seen, only read aloud by screen readers: a case",
+    "text": "Case {number}",
+    "with": [
+      "number"
+    ]
+  },
+  "case.isEmpty": {
+    "where": "Not seen, only read aloud by screen readers: after the number of a small case",
+    "text": ", empty"
+  },
+  "case.isReady": {
+    "where": "Not seen, only read aloud by screen readers: after the number of a small case",
+    "text": ", a seed is ready"
+  },
+  "case.isGrown": {
+    "where": "Not seen, only read aloud by screen readers: after the number of a small case",
+    "text": ", fully grown"
+  },
+  "case.isDead": {
+    "where": "Not seen, only read aloud by screen readers: after the number of a small case",
+    "text": ", dead"
+  },
+  "case.more": {
+    "where": "Not seen, only read aloud by screen readers: the button for the menu of a plant",
+    "text": "More about this plant"
+  },
+  "case.done": {
+    "where": "Not seen, only read aloud by screen readers: closes a setting",
+    "text": "Done"
+  },
+  "case.pour": {
+    "where": "Not seen, only read aloud by screen readers: the water button",
+    "text": "Water, hold to pour"
+  },
+  "settings.temperature": {
+    "where": "Name of a setting, in the case and in the diary",
+    "text": "Temperature"
+  },
+  "settings.light": {
+    "where": "Name of a setting, in the case and in the diary",
+    "text": "Light"
+  },
+  "settings.humidity": {
+    "where": "Name of a setting, in the case and in the diary",
+    "text": "Humidity"
+  },
+  "settings.soil": {
+    "where": "Name of a setting, in the case and in the diary",
+    "text": "Soil"
+  },
+  "settings.water": {
+    "where": "Name of a setting, in the case and in the diary",
+    "text": "Water"
+  },
+  "settings.soil1": {
+    "where": "Kind of soil, 1 of 5: from poor to rich. Little room",
+    "text": "Gritty"
+  },
+  "settings.soil2": {
+    "where": "Kind of soil, 2 of 5: from poor to rich. Little room",
+    "text": "Lean"
+  },
+  "settings.soil3": {
+    "where": "Kind of soil, 3 of 5: from poor to rich. Little room",
+    "text": "Loam"
+  },
+  "settings.soil4": {
+    "where": "Kind of soil, 4 of 5: from poor to rich. Little room",
+    "text": "Rich"
+  },
+  "settings.soil5": {
+    "where": "Kind of soil, 5 of 5: from poor to rich. Little room",
+    "text": "Peat"
+  },
+  "settings.water1": {
+    "where": "How wet the soil is, 1 of 5: from dry to wet. Little room",
+    "text": "Bone dry"
+  },
+  "settings.water2": {
+    "where": "How wet the soil is, 2 of 5: from dry to wet. Little room",
+    "text": "Dry"
+  },
+  "settings.water3": {
+    "where": "How wet the soil is, 3 of 5: from dry to wet. Little room",
+    "text": "Damp"
+  },
+  "settings.water4": {
+    "where": "How wet the soil is, 4 of 5: from dry to wet. Little room",
+    "text": "Moist"
+  },
+  "settings.water5": {
+    "where": "How wet the soil is, 5 of 5: from dry to wet. Little room",
+    "text": "Soaked"
+  },
+  "settings.watered": {
+    "where": "In the diary, when a plant got water",
+    "text": "Watered"
+  },
+  "seeds.title": {
+    "where": "Heading of the seeds in hand",
+    "text": "Seeds"
+  },
+  "seeds.current": {
+    "where": "On a seed from where the ship is now. Little room",
+    "text": "Current star"
+  },
+  "seeds.get": {
+    "where": "Button: an empty place for a seed, and on a plant's page",
+    "text": "Get a seed"
+  },
+  "seeds.plant": {
+    "where": "Button",
+    "text": "Plant this seed"
+  },
+  "seeds.noCase": {
+    "where": "The same button when there is no room",
+    "text": "All cases are full"
+  },
+  "seeds.throw": {
+    "where": "Button",
+    "text": "Throw away"
+  },
+  "seeds.keep": {
+    "where": "After \"Throw away\"",
+    "text": "Keep"
+  },
+  "seeds.sure": {
+    "where": "After \"Throw away\"",
+    "text": "Throw it away"
+  },
+  "seeds.full": {
+    "where": "Instead of a button, when no more seeds can be held",
+    "text": "You hold {count} seeds",
+    "with": [
+      "count"
+    ]
+  },
+  "seeds.temperature": {
+    "where": "What is known about its planet",
+    "text": "Temperature"
+  },
+  "seeds.range": {
+    "where": "What is known about its planet",
+    "text": "{low} to {high} °C",
+    "with": [
+      "low",
+      "high"
+    ]
+  },
+  "seeds.star": {
+    "where": "What is known about its planet",
+    "text": "Star"
+  },
+  "seeds.starFacts": {
+    "where": "What is known about its planet: how bright the star is, how far away",
+    "text": "{brightness} L☉, {distance} AU",
+    "with": [
+      "brightness",
+      "distance"
+    ]
+  },
+  "system.welcome": {
+    "where": "Above the name of a new star",
+    "text": "Welcome to"
+  },
+  "system.planets": {
+    "where": "What the new star has",
+    "text": "Planets"
+  },
+  "system.plants": {
+    "where": "What the new star has",
+    "text": "Plants to discover"
+  },
+  "system.distance": {
+    "where": "What the new star has",
+    "text": "Distance travelled"
+  },
+  "system.lightYears": {
+    "where": "What the new star has",
+    "text": "{distance} light years",
+    "with": [
+      "distance"
+    ]
+  },
+  "system.star": {
+    "where": "What the new star has",
+    "text": "Star"
+  },
+  "system.players": {
+    "where": "What the new star has",
+    "text": "Players aboard"
+  },
+  "system.departure": {
+    "where": "What the new star has",
+    "text": "Departure in"
+  },
+  "system.days": {
+    "where": "What the new star has",
+    "text": "{count} days",
+    "one": "1 day",
+    "with": [
+      "count"
+    ]
+  },
+  "system.enter": {
+    "where": "Button",
+    "text": "See the system"
+  },
+  "system.untilDeparture": {
+    "where": "Below the countdown",
+    "text": "until departure"
+  },
+  "system.untilArrival": {
+    "where": "Below the countdown, between two stars",
+    "text": "until arrival"
+  },
+  "system.travelling": {
+    "where": "Above the name of the next star",
+    "text": "Travelling to"
+  },
+  "system.found": {
+    "where": "How many plants of a planet or star",
+    "text": "{found} of {all} discovered",
+    "with": [
+      "found",
+      "all"
+    ]
+  },
+  "system.youGrew": {
+    "where": "Between two stars",
+    "text": "You grew {count} plants",
+    "one": "You grew {count} plant",
+    "with": [
+      "count"
+    ]
+  },
+  "system.youFound": {
+    "where": "Between two stars",
+    "text": "You discovered {count}",
+    "with": [
+      "count"
+    ]
+  },
+  "system.temperature": {
+    "where": "On a planet from close by",
+    "text": "Temperature {range}",
+    "with": [
+      "range"
+    ]
+  },
+  "system.away": {
+    "where": "On a planet from close by",
+    "text": "Distance {distance}",
+    "with": [
+      "distance"
+    ]
+  },
+  "system.difficulty": {
+    "where": "On a planet from close by",
+    "text": "Difficulty {level} of 5",
+    "with": [
+      "level"
+    ]
+  },
+  "system.unknownSeed": {
+    "where": "Button on a planet",
+    "text": "Get undiscovered seed"
+  },
+  "system.knownSeed": {
+    "where": "Button on a planet",
+    "text": "Get already discovered seed"
+  },
+  "system.allFound": {
+    "where": "Instead of the button",
+    "text": "All discovered"
+  },
+  "system.noneLeft": {
+    "where": "Instead of the button: others have all that are left",
+    "text": "None left to take"
+  },
+  "system.back": {
+    "where": "Button back from a planet",
+    "text": "System"
+  },
+  "system.planet": {
+    "where": "Not seen, only read aloud by screen readers: a planet",
+    "text": "{name}, {found} of {all} discovered",
+    "with": [
+      "name",
+      "found",
+      "all"
+    ]
+  },
+  "system.allPlants": {
+    "where": "Not seen, only read aloud by screen readers: a planet from close by",
+    "text": "All plants of {name}",
+    "with": [
+      "name"
+    ]
+  },
+  "catalogue.search": {
+    "where": "In the search field",
+    "text": "Search all plants"
+  },
+  "catalogue.nothing": {
+    "where": "When a search finds nothing",
+    "text": "No plant with this name or number"
+  },
+  "catalogue.current": {
+    "where": "Below the name of the star where the ship is",
+    "text": "Current system"
+  },
+  "catalogue.departed": {
+    "where": "Below the name of a star the ship has left",
+    "text": "Departed"
+  },
+  "catalogue.allPlanets": {
+    "where": "Heading, when all planets are shown",
+    "text": "All planets"
+  },
+  "catalogue.all": {
+    "where": "The same on a phone. Little room",
+    "text": "All"
+  },
+  "catalogue.found": {
+    "where": "Below the heading",
+    "text": "{found} of {all} plants discovered",
+    "with": [
+      "found",
+      "all"
+    ]
+  },
+  "catalogue.end": {
+    "where": "At the end of the list",
+    "text": "All plants discovered"
+  },
+  "catalogue.left": {
+    "where": "At the end of the list",
+    "text": "{count} still undiscovered",
+    "with": [
+      "count"
+    ]
+  },
+  "catalogue.plants": {
+    "where": "Heading of a list of plants, and the button back to it",
+    "text": "Plants"
+  },
+  "catalogue.stars": {
+    "where": "Heading of a list of stars",
+    "text": "Star systems"
+  },
+  "catalogue.back": {
+    "where": "Button back",
+    "text": "Catalogue"
+  },
+  "catalogue.open": {
+    "where": "Button that leads here from the diary and the garden",
+    "text": "Open in the catalogue"
+  },
+  "catalogue.openSearch": {
+    "where": "Not seen, only read aloud by screen readers: the button for the search",
+    "text": "{name}, search the catalogue",
+    "with": [
+      "name"
+    ]
+  },
+  "catalogue.planets": {
+    "where": "Not seen, only read aloud by screen readers: the choice of planets",
+    "text": "Planets"
+  },
+  "people.discoveredBy": {
+    "where": "Before the name of a player",
+    "text": "Discovered by"
+  },
+  "people.grownBy": {
+    "where": "Before the name of a player",
+    "text": "Grown by"
+  },
+  "people.you": {
+    "where": "Instead of the player's own name",
+    "text": "You"
+  },
+  "people.youInside": {
+    "where": "The same after \"Discovered by\" and \"Grown by\"",
+    "text": "you"
+  },
+  "people.onlyYou": {
+    "where": "Nobody else has grown it",
+    "text": "Only you"
+  },
+  "people.onlyYouInside": {
+    "where": "The same after \"Grown by\"",
+    "text": "only you"
+  },
+  "people.andOthers": {
+    "where": "Several players",
+    "text": "{name} and {count} others",
+    "one": "{name} and 1 other",
+    "with": [
+      "name",
+      "count"
+    ]
+  },
+  "people.people": {
+    "where": "How many have grown it",
+    "text": "{count} people",
+    "one": "1 person",
+    "with": [
+      "count"
+    ]
+  },
+  "people.discoverers": {
+    "where": "Heading of the list of all discoverers",
+    "text": "Discovered by {count} people",
+    "with": [
+      "count"
+    ]
+  },
+  "people.somebody": {
+    "where": "A player without a username",
+    "text": "Somebody"
+  },
+  "people.unknown": {
+    "where": "Instead of the name of a plant nobody has discovered",
+    "text": "Unknown"
+  },
+  "people.unnamed": {
+    "where": "A discovered plant without a name",
+    "text": "Unnamed"
+  },
+  "people.yours": {
+    "where": "Not seen, only read aloud by screen readers: the mark on plants the player has grown",
+    "text": "You grew this"
+  },
+  "finish.title": {
+    "where": "Not seen, only read aloud by screen readers: the page of a finished plant",
+    "text": "Your plant is complete"
+  },
+  "finish.garden": {
+    "where": "Button",
+    "text": "Add to the garden"
+  },
+  "finish.diary": {
+    "where": "Button",
+    "text": "Only keep it in the diary"
+  },
+  "finish.kept": {
+    "where": "Short message after \"Only keep it in the diary\"",
+    "text": "Kept in the diary"
+  },
+  "finish.skip": {
+    "where": "Not seen, only read aloud by screen readers: ends the replay",
+    "text": "Skip to the end"
+  },
+  "naming.moment": {
+    "where": "Above a new plant",
+    "text": "New Discovery!"
+  },
+  "naming.vote": {
+    "where": "Heading",
+    "text": "Vote for its name"
+  },
+  "naming.choose": {
+    "where": "Heading",
+    "text": "Choose two words"
+  },
+  "naming.needed": {
+    "where": "Instead of a name, before anybody has proposed one",
+    "text": "This plant needs a name"
+  },
+  "naming.proposals": {
+    "where": "Button back to the names of others",
+    "text": "All proposals"
+  },
+  "naming.another": {
+    "where": "Button",
+    "text": "Propose another name"
+  },
+  "naming.first": {
+    "where": "Not seen, only read aloud by screen readers: the list of first words",
+    "text": "First word"
+  },
+  "naming.second": {
+    "where": "Not seen, only read aloud by screen readers: the list of second words",
+    "text": "Second word"
+  },
+  "naming.voteFor": {
+    "where": "Button, when somebody has proposed the same name",
+    "text": "Vote for this name"
+  },
+  "naming.propose": {
+    "where": "Button",
+    "text": "Propose this name"
+  },
+  "naming.later": {
+    "where": "Button",
+    "text": "Decide later"
+  },
+  "naming.continue": {
+    "where": "Button after a discovery",
+    "text": "Continue"
+  },
+  "naming.done": {
+    "where": "Button",
+    "text": "Done"
+  },
+  "naming.used": {
+    "where": "Below a name another plant has. Its number and its star",
+    "text": "Already used: {number}, {star}",
+    "with": [
+      "number",
+      "star"
+    ]
+  },
+  "naming.proposed": {
+    "where": "Below a name somebody has proposed",
+    "text": "Already proposed, {count} votes",
+    "one": "Already proposed, {count} vote",
+    "with": [
+      "count"
+    ]
+  },
+  "naming.by": {
+    "where": "Below a proposed name",
+    "text": "Proposed by {name}",
+    "with": [
+      "name"
+    ]
+  },
+  "naming.final": {
+    "where": "When the vote is over",
+    "text": "Its name is final"
+  },
+  "naming.days": {
+    "where": "Time left",
+    "text": "Final in {count} days",
+    "with": [
+      "count"
+    ]
+  },
+  "naming.hours": {
+    "where": "Time left",
+    "text": "Final in {count} hours",
+    "one": "Final in {count} hour",
+    "with": [
+      "count"
+    ]
+  },
+  "naming.pencil": {
+    "where": "Not seen, only read aloud by screen readers: the pencil beside a name",
+    "text": "Vote on its name"
+  },
+  "naming.title": {
+    "where": "Not seen, only read aloud by screen readers: the page",
+    "text": "The name of {name}",
+    "with": [
+      "name"
+    ]
+  },
+  "naming.share": {
+    "where": "Not seen, only read aloud by screen readers: the bar below a proposed name",
+    "text": "Share of the votes"
+  },
+  "diary.search": {
+    "where": "In the search field",
+    "text": "Search the diary"
+  },
+  "diary.nothing": {
+    "where": "When a search finds nothing",
+    "text": "No plant with this name"
+  },
+  "diary.empty": {
+    "where": "Before the first plant",
+    "text": "No plants yet"
+  },
+  "diary.now": {
+    "where": "Heading above the plants in the cases",
+    "text": "Growing now"
+  },
+  "diary.tries": {
+    "where": "A species that was grown more than once",
+    "text": "{count} tries",
+    "with": [
+      "count"
+    ]
+  },
+  "diary.try": {
+    "where": "One of them",
+    "text": "Try {number}",
+    "with": [
+      "number"
+    ]
+  },
+  "diary.growing": {
+    "where": "How a plant is",
+    "text": "Growing"
+  },
+  "diary.died": {
+    "where": "How a plant ended",
+    "text": "Died on day {day}",
+    "with": [
+      "day"
+    ]
+  },
+  "diary.discarded": {
+    "where": "How a plant ended",
+    "text": "Discarded on day {day}",
+    "with": [
+      "day"
+    ]
+  },
+  "diary.days": {
+    "where": "How long a grown plant took",
+    "text": "{count} days",
+    "one": "1 day",
+    "with": [
+      "count"
+    ]
+  },
+  "diary.day": {
+    "where": "Below the plant, and in the ring",
+    "text": "Day {day}",
+    "with": [
+      "day"
+    ]
+  },
+  "diary.ringDay": {
+    "where": "In the ring, above a large number",
+    "text": "Day"
+  },
+  "diary.back": {
+    "where": "Button back",
+    "text": "Diary"
+  },
+  "diary.list": {
+    "where": "Not seen, only read aloud by screen readers: the list",
+    "text": "Your plants"
+  },
+  "diary.tryOf": {
+    "where": "Not seen, only read aloud by screen readers: one try",
+    "text": "{name}, try {number} of {all}",
+    "with": [
+      "name",
+      "number",
+      "all"
+    ]
+  },
+  "diary.tryWord": {
+    "where": "Not seen, only read aloud by screen readers: before the number of a try",
+    "text": "Try"
+  },
+  "diary.pause": {
+    "where": "Not seen, only read aloud by screen readers: the replay",
+    "text": "Pause"
+  },
+  "diary.play": {
+    "where": "Not seen, only read aloud by screen readers: the replay",
+    "text": "Play"
+  },
+  "diary.allSettings": {
+    "where": "Not seen, only read aloud by screen readers: closes one setting",
+    "text": "Back to all settings"
+  },
+  "diary.result": {
+    "where": "Not seen, only read aloud by screen readers: the ring of a grown plant",
+    "text": "Result {letter}, {count} days",
+    "with": [
+      "letter",
+      "count"
+    ]
+  },
+  "garden.search": {
+    "where": "In the search field",
+    "text": "Search the garden"
+  },
+  "garden.nothing": {
+    "where": "When a search finds nothing",
+    "text": "No plant with this name"
+  },
+  "garden.empty": {
+    "where": "An empty garden",
+    "text": "No plants yet"
+  },
+  "garden.plants": {
+    "where": "How many plants from a star",
+    "text": "{count} plants",
+    "one": "1 plant",
+    "with": [
+      "count"
+    ]
+  },
+  "garden.back": {
+    "where": "Button back",
+    "text": "Garden"
+  },
+  "garden.title": {
+    "where": "Not seen, only read aloud by screen readers: the garden",
+    "text": "Your garden"
+  },
+  "garden.openSearch": {
+    "where": "Not seen, only read aloud by screen readers: the button for the search",
+    "text": "{name}, search the garden",
+    "with": [
+      "name"
+    ]
+  },
+  "guide.title": {
+    "where": "Heading",
+    "text": "What's wrong with my plant?"
+  },
+  "guide.back": {
+    "where": "Button back to all signs",
+    "text": "Signs"
+  },
+  "guide.healthy": {
+    "where": "Below the picture of the healthy plant",
+    "text": "Healthy"
+  },
+  "guide.causes": {
+    "where": "Above the possible reasons",
+    "text": "It could be"
+  },
+  "guide.where": {
+    "where": "Not seen, only read aloud by screen readers: the choice of the part",
+    "text": "Where do you see it?"
+  },
+  "guide.close": {
+    "where": "Not seen, only read aloud by screen readers: the cross",
+    "text": "Close the guide"
+  },
+  "causes.cold": {
+    "where": "A possible reason for a sign",
+    "text": "Too cold"
+  },
+  "causes.hot": {
+    "where": "A possible reason for a sign",
+    "text": "Too hot"
+  },
+  "causes.dark": {
+    "where": "A possible reason for a sign",
+    "text": "Too dark"
+  },
+  "causes.bright": {
+    "where": "A possible reason for a sign",
+    "text": "Too bright"
+  },
+  "causes.dry": {
+    "where": "A possible reason for a sign",
+    "text": "Too little water"
+  },
+  "causes.wet": {
+    "where": "A possible reason for a sign",
+    "text": "Too much water"
+  },
+  "causes.dryair": {
+    "where": "A possible reason for a sign",
+    "text": "Air too dry"
+  },
+  "causes.damp": {
+    "where": "A possible reason for a sign",
+    "text": "Air too damp"
+  },
+  "causes.poor": {
+    "where": "A possible reason for a sign",
+    "text": "Soil too poor"
+  },
+  "causes.rich": {
+    "where": "A possible reason for a sign",
+    "text": "Soil too rich"
+  },
+  "causes.many": {
+    "where": "A possible reason for a sign",
+    "text": "Several problems at once"
+  },
+  "causes.one": {
+    "where": "A possible reason for a sign",
+    "text": "One problem it can hardly bear"
+  },
+  "guide.leaves": {
+    "where": "Where to look. Little room",
+    "text": "Leaves"
+  },
+  "signs.droop": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Leaves hang"
+  },
+  "signs.roll": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Leaves rolled up"
+  },
+  "signs.edges": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Cracked leaf edges"
+  },
+  "signs.tips": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Dark leaf tips"
+  },
+  "signs.leafDark": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Dark patches on leaves"
+  },
+  "signs.drop": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Lower leaves fall"
+  },
+  "guide.stem": {
+    "where": "Where to look. Little room",
+    "text": "Stem"
+  },
+  "signs.stemDark": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Dark patches on the stem"
+  },
+  "signs.base": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Dark at the foot"
+  },
+  "signs.crack": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Cracks in the stem"
+  },
+  "signs.crease": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Thin and creased"
+  },
+  "signs.rot": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Small round spots"
+  },
+  "guide.roots": {
+    "where": "Where to look. Little room",
+    "text": "Roots"
+  },
+  "signs.rootDark": {
+    "where": "What can be seen on a plant, under \"Roots\"",
+    "text": "Dark patches on roots"
+  },
+  "signs.rootTips": {
+    "where": "What can be seen on a plant, under \"Roots\"",
+    "text": "Dead root tips"
+  },
+  "signs.rootThin": {
+    "where": "What can be seen on a plant, under \"Roots\"",
+    "text": "Thin, bare roots"
+  },
+  "guide.whole": {
+    "where": "Where to look. Little room",
+    "text": "Whole plant"
+  },
+  "signs.lean": {
+    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "text": "Leans to one side"
+  },
+  "signs.dull": {
+    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "text": "Dull, pattern fades"
+  },
+  "signs.old": {
+    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "text": "Oldest parts turn pale"
+  },
+  "signs.bleach": {
+    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "text": "Pale patches"
+  },
+  "signs.mould": {
+    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "text": "Grey mould"
+  },
+  "signs.weak": {
+    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "text": "Grey and drying out"
+  },
+  "guide.growth": {
+    "where": "Where to look. Little room",
+    "text": "Growth"
+  },
+  "signs.long": {
+    "where": "What can be seen on a plant, under \"Growth\"",
+    "text": "Long, thin stems"
+  },
+  "signs.small": {
+    "where": "What can be seen on a plant, under \"Growth\"",
+    "text": "Small and stunted"
+  },
+  "signs.bloom": {
+    "where": "What can be seen on a plant, under \"Growth\"",
+    "text": "Few or no flowers"
+  },
+  "signs.few": {
+    "where": "What can be seen on a plant, under \"Growth\"",
+    "text": "Few, short roots"
+  },
+  "player.email": {
+    "where": "Above the email address",
+    "text": "Email"
+  },
+  "player.remind": {
+    "where": "Switch",
+    "text": "Email me when a new star system arrives"
+  },
+  "player.on": {
+    "where": "Beside a switch",
+    "text": "On"
+  },
+  "player.off": {
+    "where": "Beside a switch",
+    "text": "Off"
+  },
+  "player.signOut": {
+    "where": "Button",
+    "text": "Sign out"
+  },
+  "player.privacy": {
+    "where": "Row, and heading",
+    "text": "Privacy"
+  },
+  "player.privacyTest": {
+    "where": "Under \"Privacy\", as long as this is a test version. It has to stay true",
+    "text": "This is a test version. The game sends nothing: your email address, your username and your plants stay in this browser."
+  },
+  "player.privacyLater": {
+    "where": "Under \"Privacy\". It has to stay true",
+    "text": "Once people play together, others will see your username, the plants you completed, and the names you propose for plants. Never your email address."
+  },
+  "player.back": {
+    "where": "Button",
+    "text": "Back"
+  },
+  "player.delete": {
+    "where": "Row",
+    "text": "Delete account"
+  },
+  "player.deleteTitle": {
+    "where": "Heading",
+    "text": "Delete your account?"
+  },
+  "player.deleteText": {
+    "where": "Below the heading. It has to stay true",
+    "text": "Your email address, your username, your seeds, and all plants in your cases, diary and garden are deleted. This can't be undone."
+  },
+  "player.keep": {
+    "where": "Button",
+    "text": "Keep my account"
+  },
+  "player.sure": {
+    "where": "Button",
+    "text": "Delete it for good"
+  },
+  "player.deleted": {
+    "where": "Short message afterwards",
+    "text": "Account deleted"
+  },
+  "other.close": {
+    "where": "Not seen, only read aloud by screen readers: the cross that closes something",
+    "text": "Close"
+  },
+  "other.whole": {
+    "where": "Not seen, only read aloud by screen readers: the button after coming close to a plant",
+    "text": "See the whole plant"
+  },
+  "other.discoveredOn": {
+    "where": "Not seen, only read aloud by screen readers: the bar of a planet",
+    "text": "Discovered on {name}",
+    "with": [
+      "name"
+    ]
+  },
+  "other.discoveredAll": {
+    "where": "Not seen, only read aloud by screen readers: the bar of all planets",
+    "text": "Discovered on all planets"
+  },
+  "other.discoveredAt": {
+    "where": "Not seen, only read aloud by screen readers: the bar of a star",
+    "text": "Discovered at {name}",
+    "with": [
+      "name"
+    ]
+  }
+}

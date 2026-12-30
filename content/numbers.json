@@ -1,0 +1,70 @@
+{
+  "ship": {
+    "stay": 14,
+    "travel": 1,
+    "late": 4,
+    "vote": 4
+  },
+  "seeds": {
+    "held": 3
+  },
+  "plants": {
+    "perPlayer": 1,
+    "most": 750
+  },
+  "growing": {
+    "fewest": 3,
+    "most": 7
+  },
+  "water": {
+    "drying": 3
+  },
+  "trouble": {
+    "limit": 2.5,
+    "slow": 3
+  },
+  "difficulty": {
+    "far": 1.35,
+    "other": 0.2,
+    "levels": {
+      "1": [
+        0,
+        3
+      ],
+      "2": [
+        0,
+        2
+      ],
+      "3": [
+        1,
+        1
+      ],
+      "4": [
+        2,
+        0
+      ],
+      "5": [
+        3,
+        0
+      ]
+    }
+  },
+  "tolerance": {
+    "narrow": 0.6,
+    "medium": 1.2,
+    "wide": 2,
+    "perfect": 0.4
+  },
+  "grades": {
+    "S": 0.97,
+    "A": 0.84,
+    "B": 0.7,
+    "C": 0.5
+  },
+  "rare": {
+    "coat": 20,
+    "turned": 25,
+    "shut": 30,
+    "floats": 80
+  }
+}

@@ -5,6 +5,7 @@ import { own, type Look } from './catalogue.svelte.ts';
 import { clock, dayOf, game, nameOf, type Plant } from './game.svelte.ts';
 import { speciesOf, starOf } from './planets.ts';
 import { finder } from './search.ts';
+import { say } from '../texts.ts';
 
 export interface Try {
   plant: Plant;
@@ -29,7 +30,7 @@ export interface Chapter {
   entries: Entry[];
 }
 
-const NOW = 'Growing now';
+const NOW = say('diary.now');
 
 export function chapters(): Chapter[] {
   void clock.now;
@@ -67,7 +68,7 @@ export const bestOf = ({ tries }: Entry) => tries.reduce((a, b) => ((b.plant.res
 
 export function describe({ plant, state, here }: Try): string {
   const day = dayOf(plant);
-  if (here) return { growing: 'Growing', grown: 'Fully grown', dead: 'Dead', removed: '' }[state];
-  return state === 'dead' ? `Died on day ${day}` : state === 'removed' ? `Discarded on day ${day}` : day === 1 ? '1 day' : `${day} days`;
+  if (here) return { growing: say('diary.growing'), grown: say('case.grown'), dead: say('case.dead'), removed: '' }[state];
+  return state === 'dead' ? say('diary.died', { day }) : state === 'removed' ? say('diary.discarded', { day }) : say('diary.days', { count: day });
 }
 export const isKnown = (species: string) => (void clock.now, World.since(species) > 0);

@@ -3,6 +3,7 @@
   import PlanetPicture from '../../components/PlanetPicture.svelte';
   import { discovered, discoveredAll } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
+  import { say } from '../../texts.ts';
 
   interface Props {
     star: number;
@@ -26,8 +27,8 @@
   </button>
 {/snippet}
 
-<div role="group" aria-label="Planets">
-  {@render choice(undefined, 'All', discoveredAll(star))}
+<div role="group" aria-label={say('catalogue.planets')}>
+  {@render choice(undefined, say('catalogue.all'), discoveredAll(star))}
   {#each planets as { name }, i (name)}{@render choice(i, name, discovered(star, i))}{/each}
 </div>
 

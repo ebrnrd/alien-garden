@@ -201,7 +201,7 @@
     </Example>
     <Example name="StarPicture" about="A living star. The system page only shows the edge of a huge one." full>
       <div class="planets on-black">
-        {#each ['white', 'yellow', 'orange', 'red'] as const as hue, i}<StarPicture star={3 + i} {hue} width={160} height={160} x={80} y={80} radius={50} />{/each}
+        {#each ['white', 'yellow', 'orange', 'red'] as const as hue, i}<StarPicture look={{ seed: 7 + i, hue, surface: 'grains', border: ['rings', 'flames', 'sun', 'petals'][i], reach: 'medium' }} width={160} height={160} x={80} y={80} radius={50} />{/each}
       </div>
     </Example>
     <Example name="Rings" about="A plant's life, a ring for each day. Thick: a good day. Finished, at one of its days, and still growing." both>

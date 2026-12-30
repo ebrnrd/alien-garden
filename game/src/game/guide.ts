@@ -1,26 +1,27 @@
 // The guide's contents: what can be seen on a plant, and what could be behind it. It never says which one it is, as most signs belong to several problems.
-// Which problem shows which sign comes from the engine, so the guide can't disagree with the game. All words are placeholders.
+// Which problem shows which sign comes from the engine, so the guide can't disagree with the game. The words are in content/texts.json.
 import { Signs } from 'virtual:engine';
 import type { IconName } from '../design/icons.ts';
 import type { GuidePicture } from '../engine/guide.ts';
+import { say } from '../texts.ts';
 
 export interface Cause {
   name: string;
   icon: IconName;
 }
 const CAUSES: Record<string, Cause> = {
-  cold: { name: 'Too cold', icon: 'temperature' },
-  hot: { name: 'Too hot', icon: 'temperature' },
-  dark: { name: 'Too dark', icon: 'light' },
-  bright: { name: 'Too bright', icon: 'light' },
-  dry: { name: 'Too little water', icon: 'water' },
-  wet: { name: 'Too much water', icon: 'water' },
-  dryair: { name: 'Air too dry', icon: 'humidity' },
-  damp: { name: 'Air too damp', icon: 'humidity' },
-  poor: { name: 'Soil too poor', icon: 'soil' },
-  rich: { name: 'Soil too rich', icon: 'soil' },
-  many: { name: 'Several problems at once', icon: 'plants' },
-  one: { name: 'One problem it can hardly bear', icon: 'plants' },
+  cold: { name: say('causes.cold'), icon: 'temperature' },
+  hot: { name: say('causes.hot'), icon: 'temperature' },
+  dark: { name: say('causes.dark'), icon: 'light' },
+  bright: { name: say('causes.bright'), icon: 'light' },
+  dry: { name: say('causes.dry'), icon: 'water' },
+  wet: { name: say('causes.wet'), icon: 'water' },
+  dryair: { name: say('causes.dryair'), icon: 'humidity' },
+  damp: { name: say('causes.damp'), icon: 'humidity' },
+  poor: { name: say('causes.poor'), icon: 'soil' },
+  rich: { name: say('causes.rich'), icon: 'soil' },
+  many: { name: say('causes.many'), icon: 'plants' },
+  one: { name: say('causes.one'), icon: 'plants' },
 };
 
 export interface Sign {
@@ -37,48 +38,48 @@ const mark = (id: string, name: string, spot: GuidePicture['spot'], care: GuideP
 /** Sorted by where to look */
 export const PARTS: { name: string; signs: Sign[] }[] = [
   {
-    name: 'Leaves',
+    name: say('guide.leaves'),
     signs: [
-      sign('droop', 'Leaves hang', 'leafy', 'all'),
-      sign('roll', 'Leaves rolled up', 'broad', 'leaf'),
-      sign('edges', 'Cracked leaf edges', 'broad', 'leaf'),
-      sign('tips', 'Dark leaf tips', 'broad', 'tip'),
-      sign('leafDark', 'Dark patches on leaves', 'broad', 'leaf'),
-      sign('drop', 'Lower leaves fall', 'leafy', 'all'),
+      sign('droop', say('signs.droop'), 'leafy', 'all'),
+      sign('roll', say('signs.roll'), 'broad', 'leaf'),
+      sign('edges', say('signs.edges'), 'broad', 'leaf'),
+      sign('tips', say('signs.tips'), 'broad', 'tip'),
+      sign('leafDark', say('signs.leafDark'), 'broad', 'leaf'),
+      sign('drop', say('signs.drop'), 'leafy', 'all'),
     ],
   },
   {
-    name: 'Stem',
+    name: say('guide.stem'),
     signs: [
-      sign('stemDark', 'Dark patches on the stem', 'cactus', 'stem'),
-      sign('base', 'Dark at the foot', 'cactus', 'foot'),
-      sign('crack', 'Cracks in the stem', 'cactus', 'stem'),
-      sign('crease', 'Thin and creased', 'cactus', 'stem'),
-      sign('rot', 'Small round spots', 'cactus', 'stem'),
+      sign('stemDark', say('signs.stemDark'), 'cactus', 'stem'),
+      sign('base', say('signs.base'), 'cactus', 'foot'),
+      sign('crack', say('signs.crack'), 'cactus', 'stem'),
+      sign('crease', say('signs.crease'), 'cactus', 'stem'),
+      sign('rot', say('signs.rot'), 'cactus', 'stem'),
     ],
   },
   {
-    name: 'Roots',
-    signs: [sign('rootDark', 'Dark patches on roots', 'broad', 'root'), sign('rootTips', 'Dead root tips', 'broad', 'root'), sign('rootThin', 'Thin, bare roots', 'leafy', 'root')],
+    name: say('guide.roots'),
+    signs: [sign('rootDark', say('signs.rootDark'), 'broad', 'root'), sign('rootTips', say('signs.rootTips'), 'broad', 'root'), sign('rootThin', say('signs.rootThin'), 'leafy', 'root')],
   },
   {
-    name: 'Whole plant',
+    name: say('guide.whole'),
     signs: [
-      sign('lean', 'Leans to one side', 'leafy', 'all'),
-      sign('dull', 'Dull, pattern fades', 'broad', 'leaf'),
-      sign('old', 'Oldest parts turn pale', 'broad', 'old'),
-      sign('bleach', 'Pale patches', 'broad', 'top'),
-      sign('mould', 'Grey mould', 'broad', 'mould'),
-      { id: 'weak', name: 'Grey and drying out', picture: { on: 'leafy', spot: 'all', weak: true }, causes: [CAUSES.many, CAUSES.one] },
+      sign('lean', say('signs.lean'), 'leafy', 'all'),
+      sign('dull', say('signs.dull'), 'broad', 'leaf'),
+      sign('old', say('signs.old'), 'broad', 'old'),
+      sign('bleach', say('signs.bleach'), 'broad', 'top'),
+      sign('mould', say('signs.mould'), 'broad', 'mould'),
+      { id: 'weak', name: say('signs.weak'), picture: { on: 'leafy', spot: 'all', weak: true }, causes: [CAUSES.many, CAUSES.one] },
     ],
   },
   {
-    name: 'Growth',
+    name: say('guide.growth'),
     signs: [
-      mark('long', 'Long, thin stems', 'all', ['light', -1], ['dark', 'hot']),
-      mark('small', 'Small and stunted', 'all', ['temp', -1], ['cold', 'dry', 'bright', 'poor']),
-      mark('bloom', 'Few or no flowers', 'all', ['soil', 1], ['dark', 'dry', 'rich', 'cold', 'hot', 'wet', 'poor', 'dryair']),
-      mark('few', 'Few, short roots', 'root', ['water', 1], ['wet', 'dark', 'cold']),
+      mark('long', say('signs.long'), 'all', ['light', -1], ['dark', 'hot']),
+      mark('small', say('signs.small'), 'all', ['temp', -1], ['cold', 'dry', 'bright', 'poor']),
+      mark('bloom', say('signs.bloom'), 'all', ['soil', 1], ['dark', 'dry', 'rich', 'cold', 'hot', 'wet', 'poor', 'dryair']),
+      mark('few', say('signs.few'), 'root', ['water', 1], ['wet', 'dark', 'cold']),
     ],
   },
 ];

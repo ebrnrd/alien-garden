@@ -2,6 +2,7 @@
      In the middle its letter, or the day. As wide as the room it gets. large: bigger words, for a plant's own page. -->
 <script lang="ts">
   import { dissolve } from '../design/motion.ts';
+  import { say } from '../texts.ts';
   interface Props {
     /** How well each day went, 0 to 1 */
     days: number[];
@@ -66,11 +67,11 @@
   const shown = $derived(moment === undefined || moment >= end - 0.01 ? letter : undefined);
 </script>
 
-<div role="img" aria-label={shown ? `Result ${shown}, ${days.length} days` : `Day ${day}`}>
+<div role="img" aria-label={shown ? say('diary.result', { letter: shown, count: days.length }) : say('diary.day', { day })}>
   <svg viewBox="0 0 192 192" aria-hidden="true">
     {#each rings as { path, strong }}<path class={{ strong }} d={path} />{/each}
   </svg>
-  <p class={{ large, huge }} aria-hidden="true">{#if shown}<b in:dissolve>{shown}</b>{:else}<span>Day</span><i>{day}</i>{/if}</p>
+  <p class={{ large, huge }} aria-hidden="true">{#if shown}<b in:dissolve>{shown}</b>{:else}<span>{say('diary.ringDay')}</span><i>{day}</i>{/if}</p>
 </div>
 
 <style>

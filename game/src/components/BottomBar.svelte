@@ -1,11 +1,12 @@
 <!-- The five places of the game. The open one is filled. news: places with a mark, because something happened there. -->
 <script lang="ts" module>
+  import { say } from '../texts.ts';
   export const PLACES = [
-    { id: 'system', name: 'System' },
-    { id: 'catalogue', name: 'Catalogue' },
-    { id: 'plants', name: 'Plants' },
-    { id: 'diary', name: 'Diary' },
-    { id: 'garden', name: 'Garden' },
+    { id: 'system', name: say('menu.system') },
+    { id: 'catalogue', name: say('menu.catalogue') },
+    { id: 'plants', name: say('menu.plants') },
+    { id: 'diary', name: say('menu.diary') },
+    { id: 'garden', name: say('menu.garden') },
   ] as const;
   export type Place = (typeof PLACES)[number]['id'];
 </script>
@@ -21,10 +22,10 @@
   let { current, news = [], ongo }: Props = $props();
 </script>
 
-<nav aria-label="Places">
+<nav aria-label={say('menu.places')}>
   {#each PLACES as { id, name } (id)}
     <button type="button" class={{ current: id === current }} aria-current={id === current ? 'page' : undefined} onclick={() => ongo?.(id)}>
-      <span class="icon"><Icon name={id} />{#if news.includes(id)}<span class="news"><span class="unseen">New</span></span>{/if}</span>
+      <span class="icon"><Icon name={id} />{#if news.includes(id)}<span class="news"><span class="unseen">{say('menu.new')}</span></span>{/if}</span>
       {name}
     </button>
   {/each}

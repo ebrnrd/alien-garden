@@ -6,14 +6,15 @@
   import { dissolve } from '../../design/motion.ts';
   import { find, plants, starsOf, type Standing } from '../../game/garden.svelte.ts';
   import { starOf } from '../../game/planets.ts';
+  import { say } from '../../texts.ts';
 
   let { all, words, onfind, onback }: { all: Standing[]; words: string; onfind: (plant: number) => void; onback: () => void } = $props();
   const found = $derived(words.trim() ? find(all, words) : undefined);
 </script>
 
 <div class="finder on-grey" transition:dissolve={{ time: 'quick' }}>
-  <div class="back"><Button look="outline" icon="back" onclick={onback}>Garden</Button></div>
-  <SectionLabel>{found ? 'Plants' : 'Star systems'}</SectionLabel>
+  <div class="back"><Button look="outline" icon="back" onclick={onback}>{say('garden.back')}</Button></div>
+  <SectionLabel>{found ? say('catalogue.plants') : say('catalogue.stars')}</SectionLabel>
   {#if found}
     {#each found as { first, count } (first.species)}
       <PlantRow name={first.name} {...first.look} onclick={() => onfind(first.id)}>
@@ -21,7 +22,7 @@
         {#if count > 1}<p>{plants(count)}</p>{/if}
       </PlantRow>
     {:else}
-      <p class="nothing">No plant with this name</p>
+      <p class="nothing">{say('garden.nothing')}</p>
     {/each}
   {:else}
     {#each starsOf(all) as { star, first, count } (star)}

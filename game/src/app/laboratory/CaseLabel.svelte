@@ -7,6 +7,7 @@
   import { unfold } from '../../design/motion.ts';
   import { nameOf, save, seedIn, showsFacts, type PlantCase } from '../../game/game.svelte.ts';
   import { distanceOf, rangeOf, speciesOf } from '../../game/planets.ts';
+  import { say } from '../../texts.ts';
 
   interface Props {
     box: PlantCase;
@@ -38,7 +39,7 @@
     <div class="head">
       <div class="words">
         {#if box.plant}<p class="name">{nameOf(box.plant)}</p>
-        {:else if !from}<p class="empty">Empty case</p>{/if}
+        {:else if !from}<p class="empty">{say('case.empty')}</p>{/if}
         {#if from}
           <button type="button" class={['planet', { open }]} aria-expanded={open} aria-controls={id} onclick={toggle}>
             <Icon name="planet" size="small" /><span>{from.planet.name}</span><Icon name="down" size="small" />
@@ -46,14 +47,14 @@
         {/if}
       </div>
       {#if box.stage === 'growing'}
-        <button type="button" class="more" aria-label="More about this plant" aria-haspopup="dialog" onclick={onmore}><Icon name="more" /></button>
+        <button type="button" class="more" aria-label={say('case.more')} aria-haspopup="dialog" onclick={onmore}><Icon name="more" /></button>
       {/if}
     </div>
     {#if from && open}
       <div {id} class="curtain" transition:unfold><div class="facts">
-        <Tag filled size="normal">Temperature {rangeOf(from.planet)}</Tag>
-        <Tag filled size="normal">Star {from.star.brightness.toFixed(2)}L</Tag>
-        <Tag filled size="normal">Distance {distanceOf(from.planet)}</Tag>
+        <Tag filled size="normal">{say('case.temperature', { range: rangeOf(from.planet) })}</Tag>
+        <Tag filled size="normal">{say('case.star', { brightness: from.star.brightness.toFixed(2) })}</Tag>
+        <Tag filled size="normal">{say('case.distance', { distance: distanceOf(from.planet) })}</Tag>
         {#each from.planet.labels as label}<Tag size="normal">{label}</Tag>{/each}
       </div></div>
     {/if}

@@ -2,6 +2,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import ProgressBar from './ProgressBar.svelte';
+  import { say } from '../texts.ts';
 
   interface Props {
     name: string;
@@ -19,8 +20,8 @@
   <span class={['box', { mine }]}>{#if mine}<Icon name="check" size="small" />{/if}</span>
   <span class="words">
     <span class="line"><span class="name">{name}</span><span>{votes} {votes === 1 ? 'vote' : 'votes'}</span></span>
-    <ProgressBar value={votes} max={all} label="Share of the votes" />
-    <span class="by">Proposed by {by}</span>
+    <ProgressBar value={votes} max={all} label={say('naming.share')} />
+    <span class="by">{say('naming.by', { name: by })}</span>
   </span>
 </button>
 

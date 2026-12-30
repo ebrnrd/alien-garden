@@ -3,6 +3,7 @@ import { own, type Look } from './catalogue.svelte.ts';
 import { game, nameOf } from './game.svelte.ts';
 import { speciesOf, starOf } from './planets.ts';
 import { finder } from './search.ts';
+import { say } from '../texts.ts';
 
 export interface Standing {
   /** The plant's own number */
@@ -38,4 +39,4 @@ export function find(all: Standing[], words: string): Found[] {
   return [...species.values()];
 }
 export const starsOf = (all: Standing[]) => [...new Set(all.map((x) => x.star))].map((star) => ({ star, first: all.find((x) => x.star === star)!, count: all.filter((x) => x.star === star).length }));
-export const plants = (n: number) => (n === 1 ? '1 plant' : `${n} plants`);
+export const plants = (n: number) => say('garden.plants', { count: n });

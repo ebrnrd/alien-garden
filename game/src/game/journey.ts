@@ -1,4 +1,4 @@
-// The way of the ship from star to star: two weeks at each, an hour in between. Everything follows the clock, so it stays right on the page as time passes.
+// The way of the ship from star to star: how long it stays and travels is in content/numbers.json. Everything follows the clock, so it stays right on the page as time passes.
 import { World } from 'virtual:engine';
 import { clock, game } from './game.svelte.ts';
 import { speciesOf } from './planets.ts';

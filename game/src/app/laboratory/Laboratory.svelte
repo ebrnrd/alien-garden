@@ -13,6 +13,7 @@
   import { fit } from '../../game/life.svelte.ts';
   import Case from './Case.svelte';
   import SmallCase from './SmallCase.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     onseeds: () => void;
@@ -92,9 +93,9 @@
 {/snippet}
 
 <div class="page">
-  {#snippet guide()}<SquareButton look="solid" icon="guide" label="Plants Care Guide" onclick={onguide} />{/snippet}
+  {#snippet guide()}<SquareButton look="solid" icon="guide" label={say('case.guide')} onclick={onguide} />{/snippet}
   {#if !desktop.current}<TopBar seeds={game.seeds.length} {onseeds} {onplayer} aside={plan.tight ? guide : undefined}>
-    {#if plan.tight}{@render small()}{:else}<Button icon="guide" onclick={onguide}>Plants Care Guide</Button>{/if}
+    {#if plan.tight}{@render small()}{:else}<Button icon="guide" onclick={onguide}>{say('case.guide')}</Button>{/if}
   </TopBar>{/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
@@ -108,7 +109,7 @@
     onclickcapture={swipe.click}
   >
     {#if width}
-      {#if desktop.current}<div class="guide" style:width="{3 * plan.width + 2 * gap}px"><Button size="medium" icon="guide" onclick={onguide}>Plants Care Guide</Button></div>{/if}
+      {#if desktop.current}<div class="guide" style:width="{3 * plan.width + 2 * gap}px"><Button size="medium" icon="guide" onclick={onguide}>{say('case.guide')}</Button></div>{/if}
       {#if !plan.wide && !plan.tight}{@render small()}{/if}
       <div class={['track', { gliding: gliding && !swipe.dragging }]} style:gap="{gap}px" style:transform="translateX({Math.round(width / 2 - plan.width / 2 - middle * step + swipe.drag)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
         {#each game.cases as box, i}

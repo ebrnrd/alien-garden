@@ -1,13 +1,14 @@
 <!-- Something that is on or off, with its words at the left. On: filled, and the square at the right. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { say } from '../texts.ts';
 
   let { on, onchange, children }: { on: boolean; onchange?: (on: boolean) => void; children: Snippet } = $props();
 </script>
 
 <button type="button" role="switch" aria-checked={on} onclick={() => onchange?.(!on)}>
   <span>{@render children()}</span>
-  <span class="state" aria-hidden="true">{on ? 'On' : 'Off'}</span>
+  <span class="state" aria-hidden="true">{on ? say('player.on') : say('player.off')}</span>
   <span class={['track', { on }]} aria-hidden="true"><span class="knob"></span></span>
 </button>
 

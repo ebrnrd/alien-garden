@@ -119,6 +119,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 
 - Up close, a planet shows it as "Difficulty 3 of 5". On the map it isn't shown.
 - Simulated players' plants still die more often on harder planets, as before.
+- All these numbers can be changed on the Numbers page of the recipe tool since 2026-12-30.
 - About 2 in 5 plants are one level easier or harder than their planet, so its number is an average.
 - The habitat still decides which sliders, but no longer how many ("Tolerance" in [[plant_generation]]).
 - Set from the planet's facts and never corrected, about 1 in 5 plants of level 5 slowly weaken, and none of level 1 (simulated).
@@ -415,7 +416,7 @@ The generator itself is unchanged. It rolls a plant as always, and the page repl
 - Conditions the case can't recreate, like wind: do they change only the looks?
 
 # The dashboard
-Discussed 2026-12-30. The Labels, Names and Coming up pages and the start of the Stars page are built and await the user's verdict; the rest isn't.
+Discussed 2026-12-30. All its pages are built and await the user's verdict.
 
 **Decided**
 - One dashboard to control the content of the game; the recipe tool is part of it (user).
@@ -424,7 +425,7 @@ Discussed 2026-12-30. The Labels, Names and Coming up pages and the start of the
 
 **Suggested**
 - The recipe tool gets more pages, instead of a new program.
-- Pages: Labels, Names (stars, planets, words for plants), Stars (types), Coming up (the next stars as the game would make them), Texts, Numbers. Order: Labels, Names, Coming up, then the rest. The tabs, by the user (2026-12-30): Stars, Planet Labels, Recipes, Planets, Names, Coming up.
+- Pages: Labels, Names (stars, planets, words for plants), Stars (types), Coming up (the next stars as the game would make them), Texts, Numbers. Order: Labels, Names, Coming up, then the rest. The tabs, by the user (2026-12-30): Stars, Planet Labels, Recipes, Planets, Names, Coming up. Numbers and Texts were added after them.
 - A label can be switched off, not deleted, because recipes and saved stars refer to it. A new label combines looks that exist; a new kind of ground or cloud has to be drawn first.
 - Stepping in: make a star or one planet again, or set its labels, climate or name by hand. Only what was changed is saved; the rest stays by rule. Not possible once the ship has arrived.
 - **All games have the same stars** (built 2026-12-30): they follow from `seed` in `content/stars.json`, and another number gives a whole new list. The simulated players still differ from game to game. For testing, the game's menu has "Start again with other stars". Beginning at star 3 is only for testing, so there is something to find already (`FIRST` in `game.svelte.ts`). **The real game begins at star 1** (user, 2026-12-30), with one calendar shared by all players, which comes with the server.
@@ -453,7 +454,9 @@ Discussed 2026-12-30. The Labels, Names and Coming up pages and the start of the
 - How often a star has two, three or four planets: `content/stars.json`, now 25, 50 and 25 % (Claude's first guess). Decided when the ship arrives and kept from then on. Stars that were there before keep three.
 - The number of plants of a star stays the same, about one per active player, so with four planets each has fewer. Simulated with 50 players: 98 % of stars with three planets are completed in time, 96 % with two, 97 % with four.
 - On a phone four planets are drawn smaller, so they fit without scrolling at 360 x 800. On lower screens the map scrolls.
-- Still to come here: the kinds of stars, which take turns for now.
+- **Kinds of stars** (built 2026-12-30): name, colour, brightness from and to, how often, and which surfaces, borders and border lengths it can have. They no longer take turns. The four there are keep their names and colours, equally often; the brightness ranges around the old values are Claude's guess.
+- A star's kind, brightness and looks are saved with it. Its brightness decides how far away its planets are, not how bright it is on them.
+- Under Coming up, the kind, surface, border and border length of a single star can be chosen. A kind chosen there can't be deleted.
 
 **The Coming up page** (built 2026-12-30, awaits verdict)
 - Lists the stars from star 1, because that is where the real game begins, as the game will make them: planets, names, labels, climate, difficulty and plants. Compared for 30 stars: the tool and the game show the same.
@@ -463,6 +466,18 @@ Discussed 2026-12-30. The Labels, Names and Coming up pages and the start of the
 - A planet keeps its name when a choice moves it nearer or further. A name changed by hand doesn't shift the list of names for the other stars.
 - A label that was chosen for or kept with a star can't be deleted, only switched off.
 - Games started with "other stars" ignore the choices. A running game keeps the stars it has reached.
+
+**The Numbers page** (built 2026-12-30, awaits verdict)
+- The numbers that shape how the game feels, in `content/numbers.json`: how long the ship stays and travels, late seeds and votes, plants per player, seeds in hand, days to grow, drying, how exact care has to be, difficulty, suffering and dying, grades, rare looks. The page says what follows from them, such as after how many days a plant dies.
+- They began exactly as they were. Plants, care, grades and the simulated world were compared with the version before: no difference. A button brings each number back to that.
+- `prototype/` is untouched, because the slow test runs on it: `game/scripts/engine-plugin.ts` puts the numbers in while the game is loaded, and stops with an error if it can't find their place.
+- How long the ship stays and travels, late seeds, votes and the number of plants are saved with each game, so they need a new game. The rest counts at once, also for plants that are growing.
+
+**The Texts page** (built 2026-12-30, awaits verdict)
+- All words players read, in `content/texts.json`: 265 texts, sorted by where they are met, each with a note on where it stands. They were moved there word for word. Code asks for them with `say()` (`game/src/texts.ts`).
+- `{count}` and the like stand for values of the game. The page warns of values the game doesn't know and of empty texts. Some texts have a second version for exactly one.
+- Not in there: labels, kinds of stars and names (pages of their own), and the testing menu.
+- Longer texts may not fit on a phone; the page can't tell.
 
 # Planet labels
 Discussed 2026-12-24.

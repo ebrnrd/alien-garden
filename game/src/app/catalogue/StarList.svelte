@@ -4,6 +4,7 @@
   import ProgressBar from '../../components/ProgressBar.svelte';
   import { discoveredAll, isTravelling, starHere } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
+  import { say } from '../../texts.ts';
 
   let { star, onchoose }: { star: number; onchoose: (star: number) => void } = $props();
   const stars = $derived(Array.from({ length: starHere() }, (_, i) => starHere() - i));
@@ -16,8 +17,8 @@
         <span class="name">{starOf(n).name}</span>
         {#if n === star}<Icon name="check" />{/if}
       </span>
-      <span class="line small"><span>{n === starHere() && !isTravelling() ? 'Current system' : 'Departed'}</span><span>{found}/{all}</span></span>
-      <ProgressBar value={found} max={all} label="Discovered at {starOf(n).name}" />
+      <span class="line small"><span>{n === starHere() && !isTravelling() ? say('catalogue.current') : say('catalogue.departed')}</span><span>{found}/{all}</span></span>
+      <ProgressBar value={found} max={all} label={say('other.discoveredAt', { name: starOf(n).name })} />
     </button>
   {/each}
 

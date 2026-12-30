@@ -4,6 +4,7 @@
 import { World } from 'virtual:engine';
 import { startAgain } from './game.svelte.ts';
 import { starHere } from './journey.ts';
+import { say } from '../texts.ts';
 
 const SAVE = 'cosmic-garden-account';
 interface Account {
@@ -70,11 +71,11 @@ export function deleteAccount() {
 export const [SHORTEST, LONGEST] = [3, 14];
 /** What is wrong with a username, in words. Nothing if it is fine */
 export function problemWith(name: string): string | undefined {
-  if (/[^a-z0-9._]/i.test(name)) return 'Only letters a to z, numbers, dots and underscores';
-  if (!/[a-z0-9]/i.test(name)) return 'At least one letter or number';
-  if (name.length < SHORTEST) return `At least ${SHORTEST} characters`;
-  if (name.length > LONGEST) return `At most ${LONGEST} characters`;
-  if (isTaken(name)) return 'Somebody has this name already';
+  if (/[^a-z0-9._]/i.test(name)) return say('signIn.letters');
+  if (!/[a-z0-9]/i.test(name)) return say('signIn.oneLetter');
+  if (name.length < SHORTEST) return say('signIn.short', { count: SHORTEST });
+  if (name.length > LONGEST) return say('signIn.long', { count: LONGEST });
+  if (isTaken(name)) return say('signIn.taken');
 }
 function isTaken(name: string): boolean {
   const wanted = name.toLowerCase();

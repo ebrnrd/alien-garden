@@ -277,7 +277,7 @@ declare module 'virtual:heavens' {
     /** The label that can't go together with this one */
     clash(labels: string[], label: string): string | null;
   };
-  export const Star: { random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
+  export const Star: { SURFACES: Record<string, string>; BORDERS: Record<string, string>; HUES: Record<import('./heavens.ts').StarHue, string>; REACH: Record<string, string>; random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
 }
 
 /** content/recipes.json and names.json, as they were when the page was loaded (scripts/content-plugin.ts) */
@@ -286,5 +286,7 @@ declare module 'virtual:content' {
   export default content;
   export const names: import('../game/naming.ts').Names;
   export const stars: import('../game/making.ts').StarRules;
+  export const numbers: import('../game/numbers.ts').Numbers;
+  export const texts: Record<import('../texts.ts').TextName, Pick<import('../texts.ts').Text, 'text' | 'one'>>;
   export const coming: import('../game/stars.ts').Coming;
 }

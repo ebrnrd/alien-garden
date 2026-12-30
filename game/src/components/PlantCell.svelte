@@ -4,6 +4,7 @@
   import Icon from './Icon.svelte';
   import Pencil from './Pencil.svelte';
   import PlantPicture from './PlantPicture.svelte';
+  import { say } from '../texts.ts';
 
   interface Props {
     name: string;
@@ -24,7 +25,7 @@
 
 <article>
   <PlantPicture {species} {planet} {sibling} {life} />
-  {#if mine}<span class="mine on-black"><Icon name="seeds" size="small" label="You grew this" /></span>{/if}
+  {#if mine}<span class="mine on-black"><Icon name="seeds" size="small" label={say('people.yours')} /></span>{/if}
   <div class="words on-black">
     <h3><button type="button" class="open" {onclick}>{name}</button>{#if onname}<span class="pencil"><Pencil onclick={onname} /></span>{/if}</h3>
     <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planetName}</span></button>

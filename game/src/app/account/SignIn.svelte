@@ -10,6 +10,7 @@
   import { best, plantsOf, type Look } from '../../game/catalogue.svelte.ts';
   import { starHere } from '../../game/journey.ts';
   import LivePlant from '../LivePlant.svelte';
+  import { say } from '../../texts.ts';
 
   /** onvisit: looking around without an account. onsent: the email was sent once more */
   let { onvisit, onsent }: { onvisit: () => void; onsent: () => void } = $props();
@@ -28,7 +29,7 @@
   }
   function send(event: SubmitEvent) {
     event.preventDefault();
-    if (!isEmail(email)) return void (problem = email.trim() ? "This doesn't look like an email address" : 'Your email address is needed');
+    if (!isEmail(email)) return void (problem = email.trim() ? say('signIn.noEmail') : say('signIn.emailMissing'));
     sendLink(email);
     show('sent');
   }
@@ -67,7 +68,7 @@
 
 <div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="above" style:height="{Math.max(room, SKY)}px">
-    <h1>Cosmic<br />Garden</h1>
+    <h1>{say('title.first')}<br />{say('title.second')}</h1>
     {#if look && picture > 100}
       <div class="plant" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} side={(column - picture) / 2} /></div>
     {/if}
@@ -77,30 +78,30 @@
       {#key step}
         <div class="step" in:dissolve>
           {#if step === 'email'}
-            <h2>Sign in</h2>
+            <h2>{say('signIn.title')}</h2>
             <form novalidate onsubmit={send}>
-              <TextField label="Email" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" hint="We send you a link. No password needed." {problem} bind:value={email} oninput={() => (problem = undefined)} />
-              <Button type="submit" size="large" wide>Send me a link</Button>
+              <TextField label={say('signIn.email')} type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" hint={say('signIn.emailHint')} {problem} bind:value={email} oninput={() => (problem = undefined)} />
+              <Button type="submit" size="large" wide>{say('signIn.send')}</Button>
             </form>
-            <div class="other"><Button look="text" onclick={onvisit}>Look around without an account</Button></div>
+            <div class="other"><Button look="text" onclick={onvisit}>{say('signIn.visit')}</Button></div>
           {:else if step === 'sent'}
-            <h2 tabindex="-1">Check your email</h2>
-            <p class="sent">We sent a link to <strong>{email.trim()}</strong></p>
-            <Button size="large" wide onclick={follow}>Open the link</Button>
+            <h2 tabindex="-1">{say('signIn.check')}</h2>
+            <p class="sent">{say('signIn.sentTo')} <strong>{email.trim()}</strong></p>
+            <Button size="large" wide onclick={follow}>{say('signIn.open')}</Button>
             <div class="other">
-              <Button look="text" onclick={() => show('email')}>Another address</Button>
-              <Button look="text" onclick={() => (sendLink(email), onsent())}>Send again</Button>
+              <Button look="text" onclick={() => show('email')}>{say('signIn.other')}</Button>
+              <Button look="text" onclick={() => (sendLink(email), onsent())}>{say('signIn.again')}</Button>
             </div>
           {:else}
-            <h2>Choose a username</h2>
+            <h2>{say('signIn.chooseName')}</h2>
             <form novalidate onsubmit={choose}>
-              <TextField label="Username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={LONGEST} hint="{SHORTEST} to {LONGEST} characters. Other players see it beside your plants." {problem} bind:value={username} oninput={() => (problem = undefined)} />
-              <Button type="submit" size="large" wide>Start</Button>
+              <TextField label={say('signIn.username')} name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength={LONGEST} hint={say('signIn.usernameHint', { least: SHORTEST, most: LONGEST })} {problem} bind:value={username} oninput={() => (problem = undefined)} />
+              <Button type="submit" size="large" wide>{say('signIn.start')}</Button>
             </form>
           {/if}
         </div>
       {/key}
-      <p class="test">Test version: no email is sent, and your address stays in this browser. Any address works.</p>
+      <p class="test">{say('signIn.test')}</p>
     </div>
   </div>
 </div>

@@ -1,8 +1,9 @@
 // Plants for the diary of a new game, so there is something to look at. Invented, and only for the time of the prototype: the other players know nothing about them.
 //   examples(known, t, id): known(star): plants that are discovered there;  id(): the next free number
-import { SOILS, type Setting, type Settings } from './settings.ts';
+import { SOILS, type Setting, type Settings, wetness } from './settings.ts';
 import type { Day, Plant } from './game.svelte.ts';
 import { speciesOf } from './planets.ts';
+import { say } from '../texts.ts';
 
 type Past = Plant & { how: 'grown' | 'dead' | 'removed' };
 const DAY = 24 * 36e5;
@@ -29,8 +30,9 @@ function past(key: string, cares: number[], degrees: number[], planted: number, 
     const edit = (what: Setting, unit: string, steps: number[]) => (edits[what] = steps.slice(1).map((v, j) => ({ at: morning + j * 138e5, from: `${steps[j]}${unit}`, text: `${v}${unit}` })));
     if (after.temperature !== before.temperature) edit('temperature', '°', i % 2 ? [before.temperature, before.temperature + 3, after.temperature] : [before.temperature, after.temperature]);
     if (after.humidity !== before.humidity) edit('humidity', '%', [before.humidity, after.humidity]);
-    const water = care < 0.3 ? 'Dry' : i % 3 === 2 ? 'Damp' : 'Moist';
-    if (water === 'Moist') edits.water = [{ at: morning + 6e4, text: 'Watered' }];
+    const wet = care < 0.3 ? 30 : i % 3 === 2 ? 50 : 70;
+    const water = wetness(wet);
+    if (wet === 70) edits.water = [{ at: morning + 6e4, text: say('settings.watered') }];
     now = after;
     return { before, after, water, care, measured: DAY, edits };
   });

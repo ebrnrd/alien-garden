@@ -13,10 +13,11 @@
   import { size } from '../../design/measure.ts';
   import { dissolve, grow, isCalm } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
-  import { best, discoveredBy, everyone, findersOf, grownBy } from '../../game/catalogue.svelte.ts';
+  import { best, discoveredBy, everyone, findersOf, grownBy, written } from '../../game/catalogue.svelte.ts';
   import { game, isOffered, MOST_SEEDS, nameOf, takeKnown } from '../../game/game.svelte.ts';
   import { speciesOf } from '../../game/planets.ts';
   import LivePlant from '../LivePlant.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     species: string;
@@ -77,7 +78,7 @@
 
 {#snippet credit()}
   <!-- The player's own plant leads to its page in the diary -->
-  <p class="credit on-black">Grown by {#if who === 'You'}<button type="button" onclick={() => ondiary(+look.sibling)}>you</button>{:else}{who}{/if}</p>
+  <p class="credit on-black">{say('people.grownBy')} {#if who === 'You'}<button type="button" onclick={() => ondiary(+look.sibling)}>{say('people.youInside')}</button>{:else}{who}{/if}</p>
 {/snippet}
 
 <div class="page">
@@ -97,19 +98,19 @@
         </div>
         <button type="button" class="planet" onclick={onplanet}><Icon name="planet" size="small" /><span>{planet.name}</span></button>
         <div class="credits">
-            <p class="quiet">Discovered by</p>
+            <p class="quiet">{say('people.discoveredBy')}</p>
             {#if finders.length > 1}<button type="button" class="people" aria-haspopup="dialog" onclick={() => (people = true)}>{discoveredBy(species)}</button>
             {:else}<p>{discoveredBy(species)}</p>{/if}
         </div>
       </section>
       <div class="versions">
-        <h2>Grown by {grownBy(species).replace('You', 'you').replace('Only', 'only')}</h2>
+        <h2>{say('people.grownBy')} {grownBy(species, true)}</h2>
         <div class="cards"><Grid size={large ? 'normal' : 'small'} outlined>
           {#each all as x (idOf(x))}
             {const seen = $derived(x.look === look)}
             <figure>
               <PlantPicture {...x.look} />
-              <figcaption class={seen ? 'on-black' : 'on-grey'}><button type="button" aria-pressed={seen} aria-label="Grown by {x.who === 'You' ? 'you' : x.who}" onclick={() => choose(idOf(x))}>{x.who}</button></figcaption>
+              <figcaption class={seen ? 'on-black' : 'on-grey'}><button type="button" aria-pressed={seen} aria-label="{say('people.grownBy')} {written(x.who, true)}" onclick={() => choose(idOf(x))}>{written(x.who)}</button></figcaption>
             </figure>
           {/each}
         </Grid></div>
@@ -117,15 +118,15 @@
     </div></div>
   </div>
   <footer class={['on-grey', { wide, over: words > height - foot }]} hidden={!offered} transition:dissolve>
-    <div><Button size="large" wide disabled={full} onclick={take}>{full ? `You hold ${MOST_SEEDS} seeds` : 'Get a seed'}</Button></div>
+    <div><Button size="large" wide disabled={full} onclick={take}>{full ? say('seeds.full', { count: MOST_SEEDS }) : say('seeds.get')}</Button></div>
   </footer>
-  <div class="return" transition:dissolve><Button look="outline" icon="back" onclick={onback}>Plants</Button></div>
+  <div class="return" transition:dissolve><Button look="outline" icon="back" onclick={onback}>{say('catalogue.plants')}</Button></div>
 </div>
 
 {#if people}
-  <Tray title="Discovered by {finders.length} people" onclose={() => (people = false)}>
+  <Tray title={say('people.discoverers', { count: finders.length })} onclose={() => (people = false)}>
     <ul>
-      {#each finders as finder (finder)}<li>{finder}</li>{/each}
+      {#each finders as finder (finder)}<li>{written(finder)}</li>{/each}
     </ul>
   </Tray>
 {/if}

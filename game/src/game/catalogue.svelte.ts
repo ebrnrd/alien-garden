@@ -7,6 +7,7 @@ import { clock, game, nameOf, type Plant } from './game.svelte.ts';
 import { starHere } from './journey.ts';
 import { speciesOf } from './planets.ts';
 import { finder } from './search.ts';
+import { say } from '../texts.ts';
 
 /** Which plant a picture shows. The same plant always gives the same object, so nothing is drawn again without need */
 export interface Look {
@@ -58,7 +59,7 @@ export const yoursOf = (key: string): Plant[] =>
     .sort((a, b) => b.result!.quality - a.result!.quality);
 export const isYours = (key: string) => account.signedIn && yoursOf(key).length > 0;
 /** Somebody who isn't signed in reads the username of the player this browser belongs to instead of "You" */
-const called = (who: string) => (who === 'You' && !account.signedIn ? account.username || 'Somebody' : who);
+const called = (who: string) => (who === 'You' && !account.signedIn ? account.username || say('people.somebody') : who);
 /** The player's own plants as others see them. In a browser nobody has played in there are only invented ones, which nobody sees */
 const shownOf = (key: string) => (account.signedIn || account.username ? yoursOf(key) : []);
 
@@ -76,19 +77,21 @@ export function everyone(key: string): { who: string; look: Look }[] {
   return [...shownOf(key).map((x) => ({ who: called('You'), look: own(x) })), ...World.growers(key).flatMap((x) => (x.who === 'You' ? [] : [{ who: x.who, look: others(key, x) }]))];
 }
 
-const andOthers = (n: number) => (n === 1 ? '1 other' : `${n} others`);
+/** A player as the pages write them. inside: in the middle of a sentence */
+export const written = (who: string, inside = false) => (who === 'You' ? say(inside ? 'people.youInside' : 'people.you') : who);
+const andOthers = (who: string, count: number, inside: boolean) => say('people.andOthers', { name: written(who, inside), count });
 export const findersOf = (key: string) => (void clock.now, World.finders(key).map(called));
 const luck = Math.random(); // whose name is shown changes from visit to visit
-export function discoveredBy(key: string): string {
+export function discoveredBy(key: string, inside = false): string {
   const all = findersOf(key);
   const name = all[0] === 'You' ? 'You' : (all[Math.floor(luck * all.length)] ?? '');
-  return all.length > 1 ? `${name} and ${andOthers(all.length - 1)}` : name;
+  return all.length > 1 ? andOthers(name, all.length - 1, inside) : written(name, inside);
 }
-export function grownBy(key: string): string {
+export function grownBy(key: string, inside = false): string {
   void clock.now;
   const all = World.growers(key);
   const others = all.filter((x) => x.who !== 'You').length;
   const n = account.signedIn ? others : others + (shownOf(key).length || all.length > others ? 1 : 0);
-  if (isYours(key)) return n ? `You and ${andOthers(n)}` : 'Only you';
-  return n === 1 ? '1 person' : `${n} people`;
+  if (isYours(key)) return n ? andOthers('You', n, inside) : say(inside ? 'people.onlyYouInside' : 'people.onlyYou');
+  return say('people.people', { count: n });
 }

@@ -1,7 +1,7 @@
 // Lets the recipe tool (tools/recipes) read and write the files in content/. Only while the game is being developed: nothing of this is in the finished files.
 //   GET  /content/recipes.json   the file. The header 'etag' says which version it is
 //   PUT  /content/recipes.json   replaces it, if 'if-match' still names the version that is there. Otherwise 412: something else changed it meanwhile
-// The game itself imports the recipes, names, rules for stars and choices for single ones as 'virtual:content', and the labels are part of 'virtual:heavens' (engine-plugin.ts), in the finished files too.
+// The game itself imports the recipes, names, rules for stars, choices for single ones, numbers and texts as 'virtual:content'. The labels are part of 'virtual:heavens' and the numbers of 'virtual:engine' too (engine-plugin.ts), in the finished files too.
 // Saving them doesn't reload its page; the next time it is loaded it has them.
 // Nothing but the files named here can be written, and only by a page of this server.
 import { createHash } from 'node:crypto';
@@ -10,15 +10,19 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import type { Text } from '../src/texts.ts';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-/** Each file: the module it is part of, and what it has to look like at least */
+const GROUPS = ['ship', 'seeds', 'plants', 'growing', 'water', 'trouble', 'difficulty', 'tolerance', 'grades', 'rare'];
+/** Each file: the modules it is part of, and what it has to look like at least */
 const FILES = {
-  recipes: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && Array.isArray(x.recipes) },
-  labels: { module: '\0virtual:heavens', isRight: (x: unknown) => isObject(x) && Object.values(x).every((l) => isObject(l) && typeof l.name === 'string' && typeof l.in === 'string') },
-  stars: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && typeof x.seed === 'number' && isObject(x.planets) && Object.values(x.planets).every((n) => typeof n === 'number' && n >= 0) },
-  coming: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && Object.values(x).every(isObject) },
-  names: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && [x.first, x.second].every((words) => Array.isArray(words) && words.length) && Array.isArray(x.stars) },
+  recipes: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Array.isArray(x.recipes) },
+  labels: { modules: ['\0virtual:heavens'], isRight: (x: unknown) => isObject(x) && Object.values(x).every((l) => isObject(l) && typeof l.name === 'string' && typeof l.in === 'string') },
+  stars: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && typeof x.seed === 'number' && isObject(x.planets) && Array.isArray(x.kinds) && x.kinds.length > 0 && Object.values(x.planets).every((n) => typeof n === 'number' && n >= 0) },
+  coming: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Object.values(x).every(isObject) },
+  numbers: { modules: ['\0virtual:content', '\0virtual:engine'], isRight: (x: unknown) => isObject(x) && GROUPS.every((group) => isObject(x[group])) },
+  texts: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Object.keys(x).length > 0 && Object.values(x).every((t) => isObject(t) && typeof t.text === 'string' && typeof t.where === 'string') },
+  names: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && [x.first, x.second].every((words) => Array.isArray(words) && words.length) && Array.isArray(x.stars) },
 };
 type Name = keyof typeof FILES;
 const NAMES = Object.keys(FILES) as Name[];
@@ -38,19 +42,23 @@ async function bodyOf(request: IncomingMessage) {
   return Buffer.concat(parts).toString('utf8');
 }
 
-const MODULE = FILES.recipes.module;
+const MODULE = '\0virtual:content';
 const read = (name: Name) => JSON.stringify(JSON.parse(readFileSync(pathOf(name), 'utf8')));
+/** Without the notes for their author */
+const words = () => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(readFileSync(pathOf('texts'), 'utf8')) as Record<string, Text>).map(([name, { text, one }]) => [name, { text, one }])));
 export function recipes(): Plugin {
   return {
     name: 'cosmic-garden-recipes',
     resolveId: (id) => (id === 'virtual:content' ? MODULE : undefined),
-    load: (id) => (id === MODULE ? `export default ${read('recipes')};\nexport const names = ${read('names')};\nexport const stars = ${read('stars')};\nexport const coming = ${read('coming')};` : undefined),
+    load: (id) => (id === MODULE ? `export default ${read('recipes')};\nexport const names = ${read('names')};\nexport const stars = ${read('stars')};\nexport const coming = ${read('coming')};\nexport const numbers = ${read('numbers')};\nexport const texts = ${words()};` : undefined),
     configureServer(server) {
       server.watcher.add(NAMES.map(pathOf));
       server.watcher.on('change', (file) => {
         const name = NAMES.find((n) => file.replaceAll('\\', '/').endsWith(`content/${n}.json`));
-        const module = name && server.moduleGraph.getModuleById(FILES[name].module);
-        if (module) server.moduleGraph.invalidateModule(module);
+        for (const id of name ? FILES[name].modules : []) {
+          const module = server.moduleGraph.getModuleById(id);
+          if (module) server.moduleGraph.invalidateModule(module);
+        }
       });
     },
   };

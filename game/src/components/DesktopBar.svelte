@@ -5,6 +5,7 @@
   import { PLACES, type Place } from './BottomBar.svelte';
   import Icon from './Icon.svelte';
   import SquareButton from './SquareButton.svelte';
+  import { say } from '../texts.ts';
 
   interface Props {
     current: Place;
@@ -22,16 +23,16 @@
 
 <header class="on-grey">
   {#if seeds !== undefined}
-    <SquareButton icon="seeds" label="Seeds" badge={seeds} aria-expanded={open?.seeds} onclick={onseeds} />
-    <nav aria-label="Places">
+    <SquareButton icon="seeds" label={say('menu.seeds')} badge={seeds} aria-expanded={open?.seeds} onclick={onseeds} />
+    <nav aria-label={say('menu.places')}>
       {#each PLACES as { id, name } (id)}
         <button type="button" class={{ current: id === current }} aria-current={id === current ? 'page' : undefined} onclick={() => ongo?.(id)}>
           <Icon name={id} />
-          <span>{name}{#if news.includes(id)}<span class="news"><span class="unseen">New</span></span>{/if}</span>
+          <span>{name}{#if news.includes(id)}<span class="news"><span class="unseen">{say('menu.new')}</span></span>{/if}</span>
         </button>
       {/each}
     </nav>
-    <SquareButton icon="player" label="Player" aria-expanded={open?.player} onclick={onplayer} />
+    <SquareButton icon="player" label={say('menu.player')} aria-expanded={open?.player} onclick={onplayer} />
   {/if}
   {#if children}<div>{@render children()}</div>{/if}
 </header>

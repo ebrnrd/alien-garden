@@ -10,11 +10,12 @@
   import { size } from '../../design/measure.ts';
   import { dissolve, grow, type Small } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
-  import { discoveredBy, type Look } from '../../game/catalogue.svelte.ts';
+  import { discoveredBy, written, type Look } from '../../game/catalogue.svelte.ts';
   import { nameOf } from '../../game/game.svelte.ts';
   import { isOpen, proposals, propose, tidy, timeLeft, usedBy, vote, voteOf, WORDS } from '../../game/names.svelte.ts';
   import { speciesOf } from '../../game/planets.ts';
   import LivePlant from '../LivePlant.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     species: string;
@@ -50,11 +51,11 @@
   const built = $derived(first && second ? `${first} ${second}` : undefined);
   const other = $derived(built ? usedBy(built, species) : undefined);
   const same = $derived(rows.find((x) => x.name === built));
-  const title = $derived(!building || !open ? nameOf({ key: species, unknown: false }) : (built ?? (first ? `${first} …` : second ? `… ${second}` : rows.length ? 'Choose two words' : 'This plant needs a name')));
+  const title = $derived(!building || !open ? nameOf({ key: species, unknown: false }) : (built ?? (first ? `${first} …` : second ? `… ${second}` : rows.length ? say('naming.choose') : say('naming.needed'))));
   const note = $derived.by(() => {
     // the sign after the dash keeps the number in one line
-    if (other) return `Already used: ${speciesOf(other).code.replace('-', '-\u2060')}, ${speciesOf(other).star.name}`;
-    return same ? `Already proposed, ${same.n} ${same.n === 1 ? 'vote' : 'votes'}` : '';
+    if (other) return say('naming.used', { number: speciesOf(other).code.replace('-', '-\u2060'), star: speciesOf(other).star.name });
+    return same ? say('naming.proposed', { count: same.n }) : '';
   });
   let list: HTMLElement | undefined = $state();
   async function send() {
@@ -79,7 +80,7 @@
 
 <div class={['naming', { wide }]}>
   <div class="cover on-grey" in:dissolve|global={{ time: 'moment' }} out:dissolve|global>
-    {#if discovery}<p class="moment">New Discovery!</p>{/if}
+    {#if discovery}<p class="moment">{say('naming.moment')}</p>{/if}
     <div class="plant" style:height="{tall}px">
       <div style:width="{picture}px" in:grow|global={{ from: () => from }}><LivePlant {look} width={picture} side={(column - picture) / 2} first={image} /></div>
     </div>
@@ -87,39 +88,39 @@
   <div class="words on-grey" in:dissolve|global={{ time: 'moment' }} out:dissolve|global>
     <section class="on-black">
       <div class="line"><h1>{title}</h1><span>{code}</span></div>
-      {#if !building || !open}<p>Discovered by {discoveredBy(species).replace('You', 'you')}</p>{/if}
+      {#if !building || !open}<p>{say('people.discoveredBy')} {discoveredBy(species, true)}</p>{/if}
     </section>
     {#if !open}
-      <p class="final">Its name is final</p>
-      <footer><div><Button size="large" wide onclick={onend}>{discovery ? 'Continue' : 'Done'}</Button></div></footer>
+      <p class="final">{say('naming.final')}</p>
+      <footer><div><Button size="large" wide onclick={onend}>{discovery ? say('naming.continue') : say('naming.done')}</Button></div></footer>
     {:else}
       <div class="line head">
-        {#if !building}<h2>Vote for its name</h2>
-        {:else if rows.length}<button type="button" onclick={() => (building = false)}><Icon name="back" size="small" />All proposals</button>
-        {:else}<h2>Choose two words</h2>{/if}
+        {#if !building}<h2>{say('naming.vote')}</h2>
+        {:else if rows.length}<button type="button" onclick={() => (building = false)}><Icon name="back" size="small" />{say('naming.proposals')}</button>
+        {:else}<h2>{say('naming.choose')}</h2>{/if}
         <!-- not below the title: there it would push the lists down while somebody chooses -->
         <span class="note" role="status">{(building && note) || timeLeft(species)}</span>
       </div>
       {#if building}
         <div class="build" in:dissolve={{ time: 'quick' }}>
-          <WordList label="First word" words={WORDS.first} chosen={first} isUsed={(word) => !!second && !!usedBy(`${word} ${second}`, species)} onchoose={(word) => (first = word)} />
-          <WordList label="Second word" words={WORDS.second} chosen={second} isUsed={(word) => !!first && !!usedBy(`${first} ${word}`, species)} onchoose={(word) => (second = word)} />
+          <WordList label={say('naming.first')} words={WORDS.first} chosen={first} isUsed={(word) => !!second && !!usedBy(`${word} ${second}`, species)} onchoose={(word) => (first = word)} />
+          <WordList label={say('naming.second')} words={WORDS.second} chosen={second} isUsed={(word) => !!first && !!usedBy(`${first} ${word}`, species)} onchoose={(word) => (second = word)} />
         </div>
       {:else}
         <div class="list" bind:this={list} in:dissolve={{ time: 'quick' }}>
           {#each rows as { name, by, n } (name)}
-            <Proposal {name} by={by === 'You' ? 'you' : by} votes={n} all={votes} mine={name === mine} onclick={() => vote(species, name)} />
+            <Proposal {name} by={written(by, true)} votes={n} all={votes} mine={name === mine} onclick={() => vote(species, name)} />
           {/each}
-          <button type="button" class="another" onclick={() => (building = true)}><Icon name="plus" />Propose another name</button>
+          <button type="button" class="another" onclick={() => (building = true)}><Icon name="plus" />{say('naming.another')}</button>
         </div>
       {/if}
       <footer>
         <div>
           {#if building}
-            <Button size="large" wide disabled={!built || !!other} onclick={send}>{same ? 'Vote for this name' : 'Propose this name'}</Button>
-            {#if !rows.length}<Button size="large" look="text" wide onclick={onend}>Decide later</Button>{/if}
+            <Button size="large" wide disabled={!built || !!other} onclick={send}>{same ? say('naming.voteFor') : say('naming.propose')}</Button>
+            {#if !rows.length}<Button size="large" look="text" wide onclick={onend}>{say('naming.later')}</Button>{/if}
           {:else}
-            <Button size="large" look={mine ? 'solid' : 'text'} wide onclick={onend}>{!mine ? 'Decide later' : discovery ? 'Continue' : 'Done'}</Button>
+            <Button size="large" look={mine ? 'solid' : 'text'} wide onclick={onend}>{!mine ? say('naming.later') : discovery ? say('naming.continue') : say('naming.done')}</Button>
           {/if}
         </div>
       </footer>

@@ -28,6 +28,7 @@
   import Finder from './Finder.svelte';
   import { plan, type Land } from './plan.ts';
   import Soil from './Soil.svelte';
+  import { say } from '../../texts.ts';
 
   interface Props {
     to: { plant?: number };
@@ -245,9 +246,9 @@
   <!-- On a computer the seeds and the player are in the bar above; the star's name keeps its row -->
   <TopBar seeds={desktop.current ? undefined : game.seeds.length} {onseeds} {onplayer}>
     <div class="middle">
-      {#if searching}<SearchField label="Search the garden" bind:value={words} />
+      {#if searching}<SearchField label={say('garden.search')} bind:value={words} />
       {:else if one}
-        <button type="button" class="star" aria-label="{starOf(one.star).name}, search the garden" onclick={search}>
+        <button type="button" class="star" aria-label={say('garden.openSearch', { name: starOf(one.star).name })} onclick={search}>
           <Icon name="search" />
           <span class="titles"><span class="title">{starOf(one.star).name}</span><span class="small">{plants(all.filter((x) => x.star === one.star).length)}</span></span>
         </button>
@@ -262,7 +263,7 @@
           class={['walk', { dragging, closer: zoom.away }]}
           tabindex="0"
           role="region"
-          aria-label="Your garden"
+          aria-label={say('garden.title')}
           bind:this={walk}
           {@attach finger}
           {@attach pinch}
@@ -322,10 +323,10 @@
           </div>
         </div>
         {#if zoom.zoomed}
-          <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
+          <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
         {/if}
       {:else if width}
-        <p>No plants yet</p>
+        <p>{say('garden.empty')}</p>
         <Soil plants={[]} length={path.length} before={0} rows={path.rows} across={path.across} size={path.size} />
       {/if}
     </div>
@@ -341,7 +342,7 @@
         </div>
       </section>
       <footer class="on-black" inert={searching}>
-        <div><Button size="large" wide onclick={() => oncatalogue(one.species, true)}>Open in the catalogue</Button></div>
+        <div><Button size="large" wide onclick={() => oncatalogue(one.species, true)}>{say('catalogue.open')}</Button></div>
       </footer>
     {/if}
     {#if searching}<Finder {all} {words} onfind={found} onback={() => found()} />{/if}

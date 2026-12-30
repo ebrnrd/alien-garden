@@ -3,10 +3,12 @@
 // 'virtual:engine' for the plants and the world, 'virtual:heavens' for stars and planets.
 // Plants get free room on both sides here (ROOM), so their branches aren't cut short at the walls of a case that is wider than its picture.
 // The planets get the labels of content/labels.json instead of the prototype's own.
+// The numbers of content/numbers.json take the place of those in the scripts (numbered).
 // Nothing else in ../prototype is changed. Once the slow test is over, these files can move in here and become modules of their own.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import type { Numbers } from '../src/game/numbers.ts';
 import { pathOf } from './content-plugin.ts';
 
 /** In plant pixels, on each side of the 160 of a case. The slow test has none */
@@ -25,6 +27,29 @@ const MODULES: Record<string, { files: string[]; names: string[] }> = {
   'virtual:heavens': { files: ['planet', 'star', 'rules'].map((name) => `planet-style/${name}.js`), names: ['Planet', 'Star', 'PlanetRules'] },
 };
 
+/** Per script: what is there, and what takes its place */
+function numbered({ water, trouble, growing, difficulty, tolerance, grades, rare }: Numbers): Record<string, [string, string][]> {
+  const { narrow, medium, wide, perfect } = tolerance;
+  const odds = Object.entries(rare).map(([what, one]) => `${what}: ${one ? 1 / one : 0}`).join(', ');
+  return {
+    'shared/plant-gen.js': [['const PICKINESS = { 1: [0, 3], 2: [0, 2], 3: [1, 1], 4: [2, 0], 5: [3, 0] }, OTHER = 0.2;', `const PICKINESS = ${JSON.stringify(difficulty.levels)}, OTHER = ${difficulty.other};`]],
+    'shared/care.js': [['T = { narrow: 0.6, medium: 1.2, wide: 2 }', `T = ${JSON.stringify({ narrow, medium, wide })}`]],
+    'shared/life.js': [['const LIMIT = 2.5,', `const LIMIT = ${trouble.limit},`]],
+    'shared/case.js': [['FADE = 3,', `FADE = ${trouble.slow},`], ['COMFORT = 0.4,', `COMFORT = ${perfect},`], ['const QUICK = 3,', `const QUICK = ${water.drying},`]],
+    'shared/grade.js': [["LETTERS = [['S', 0.97], ['A', 0.84], ['B', 0.7], ['C', 0.5], ['D', 0]]", `LETTERS = ${JSON.stringify([...Object.entries(grades), ['D', 0]])}`]],
+    'shared/chance.js': [['ODDS = { coat: 1 / 20, turned: 1 / 25, shut: 1 / 30, floats: 1 / 80 }', `ODDS = { ${odds} }`]],
+    // The numbers of the ship are saved with each game (game.world), so its past stays as it was. Games from before have none
+    'wireframe/world.js': [
+      ['STAY = 14 * DAY, ', ''],
+      ['const arriveAt = n => o.t0 + (n - 1) * (STAY + HOUR), leaveAt = n => arriveAt(n) + STAY;', 'const stay = () => (o.stay || 14) * DAY, way = () => (o.travel || 1) * HOUR, arriveAt = n => o.t0 + (n - 1) * (stay() + way()), leaveAt = n => arriveAt(n) + stay();'],
+      ['(t - o.t0) / (STAY + HOUR)', '(t - o.t0) / (stay() + way())'],
+      ['t < r.since + 4 * DAY', 't < r.since + (o.late || 4) * DAY'],
+      ['r.voting + 4 * DAY', 'r.voting + (o.vote || 4) * DAY'],
+      ['return 3 + Math.floor(rnd(n * 6151 + p * 769 + i * 97 + 11)() * 5);', `return ${growing.fewest} + Math.floor(rnd(n * 6151 + p * 769 + i * 97 + 11)() * ${growing.most - growing.fewest + 1});`],
+    ],
+  };
+}
+
 /** The scripts can also run in Node, one by one, for their tests. Those parts only get in the way here */
 const withoutNode = (code: string) =>
   code.replace(/if \(typeof module !== 'undefined'(?: && module\.exports)?\) module\.exports = \w+;/g, '').replace(/\brequire\('[^']+'\)/g, 'undefined');
@@ -36,9 +61,14 @@ export function engine(): Plugin {
     load(id) {
       const module = id.startsWith('\0') && MODULES[id.slice(1)];
       if (!module) return;
+      const numbers = numbered(JSON.parse(readFileSync(pathOf('numbers'), 'utf8')) as Numbers);
       const parts = module.files.map((file) => {
         this.addWatchFile(PROTOTYPE + file);
-        const code = withoutNode(readFileSync(PROTOTYPE + file, 'utf8'));
+        let code = withoutNode(readFileSync(PROTOTYPE + file, 'utf8'));
+        for (const [from, to] of numbers[file] ?? []) {
+          if (code.split(from).length !== 2) this.error(`A number has moved in ${file}: ${from}`);
+          code = code.replace(from, () => to);
+        }
         if (file === 'shared/stem-engine.js' && !code.includes('const CW = 160,')) this.error('The width of a case has moved: give plants their room some other way');
         return `// ---- ${file}\n${code.replace('const CW = 160,', `const CW = ${160 + 2 * ROOM},`)}`;
       });

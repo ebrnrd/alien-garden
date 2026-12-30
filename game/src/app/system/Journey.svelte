@@ -1,4 +1,4 @@
-<!-- Between two stars. The old one shrinks into the distance, the new one grows from a dot during the hour, and then the ship jumps:
+<!-- Between two stars. The old one shrinks into the distance, the new one grows from a dot on the way, and then the ship jumps:
      the stars around stretch into lines, a moment of darkness, and the new star is there, huge.
      moment: 'leave' and 'arrive' only happen if somebody is watching; onend: they are over. -->
 <script lang="ts">
@@ -7,11 +7,12 @@
   import { colour } from '../../design/measure.ts';
   import { dissolve, isCalm } from '../../design/motion.ts';
   import { dots } from '../../engine/pictures.ts';
-  import { HOUR, now } from '../../game/game.svelte.ts';
+  import { now } from '../../game/game.svelte.ts';
   import { arrivesAt, discoveredAll, leavesAt, yours } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
   import Countdown from './Countdown.svelte';
   import type { Plan } from './plan.ts';
+  import { say } from '../../texts.ts';
 
   interface Props {
     /** The star that is left */
@@ -98,7 +99,7 @@
         space(0, 0, k);
         if (u === 1) return end();
       } else if (m === 'travel') {
-        const p = Math.max(0, Math.min(1, (now() - leavesAt()) / HOUR));
+        const p = Math.max(0, Math.min(1, (now() - leavesAt()) / (arrivesAt() - leavesAt())));
         const r = mix(LARGE, 6, p);
         put(near, x, behind + LARGE - r, r);
         put(far, x, ahead, 3 + (LARGE - 3) * p * p);
@@ -132,26 +133,26 @@
   const dot = $derived(dots(width).size);
 </script>
 
-{#snippet ball(star: number, hue: typeof old.hue, onready?: () => void)}
-  <div class="ball"><StarPicture {star} {hue} width={2 * (BALL + ROOM)} height={2 * (BALL + ROOM)} x={BALL + ROOM} y={BALL + ROOM} radius={BALL} sudden {onready} /></div>
+{#snippet ball(look: typeof old.look, onready?: () => void)}
+  <div class="ball"><StarPicture {look} width={2 * (BALL + ROOM)} height={2 * (BALL + ROOM)} x={BALL + ROOM} y={BALL + ROOM} radius={BALL} sudden {onready} /></div>
 {/snippet}
 
 <div class={['space', { ready }]}>
   <canvas bind:this={field} width={Math.round(width / dot)} height={Math.round(height / dot)} aria-hidden="true"></canvas>
-  <div class="star" bind:this={near}>{@render ball(from, old.hue, () => (ready = true))}</div>
-  <div class="star" bind:this={far}>{@render ball(from + 1, next.hue)}</div>
+  <div class="star" bind:this={near}>{@render ball(old.look, () => (ready = true))}</div>
+  <div class="star" bind:this={far}>{@render ball(next.look)}</div>
   {#if shows}
     <div class="next" style:top="{ahead + LARGE + 30}px" in:dissolve out:dissolve={{ time: 'quick' }}>
-      <p class="quiet">Travelling to</p>
+      <p class="quiet">{say('system.travelling')}</p>
       <h1>{next.name}</h1>
-      <Countdown to={arrivesAt()} label="until arrival" />
+      <Countdown to={arrivesAt()} label={say('system.untilArrival')} />
     </div>
     <div class="old" style:top="{behind + LARGE + 24}px" in:dissolve out:dissolve={{ time: 'quick' }}>
       <h2>{old.name}</h2>
-      <p>{found} of {all} discovered</p>
-      <ProgressBar value={found} max={all} label="Discovered at {old.name}" />
-      <p class="quiet">You grew {mine.grown} {mine.grown === 1 ? 'plant' : 'plants'}</p>
-      {#if mine.first}<p class="quiet">You discovered {mine.first}</p>{/if}
+      <p>{say('system.found', { found, all })}</p>
+      <ProgressBar value={found} max={all} label={say('other.discoveredAt', { name: old.name })} />
+      <p class="quiet">{say('system.youGrew', { count: mine.grown })}</p>
+      {#if mine.first}<p class="quiet">{say('system.youFound', { count: mine.first })}</p>{/if}
     </div>
   {/if}
 </div>

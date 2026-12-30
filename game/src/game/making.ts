@@ -3,6 +3,7 @@
 //   sharedOf(content, place, seed): what all plants of a planet have in common;  together(shared, own): the rules a plant follows in the end
 import { PlantGen, type Rule } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
+import type { StarHue } from '../engine/heavens.ts';
 import { PLANETS } from './naming.ts';
 
 export interface Recipe {
@@ -129,6 +130,21 @@ export interface StarRules {
   seed: number;
   /** How often a star has this many planets, compared with the other numbers */
   planets: Record<string, number>;
+  kinds: StarKind[];
+}
+export interface StarKind {
+  id: string;
+  /** Players see it */
+  name: string;
+  hue: StarHue;
+  /** From and to, in Suns. How far away its planets are follows from it, not how bright it is on them */
+  brightness: [number, number];
+  /** How often, compared with the other kinds */
+  often: number;
+  /** What it can look like (Star in virtual:heavens). Missing: anything */
+  surfaces?: string[];
+  borders?: string[];
+  reaches?: string[];
 }
 export const FEWEST = 2;
 /** The chance of each number of planets, 0 to 1. With all at nothing every star has three */
@@ -141,4 +157,9 @@ export function chancesOf({ planets }: Pick<StarRules, 'planets'>): { count: num
 export function countOf(rules: Pick<StarRules, 'planets'>, luck: number): number {
   const all = chancesOf(rules).filter(({ chance }) => chance > 0);
   return (all.find(({ chance }) => (luck -= chance) < 0) ?? all.at(-1)!).count;
+}
+/** The chance of each kind of star, 0 to 1. With all at nothing they are equally likely */
+export function kindsOf({ kinds }: Pick<StarRules, 'kinds'>): { kind: StarKind; chance: number }[] {
+  const sum = kinds.reduce((a, { often }) => a + often, 0);
+  return kinds.map((kind) => ({ kind, chance: sum ? kind.often / sum : 1 / kinds.length }));
 }

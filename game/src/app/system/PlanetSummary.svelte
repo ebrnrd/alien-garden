@@ -3,6 +3,7 @@
   import ProgressBar from '../../components/ProgressBar.svelte';
   import Tag from '../../components/Tag.svelte';
   import { distanceOf, rangeOf, type Planet } from '../../game/planets.ts';
+  import { say } from '../../texts.ts';
 
   interface Props {
     planet: Planet;
@@ -16,13 +17,13 @@
 <div class={['summary', { large }]}>
   <div class="head">
     <h2>{planet.name}</h2>
-    <span>{large ? `${found} of ${all} discovered` : `${found}/${all}`}</span>
+    <span>{large ? say('system.found', { found, all }) : `${found}/${all}`}</span>
   </div>
-  <div class="bar"><ProgressBar value={found} max={all} label="Discovered on {planet.name}" /></div>
+  <div class="bar"><ProgressBar value={found} max={all} label={say('other.discoveredOn', { name: planet.name })} /></div>
   <div class="tags">
-    <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Temperature ' : ''}{rangeOf(planet)}</Tag>
-    <Tag filled size={large ? 'large' : 'normal'}>{large ? 'Distance ' : ''}{distanceOf(planet)}</Tag>
-    {#if large}<Tag filled size="large">Difficulty {planet.hard} of 5</Tag>{/if}
+    <Tag filled size={large ? 'large' : 'normal'}>{large ? say('system.temperature', { range: rangeOf(planet) }) : rangeOf(planet)}</Tag>
+    <Tag filled size={large ? 'large' : 'normal'}>{large ? say('system.away', { distance: distanceOf(planet) }) : distanceOf(planet)}</Tag>
+    {#if large}<Tag filled size="large">{say('system.difficulty', { level: planet.hard })}</Tag>{/if}
   </div>
   <div class="tags">
     {#each planet.labels as label}<Tag wrap size={large ? 'large' : 'normal'}>{label}</Tag>{/each}

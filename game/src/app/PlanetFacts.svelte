@@ -3,6 +3,7 @@
   import Fact from '../components/Fact.svelte';
   import Tag from '../components/Tag.svelte';
   import { speciesOf } from '../game/planets.ts';
+  import { say } from '../texts.ts';
 
   let { species }: { species: string } = $props();
   const { planet, star } = $derived(speciesOf(species));
@@ -10,8 +11,8 @@
 
 <p>{planet.name}, {star.name}</p>
 <div class="labels">{#each planet.labels as label}<Tag size="normal">{label}</Tag>{/each}</div>
-<Fact name="Temperature" value="{planet.range[0]} to {planet.range[1]} °C" />
-<Fact name="Star" value="{star.brightness.toFixed(2)} L☉, {planet.distance.toFixed(2)} AU" />
+<Fact name={say('seeds.temperature')} value={say('seeds.range', { low: planet.range[0], high: planet.range[1] })} />
+<Fact name={say('seeds.star')} value={say('seeds.starFacts', { brightness: star.brightness.toFixed(2), distance: planet.distance.toFixed(2) })} />
 
 <style>
   .labels {

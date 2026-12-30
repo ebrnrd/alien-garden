@@ -14,6 +14,7 @@
   import type { Look } from '../game/catalogue.svelte.ts';
   import { brush, letGo, nudge } from '../game/life.svelte.ts';
   import { Closer, TIMES } from './closer.svelte.ts';
+  import { say } from '../texts.ts';
 
   interface Props {
     look: Look;
@@ -200,7 +201,7 @@
     </div>
     {#if corner && !zoom.zoomed}<div class="corner" transition:dissolve={{ time: 'quick' }}>{@render corner()}</div>{/if}
     {#if zoom.zoomed}
-      <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label="See the whole plant" onclick={() => zoom.back()} /></div>
+      <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
     {/if}
   </div>
 </div>

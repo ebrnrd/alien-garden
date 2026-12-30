@@ -10,6 +10,7 @@
   import { PARTS, type Sign } from '../../game/guide.ts';
   import SignPage from './SignPage.svelte';
   import SignPicture from './SignPicture.svelte';
+  import { say } from '../../texts.ts';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -34,15 +35,15 @@
 
 <svelte:window onkeydown={key} />
 
-<Screen label="Plants Care Guide" oncancel={() => (sign ? (sign = undefined) : onclose())}>
+<Screen label={say('case.guide')} oncancel={() => (sign ? (sign = undefined) : onclose())}>
   <div class="guide" transition:dissolve|global>
     <header>
-      {#if sign}<Button look="outline" icon="back" onclick={() => (sign = undefined)}>Signs</Button>{:else}<h1 class={{ narrow }}>What's wrong with my plant?</h1>{/if}
-      <SquareButton look="plain" icon="close" label="Close the guide" onclick={onclose} />
+      {#if sign}<Button look="outline" icon="back" onclick={() => (sign = undefined)}>{say('guide.back')}</Button>{:else}<h1 class={{ narrow }}>{say('guide.title')}</h1>{/if}
+      <SquareButton look="plain" icon="close" label={say('guide.close')} onclick={onclose} />
     </header>
     <div class="body">
       <div class="wall" inert={!!sign}>
-        <Tabs label="Where do you see it?" names={PARTS.map((x) => x.name)} {at} onchoose={go} />
+        <Tabs label={say('guide.where')} names={PARTS.map((x) => x.name)} {at} onchoose={go} />
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="view" bind:clientWidth={width} onpointerdown={swipe.press} onpointermove={swipe.move} onpointerup={swipe.release} onpointercancel={swipe.release} onclickcapture={swipe.click}>
           <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
