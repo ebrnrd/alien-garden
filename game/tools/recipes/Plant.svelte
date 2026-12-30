@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CH, CW, type GrownShape } from 'virtual:engine';
   import { untrack } from 'svelte';
-  import { draw, grow, later, type PlantJob } from './plants.svelte.ts';
+  import { draw, grow, later, stage, type PlantJob } from './plants.svelte.ts';
 
   let { job, name, caption = '', open }: { job: PlantJob; name: string; caption?: string; open: (shape: GrownShape) => void } = $props();
 
@@ -14,11 +14,12 @@
 
   $effect(() => {
     const now = JSON.parse(key) as PlantJob;
+    const at = stage.now;
     untrack(() => (old = true));
     return later(canvas, () => {
       try {
         const next = grow(now);
-        draw(canvas, next, PX);
+        draw(canvas, next, PX, at);
         shape = next;
         failed = false;
       } catch (problem) {

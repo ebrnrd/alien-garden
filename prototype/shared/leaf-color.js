@@ -24,7 +24,7 @@ const LeafColor = (() => {
 
   function roll(R, opts = {}) {
     const kind = opts.pair || pick(PAIR_W, R('cpair')), fam = opts.hue || pick(Object.fromEntries(HUES.map(x => [x[0], x[3]])), R('chue')), F = HUES.find(x => x[0] === fam);
-    const h = R('cany') < 0.07 && !opts.hue ? R('cany2') * 360 : F[1] + (R('ch1') + R('ch2') - 1) * F[2];      // the plant's main hue
+    const h = opts.at != null ? opts.at : R('cany') < 0.07 && !opts.hue ? R('cany2') * 360 : F[1] + (R('ch1') + R('ch2') - 1) * F[2];      // the plant's main hue. opts.at: exactly this one
     const sgn = R('csg') < 0.5 ? -1 : 1, str = opts.strength || pick(Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[3]])), R('cviv')), S = STRENGTH[str], cap = R.in('cv2', S[1], S[2]);
     let hd = h, hl = h, Ld, Ll, kd = 1, kl = R.in('cv3', 0.85, 1.25);       // hues, brightness, and each colour's share of the strength
     const lightOf = q => clamp(Math.max(peak(q), 0.76) + R.in('cll', -0.04, 0.07), 0.74, 0.94), darkOf = q => clamp(Math.min(peak(q), 0.56) * R.in('cld', 0.72, 1.02), 0.3, 0.58);

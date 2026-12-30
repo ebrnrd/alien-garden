@@ -5,7 +5,7 @@
   import Large from './Large.svelte';
   import { labelsWithRecipes } from './planets.ts';
   import PlanetsView from './PlanetsView.svelte';
-  import { queue } from './plants.svelte.ts';
+  import { queue, stage } from './plants.svelte.ts';
   import RecipesView from './RecipesView.svelte';
   import { store } from './store.svelte.ts';
 
@@ -53,6 +53,12 @@
   <button aria-pressed={view === 'recipes'} onclick={() => (view = 'recipes')}>Recipes</button>
   <button aria-pressed={view === 'planets'} onclick={() => (view = 'planets')}>Planets</button>
   <span class="gap"></span>
+  {#if view !== 'labels'}
+    <span class="stage" role="group" aria-label="Show the plants">
+      <button aria-pressed={stage.now === 'flower'} onclick={() => (stage.now = 'flower')}>In flower</button>
+      <button aria-pressed={stage.now === 'fruit'} onclick={() => (stage.now = 'fruit')}>In fruit</button>
+    </span>
+  {/if}
   <span class="note">{queue.left ? `${queue.left} plants to go` : ''}</span>
   <button disabled={!store.canUndo} onclick={() => store.undo()}>Undo</button>
   <button disabled={!store.canRedo} onclick={() => store.redo()}>Redo</button>
@@ -76,6 +82,7 @@
 <style>
   header { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ccc; }
   .gap { flex: 1; }
+  .stage { display: flex; gap: 4px; }
   .state { min-width: 70px; }
   main { padding: 16px; }
 </style>

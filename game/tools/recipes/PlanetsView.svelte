@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { GrownShape } from 'virtual:engine';
   import { Planet, PlanetRules } from 'virtual:heavens';
+  import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
   import { fits, labelsWithRecipes, nameOf, roll, shareOut } from './planets.ts';
   import { queue } from './plants.svelte.ts';
@@ -23,6 +24,7 @@
     const { labels, climate, number } = JSON.parse(about) as typeof place & { number: number };
     return PlanetRules.propose({ climate, labels, colour: 'hint' }, number, 1)[0];
   });
+  const hue = $derived(Math.round(PlanetRules.mainHue(look.spec)));
   const fitting = $derived(store.content.recipes.filter((r) => fits(r, place)));
   const plants = $derived(shareOut(store.content, place, `plants-${number}-${round}`, COUNT));
 
@@ -49,7 +51,7 @@
     <h2>Labels</h2>
     <ul>{#each place.labels as label (label)}<li>{nameOf(label)}{used.includes(label) ? '' : ' (no recipes yet)'}</li>{:else}<li>None: no recipe has a label</li>{/each}</ul>
     <h2>Climate</h2>
-    <dl>{#each Object.entries(place.climate) as [what, level] (what)}<dt>{CLIMATE[what].name}</dt><dd>{level}</dd>{/each}</dl>
+    <dl>{#each Object.entries(place.climate) as [what, level] (what)}<dt>{CLIMATE[what].name}</dt><dd>{level}</dd>{/each}<dt>Main colour</dt><dd><PlanetColour {hue} /></dd></dl>
     {#if !hidden}
       <h2>Recipes that fit</h2>
       <ul>{#each fitting as r (r.id)}<li><button class="link" onclick={() => edit(r.id)}>{r.name}</button></li>{:else}<li>None: only the climate decides</li>{/each}</ul>
@@ -71,7 +73,7 @@
     <div class="plants">
       {#each plants as recipe, n (n)}
         {const title = $derived(hidden ? `Plant ${n + 1}` : (recipe?.name ?? 'Climate only'))}
-        <Plant job={{ climate: place.climate, rules: recipe?.rules ?? null, seed: `planet-${number}-${round}-${n}` }} name="plant {n + 1}" caption={title} open={(shape) => open(shape, title)} />
+        <Plant job={{ climate: place.climate, hue, rules: recipe?.rules ?? null, seed: `planet-${number}-${round}-${n}` }} name="plant {n + 1}" caption={title} open={(shape) => open(shape, title)} />
       {/each}
     </div>
   </section>

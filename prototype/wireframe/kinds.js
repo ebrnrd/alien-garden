@@ -9,10 +9,10 @@ const Kinds = (() => {
   // Where a page has room beside the case (the game), a plant that met a wall is grown once more without walls: the same plant, but its branches aren't cut short. boxed: how it was
   const met = p => { if (!WALL) return false; const ps = pose(p, 1, false); return p.segs.some((s, i) => ps.g[i] > 0 && !s.stub && (ps.ex[i] < WALL + 4 || ps.ex[i] > CW - WALL - 4)); };
   function freed(p, again) { if (!met(p)) return p; Walls.open = true; try { const q = again(); q.free = true; q.boxed = p; return q; } finally { Walls.open = false; } }
-  // In the game art can also be how a plant was made: { seed, climate, rules }, rules from a recipe or null. Kept with its star, so it stays the same plant whatever becomes of the recipe
+  // In the game art can also be how a plant was made: { seed, climate, rules, hue }, rules from a recipe or null, hue: its planet's main colour. Kept with its star, so it stays the same plant whatever becomes of the recipe
   const made_ = (key, art) => typeof art === 'object' ? key + JSON.stringify(art) : key;
   function species(key, art) {
-    if (typeof art === 'object') return keep(made_(key, art), () => { const P = { weigh: true, climate: art.climate }, recipe = art.rules && { rules: art.rules }, p = Recipes.grow(P, recipe, art.seed); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
+    if (typeof art === 'object') return keep(made_(key, art), () => { const P = { weigh: true, climate: art.climate, hue: art.hue }, recipe = art.rules && { rules: art.rules }, p = Recipes.grow(P, recipe, art.seed); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
     return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art], recipe = i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], p = Recipes.grow(P, recipe, 'wireframe-' + key); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
   }
   // As in the catalogue mock-up (../catalogue/catalogue.js): body, leaf, colours, flower, fruit, kind of roots and size stay; how it branches and where its leaves, flowers and roots sit is its own.
@@ -27,7 +27,7 @@ const Kinds = (() => {
         const real = RootGen.grow; let first = true; RootGen.grow = (spec, env) => { if (first) { for (const x of ['depth', 'width', 'dense']) spec[x] = s[x] * (.85 + .3 * part(seed + x)); first = false; } return real(spec, env); };
         try { q.roots = RootPlan.roll(q, { form: p.roots.form, hanging: p.roots.hang ? 'yes' : 'none' }); } finally { RootGen.grow = real; } if (p.dyed) q.roots.c = p.roots.c;
         const o = { size: p.plan.size, ...(p.plan.habit ? { habit: p.plan.habit } : {}) }, free = LeafPlan.plan(q, q.gen, q.lg, o); q.plan = LeafPlan.plan(q, q.gen, q.lg, { ...o, full: p.plan.full / free.full * (.8 + .4 * part(seed + 'full')), scale: p.plan.len / free.len * (.9 + .2 * part(seed + 'len')) });
-        const f = q.flower = p.flower; q.fplan = FlowerPlan.roll(q, { hold: f.view === 'side' ? f.hold : 'front', flowers: p.fplan.none ? 'none' : 'yes', ...(p.fplan.none ? {} : { spot: p.fplan.groups[0]?.sp, budget: p.fplan.budget, ...p.fplan.made }) }); q.uplan = FruitPlan.roll(q, q.fplan, p.uplan.f || FruitPlan.fruit(p, 0), { fruit: p.uplan.none ? 'none' : 'yes', size: p.uplan.size, ripen: p.uplan.ripen });
+        const f = q.flower = p.flower; q.fplan = FlowerPlan.roll(q, { hold: f.view === 'side' ? f.hold : 'front', flowers: p.fplan.none ? 'none' : 'yes', ...(p.fplan.none ? {} : { spot: p.fplan.groups[0]?.sp, budget: p.fplan.budget, ...p.fplan.made }) }); q.uplan = FruitPlan.roll(q, q.fplan, p.uplan.f || FruitPlan.fruit(p, 0), { fruit: p.uplan.none ? 'none' : 'yes', size: p.uplan.size, ripen: p.uplan.ripen, ...p.uplan.made });
         return q;
       };
       for (let n = 0; n < TRY && least > 0; n++) {

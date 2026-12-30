@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { GrownShape } from 'virtual:engine';
   import Editor from './Editor.svelte';
+  import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
-  import { edges, labelsWithRecipes, nameOf, problem } from './planets.ts';
+  import { edges, hueOf, labelsWithRecipes, nameOf, problem } from './planets.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
   let { chosen = $bindable(), open }: { chosen: string; open: (shape: GrownShape, title: string) => void } = $props();
@@ -13,7 +14,9 @@
   const recipes = $derived(store.content.recipes);
   const used = $derived(labelsWithRecipes(store.content));
   const recipe = $derived(recipes.find((r) => r.id === chosen) ?? recipes[0]);
-  const climates = $derived(recipe ? edges(recipe) : []);
+  // Each climate stands for one planet, which has a colour of its own. "Other plants" are on other planets
+  const climates = $derived((recipe ? edges(recipe) : []).map((c, i) => ({ ...c, hue: Math.round(hueOf(round * 10 + i, c)) })));
+  const planetly = $derived(recipe?.rules.lrule?.values.length);
   // Under its first label. Those without one come first: they still need something
   const groups = $derived.by(() => {
     const out = new Map<string, Recipe[]>();
@@ -60,11 +63,11 @@
         <button onclick={() => round++}>Other plants</button>
         <span class="note">Each row is a climate this recipe can meet. Plants below each other come from the same seed, so what differs is the climate.</span>
       </div>
-      {#each climates as { name, labels, climate } (name)}
-        <h2>{name} <span class="note">{Object.values(climate).join(', ')}{labels.length ? `. ${labels.map(nameOf).join(', ')}` : ''}</span></h2>
+      {#each climates as { name, labels, climate, hue } (name)}
+        <h2>{name} <span class="note">{Object.values(climate).join(', ')}{labels.length ? `. ${labels.map(nameOf).join(', ')}` : ''}</span>{#if planetly}<span class="planet">Planet: <PlanetColour {hue} /></span>{/if}</h2>
         <div class="row">
           {#each { length: EACH }, n (n)}
-            <Plant job={{ climate, rules: recipe.rules, seed: `try-${round}-${n}` }} name="plant {n + 1}, {name}" open={(shape) => open(shape, `${recipe.name}, ${name.toLowerCase()}`)} />
+            <Plant job={{ climate, hue, rules: recipe.rules, seed: `try-${round}-${n}` }} name="plant {n + 1}, {name}" open={(shape) => open(shape, `${recipe.name}, ${name.toLowerCase()}`)} />
           {/each}
         </div>
       {:else}
@@ -84,6 +87,7 @@
   .item[aria-current='true'] { background: #111; color: #fff; }
   .top { display: flex; gap: 12px; align-items: center; }
   .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .planet { margin-left: 10px; font-weight: 400; font-size: 13px; }
   section h2 { margin: 16px 0 6px; }
   @media (max-width: 1100px) { .view { grid-template-columns: 180px minmax(0, 1fr); } section { grid-column: 1 / -1; } }
 </style>

@@ -3,7 +3,8 @@
   import { PlanetRules } from 'virtual:heavens';
   import LabelPicker from './LabelPicker.svelte';
   import { empty, labelsWithRecipes, problem } from './planets.ts';
-  import { blocked, MODES, PARTS, SETTINGS, state, swatch } from './settings.ts';
+  import { blocked, MODES, PARTS, SETTINGS, stageOf, state, swatch } from './settings.ts';
+  import { stage } from './plants.svelte.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
   let { recipe, copy, remove }: { recipe: Recipe; copy: () => void; remove: () => void } = $props();
@@ -14,6 +15,8 @@
     const { id } = recipe;
     store.change(`${id}:${what}`, (content) => how(content.recipes.find((r) => r.id === id)!));
   };
+  /** Shows the plants as they are when this setting can be seen */
+  const look = (key: string) => (stage.now = stageOf(key) ?? stage.now);
   function toggle(what: string, level: string) {
     const all = CLIMATE[what].values;
     const now = recipe.when[what] ?? all;
@@ -68,7 +71,7 @@
           <button class="chip" aria-label="Remove {setting.values[value] ?? value}" onclick={() => change(`${key}:-${value}`, (r) => (r.rules[key].values = r.rules[key].values.filter((v) => v !== value)))}>{#if swatch(key, value)}<i style:background={swatch(key, value)}></i>{/if}{setting.values[value] ?? value} ×</button>
         {/each}
         {#if rule.values.length < Object.keys(setting.values).length}
-          <select aria-label="Add a value to {setting.name}" value="" onchange={(e) => { const value = e.currentTarget.value; e.currentTarget.value = ''; if (value) change(`${key}:+${value}`, (r) => r.rules[key].values.push(value)); }}>
+          <select aria-label="Add a value to {setting.name}" value="" onchange={(e) => { const value = e.currentTarget.value; e.currentTarget.value = ''; if (!value) return; look(key); change(`${key}:+${value}`, (r) => r.rules[key].values.push(value)); }}>
             <option value="">{rule.values.length ? 'or…' : 'Choose…'}</option>
             {#each Object.entries(setting.values).filter(([v]) => !rule.values.includes(v)) as [value, text] (value)}
               {const why = $derived(blocked(key, value, recipe.rules))}

@@ -102,7 +102,8 @@ declare module 'virtual:engine' {
   };
   export type OldKind = 0 | 1 | 2 | 3;
   /** Everything that decides what a plant looks like, except the drawing code */
-  export type Made = OldKind | { seed: string; climate: Record<string, string>; rules: Record<string, Rule> | null };
+  /** hue: the main colour of its planet, in degrees */
+  export type Made = OldKind | { seed: string; climate: Record<string, string>; rules: Record<string, Rule> | null; hue?: number };
   export const Kinds: {
     /** art: how the plant was made, or the number of one of the four old kinds of planet */
     sibling(key: string, art: Made, sibling: number | string): Shape;
@@ -128,8 +129,8 @@ declare module 'virtual:engine' {
   export const Recipes: {
     SETTINGS: Record<string, { name: string; param?: string; values: Record<string, string> }>;
     /** weigh: the climate has a say in what the rules leave open. Without a recipe only the climate decides */
-    grow(planet: { weigh: true; climate: Record<string, string> }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
-    once(planet: { weigh: true; climate: Record<string, string> }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
+    grow(planet: { weigh: true; climate: Record<string, string>; hue?: number }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
+    once(planet: { weigh: true; climate: Record<string, string>; hue?: number }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
   };
   export const PlantGen: {
     LV: Record<string, string[]>;
@@ -146,6 +147,8 @@ declare module 'virtual:engine' {
     hex(light: number, strength: number, hue: number): string;
     /** The strongest colour a screen can show */
     most(light: number, hue: number): number;
+    /** The family a hue is in */
+    family(hue: number): string;
   };
   export const RootPlan: { describe(shape: Shape): string };
   /** What the guide has to know to find the right place on a plant. ps: where its stems are, by number */
@@ -238,6 +241,8 @@ declare module 'virtual:heavens' {
   export const Planet: { view(spec: Spec, size: number, fine?: number): Moving };
   export const PlanetRules: {
     propose(planet: { climate: Record<string, string>; labels: string[]; colour?: 'chance' | 'hint' | 'clear'; fixed?: Spec }, seed: number, count: number): { spec: Spec; signs: { from: string; text: string }[] }[];
+    /** The hue of what covers most of it, in degrees */
+    mainHue(spec: Spec): number;
     LABELS: Record<string, { name: string; in: string; blank?: boolean; climate?: Record<string, string[]> }>;
     /** The headings the labels are sorted under */
     GROUPS: Record<string, string>;

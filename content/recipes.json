@@ -937,6 +937,14 @@
           "values": [
             "huge"
           ]
+        },
+        "chue": {
+          "mode": "always",
+          "values": []
+        },
+        "fhue": {
+          "mode": "always",
+          "values": []
         }
       }
     }

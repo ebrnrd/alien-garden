@@ -8,6 +8,7 @@ export interface Setting {
   values: Record<string, string>;
 }
 
+const BY_RULE = { any: 'any of these rules', same: 'same colour', near: 'close to it', neighbour: 'next to it', square: 'a quarter turn away', triad: 'a third of a turn away (triad)', split: 'almost opposite (split)', complement: 'opposite (complementary)' };
 // Better words than the keys of the drawing code. Values that aren't named here keep theirs
 const NAMES: Record<string, { name?: string; values?: Record<string, string> }> = {
   stout: { name: 'Stem thickness' },
@@ -20,11 +21,17 @@ const NAMES: Record<string, { name?: string; values?: Record<string, string> }> 
   outline: { values: { fan: 'fan-shaped blade' } },
   tip: { values: { fork: 'split in two' } },
   flowers: { name: 'How many flowers', values: { some: 'some (about 4 to 12)', many: 'many (more than that)' } },
+  fruits: { name: 'How many fruits', values: { some: 'some (about 4 to 12)', many: 'as many as fit' } },
+  usize: { values: { middle: 'medium', big: 'large' } },
+  ulook: { values: { flat: 'squat', hand: 'fingers', head: 'seed head' } },
   flook: { values: { ring: 'floating ring', cupped: 'deep cup', snap: 'two lips', swept: 'swept back' } },
+  lrule: { name: 'Leaf colour, from the planet', values: BY_RULE },
+  frule: { name: 'Flower colour, from the leaves', values: BY_RULE },
+  urule: { name: 'Fruit colour, from the leaves', values: BY_RULE },
   cpair: { name: 'Two leaf colours', values: { drift: 'close to each other', same: 'the same, dark and light', ink: 'the dark one almost black', pale: 'the light one almost white', clash: 'opposites' } },
 };
 // Not offered: "no leaves" is one of "How many leaves", and any flowers at all is "must not be none"
-const LEFT_OUT: Record<string, string[]> = { leaf: ['none'], flowers: ['yes'] };
+const LEFT_OUT: Record<string, string[]> = { leaf: ['none'], flowers: ['yes'], fruits: ['yes'] };
 
 export const SETTINGS: Record<string, Setting> = Object.fromEntries(
   Object.entries(Recipes.SETTINGS).map(([key, { name, values }]) => [
@@ -34,12 +41,14 @@ export const SETTINGS: Record<string, Setting> = Object.fromEntries(
 );
 const LEAVES = ['amount', 'leaf', 'str', 'outline', 'tip', 'holes', 'edge', 'deco', 'lflesh', 'langle', 'habit', 'sway'];
 const FLOWERS = ['flowers', 'fsize', 'flook'];
+const FRUIT = ['fruits', 'usize', 'ulook'];
 export const PARTS: Record<string, string[]> = {
   'Body and stems': ['body', 'size', 'stout', 'curve', 'taper', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross'],
   Leaves: LEAVES,
   Roots: ['roots', 'rdeep', 'rwide', 'rdense', 'hanging'],
   Flowers: FLOWERS,
-  Colours: ['chue', 'cstrength', 'cpair', 'shue', 'fhue', 'uhue'],
+  Fruit: FRUIT,
+  Colours: ['lrule', 'chue', 'cstrength', 'cpair', 'shue', 'frule', 'fhue', 'urule', 'uhue'],
 };
 export const MODES: [Mode, string][] = [
   ['always', 'must be'],
@@ -89,6 +98,12 @@ const OFTEN_BARE = ['column', 'candelabra', 'globe', 'pads', 'balloon stack', 's
 const WHOLE = ['disc', 'fan', 'star'];
 const SHAPES = ['outline', 'tip', 'holes', 'edge'];
 
+// The most flowers a plant can have, and the fewest it needs for so much fruit: steps of the same scale
+const STEPS = ['none', 'one', 'few', 'some', 'many'];
+const mostFlowers = (rules: Rules) => Math.max(...left('flowers', rules).map((v) => (v === 'yes' ? STEPS.length : STEPS.indexOf(v))));
+/** Settings that only show once the plant bears fruit, or only while it is in flower */
+export const stageOf = (key: string) => ([...FRUIT, 'urule', 'uhue'].includes(key) ? 'fruit' : [...FLOWERS, 'frule', 'fhue'].includes(key) ? 'flower' : undefined);
+
 const list = (names: string[]) => (names.length > 5 ? `${names.slice(0, 4).join(', ')} and ${names.length - 4} more` : names.join(', '));
 /** What a setting can be for certain, whatever the climate wants. All of them if no rule says so */
 function left(key: string, rules: Rules) {
@@ -112,12 +127,20 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
   if (LEAVES.includes(key) && key !== 'amount' && left('amount', rules).join() === 'none' && !bodies.some((b) => KEEP_LEAVES.includes(b))) return { off: 'it has no leaves' };
   if (SHAPES.includes(key) && left('lflesh', rules).join() === 'fleshy') return { off: 'fleshy leaves have shapes of their own' };
 
-  if ([...FLOWERS, 'fhue', 'uhue'].includes(key) && key !== 'flowers') {
+  const fixed = { lrule: 'chue', frule: 'fhue', urule: 'uhue' }[key];
+  if (fixed && rules[fixed]?.values.length && rules[fixed].mode === 'always') return { off: `"${SETTINGS[fixed].name}" already decides it` };
+  if (stageOf(key) === 'fruit') {
+    if (left('fruits', rules).join() === 'none' && key !== 'fruits') return { off: 'it has no fruit' };
+    if (mostFlowers(rules) === 0 && left('fruits', rules).join() !== 'none') return { off: 'it has no flowers, and fruit grows from them' };
+    const lost = key === 'fruits' ? rules.fruits?.values.filter((v) => blocked(key, v, rules)) : [];
+    if (lost?.length && rules.fruits.mode !== 'never') return { note: `Can't be here: ${lost.map((v) => `${SETTINGS.fruits.values[v]} (${blocked(key, v, rules)})`).join(', ')}.` };
+    return key !== 'fruits' && left('fruits', rules).includes('none') ? { note: 'Some plants have no fruit. Fix how many to make sure they do.' } : {};
+  }
+  if ([...FLOWERS, 'frule', 'fhue'].includes(key) && key !== 'flowers') {
     const some = left('flowers', rules);
     if (some.join() === 'none') return { off: 'it has no flowers' };
     const notes = [];
     if (some.includes('none')) notes.push('Some plants have no flowers. Fix how many to make sure they do.');
-    if (key === 'uhue') notes.push('Not every plant with flowers has fruit.');
     if (key === 'fsize' && !rules.flowers) notes.push('Large ones are few, tiny ones many, unless you fix how many.');
     return notes.length ? { note: notes.join(' ') } : {};
   }
@@ -155,6 +178,7 @@ export function swatch(key: string, value: string): string {
 export function blocked(key: string, value: string, rules: Rules): string {
   const bodies = left('body', rules);
   if (key === 'amount' && value === 'none' && bodies.every((b) => KEEP_LEAVES.includes(b))) return 'little would be left of this body';
+  if (key === 'fruits' && STEPS.indexOf(value) > mostFlowers(rules)) return 'more than there are flowers';
   if (key === 'cross' && !traitsOf(bodies).has(value)) return 'not for this body';
   if (key === 'outline' && WHOLE.includes(value) && !left('str', rules).includes('single')) return 'only for leaves made of one blade';
   if (key === 'str' && value !== 'single' && left('outline', rules).every((v) => WHOLE.includes(v))) return 'disc, fan and star are one blade';

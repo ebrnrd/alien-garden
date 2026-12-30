@@ -295,14 +295,26 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - **Flowers and colours** (step 2, first part, built 2026-12-29, awaits verdict):
   - How many flowers (none, one, two or three, some, many), their size (up to a new "huge") and their shape (all twenty). The climate still ties number to size: large ones are few, tiny ones many. A recipe can take the two apart, as in "one huge flower". Big hanging flowers low on a plant are held sideways, or they would reach into the soil.
   - Colours: leaves (hue, strength, how the two colours relate), stems, flowers, fruit. Leaves and stems can be grey, flowers white; stems can take the colour of the leaves. Roots follow the stem. A recipe's colours stand above the planet's.
-  - Fruit can't be fixed yet, except its colour.
 - **Overview of the labels** (step 2, second part, built 2026-12-30, awaits verdict): a third page, "Labels".
   - All 40 labels with the climate each asks for and its recipes. It says where a label has recipes, but none that grows when it is the only label, and how many planets have no recipe that fits.
   - An idea can be jotted down beside any label, as "Name: how it lives". It becomes a recipe that is switched off.
   - A click on a label shows planets with it, also when it has no recipes yet.
 - **New and duplicated recipes start switched off** (2026-12-30), because the game uses the file now and a half-finished recipe would reach the next star.
 - The tool warns when a recipe that is switched on fixes nothing, and when it needs a label that planets don't get yet. The list of recipes can be searched by name, idea and label.
-- Still to do in step 2: shared traits. They wait until there are more recipes. Fruit can only get a colour so far.
+- **Fruit** (step 2, third part, built 2026-12-30, awaits verdict):
+  - How many (none, one, two or three, some, as many as fit), size (up to a new "huge") and shape (all twenty).
+  - Fruit grows where flowers were. A recipe that wants more fruit than there are flowers gets more flowers, unless it has a rule against them; the tool doesn't offer what can't be.
+  - Fruits never sit on top of each other, so size gives way to number: many large ones come out smaller. Small plants stay below "many", and their huge fruit is smaller too.
+  - The tool shows plants "In flower" or "In fruit", and switches by itself when a setting is chosen that only shows in one of them.
+  - Not in the tool: skin, how they open, ripening together or over time.
+- **Colours from the planet and by colour-wheel rules** (asked for by the user, built 2026-12-30, awaits verdict):
+  - Leaves count from the planet's main colour, flowers and fruit from the leaves. Each can be the same, close (up to 25 degrees off), next to it, a quarter turn, a third (triad), almost opposite (split), opposite (complementary), or any of these rules by chance.
+  - Without such a setting nothing changed: leaves are free, flowers and fruit follow a random rule counted from the stem.
+  - Main colour: the hue of what covers most of the planet, leaving out clouds, ice and plants. Measured against 40 pictures: 36 fit. Ember and river planets can be off, when two colours cover about the same.
+  - Both leaf colours stay with the hue the rule gives, unless the recipe says otherwise under "Two leaf colours". Without leaves, or with grey ones, flowers and fruit count from the stem. A colour that must be a certain one beats the rule.
+  - The planet's main colour is saved with its star. Planets saved before have none, but their recipes don't ask for it.
+  - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
+- Still to do in step 2: shared traits. They wait until there are more recipes.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
 - **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.
@@ -317,7 +329,6 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 
 | Missing | Where |
 |---|---|
-| Settings for fruit (flowers and colours are done) | Recipe |
 | Traits shared by a whole planet: the side the sun is on, one flower for all | Label |
 | Leaves that all face one way | Generator |
 | Dead parts that stay; could be mistaken for a sick plant | Generator |

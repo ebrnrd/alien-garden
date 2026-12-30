@@ -119,6 +119,9 @@ const PlanetRules = (() => {
     }
     return out;
   }
-  return { propose, clash, climateOf, limits, CLIMATE, LABELS, GROUPS, PLANTS };
+  // the hue of what covers most of the planet: its sea or its land, or its ground where there is no sea. In degrees, on the same colour wheel as the plants (OKLCH)
+  // measured 2026-12-30 from pictures: craters and rivers show their land most, land its sea from 42% on, agate its own hue, the other grounds the step in their middle
+  const mainHue = ({ colours: c, ground, sea }) => ((c.hue + (ground === 'craters' || ground === 'rivers' || ground === 'land' && sea <= 0.42 ? c.far : ground === 'land' || ground === 'agate' ? 0 : c.drift * 0.6)) % 360 + 360) % 360;
+  return { propose, mainHue, clash, climateOf, limits, CLIMATE, LABELS, GROUPS, PLANTS };
 })();
 if (typeof module !== 'undefined') module.exports = PlanetRules;

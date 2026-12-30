@@ -7,7 +7,7 @@ import { Kinds, World, type Made, type OldKind, type Rule } from 'virtual:engine
 import { PlanetRules } from 'virtual:heavens';
 import type { PlanetLook, StarHue } from '../engine/heavens.ts';
 import { game } from './game.svelte.ts';
-import { fits, labelsWithRecipes, recipeOf, roll, shuffled, type Climate } from './making.ts';
+import { fits, hueOf, labelsWithRecipes, recipeOf, roll, shuffled, type Climate } from './making.ts';
 
 export interface Planet {
   name: string;
@@ -42,6 +42,8 @@ interface SavedPlanet {
   labels: string[];
   climate: Climate;
   light: number;
+  /** Its main colour, which recipes can use. Missing in planets made before 2026-12-30: their recipes don't ask for it */
+  hue?: number;
   /** How many of its plants follow a recipe, 0 to 1 */
   share: number;
   recipes: { id: string; name: string; rules: Record<string, Rule> }[];
@@ -99,7 +101,7 @@ function planetsAt(n: number): SavedPlanet[] {
         const place = roll(seed, pool, firsts[p % firsts.length]);
         const light = Math.round(LIGHT[place.climate.light] + 14 * (hash(`${seed}:light`) - 0.5));
         const recipes = content.recipes.filter((r) => fits(r, place)).map(({ id, name, rules }) => ({ id, name, rules: structuredClone(rules) }));
-        return { seed, ...place, light, share: content.share, recipes };
+        return { seed, ...place, light, hue: Math.round(hueOf(seed, place)), share: content.share, recipes };
       })
       .sort((a, b) => b.light - a.light); // the brightest planet is the nearest
   })());
@@ -114,7 +116,7 @@ function hash(words: string) {
 
 // ---- as the pages see them
 type Rest = Omit<Planet, 'name' | 'distance'>;
-function byRule({ seed, labels, climate, light, share, recipes }: SavedPlanet): Rest {
+function byRule({ seed, labels, climate, light, hue, share, recipes }: SavedPlanet): Rest {
   const plants = new Map<number, Made>();
   // The further from the middle, the harder: a placeholder until there is a rule for it
   const far = Object.entries(climate).reduce((sum, [what, level]) => {
@@ -129,7 +131,7 @@ function byRule({ seed, labels, climate, light, share, recipes }: SavedPlanet): 
     labels: labels.map((l) => PlanetRules.LABELS[l]?.name ?? l),
     plant(number) {
       let made = plants.get(number);
-      if (!made) plants.set(number, (made = { seed: `${seed}-${number}`, climate, rules: recipeOf(recipes, share, `plants-${seed}`, number)?.rules ?? null }));
+      if (!made) plants.set(number, (made = { seed: `${seed}-${number}`, climate, rules: recipeOf(recipes, share, `plants-${seed}`, number)?.rules ?? null, ...(hue !== undefined && { hue }) }));
       return made;
     },
   };

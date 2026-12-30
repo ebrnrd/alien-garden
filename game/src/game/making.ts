@@ -57,6 +57,9 @@ export function roll(seed: number, pool: string[], first = ''): Place {
   return { labels, climate: Object.fromEntries(Object.keys(CLIMATE).map((what) => [what, all[what]])) };
 }
 
+/** The planet's main colour, as in its picture. In degrees */
+export const hueOf = (seed: number, { labels, climate }: Place) => PlanetRules.mainHue(PlanetRules.propose({ climate, labels, colour: 'hint' }, seed, 1)[0].spec);
+
 export const fits = (recipe: Recipe, { labels, climate }: Place) =>
   recipe.on &&
   recipe.labels.some((l) => labels.includes(l)) &&
