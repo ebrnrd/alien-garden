@@ -16,7 +16,7 @@ Needs [Node](https://nodejs.org). In this folder:
 | `npm run build` | Makes the finished files, in `dist/`. `npm run preview` shows them |
 
 ## The recipe tool
-http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the recipes of plants, making planet labels, choosing the names of stars, planets and plants, and trying recipes and labels on random planets. It saves by itself to `recipes.json`, `labels.json` and `names.json` in `../content/`; commit those files like code. The game takes its plants and planets from them: each star keeps a copy of the recipes when the ship sets off for it, so changes to recipes only show at later stars ("For testing": to the departure, or start again). A label's name and look change everywhere. The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
+http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the recipes of plants, making planet labels, choosing the names of stars, planets and plants, and trying recipes and labels on random planets. It saves by itself to `recipes.json`, `labels.json`, `names.json` and `stars.json` in `../content/`; commit those files like code. The game takes its plants and planets from them: each star keeps a copy of the recipes when the ship sets off for it, so changes to recipes only show at later stars ("For testing": to the departure, or start again). A label's name and look change everywhere. The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
 
 ## Where things are
 | Folder | |

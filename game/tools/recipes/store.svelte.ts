@@ -1,7 +1,7 @@
-// The recipes, labels and names, as they are in content/. Every change is saved by itself and can be undone.
+// The recipes, labels, names and rules for stars, as they are in content/. Every change is saved by itself and can be undone.
 import { PlanetRules, type Label } from 'virtual:heavens';
 import type { Names } from '../../src/game/naming.ts';
-import type { Content, Recipe } from '../../src/game/making.ts';
+import type { Content, Recipe, StarRules } from '../../src/game/making.ts';
 
 export type { Content, Recipe } from '../../src/game/making.ts';
 
@@ -10,9 +10,10 @@ interface All {
   content: Content;
   labels: Labels;
   names: Names;
+  stars: StarRules;
 }
 // What each file holds
-const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels, names: (all: All) => all.names };
+const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels, names: (all: All) => all.names, stars: (all: All) => all.stars };
 type Name = keyof typeof FILES;
 const NAMES = Object.keys(FILES) as Name[];
 const urlOf = (name: Name) => `/content/${name}.json`;
@@ -26,6 +27,7 @@ class Store {
   labels = $state.raw<Labels>({});
   /** Replaced as a whole too */
   names = $state.raw<Names>({ first: [], second: [], stars: [] });
+  stars = $state.raw<StarRules>({ planets: {} });
   state = $state<'loading' | 'saved' | 'saving' | 'failed' | 'elsewhere'>('loading');
   #past = $state.raw<string[]>([]);
   #future = $state.raw<string[]>([]);
@@ -35,7 +37,7 @@ class Store {
     return NAMES.every((name) => this.#files[name]?.version);
   }
   get #all(): All {
-    return { content: this.content, labels: this.labels, names: this.names };
+    return { content: this.content, labels: this.labels, names: this.names, stars: this.stars };
   }
   #timer: ReturnType<typeof setTimeout> | undefined;
   #busy = false;
@@ -48,7 +50,7 @@ class Store {
   async load() {
     this.state = 'loading';
     try {
-      const [content, labels, names] = await Promise.all(
+      const [content, labels, names, stars] = await Promise.all(
         NAMES.map(async (name) => {
           const answer = await fetch(urlOf(name), { cache: 'no-store' });
           if (!answer.ok) throw new Error(String(answer.status));
@@ -60,6 +62,7 @@ class Store {
       this.content = content as Content;
       this.labels = labels as Labels;
       this.names = names as Names;
+      this.stars = stars as StarRules;
       this.#past = this.#future = [];
       this.#last = { what: '', at: 0 };
       this.state = 'saved';
@@ -87,6 +90,9 @@ class Store {
       how(names);
       this.names = names;
     });
+  }
+  changeStars(what: string, stars: StarRules) {
+    this.#do(`stars:${what}`, () => (this.stars = stars));
   }
   #do(what: string, how: () => void) {
     if (!this.#loaded) return; // nothing was loaded, so nothing may be saved over it
@@ -126,7 +132,7 @@ class Store {
     const now = JSON.stringify(this.#all);
     if (back) [this.#past, this.#future] = [from.slice(0, -1), [...this.#future, now]];
     else [this.#past, this.#future] = [[...this.#past, now], from.slice(0, -1)];
-    ({ content: this.content, labels: this.labels, names: this.names } = JSON.parse(from.at(-1)!) as All);
+    ({ content: this.content, labels: this.labels, names: this.names, stars: this.stars } = JSON.parse(from.at(-1)!) as All);
     this.#last = { what: '', at: 0 };
     this.#later();
   }

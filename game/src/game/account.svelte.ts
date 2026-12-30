@@ -80,7 +80,7 @@ function isTaken(name: string): boolean {
   const wanted = name.toLowerCase();
   if (wanted === 'you') return true; // that is what the game calls the player
   for (let star = 1; star <= starHere(); star++)
-    for (const key of [0, 1, 2].flatMap((p) => World.known(star, p)))
+    for (const key of World.planets(star).flatMap((p) => World.known(star, p)))
       if ([...World.finders(key), ...World.growers(key).map((x) => x.who)].some((who) => who.toLowerCase() === wanted)) return true;
   return false;
 }

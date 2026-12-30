@@ -37,7 +37,7 @@ export const own = (plant: Plant, soFar?: number, early = false) => {
 /** Discovered plants of one planet, or of all: then the newest first */
 export function plantsOf(star: number, planet?: number): string[] {
   void clock.now;
-  if (planet === undefined) return [0, 1, 2].flatMap((p) => World.known(star, p)).sort((a, b) => World.since(b) - World.since(a));
+  if (planet === undefined) return World.planets(star).flatMap((p) => World.known(star, p)).sort((a, b) => World.since(b) - World.since(a));
   return World.known(star, planet).sort((a, b) => numberOf(a) - numberOf(b));
 }
 export const missingOf = (star: number, planet: number) => (void clock.now, World.undiscovered(star, planet));

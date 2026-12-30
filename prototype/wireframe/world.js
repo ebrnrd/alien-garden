@@ -1,7 +1,7 @@
 // The shared world: what all players have in common, and the made-up players in it. No page in here, it also runs in Node (world-test.js).
 // This is the door between the screens and the rules. Later a server can stand behind the same functions.
 // The world is worked out from its settings and the list of what you did (log), so a save stays small and always gives the same world again.
-//   open({ seed, size, t0, hard, words }, log)   size: players, you included.  t0: arrival at star 1.  hard(n, p): difficulty 1 to 5
+//   open({ seed, size, t0, hard, words, planets }, log)   size: players, you included.  t0: arrival at star 1.  hard(n, p): difficulty 1 to 5.  planets(n): how many a star has, up to 4. Without it: 3
 //   to(t)      moves the clock. Everything below answers for that moment
 //   act(...)   what you do; it is added to the log
 const World = (() => {
@@ -21,9 +21,9 @@ const World = (() => {
   const days = key => { const [n, p, i] = key.split('-').map(Number); return 3 + Math.floor(rnd(n * 6151 + p * 769 + i * 97 + 11)() * 5); }; // how many days a plant grows
   function arrive(n) {
     // About one plant per player who was active at the star before
-    const active = n === 1 ? o.size : players.filter(P => P.acted === n - 1).length, all = Math.max(3, Math.min(o.most || MOST, Math.round(active * (o.per || 1))));
-    const w = [0, 1, 2].map(p => [4, 3, 4, 2][(p + n + 1) % 4]), sum = w[0] + w[1] + w[2], c = w.map(x => Math.max(1, Math.floor(all * x / sum)));
-    for (let p = 0; c[0] + c[1] + c[2] < all; p = (p + 1) % 3) c[p]++; while (c[0] + c[1] + c[2] > all) c[c.indexOf(Math.max(...c))]--;
+    const active = n === 1 ? o.size : players.filter(P => P.acted === n - 1).length, many = o.planets ? o.planets(n) : 3, all = Math.max(many, Math.min(o.most || MOST, Math.round(active * (o.per || 1))));
+    const add = l => l.reduce((a, b) => a + b, 0), w = Array.from({ length: many }, (_, p) => [4, 3, 4, 2][(p + n + 1) % 4]), sum = add(w), c = w.map(x => Math.max(1, Math.floor(all * x / sum)));
+    for (let p = 0; add(c) < all; p = (p + 1) % many) c[p]++; while (add(c) > all) c[c.indexOf(Math.max(...c))]--;
     stars[n] = { aboard: o.size, planets: c.map((m, p) => ({ known: [], all: Array.from({ length: m }, (_, i) => { const key = `${n}-${p}-${i}`, r = { key, n, p, i, out: 0, since: 0, finders: [], growers: new Map(), props: [], name: '' }; recs.set(key, r); return r; }) })) };
     // Some players stop, others come instead
     if (n > 1) for (const P of players.filter(P => P.id !== YOU && P.r() < .08)) { P.left = true; join(); }
@@ -70,7 +70,7 @@ const World = (() => {
   let born = 0;
   function join(you) {
     const id = born++, r = rnd(o.seed * 7919 + id * 104729 + 17), P = { id, r, say: rnd(o.seed * 101 + id * 7307 + 29), cases: [null, null, null], acted: 0 }; players.push(P); users[id] = you ? 'You' : username(id); if (you) return;
-    Object.assign(P, { keen: o.daily ? 1 : .55 + r() * .45, bold: r() < .12 ? .15 : .55 + r() * .45, clumsy: .5 + r(), care: r(), taste: [.4 + r(), .4 + r(), .4 + r()] });
+    Object.assign(P, { keen: o.daily ? 1 : .55 + r() * .45, bold: r() < .12 ? .15 : .55 + r() * .45, clumsy: .5 + r(), care: r(), taste: [.4 + r(), .4 + r(), .4 + r(), .4 + rnd(o.seed * 307 + id * 6007 + 41)()] }); // the fourth has a chance of its own, so systems of three stay as they were
     let day = Math.max(clock, o.t0) + r() * DAY; const next = () => { day += DAY; push(day + (r() - .5) * 4 * HOUR, visit); };
     const visit = () => { if (P.left) return; if (r() < P.keen) play(P); next(); }; push(day, visit);
   }
@@ -89,7 +89,7 @@ const World = (() => {
     for (let i = 0; i < 3; i++) {
       if (P.cases[i]) continue;
       const held = P.cases.filter(Boolean).map(c => c.key); let x = null;
-      if (r() < P.bold) { const w = P.taste.map((v, p) => v * undiscovered(n, p).length), a = w[0] + w[1] + w[2]; let z = r() * a; const p = w.findIndex(v => v && (z -= v) < 0); if (p >= 0) x = unknown(n, p, held, r); }
+      if (r() < P.bold) { const w = stars[n].planets.map((_, p) => P.taste[p] * undiscovered(n, p).length), a = w.reduce((a, b) => a + b, 0); let z = r() * a; const p = w.findIndex(v => v && (z -= v) < 0); if (p >= 0) x = unknown(n, p, held, r); }
       if (!x) { const l = stars[n].planets.flatMap(q => q.known); x = l[Math.floor(r() * l.length)]; if (!x || held.includes(x.key)) continue; }
       x.out++;
       const d = days(x.key), dies = r() < Math.min(.6, (.03 + .04 * o.hard(x.n, x.p)) * P.clumsy);
@@ -117,6 +117,7 @@ const World = (() => {
   const who = id => users[id], rec = k => recs.get(k);
   return {
     open, to, act, days, arriveAt, leaveAt, starAt,
+    planets: n => stars[n] ? stars[n].planets.map((_, p) => p) : [], // their numbers
     aboard: () => players.length, count: (n, p) => stars[n] ? stars[n].planets[p].all.length : 0,
     known: (n, p) => stars[n] ? stars[n].planets[p].known.map(r => r.key) : [], undiscovered: (n, p) => undiscovered(n, p).map(r => r.key),
     since: k => rec(k)?.since || 0, canTake: k => !!canTake(rec(k), clock), unknown: (n, p, held) => unknown(n, p, held, Math.random)?.key,

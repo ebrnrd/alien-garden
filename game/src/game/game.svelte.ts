@@ -115,7 +115,7 @@ function addSeed(key: string, unknown: boolean) {
 export function takeSeed(planet?: number): boolean {
   const star = World.starAt(now());
   if (game.seeds.length >= MOST_SEEDS || now() >= World.leaveAt(star)) return false;
-  const keys = (planet === undefined ? [0, 1, 2] : [planet]).flatMap((p) => World.unknown(star, p, held()) ?? []);
+  const keys = (planet === undefined ? World.planets(star) : [planet]).flatMap((p) => World.unknown(star, p, held()) ?? []);
   if (!keys.length) return false;
   addSeed(keys[Math.floor(Math.random() * keys.length)], true);
   save();
@@ -254,7 +254,7 @@ export function skip(hours: number) {
 
 // ---- a new game, saving
 const openWorld = (done: unknown[]) => {
-  log = World.open({ ...$state.snapshot(game.world), hard: (n, p) => starOf(n).planets[p].hard, words: names }, done);
+  log = World.open({ ...$state.snapshot(game.world), hard: (n, p) => starOf(n).planets[p].hard, words: names, planets: (n) => starOf(n).planets.length }, done);
 };
 /** The same start as in the wireframe: a growing plant, a fully grown one, an empty case, two seeds, and some plants in the diary */
 export function startAgain(size = 50) {
@@ -265,7 +265,7 @@ export function startAgain(size = 50) {
   Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - STAY - (FIRST - 1) * (STAY + HOUR) }, next: 1, seeds: [], at: 0, past: [], seen: `${FIRST}`, cases: [emptyCase(), emptyCase(), emptyCase()] });
   openWorld([]);
   World.to(t);
-  const left = [0, 1, 2].flatMap((p) => World.undiscovered(FIRST, p));
+  const left = World.planets(FIRST).flatMap((p) => World.undiscovered(FIRST, p));
   const take = (fits: (key: string) => boolean) => (left.some(fits) ? left.splice(left.findIndex(fits), 1)[0] : undefined);
   const grow = (i: number, key: string | undefined, days: number) => {
     if (!key) return;
@@ -280,9 +280,9 @@ export function startAgain(size = 50) {
   grow(1, ripe, ripe ? World.days(ripe) + 0.5 : 0);
   const other = take(() => true);
   if (other) addSeed(other, true);
-  const known = [0, 1, 2].flatMap((p) => World.known(FIRST, p))[0];
+  const known = World.planets(FIRST).flatMap((p) => World.known(FIRST, p))[0];
   if (known) addSeed(known, false);
-  game.past = examples((star) => [0, 1, 2].flatMap((p) => World.known(star, p)), t, () => game.next++);
+  game.past = examples((star) => World.planets(star).flatMap((p) => World.known(star, p)), t, () => game.next++);
   sync();
   save();
 }

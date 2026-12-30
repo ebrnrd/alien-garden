@@ -1,8 +1,8 @@
 // Which climates a recipe can meet, and what keeps it from growing anywhere. The rules for planets are the game's own (src/game/making.ts).
 import { PlanetRules } from 'virtual:heavens';
-import { drawn, fits, hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedFor, sharedOf, together, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
+import { chancesOf, drawn, fits, hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedFor, sharedOf, together, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
 
-export { drawn, fits, hueOf, labelsOn, ordinaryOf, roll, sharedFor, sharedOf, together, type Climate, type Place };
+export { chancesOf, drawn, fits, hueOf, labelsOn, ordinaryOf, roll, sharedFor, sharedOf, together, type Climate, type Place };
 const { limits, clash } = PlanetRules;
 
 export const nameOf = (label: string) => PlanetRules.LABELS[label]?.name || 'Without a name';

@@ -14,7 +14,7 @@ export const stage = () => `${starHere()}${isTravelling() ? '-travelling' : ''}`
 
 export const discovered = (star: number, planet: number) => (void clock.now, { found: World.known(star, planet).length, all: World.count(star, planet) });
 export function discoveredAll(star: number) {
-  const parts = [0, 1, 2].map((p) => discovered(star, p));
+  const parts = World.planets(star).map((p) => discovered(star, p));
   return { found: parts.reduce((sum, x) => sum + x.found, 0), all: parts.reduce((sum, x) => sum + x.all, 0) };
 }
 export const playersAboard = () => (void clock.now, World.aboard());

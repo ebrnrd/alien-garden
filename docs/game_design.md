@@ -415,7 +415,7 @@ The generator itself is unchanged. It rolls a plant as always, and the page repl
 - Conditions the case can't recreate, like wind: do they change only the looks?
 
 # The dashboard
-Discussed 2026-12-30. The Labels and Names pages are built and await the user's verdict; the rest isn't.
+Discussed 2026-12-30. The Labels and Names pages and the start of the Stars page are built and await the user's verdict; the rest isn't.
 
 **Decided**
 - One dashboard to control the content of the game; the recipe tool is part of it (user).
@@ -445,10 +445,15 @@ Discussed 2026-12-30. The Labels and Names pages are built and await the user's 
 - New stars take the next set from the top. When none is left, the game invents one (`game/src/game/naming.ts`). The user chooses the sets; the list starts empty.
 - The invented names of one star share a few sounds. No sound comes twice in a name, and real names and unpleasant words are avoided, but only by a short list.
 - **A star can have up to four planets, to change things up** (user, 2026-12-30). The Names page doesn't decide how many (user): it only has enough names ready, and a star with fewer leaves the last ones unused. The number belongs to the rules for stars (suggested: how often each number comes up on the Stars page, and changed for a single star under Coming up).
-- Not built: the game still gives every star three planets. The system map already fits two to four; the seeds, the catalogue, the ship's journey and the simulated players (`world.js`) still count on three.
 - Names are saved with the star, so changing the list never renames a place. Games saved before got names for their stars too.
 - The page warns of a name that is missing, used twice, or longer than 10 letters.
 - With simulated players, the names that others gave to plants can change with the words, because they are worked out again each time.
+
+**The Stars page** (first part built 2026-12-30, awaits verdict)
+- How often a star has two, three or four planets: `content/stars.json`, now 25, 50 and 25 % (Claude's first guess). Decided when the ship arrives and kept from then on. Stars that were there before keep three.
+- The number of plants of a star stays the same, about one per active player, so with four planets each has fewer. Simulated with 50 players: 98 % of stars with three planets are completed in time, 96 % with two, 97 % with four.
+- On a phone four planets are drawn smaller, so they fit without scrolling at 360 x 800. On lower screens the map scrolls.
+- Still to come here: the kinds of stars, which take turns for now.
 
 # Planet labels
 Discussed 2026-12-24.

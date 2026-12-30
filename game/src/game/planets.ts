@@ -1,13 +1,13 @@
-// Stars and planets, and which species lives where. Planets are made by rule (making.ts), plants by the recipes in content/recipes.json. Their names come from content/names.json (naming.ts).
+// Stars and planets, and which species lives where. Planets are made by rule (making.ts), plants by the recipes in content/recipes.json. Their names come from content/names.json (naming.ts), and how many a star has from content/stars.json.
 //   starOf(3), speciesOf('3-0-14'): star, planet, number
 // A star is made once, when the ship gets there, and saved with everything its plants follow from: climate, labels and a copy of the recipes.
 // So recipes can change at any time, and only the plants of later stars change with them. When a server stands behind World, this belongs there: it is the same for all players.
-import content, { names } from 'virtual:content';
+import content, { names, stars as rules } from 'virtual:content';
 import { Kinds, World, type Made, type OldKind, type Rule } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
 import type { PlanetLook, StarHue } from '../engine/heavens.ts';
 import { game } from './game.svelte.ts';
-import { hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Shared } from './making.ts';
+import { countOf, hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Shared } from './making.ts';
 import { nextSet, type NameSet } from './naming.ts';
 
 export interface Planet {
@@ -109,8 +109,9 @@ function planetsAt(n: number): SavedPlanet[] {
   return (saved.made[n] ??= (() => {
     unsaved = true;
     const pool = labelsOn();
-    const seeds = [0, 1, 2].map((p) => Math.floor(1e9 * hash(`${game.world.seed}:${n}:${p}`))); // far apart: seeds that are close give planets that are alike
-    // Each planet starts with another label, so the three differ
+    const count = countOf(rules, hash(`${game.world.seed}:${n}:count`));
+    const seeds = Array.from({ length: count }, (_, p) => Math.floor(1e9 * hash(`${game.world.seed}:${n}:${p}`))); // far apart: seeds that are close give planets that are alike
+    // Each planet starts with another label, so they all differ
     const firsts = shuffled(pool, (l) => hash(`${seeds[0]}:${l}`));
     return seeds
       .map((seed, p): SavedPlanet => {

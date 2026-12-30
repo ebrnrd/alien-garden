@@ -1,7 +1,7 @@
 // Lets the recipe tool (tools/recipes) read and write the files in content/. Only while the game is being developed: nothing of this is in the finished files.
 //   GET  /content/recipes.json   the file. The header 'etag' says which version it is
 //   PUT  /content/recipes.json   replaces it, if 'if-match' still names the version that is there. Otherwise 412: something else changed it meanwhile
-// The game itself imports the recipes and names as 'virtual:content', and the labels are part of 'virtual:heavens' (engine-plugin.ts), in the finished files too.
+// The game itself imports the recipes, names and rules for stars as 'virtual:content', and the labels are part of 'virtual:heavens' (engine-plugin.ts), in the finished files too.
 // Saving them doesn't reload its page; the next time it is loaded it has them.
 // Nothing but the files named here can be written, and only by a page of this server.
 import { createHash } from 'node:crypto';
@@ -16,6 +16,7 @@ const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
 const FILES = {
   recipes: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && Array.isArray(x.recipes) },
   labels: { module: '\0virtual:heavens', isRight: (x: unknown) => isObject(x) && Object.values(x).every((l) => isObject(l) && typeof l.name === 'string' && typeof l.in === 'string') },
+  stars: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && isObject(x.planets) && Object.values(x.planets).every((n) => typeof n === 'number' && n >= 0) },
   names: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && [x.first, x.second].every((words) => Array.isArray(words) && words.length) && Array.isArray(x.stars) },
 };
 type Name = keyof typeof FILES;
@@ -42,7 +43,7 @@ export function recipes(): Plugin {
   return {
     name: 'cosmic-garden-recipes',
     resolveId: (id) => (id === 'virtual:content' ? MODULE : undefined),
-    load: (id) => (id === MODULE ? `export default ${read('recipes')};\nexport const names = ${read('names')};` : undefined),
+    load: (id) => (id === MODULE ? `export default ${read('recipes')};\nexport const names = ${read('names')};\nexport const stars = ${read('stars')};` : undefined),
     configureServer(server) {
       server.watcher.add(NAMES.map(pathOf));
       server.watcher.on('change', (file) => {

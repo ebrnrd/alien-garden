@@ -3,6 +3,7 @@
 //   sharedOf(content, place, seed): what all plants of a planet have in common;  together(shared, own): the rules a plant follows in the end
 import { PlantGen, type Rule } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
+import { PLANETS } from './naming.ts';
 
 export interface Recipe {
   id: string;
@@ -114,4 +115,23 @@ export function recipeOf<T extends { id: string }>(fitting: T[], share: number, 
   const turn = shuffled(places, (i) => R(block ? `place:${block}:${i}` : `place:${i}`)).indexOf(number % TOGETHER);
   if (turn >= following) return null;
   return shuffled(fitting, (r) => R(`recipe:${r.id}`))[(block * following + turn) % fitting.length];
+}
+
+// ---- stars
+/** content/stars.json */
+export interface StarRules {
+  /** How often a star has this many planets, compared with the other numbers */
+  planets: Record<string, number>;
+}
+export const FEWEST = 2;
+/** The chance of each number of planets, 0 to 1. With all at nothing every star has three */
+export function chancesOf({ planets }: StarRules): { count: number; chance: number }[] {
+  const all = Array.from({ length: PLANETS - FEWEST + 1 }, (_, i) => ({ count: FEWEST + i, weight: Math.max(0, planets[FEWEST + i] ?? 0) }));
+  const sum = all.reduce((a, { weight }) => a + weight, 0);
+  return all.map(({ count, weight }) => ({ count, chance: sum ? weight / sum : +(count === 3) }));
+}
+/** luck: from 0 to 1 */
+export function countOf(rules: StarRules, luck: number): number {
+  const all = chancesOf(rules).filter(({ chance }) => chance > 0);
+  return (all.find(({ chance }) => (luck -= chance) < 0) ?? all.at(-1)!).count;
 }

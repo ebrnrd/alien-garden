@@ -195,7 +195,7 @@ declare module 'virtual:engine' {
 
   /** What all players share, and the simulated players. A server takes its place one day, behind the same functions */
   export const World: {
-    open(settings: { seed: number; size: number; t0: number; hard(star: number, planet: number): number; words: { first: string[]; second: string[] } }, log: unknown[]): unknown[];
+    open(settings: { seed: number; size: number; t0: number; hard(star: number, planet: number): number; words: { first: string[]; second: string[] }; planets(star: number): number }, log: unknown[]): unknown[];
     to(time: number): void;
     act(time: number, what: 'take' | 'drop', key: string): boolean;
     act(time: number, what: 'vote' | 'propose', key: string, name: string): boolean;
@@ -205,6 +205,8 @@ declare module 'virtual:engine' {
     starAt(time: number): number;
     leaveAt(star: number): number;
     arriveAt(star: number): number;
+    /** The numbers of a star's planets, from 0. None before the ship is there */
+    planets(star: number): number[];
     /** How many players travel along */
     aboard(): number;
     /** How many plants a planet has */
@@ -283,4 +285,5 @@ declare module 'virtual:content' {
   const content: import('../game/making.ts').Content;
   export default content;
   export const names: import('../game/naming.ts').Names;
+  export const stars: import('../game/making.ts').StarRules;
 }
