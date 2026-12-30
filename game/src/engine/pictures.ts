@@ -3,7 +3,7 @@
 //   With keep false it is not remembered, for large ones that are only seen for a moment
 //   dots(width): how many dots of the dither fit into that width, and how large one is
 
-import { CW } from 'virtual:engine';
+import { CW, type Made } from 'virtual:engine';
 import type { GuideJob } from './guide.ts';
 
 /** A case is 160 x 216 plant pixels */
@@ -12,8 +12,7 @@ export const CASE_HEIGHT = 216;
 /** A plant's canvas is wider: so much more on each side, for branches that reach over it */
 export const ROOM = (CW - CASE_WIDTH) / 2;
 
-/** The four kinds of planet that have plants so far */
-export type PlanetKind = 0 | 1 | 2 | 3;
+export type { Made };
 
 /** A plant's life, for drawing how it became. c: how well each day went, 0 to 1. m: how it was at the end of it.
     Without care and m, mistakes are made up that would lead to c: of the others only their result is known */
@@ -31,7 +30,7 @@ export interface PlantLife {
 export interface PictureJob {
   /** Which species: star, planet, number. The same key always gives the same plant */
   key: string;
-  art: PlanetKind;
+  art: Made;
   /** Which sibling of the species. 0 is the species itself */
   v: number | string;
   rec: PlantLife;
@@ -46,7 +45,7 @@ export interface PictureJob {
 }
 /** Only the soil, under many plants. from: where a plant's picture begins, in dots. at: how many dots of the same ground come before it */
 export interface SoilJob {
-  soil: { key: string; art: PlanetKind; v: number | string; from: number }[];
+  soil: { key: string; art: Made; v: number | string; from: number }[];
   W: number;
   H: number;
   px: number;

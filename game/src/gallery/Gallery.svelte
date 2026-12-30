@@ -32,14 +32,14 @@
   import WordList from '../components/WordList.svelte';
   import { ICON_NAMES } from '../design/icons.ts';
   import { dissolve, type Time } from '../design/motion.ts';
-  import type { PlanetKind } from '../engine/pictures.ts';
+  import type { Made } from '../engine/pictures.ts';
   import Example from './Example.svelte';
 
   const colours = ['black', 'warm-grey', 'white', 'dusk', 'quiet', 'faint'];
   const texts = [10, 12, 14, 16, 20, 24, 32];
   const spaces = [2, 4, 8, 12, 16, 20, 24];
   const times: Time[] = ['quick', 'move', 'moment'];
-  const plants: { species: string; planet: PlanetKind }[] = [
+  const plants: { species: string; planet: Made }[] = [
     { species: '1-0-1', planet: 0 },
     { species: '1-1-1', planet: 1 },
     { species: '1-2-1', planet: 2 },

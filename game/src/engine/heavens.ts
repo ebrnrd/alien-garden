@@ -4,12 +4,15 @@
 //   prepare(jobs): makes them before they are needed, so they are there at once. Whatever is on the page goes first
 import { untrack } from 'svelte';
 import { isCalm } from '../design/motion.ts';
-import { dots, type PlanetKind } from './pictures.ts';
+import type { OldKind } from 'virtual:engine';
+import { dots } from './pictures.ts';
 
 export type StarHue = 'white' | 'yellow' | 'orange' | 'red' | 'blue';
+/** What a planet's picture follows from. A number: one of the four old kinds */
+export type PlanetLook = OldKind | { seed: number; climate: Record<string, string>; labels: string[] };
 /** All sizes in dots */
 export type HeavenJob =
-  | { what: 'planet'; star: number; planet: number; kind: PlanetKind; size: number }
+  | { what: 'planet'; star: number; planet: number; kind: PlanetLook; size: number }
   /** x, y: where its middle is, also outside the picture. unit: how large its pattern and border are at most */
   | { what: 'star'; star: number; hue: StarHue; width: number; height: number; x: number; y: number; radius: number; unit: number };
 export type HeavenMessage =
@@ -17,7 +20,7 @@ export type HeavenMessage =
   | { do: 'add'; id: number; job: HeavenJob; canvas: OffscreenCanvas } | { do: 'remove'; id: number } | { do: 'mood'; calm: boolean; hidden: boolean };
 
 /** Sizes in pixels of the page. Pictures and preparing have to ask for exactly the same */
-export const planetJob = (star: number, planet: number, kind: PlanetKind, size: number): HeavenJob => ({ what: 'planet', star, planet, kind, size: dots(size).across });
+export const planetJob = (star: number, planet: number, kind: PlanetLook, size: number): HeavenJob => ({ what: 'planet', star, planet, kind, size: dots(size).across });
 export interface StarPlace {
   width: number;
   height: number;

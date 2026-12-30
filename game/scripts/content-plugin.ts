@@ -1,8 +1,10 @@
 // Lets the recipe tool (tools/recipes) read and write content/recipes.json. Only while the game is being developed: nothing of this is in the finished files.
 //   GET  /content/recipes.json   the file. The header 'etag' says which version it is
 //   PUT  /content/recipes.json   replaces it, if 'if-match' still names the version that is there. Otherwise 412: something else changed it meanwhile
+// The game itself imports the recipes as 'virtual:content', in the finished files too. Saving them doesn't reload its page; the next time it is loaded it has them.
 // Nothing but this one file can be written, and only by a page of this server.
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +26,22 @@ async function bodyOf(request: IncomingMessage) {
   return Buffer.concat(parts).toString('utf8');
 }
 
+const MODULE = '\0virtual:content';
+export function recipes(): Plugin {
+  return {
+    name: 'cosmic-garden-recipes',
+    resolveId: (id) => (id === 'virtual:content' ? MODULE : undefined),
+    load: (id) => (id === MODULE ? `export default ${JSON.stringify(JSON.parse(readFileSync(FILE, 'utf8')))};` : undefined),
+    configureServer(server) {
+      server.watcher.add(FILE);
+      server.watcher.on('change', (file) => {
+        if (!file.replaceAll('\\', '/').endsWith('content/recipes.json')) return;
+        const module = server.moduleGraph.getModuleById(MODULE);
+        if (module) server.moduleGraph.invalidateModule(module);
+      });
+    },
+  };
+}
 export function content(): Plugin {
   let last: Promise<unknown> = Promise.resolve(); // one at a time
   return {

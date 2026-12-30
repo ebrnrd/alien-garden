@@ -1,7 +1,7 @@
 // What everybody knows about the plants: who discovered one, who has grown it, and which picture stands for it.
 // Read again as time passes, because the others discover and grow plants too.
 import { World } from 'virtual:engine';
-import type { PlantLife, PlanetKind } from '../engine/pictures.ts';
+import type { Made, PlantLife } from '../engine/pictures.ts';
 import { account } from './account.svelte.ts';
 import { clock, game, nameOf, type Plant } from './game.svelte.ts';
 import { starHere } from './journey.ts';
@@ -11,16 +11,17 @@ import { finder } from './search.ts';
 /** Which plant a picture shows. The same plant always gives the same object, so nothing is drawn again without need */
 export interface Look {
   species: string;
-  planet: PlanetKind;
+  planet: Made;
   sibling: number | string;
   life?: PlantLife;
 }
 const looks = new Map<string, Look>();
 function look(species: string, sibling: number | string, version: string, life: () => PlantLife | undefined): Look {
   const id = [species, sibling, version].join('/');
+  const planet = speciesOf(species).made;
   let result = looks.get(id);
-  if (!result) looks.set(id, (result = { species, planet: speciesOf(species).planet.kind, sibling, life: life() }));
-  return result;
+  if (result?.planet !== planet) looks.set(id, (result = { species, planet, sibling, life: life() }));
+  return result!;
 }
 const others = (species: string, { v, q }: { v: number; q: number }) => look(species, `p${v}`, q.toFixed(3), () => ({ days: [{ c: +q.toFixed(3) }] }));
 /** A plant of the player. so far: how many days it has lived, if it is still growing; its picture then follows once an hour. early: it isn't fully grown */

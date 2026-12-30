@@ -2,7 +2,7 @@
   import type { GrownShape } from 'virtual:engine';
   import { Planet, PlanetRules } from 'virtual:heavens';
   import Plant from './Plant.svelte';
-  import { fits, nameOf, roll, shareOut } from './planets.ts';
+  import { fits, labelsWithRecipes, nameOf, roll, shareOut } from './planets.ts';
   import { queue } from './plants.svelte.ts';
   import { store } from './store.svelte.ts';
 
@@ -16,8 +16,8 @@
   let first = $state('');
   const { LABELS, CLIMATE } = PlanetRules;
 
-  const used = $derived(new Set(store.content.recipes.filter((r) => r.on).flatMap((r) => r.labels)));
-  const pool = $derived(every ? Object.keys(LABELS) : Object.keys(LABELS).filter((l) => used.has(l)));
+  const used = $derived(labelsWithRecipes(store.content));
+  const pool = $derived(every ? Object.keys(LABELS) : used);
   const place = $derived(roll(number, pool, pool.includes(first) ? first : ''));
   // Text, so that a change elsewhere in the recipes doesn't draw the same planet again
   const about = $derived(JSON.stringify({ ...place, number }));
@@ -49,7 +49,7 @@
     </div>
     <div class="picture" role="img" aria-label="Planet {number}" {@attach turning}></div>
     <h2>Labels</h2>
-    <ul>{#each place.labels as label (label)}<li>{nameOf(label)}{used.has(label) ? '' : ' (no recipes yet)'}</li>{:else}<li>None: no recipe has a label</li>{/each}</ul>
+    <ul>{#each place.labels as label (label)}<li>{nameOf(label)}{used.includes(label) ? '' : ' (no recipes yet)'}</li>{:else}<li>None: no recipe has a label</li>{/each}</ul>
     <h2>Climate</h2>
     <dl>{#each Object.entries(place.climate) as [what, level] (what)}<dt>{CLIMATE[what].name}</dt><dd>{level}</dd>{/each}</dl>
     {#if !hidden}

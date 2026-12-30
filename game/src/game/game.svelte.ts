@@ -2,7 +2,7 @@
 // How plants grow is in life.svelte.ts. What all players share comes from World, where a server will stand one day.
 import { Words, World, type Mark, type PackedLife, type Values } from 'virtual:engine';
 import { SETTINGS, wetness, type Setting, type Settings } from './settings.ts';
-import { speciesOf, starOf } from './planets.ts';
+import { arrive, openStars, savedStars, speciesOf, starOf, type SavedStars } from './planets.ts';
 import { examples } from './example.ts';
 import * as life from './life.svelte.ts';
 
@@ -241,6 +241,7 @@ export function sync() {
   }
   World.to(t);
   clock.now = now();
+  if (arrive(World.starAt(clock.now))) changed = true;
   life.show(game.cases);
   if (changed) save();
 }
@@ -257,6 +258,7 @@ const openWorld = (done: unknown[]) => {
 /** The same start as in the wireframe: a growing plant, a fully grown one, an empty case, two seeds, and some plants in the diary */
 export function startAgain(size = 50) {
   life.forgetAll();
+  openStars();
   const t = Date.now();
   const leaves = t + 6 * DAY + 4 * HOUR;
   Object.assign(game, { skipped: 0, world: { seed: Math.floor(Math.random() * 1e6), size, t0: leaves - STAY - (FIRST - 1) * (STAY + HOUR) }, next: 1, seeds: [], at: 0, past: [], seen: `${FIRST}`, cases: [emptyCase(), emptyCase(), emptyCase()] });
@@ -287,22 +289,24 @@ export function startAgain(size = 50) {
 export function save() {
   for (const c of game.cases) if (c.plant) life.keep(c);
   try {
-    localStorage.setItem(SAVE, JSON.stringify({ ...game, log }));
+    localStorage.setItem(SAVE, JSON.stringify({ ...game, log, stars: savedStars() }));
   } catch {
     // Full or forbidden: the game goes on, it only isn't remembered
   }
 }
 /** Starts the game and its clock. Returns how to stop it */
 export function start(): () => void {
-  let saved: (Game & { log?: unknown[] }) | null = null;
+  let saved: (Game & { log?: unknown[]; stars?: SavedStars }) | null = null;
   try {
     saved = JSON.parse(localStorage.getItem(SAVE) ?? 'null');
   } catch {
     // Not readable: a new game
   }
   if (saved?.cases?.length) {
-    const { log: done = [], ...rest } = saved;
+    const { log: done = [], stars, ...rest } = saved;
     Object.assign(game, { seen: '' }, rest);
+    // Saved before planets were made by rule: the stars until now stay as they were
+    openStars(stars ?? { old: Math.floor((now() - game.world.t0) / (STAY + HOUR)) + 1, made: {} });
     openWorld(done);
     sync();
   } else startAgain();

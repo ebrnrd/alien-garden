@@ -21,10 +21,10 @@
     {#each { length: MOST_SEEDS }, i}
       {const s = $derived(game.seeds[i])}
       {#if s}
-        {const { planet, star } = $derived(speciesOf(s.key))}
+        {const { made, planet, star } = $derived(speciesOf(s.key))}
         <button type="button" class={['seed', { chosen: s === seed }]} aria-pressed={s === seed} onclick={() => ((chosen = i), (sure = false))}>
           <span class="star">{isHere(s.key) ? 'Current star' : star.name}</span>
-          <span class="picture">{#if isSecret(s)}<span class="unknown" aria-hidden="true">?</span>{:else}<PlantPicture species={s.key} planet={planet.kind} />{/if}</span>
+          <span class="picture">{#if isSecret(s)}<span class="unknown" aria-hidden="true">?</span>{:else}<PlantPicture species={s.key} planet={made} />{/if}</span>
           <span class="words">{nameOf(s)}<br />{planet.name}</span>
         </button>
       {:else}

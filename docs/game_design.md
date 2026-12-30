@@ -259,10 +259,10 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - **The goal now is the system, not the first planets:** how it all works, and how the user makes the game's content with it. Labels are only test cases for now.
 - **The climate keeps nudging the plants by itself,** as the generator already does. It adds emergence and leaves less to write in each recipe. Temperature and the like are scales, unlike labels such as "Low gravity".
 - **A recipe beats the climate:** it can override whatever the generator decides.
-- **About two plants in three follow a recipe,** the others only the climate. A starting point, to be adjustable in the tool. The game still has five in six.
+- **About two plants in three follow a recipe,** the others only the climate. A starting point, to be adjustable in the tool. The old stars of the game had five in six.
 
 **Suggested** 2026-12-29
-- Labels bring recipes, the climate brings nudges. Whatever a recipe leaves open is chosen by the climate. Where a recipe allows several values, the climate weighs those too. In the game that choice is still even; the tool does it right (`weigh` in `recipes.js`).
+- Labels bring recipes, the climate brings nudges. Whatever a recipe leaves open is chosen by the climate. Where a recipe allows several values, the climate weighs those too. The old stars chose evenly; the tool and new stars weigh (`weigh` in `recipes.js`).
 - A recipe belongs to a label, so a planet gets the recipes of all its labels. A recipe can also name labels it needs or can't go with: Streamer needs low gravity.
 - Only labels that have recipes are rolled. The list grows as recipes get written.
 
@@ -286,7 +286,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - **Planets:** random planets by rule, twelve plants each, with the recipe each one follows (can be hidden). Extreme climates are likelier than for plants, so that planets differ.
 - Every change is saved to `content/recipes.json`, which belongs into git. If something else changed the file meanwhile, the tool says so and doesn't overwrite it.
 - The thirteen recipes were moved in: rain and fog under their label, Anchor and Creeper under Extreme winds, Kite, Streamer and Bridge under Low gravity, only together with Extreme winds.
-- The game doesn't use the file yet, and its plants are unchanged. `prototype/planets` stays as it was, with its own copy of the recipes.
+- The game uses the file since 2026-12-30 (below). `prototype/planets` stays as it was, with its own copy of the recipes.
 - A nudge makes a value about four times likelier or rarer. Where the generator's odds aren't known (such as how many leaves, the colours of stems, flowers and fruit), three in ten of the other plants change instead.
 - **Settings corrected** (2026-12-29): the user found "none" under Leaf size instead of How many leaves; all 34 were checked and measured. No leaves is now one of "How many leaves"; "Leans" is "Leaves blown", under Leaves; several names are clearer. The tool only offers what works with the chosen body and leaves, and says why the rest doesn't. What each body ignores was measured by growing plants and stands in `game/tools/recipes/settings.ts`: **measure again when a body is added or changed.**
 - Bodies with a bulb keep it whatever the root setting; disc, fan and star make the leaf one blade; "few" or "many" leaves also gives leaves to bodies that usually have none.
@@ -297,7 +297,15 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - Colours: leaves (hue, strength, how the two colours relate), stems, flowers, fruit. Leaves and stems can be grey, flowers white; stems can take the colour of the leaves. Roots follow the stem. A recipe's colours stand above the planet's.
   - Fruit can't be fixed yet, except its colour.
 - Still to do in step 2: shared traits, an overview of the labels.
-- **Before others play:** when a star arrives, the game has to keep the recipes as they were, or later changes would change discovered plants.
+
+**Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
+- **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.
+- When the ship leaves for a star, that star is made once and saved: each planet's seed, labels, climate, light, and a copy of the recipes that fit. After that recipes can be changed, added or deleted freely; only later stars change with them.
+- Planets only get labels that have recipes. The three planets of a star each start with a different label.
+- Temperature range and distance follow from the climate. Difficulty is a placeholder: the further the climate is from the middle, the harder.
+- Games saved before this keep their old stars as they were; their next star is the first one made by rule. "Start again" makes all of them by rule.
+- The recipes are built into the finished game. While developing, the game has a changed recipe the next time its page is loaded.
+- **Still open:** the drawing code isn't protected by the copy. A change to `recipes.js` or `shared/` may not change plants that exist, see [Versions of the generator](#versions-of-the-generator). With a server, the saved stars belong there, as all players share them.
 
 **Test on paper** (2026-12-29, five ideas by Claude: Barrel, False stone, Old coat, Sunflag, One key). Barrel and False stone can be written now. Missing:
 

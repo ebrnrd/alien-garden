@@ -100,9 +100,13 @@ declare module 'virtual:engine' {
     /** Shows just these signs, whatever the problems are */
     alone(view: GuideView, signs: Record<string, number>): void;
   };
+  export type OldKind = 0 | 1 | 2 | 3;
+  /** Everything that decides what a plant looks like, except the drawing code */
+  export type Made = OldKind | { seed: string; climate: Record<string, string>; rules: Record<string, Rule> | null };
   export const Kinds: {
-    sibling(key: string, art: number, sibling: number | string): Shape;
-    wants(key: string, art: number, shape: Shape, range: [number, number]): Values;
+    /** art: how the plant was made, or the number of one of the four old kinds of planet */
+    sibling(key: string, art: Made, sibling: number | string): Shape;
+    wants(key: string, planet: { light: number }, shape: Shape, range: [number, number]): Values;
     draw(canvas: HTMLCanvasElement, shape: Shape, life: Life, px: number): View;
     /** How bright each kind of planet is, on the scale of the light setting */
     LIGHT: number[];
@@ -244,4 +248,10 @@ declare module 'virtual:heavens' {
     clash(labels: string[], label: string): string | null;
   };
   export const Star: { random(seed: number): Spec; view(spec: Spec, width: number, height: number, x: number, y: number, radius: number, most?: number): Moving };
+}
+
+/** content/recipes.json, as it was when the page was loaded (scripts/content-plugin.ts) */
+declare module 'virtual:content' {
+  const content: import('../game/making.ts').Content;
+  export default content;
 }

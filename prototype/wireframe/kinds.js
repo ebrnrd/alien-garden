@@ -9,7 +9,10 @@ const Kinds = (() => {
   // Where a page has room beside the case (the game), a plant that met a wall is grown once more without walls: the same plant, but its branches aren't cut short. boxed: how it was
   const met = p => { if (!WALL) return false; const ps = pose(p, 1, false); return p.segs.some((s, i) => ps.g[i] > 0 && !s.stub && (ps.ex[i] < WALL + 4 || ps.ex[i] > CW - WALL - 4)); };
   function freed(p, again) { if (!met(p)) return p; Walls.open = true; try { const q = again(); q.free = true; q.boxed = p; return q; } finally { Walls.open = false; } }
+  // In the game art can also be how a plant was made: { seed, climate, rules }, rules from a recipe or null. Kept with its star, so it stays the same plant whatever becomes of the recipe
+  const made_ = (key, art) => typeof art === 'object' ? key + JSON.stringify(art) : key;
   function species(key, art) {
+    if (typeof art === 'object') return keep(made_(key, art), () => { const P = { weigh: true, climate: art.climate }, recipe = art.rules && { rules: art.rules }, p = Recipes.grow(P, recipe, art.seed); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
     return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art], recipe = i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], p = Recipes.grow(P, recipe, 'wireframe-' + key); return freed(p, () => Recipes.once(P, recipe, p.seed)); });
   }
   // As in the catalogue mock-up (../catalogue/catalogue.js): body, leaf, colours, flower, fruit, kind of roots and size stay; how it branches and where its leaves, flowers and roots sit is its own.
@@ -17,7 +20,7 @@ const Kinds = (() => {
   const side = p => { let n = 0, x = 0; for (const l of p.plan.leaves) { x += (l.x + Math.cos(l.a) * l.L / 2) * l.L; n += l.L; } return n ? x / n - p.rootsAt[0].x : 0; }, high = p => GROUND - Math.min(...pose(p, 1, false).ey);
   function sibling(key, art, v) {
     const own = species(key, art), p = own.boxed || own; if (!v) return own;
-    return keep(key + '.' + v, () => {
+    return keep(made_(key, art) + '.' + v, () => {
       const s = p.roots.spec, a = side(p); let best = null, least = 1e9, chosen = 0;
       const make = n => {
         const seed = `sibling-${key}.${v}.${n}`, q = PlantView.make({ ...p.gen, seed, P: { ...p.P } }, seed, { like: p }); q.recipe = p.recipe; if (p.dyed) q.look = p.look;
@@ -38,7 +41,7 @@ const Kinds = (() => {
   // temperature in the middle 70 % of the planet's range, light up to one level beside the planet's own. Humidity, water and soil as in Case
   function wants(key, art, p, [lo, hi]) {
     const w = Case.wants(p.gen, key), r = k => 2 * part(key + ':want:' + k) - 1, in_ = (x, a, b) => Math.round(Math.max(a, Math.min(b, x)));
-    return { ...w, temp: in_((lo + hi) / 2 + .7 * (hi - lo) / 2 * r('temp'), 1, 39), light: in_(LIGHT[art] + Case.KNOBS.light.band * r('light'), 5, 95) };
+    return { ...w, temp: in_((lo + hi) / 2 + .7 * (hi - lo) / 2 * r('temp'), 1, 39), light: in_((typeof art === 'object' ? art.light : LIGHT[art]) + Case.KNOBS.light.band * r('light'), 5, 95) };
   }
   // One plant drawn on one canvas, with its life so far. q: { t, f, care, life, signs }. Siblings show the same signs for the same problem, as they share what they want
   function draw(canvas, p, q, px, rows = CH) {

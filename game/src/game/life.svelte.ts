@@ -62,7 +62,7 @@ function prepared(plant: Plant, shape: Shape) {
   const kin = shape.kin ?? shape;
   const all = (days - 0.1) * Case.SPEED;
   const growing = shape.uplan.none ? 1 : 1 - FRUIT;
-  shape.wants = Kinds.wants(plant.key, planet.kind, kin, planet.range);
+  shape.wants = Kinds.wants(plant.key, planet, kin, planet.range);
   shape.days = { grow: all * growing, fruit: all * FRUIT, fade: Math.min(Rules.times(kin.gen, plant.key).fade, Rules.DAYS.herb.fade) };
   return shape;
 }
@@ -157,7 +157,7 @@ export function prepare(cases: PlantCase[], first: number) {
     if (isBusy()) return void (waiting = setTimeout(work, 100));
     const plant = c.plant!;
     // Two steps, so the page can breathe in between
-    if (!shapes.has(plant.id)) shapes.set(plant.id, prepared(plant, Kinds.sibling(plant.key, speciesOf(plant.key).planet.kind, plant.id)));
+    if (!shapes.has(plant.id)) shapes.set(plant.id, prepared(plant, Kinds.sibling(plant.key, speciesOf(plant.key).made, plant.id)));
     else {
       const shape = shapes.get(plant.id)!;
       const old = living.get(plant.id);

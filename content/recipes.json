@@ -913,6 +913,32 @@
           ]
         }
       }
+    },
+    {
+      "id": "f9ccabb8",
+      "name": "Test Recipe",
+      "idea": "",
+      "on": false,
+      "labels": [
+        "toxic"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        }
+      }
     }
   ]
 }

@@ -16,7 +16,7 @@ Needs [Node](https://nodejs.org). In this folder:
 | `npm run build` | Makes the finished files, in `dist/`. `npm run preview` shows them |
 
 ## The recipe tool
-http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the recipes of plants and trying them on random planets. It saves by itself to `../content/recipes.json`; commit that file like code. The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
+http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the recipes of plants and trying them on random planets. It saves by itself to `../content/recipes.json`; commit that file like code. The game takes its plants from that file: each star keeps a copy of the recipes when the ship sets off for it, so changes only show at later stars ("For testing": to the departure, or start again). The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
 
 ## Where things are
 | Folder | |
@@ -25,9 +25,9 @@ http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the re
 | `src/components/` | The parts all pages are made of |
 | `src/gallery/` | One page with every part in all its states |
 | `src/app/` | The game's pages. The laboratory (`laboratory/`), the system (`system/`), the catalogue (`catalogue/`), the diary (`diary/`), the garden (`garden/`), completing a plant with its name (`finish/`), the care guide (`guide/`), signing in and the player's menu (`account/`), and the trays |
-| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, the planets, the ship's journey (`journey.ts`), what everybody knows about the plants (`catalogue.svelte.ts`), the player's own plants (`diary.svelte.ts`), names and votes (`names.svelte.ts`) |
+| `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, stars and planets (`planets.ts`, by the rules in `making.ts`), the ship's journey (`journey.ts`), what everybody knows about the plants (`catalogue.svelte.ts`), the player's own plants (`diary.svelte.ts`), names and votes (`names.svelte.ts`) |
 | `src/engine/` | The door to the code that draws plants, stars and planets; the sky and the climate on the glass (`sky.ts`, `climate.ts`) |
-| `scripts/` | Tools for building and checking, and what lets the recipe tool save (`content-plugin.ts`) |
+| `scripts/` | Tools for building and checking, and what lets the recipe tool save and the game read the recipes (`content-plugin.ts`) |
 | `tools/recipes/` | The recipe tool |
 
 ## The plants

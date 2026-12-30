@@ -3,12 +3,12 @@
      bare: without soil, for the garden, where one piece of soil lies under all plants. It then fills its box.
      times: so many times finer than usual, for looking closer. Then it is drawn at once, seen or not. -->
 <script lang="ts">
-  import { picture, reach, type PlanetKind, type PlantLife } from '../engine/pictures.ts';
+  import { picture, reach, type Made, type PlantLife } from '../engine/pictures.ts';
 
   interface Props {
     /** Which species: star, planet, number, such as "3-0-4" */
     species: string;
-    planet: PlanetKind;
+    planet: Made;
     /** Which sibling of the species. 0 is the species itself */
     sibling?: number | string;
     /** How it grew up. Without it: a perfect one */

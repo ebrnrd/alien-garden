@@ -1,27 +1,7 @@
 // The recipes, as they are in content/recipes.json. Every change is saved by itself and can be undone.
-import type { Rule } from 'virtual:engine';
+import type { Content } from '../../src/game/making.ts';
 
-export interface Recipe {
-  id: string;
-  name: string;
-  /** How these plants live */
-  idea: string;
-  /** Switched off: no planet uses it */
-  on: boolean;
-  /** Planets with any of these labels can have it. None: no planet uses it yet */
-  labels: string[];
-  /** Only together with all of these labels, and never with one of those */
-  with: string[];
-  without: string[];
-  /** Only in these climates. What isn't named doesn't matter */
-  when: Record<string, string[]>;
-  rules: Record<string, Rule>;
-}
-export interface Content {
-  /** How many of a planet's plants follow a recipe, 0 to 1 */
-  share: number;
-  recipes: Recipe[];
-}
+export type { Content, Recipe } from '../../src/game/making.ts';
 
 const URL_ = '/content/recipes.json';
 const WAIT = 400; // after the last change, until it is saved

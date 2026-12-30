@@ -1,6 +1,6 @@
 <!-- A plant in a grid: its name and planet stand in the dark soil of the picture. Goes into Grid. -->
 <script lang="ts">
-  import type { PlanetKind, PlantLife } from '../engine/pictures.ts';
+  import type { Made, PlantLife } from '../engine/pictures.ts';
   import Icon from './Icon.svelte';
   import Pencil from './Pencil.svelte';
   import PlantPicture from './PlantPicture.svelte';
@@ -8,7 +8,7 @@
   interface Props {
     name: string;
     species: string;
-    planet: PlanetKind;
+    planet: Made;
     planetName: string;
     sibling?: number | string;
     life?: PlantLife;

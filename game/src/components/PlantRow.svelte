@@ -3,14 +3,14 @@
      expanded: if the row opens something below itself, whether it is open. Rows draw the line below themselves. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { PlanetKind, PlantLife } from '../engine/pictures.ts';
+  import type { Made, PlantLife } from '../engine/pictures.ts';
   import Pencil from './Pencil.svelte';
   import PlantPicture from './PlantPicture.svelte';
 
   interface Props {
     name: string;
     species: string;
-    planet: PlanetKind;
+    planet: Made;
     sibling?: number | string;
     life?: PlantLife;
     size?: 'normal' | 'half' | 'large';

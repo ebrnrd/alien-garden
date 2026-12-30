@@ -1,14 +1,13 @@
 <!-- A living planet: it turns and its clouds drift. Drawn at exactly the size it gets, and appears dot by dot once it is ready. -->
 <script lang="ts">
   import { appear } from '../design/motion.ts';
-  import { heaven, planetJob } from '../engine/heavens.ts';
-  import type { PlanetKind } from '../engine/pictures.ts';
+  import { heaven, planetJob, type PlanetLook } from '../engine/heavens.ts';
 
   interface Props {
     /** Its star and its place there. The same ones always give the same planet */
     star: number;
     planet: number;
-    kind: PlanetKind;
+    kind: PlanetLook;
     /** Width and height in pixels, with the room for its clouds and moons */
     size: number;
     onready?: () => void;

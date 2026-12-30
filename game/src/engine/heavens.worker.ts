@@ -20,7 +20,7 @@ let calm = false;
 let hidden = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-// What the planets of each kind are like, in the words of the generator. Labels it doesn't know, or that contradict each other there, are left to its climate
+// What the planets of each old kind are like, in the words of the generator. Labels it doesn't know, or that contradict each other there, are left to its climate
 const KINDS: { climate: Record<'temp' | 'water' | 'hum' | 'light', string>; labels: string[]; fixed?: Record<string, unknown> }[] = [
   { climate: { temp: 'hot', water: 'waterlogged', hum: 'saturated', light: 'bright' }, labels: ['rain'] },
   { climate: { temp: 'mild', water: 'moderate', hum: 'humid', light: 'partial' }, labels: ['fog', 'flares'], fixed: { shade: 'wide' } },
@@ -34,7 +34,11 @@ function make(job: HeavenJob): Moving {
   const key = JSON.stringify(job);
   let view = views.get(key);
   if (!view) {
-    if (job.what === 'planet') view = Planet.view(PlanetRules.propose({ ...KINDS[job.kind], colour: 'hint' }, job.star * 13 + job.planet * 5, 1)[0].spec, job.size, 512);
+    if (job.what === 'planet') {
+      const { kind } = job;
+      const [about, seed] = typeof kind === 'number' ? [KINDS[kind], job.star * 13 + job.planet * 5] : [kind, kind.seed];
+      view = Planet.view(PlanetRules.propose({ ...about, colour: 'hint' }, seed, 1)[0].spec, job.size, 512);
+    }
     else view = Star.view({ ...(job.star === 3 ? DRAWN : Star.random(job.star * 7 + 1)), hue: job.hue }, job.width, job.height, job.x, job.y, job.radius, job.unit);
   }
   // The latest one goes to the end, the oldest one is forgotten
