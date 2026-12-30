@@ -286,4 +286,5 @@ declare module 'virtual:content' {
   export default content;
   export const names: import('../game/naming.ts').Names;
   export const stars: import('../game/making.ts').StarRules;
+  export const coming: import('../game/stars.ts').Coming;
 }

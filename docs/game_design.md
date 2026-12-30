@@ -415,7 +415,7 @@ The generator itself is unchanged. It rolls a plant as always, and the page repl
 - Conditions the case can't recreate, like wind: do they change only the looks?
 
 # The dashboard
-Discussed 2026-12-30. The Labels and Names pages and the start of the Stars page are built and await the user's verdict; the rest isn't.
+Discussed 2026-12-30. The Labels, Names and Coming up pages and the start of the Stars page are built and await the user's verdict; the rest isn't.
 
 **Decided**
 - One dashboard to control the content of the game; the recipe tool is part of it (user).
@@ -454,6 +454,15 @@ Discussed 2026-12-30. The Labels and Names pages and the start of the Stars page
 - The number of plants of a star stays the same, about one per active player, so with four planets each has fewer. Simulated with 50 players: 98 % of stars with three planets are completed in time, 96 % with two, 97 % with four.
 - On a phone four planets are drawn smaller, so they fit without scrolling at 360 x 800. On lower screens the map scrolls.
 - Still to come here: the kinds of stars, which take turns for now.
+
+**The Coming up page** (built 2026-12-30, awaits verdict)
+- Lists the stars from star 1, because that is where the real game begins, as the game will make them: planets, names, labels, climate, difficulty and plants. Compared for 30 stars: the tool and the game show the same.
+- By hand: the star's name and number of planets; each planet's name, labels and climate; or the star or one planet made again. All that isn't chosen stays by rule. Only labels that go together can be added, and only climates that the labels allow.
+- **"Keep it like this"** fixes a star with its names, planets and plants, whatever happens to labels, recipes, names and chances afterwards. Only what a label is called and looks like still follows the label.
+- Choices are saved in `content/coming.json`, by the number of the star. The rules are in `game/src/game/stars.ts`, for the game and the tool alike.
+- A planet keeps its name when a choice moves it nearer or further. A name changed by hand doesn't shift the list of names for the other stars.
+- A label that was chosen for or kept with a star can't be deleted, only switched off.
+- Games started with "other stars" ignore the choices. A running game keeps the stars it has reached.
 
 # Planet labels
 Discussed 2026-12-24.

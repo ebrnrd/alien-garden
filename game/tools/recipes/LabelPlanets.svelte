@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { PlanetRules } from 'virtual:heavens';
   import { roll } from './planets.ts';
-  import type { PreviewMessage } from './preview.worker.ts';
+  import { previews } from './previews.ts';
   import { store } from './store.svelte.ts';
 
   let { id }: { id: string } = $props();
@@ -20,26 +20,18 @@
     }),
   );
   const canvases: HTMLCanvasElement[] = $state([]);
-  let worker = $state.raw<Worker>();
+  let pictures = $state.raw<ReturnType<typeof previews>>();
 
   onMount(() => {
-    const w = new Worker(new URL('./preview.worker.ts', import.meta.url), { type: 'module' });
-    const away = canvases.map((canvas) => canvas.transferControlToOffscreen());
-    w.postMessage({ canvases: away, still: matchMedia('(prefers-reduced-motion: reduce)').matches } satisfies PreviewMessage, away);
-    const visible = () => w.postMessage({ hidden: document.hidden } satisfies PreviewMessage);
-    document.addEventListener('visibilitychange', visible);
-    worker = w;
-    return () => {
-      document.removeEventListener('visibilitychange', visible);
-      w.terminate();
-    };
+    const p = (pictures = previews(canvases));
+    return p.stop;
   });
   // As text, so that a new name alone doesn't draw them again
   const specs = $derived(JSON.stringify(planets.map((p) => p.spec)));
   $effect(() => {
-    const message: PreviewMessage = { specs: JSON.parse(specs) as string[] };
-    const w = worker;
-    const timer = setTimeout(() => w?.postMessage(message), WAIT);
+    const now = JSON.parse(specs) as string[];
+    const p = pictures;
+    const timer = setTimeout(() => p?.show(now), WAIT);
     return () => clearTimeout(timer);
   });
 </script>

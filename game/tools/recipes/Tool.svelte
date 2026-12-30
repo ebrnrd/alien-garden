@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { GrownShape } from 'virtual:engine';
   import { onMount } from 'svelte';
+  import ComingView from './ComingView.svelte';
   import LabelsView from './LabelsView.svelte';
   import Large from './Large.svelte';
   import { labelsOn } from './planets.ts';
@@ -12,18 +13,19 @@
   import Tips from './Tips.svelte';
   import { store } from './store.svelte.ts';
 
-  // The address remembers the view, the recipe, the planet and the label, for reloading
-  const [view0, recipe0, planet0, label0] = location.hash.slice(1).split('/');
-  let view = $state(view0 === 'planets' || view0 === 'labels' || view0 === 'names' || view0 === 'stars' ? view0 : 'recipes');
+  // The address remembers the view, the recipe, the planet, the label and the star, for reloading
+  const [view0, recipe0, planet0, label0, star0] = location.hash.slice(1).split('/');
+  let view = $state(view0 === 'planets' || view0 === 'labels' || view0 === 'names' || view0 === 'stars' || view0 === 'coming' ? view0 : 'recipes');
   let chosen = $state(recipe0 ?? '');
   let number = $state(Math.max(1, Math.floor(Number(planet0)) || 1));
   /** The label that is open. None: all of them in a table */
   let label = $state(label0 ?? '');
+  let star = $state(Math.min(500, Math.max(1, Math.floor(Number(star0)) || 1)));
   // Which planets to show: always with this label (or any), and also with labels that are switched off
   let first = $state('');
   let every = $state(false);
   let large = $state.raw<{ shape: GrownShape; title: string }>();
-  $effect(() => history.replaceState(null, '', `#${view}/${chosen}/${number}/${label}`));
+  $effect(() => history.replaceState(null, '', `#${view}/${chosen}/${number}/${label}/${star}`));
   const edit = (id: string) => {
     chosen = id;
     view = 'recipes';
@@ -59,8 +61,9 @@
   <button aria-pressed={view === 'planets'} data-tip="Planets as the game makes them, with their plants." onclick={() => (view = 'planets')}>Planets</button>
   <button aria-pressed={view === 'names'} data-tip="What stars and planets are called, and the words players name plants with." onclick={() => (view = 'names')}>Names</button>
   <button aria-pressed={view === 'stars'} data-tip="How many planets stars have." onclick={() => (view = 'stars')}>Stars</button>
+  <button aria-pressed={view === 'coming'} data-tip="The stars of the game in their order. Here you can change single ones." onclick={() => (view = 'coming')}>Coming up</button>
   <span class="gap"></span>
-  {#if view === 'recipes' || view === 'planets'}
+  {#if view === 'recipes' || view === 'planets' || view === 'coming'}
     <span class="stage" role="group" aria-label="Show the plants">
       <button aria-pressed={stage.now === 'flower'} data-tip="Shows all plants while they flower." onclick={() => (stage.now = 'flower')}>In flower</button>
       <button aria-pressed={stage.now === 'fruit'} data-tip="Shows all plants while they bear fruit." onclick={() => (stage.now = 'fruit')}>In fruit</button>
@@ -81,6 +84,7 @@
     {:else if view === 'labels'}<LabelsView bind:label {edit} {planets} />
     {:else if view === 'names'}<NamesView />
     {:else if view === 'stars'}<StarsView />
+    {:else if view === 'coming'}<ComingView bind:star {open} {edit} />
     {:else}<PlanetsView bind:number bind:first bind:every {open} {edit} />{/if}
   {:else}
     <p>The files in content/ could not be loaded. Is the game's server running?</p>

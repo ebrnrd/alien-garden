@@ -2,7 +2,7 @@
   import { PlanetRules } from 'virtual:heavens';
   import { nameOf } from './planets.ts';
 
-  let { title, chosen, except = '', tip, change }: { title: string; chosen: string[]; except?: string; tip?: string; change: (labels: string[]) => void } = $props();
+  let { title, chosen, except = '', may = () => true, tip, change }: { title: string; chosen: string[]; except?: string; may?: (label: string) => boolean; tip?: string; change: (labels: string[]) => void } = $props();
   const { GROUPS } = PlanetRules;
 </script>
 
@@ -16,7 +16,7 @@
       <option value="">Add…</option>
       {#each Object.entries(GROUPS) as [name, group] (group)}
         <optgroup label={name}>
-          {#each Object.entries(PlanetRules.LABELS).filter(([key, l]) => l.in === group && !chosen.includes(key) && key !== except) as [key, l] (key)}<option value={key}>{nameOf(key)}{l.on === false ? ' (off)' : ''}</option>{/each}
+          {#each Object.entries(PlanetRules.LABELS).filter(([key, l]) => l.in === group && !chosen.includes(key) && key !== except && may(key)) as [key, l] (key)}<option value={key}>{nameOf(key)}{l.on === false ? ' (off)' : ''}</option>{/each}
         </optgroup>
       {/each}
     </select>

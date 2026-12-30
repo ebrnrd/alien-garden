@@ -1,4 +1,4 @@
-// Draws the planets of LabelPlanets.svelte away from the page, so its sliders never wait for them.
+// Draws planets away from the page (previews.ts), so its sliders never wait for them.
 import { Planet, type Moving } from 'virtual:heavens';
 
 /** First the canvases, then the planets every time they change, as text */

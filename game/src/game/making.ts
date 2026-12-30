@@ -50,6 +50,11 @@ export function roll(seed: number, pool: string[], first = ''): Place {
   const labels = first ? [first] : [];
   const most = 1 + Math.floor(R('labels') * 3);
   for (const label of shuffled(pool, (l) => R(`label:${l}`))) if (labels.length < most && !labels.includes(label) && !clash(labels, label)) labels.push(label);
+  return { labels, climate: climateFor(seed, labels) };
+}
+/** A climate that these labels allow */
+export function climateFor(seed: number, labels: string[]): Climate {
+  const R = PlantGen.rndOf(`planet-${seed}`);
   // The climate hangs together as it does for plants: hot places are drier. But extremes are likelier here, for planets that differ
   const all: Climate = {};
   for (const what of PlantGen.ORDER) {
@@ -58,7 +63,7 @@ export function roll(seed: number, pool: string[], first = ''): Place {
     let r = R(`climate:${what}`) * odds.reduce((a, b) => a + b, 0);
     all[what] = may.find((level) => (r -= odds[PlantGen.LV[what].indexOf(level)]) < 0) ?? may.at(-1)!;
   }
-  return { labels, climate: Object.fromEntries(Object.keys(CLIMATE).map((what) => [what, all[what]])) };
+  return Object.fromEntries(Object.keys(CLIMATE).map((what) => [what, all[what]]));
 }
 
 /** The planet's main colour, as in its picture. In degrees */

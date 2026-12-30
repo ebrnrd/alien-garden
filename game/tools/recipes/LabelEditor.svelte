@@ -16,6 +16,8 @@
   const recipes = $derived(store.content.recipes.filter((r) => r.labels.includes(id)));
   /** Recipes that name it anywhere */
   const naming = $derived(store.content.recipes.filter((r) => [...r.labels, ...r.with, ...r.without].includes(id)));
+  /** Stars it was chosen for, or that are kept with it */
+  const stars = $derived(Object.entries(store.coming).filter(([, { planets = {}, kept }]) => [...Object.values(planets), ...(kept?.planets ?? [])].some((p) => p.labels?.includes(id))).map(([n]) => n));
   const pairs = $derived(others.filter((l) => label.not?.includes(l) || store.labels[l].not?.includes(id)));
   const byClimate = $derived(others.filter((l) => !pairs.includes(l) && PlanetRules.clash([l], id)));
   const double = $derived(others.some((l) => store.labels[l].name.trim().toLowerCase() === label.name.trim().toLowerCase()));
@@ -80,9 +82,10 @@
     </label>
     <div class="actions">
       <button data-tip="Opens the Planets page and shows only planets that have this label, together with other labels it can meet and with the plants that grow there." onclick={() => planets(id)}>Show it on planets with plants</button>
-      <span data-tip={naming.length ? 'Recipes name this label, so it can\'t be deleted. Switch it off instead, or take it out of those recipes first.' : 'Removes this label for good. Undo brings it back while the tool stays open.'}><button disabled={!!naming.length} onclick={remove}>Delete</button></span>
+      <span data-tip={naming.length || stars.length ? 'Recipes or stars need this label, so it can\'t be deleted. Switch it off instead, or take it out there first.' : 'Removes this label for good. Undo brings it back while the tool stays open.'}><button disabled={!!(naming.length || stars.length)} onclick={remove}>Delete</button></span>
     </div>
     {#if naming.length}<p class="note">It can't be deleted while recipes name it: {naming.map((r) => r.name || 'Without a name').join(', ')}.</p>{/if}
+    {#if stars.length}<p class="note">It can't be deleted, because it was chosen for or kept with star {stars.join(', ')} under Coming up.</p>{/if}
 
     <h2>Recipes</h2>
     {#each recipes as r (r.id)}
