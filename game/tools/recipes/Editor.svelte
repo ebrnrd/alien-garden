@@ -2,14 +2,14 @@
   import type { Mode } from 'virtual:engine';
   import { PlanetRules } from 'virtual:heavens';
   import LabelPicker from './LabelPicker.svelte';
-  import { problem } from './planets.ts';
+  import { empty, labelsWithRecipes, problem } from './planets.ts';
   import { blocked, MODES, PARTS, SETTINGS, state, swatch } from './settings.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
   let { recipe, copy, remove }: { recipe: Recipe; copy: () => void; remove: () => void } = $props();
 
   const { CLIMATE } = PlanetRules;
-  const wrong = $derived(problem(recipe));
+  const wrong = $derived(problem(recipe, labelsWithRecipes(store.content)));
   const change = (what: string, how: (r: Recipe) => void) => {
     const { id } = recipe;
     store.change(`${id}:${what}`, (content) => how(content.recipes.find((r) => r.id === id)!));
@@ -35,6 +35,7 @@
     <button onclick={remove}>Delete</button>
   </div>
   {#if wrong}<p class="warning">{wrong}</p>{/if}
+  {#if recipe.on && empty(recipe)}<p class="warning">It fixes nothing yet, so its plants are like those without a recipe.</p>{/if}
 
   <h2>Where it grows</h2>
   <LabelPicker title="Planets with any of these labels" chosen={recipe.labels} change={(labels) => change('labels', (r) => (r.labels = labels))} />

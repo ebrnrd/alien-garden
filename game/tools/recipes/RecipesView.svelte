@@ -2,34 +2,35 @@
   import type { GrownShape } from 'virtual:engine';
   import Editor from './Editor.svelte';
   import Plant from './Plant.svelte';
-  import { edges, nameOf, problem } from './planets.ts';
+  import { edges, labelsWithRecipes, nameOf, problem } from './planets.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
   let { chosen = $bindable(), open }: { chosen: string; open: (shape: GrownShape, title: string) => void } = $props();
 
   const EACH = 4;
   let round = $state(1);
+  let search = $state('');
   const recipes = $derived(store.content.recipes);
+  const used = $derived(labelsWithRecipes(store.content));
   const recipe = $derived(recipes.find((r) => r.id === chosen) ?? recipes[0]);
   const climates = $derived(recipe ? edges(recipe) : []);
   // Under its first label. Those without one come first: they still need something
   const groups = $derived.by(() => {
     const out = new Map<string, Recipe[]>();
-    for (const r of recipes) out.set(r.labels[0] ?? '', [...(out.get(r.labels[0] ?? '') ?? []), r]);
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const about = (r: Recipe) => [r.name, r.idea, ...[...r.labels, ...r.with].map(nameOf)].join(' ').toLowerCase();
+    for (const r of recipes.filter((r) => words.every((w) => about(r).includes(w)))) out.set(r.labels[0] ?? '', [...(out.get(r.labels[0] ?? '') ?? []), r]);
     return [...out].sort(([a], [b]) => (a ? nameOf(a) : '').localeCompare(b ? nameOf(b) : ''));
   });
-  const fresh = () => crypto.randomUUID().slice(0, 8);
 
   function add() {
-    const id = fresh();
-    store.change('add', ({ recipes }) => recipes.push({ id, name: 'New recipe', idea: '', on: true, labels: [], with: [], without: [], when: {}, rules: {} }));
-    chosen = id;
+    search = '';
+    chosen = store.add() || chosen;
   }
   function copy() {
-    const id = fresh();
+    search = '';
     const from = $state.snapshot(recipe);
-    store.change('copy', ({ recipes }) => recipes.splice(recipes.findIndex((r) => r.id === from.id) + 1, 0, { ...from, id, name: `${from.name} 2` }));
-    chosen = id;
+    chosen = store.add({ ...from, name: `${from.name} 2` }, from.id) || chosen;
   }
   function remove() {
     const at = recipes.indexOf(recipe);
@@ -42,11 +43,14 @@
 <div class="view">
   <nav aria-label="Recipes">
     <button onclick={add}>New recipe</button>
+    <input aria-label="Search the recipes" placeholder="Search" bind:value={search} />
     {#each groups as [label, list] (label)}
       <h2>{label ? nameOf(label) : 'Without a label'}</h2>
       {#each list as r (r.id)}
-        <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{!r.on ? ' (off)' : problem(r) ? ' (!)' : ''}</button>
+        <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{!r.on ? ' (off)' : problem(r, used) ? ' (!)' : ''}</button>
       {/each}
+    {:else}
+      <p class="note">Nothing found</p>
     {/each}
   </nav>
   {#if recipe}

@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { GrownShape } from 'virtual:engine';
   import { onMount } from 'svelte';
+  import LabelsView from './LabelsView.svelte';
   import Large from './Large.svelte';
+  import { labelsWithRecipes } from './planets.ts';
   import PlanetsView from './PlanetsView.svelte';
   import { queue } from './plants.svelte.ts';
   import RecipesView from './RecipesView.svelte';
@@ -9,11 +11,23 @@
 
   // The address remembers the view, the recipe and the planet, for reloading
   const [view0, recipe0, planet0] = location.hash.slice(1).split('/');
-  let view = $state(view0 === 'planets' ? 'planets' : 'recipes');
+  let view = $state(view0 === 'planets' || view0 === 'labels' ? view0 : 'recipes');
   let chosen = $state(recipe0 ?? '');
   let number = $state(Math.max(1, Math.floor(Number(planet0)) || 1));
+  // Which planets to show: always with this label (or any), and also with labels that have no recipes
+  let first = $state('');
+  let every = $state(false);
   let large = $state.raw<{ shape: GrownShape; title: string }>();
   $effect(() => history.replaceState(null, '', `#${view}/${chosen}/${number}`));
+  const edit = (id: string) => {
+    chosen = id;
+    view = 'recipes';
+  };
+  function planets(label: string) {
+    if (!labelsWithRecipes(store.content).includes(label)) every = true;
+    first = label;
+    view = 'planets';
+  }
   const open = (shape: GrownShape, title: string) => (large = { shape, title });
 
   onMount(() => void store.load());
@@ -35,6 +49,7 @@
 <svelte:window onkeydown={keys} onbeforeunload={leaving} />
 
 <header>
+  <button aria-pressed={view === 'labels'} onclick={() => (view = 'labels')}>Labels</button>
   <button aria-pressed={view === 'recipes'} onclick={() => (view = 'recipes')}>Recipes</button>
   <button aria-pressed={view === 'planets'} onclick={() => (view = 'planets')}>Planets</button>
   <span class="gap"></span>
@@ -50,7 +65,8 @@
     <p>Loading…</p>
   {:else if store.content.recipes.length || store.state !== 'failed'}
     {#if view === 'recipes'}<RecipesView bind:chosen {open} />
-    {:else}<PlanetsView bind:number {open} edit={(id) => { chosen = id; view = 'recipes'; }} />{/if}
+    {:else if view === 'labels'}<LabelsView {edit} {planets} />
+    {:else}<PlanetsView bind:number bind:first bind:every {open} {edit} />{/if}
   {:else}
     <p>The recipes could not be loaded. Is the game's server running?</p>
   {/if}

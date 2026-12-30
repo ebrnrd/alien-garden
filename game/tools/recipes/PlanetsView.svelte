@@ -6,14 +6,12 @@
   import { queue } from './plants.svelte.ts';
   import { store } from './store.svelte.ts';
 
-  let { number = $bindable(), edit, open }: { number: number; edit: (id: string) => void; open: (shape: GrownShape, title: string) => void } = $props();
+  let { number = $bindable(), first = $bindable(), every = $bindable(), edit, open }: { number: number; first: string; every: boolean; edit: (id: string) => void; open: (shape: GrownShape, title: string) => void } = $props();
 
   const COUNT = 12;
   const SIZE = 260;
   let round = $state(1);
   let hidden = $state(false);
-  let every = $state(false); // also labels that have no recipes yet
-  let first = $state('');
   const { LABELS, CLIMATE } = PlanetRules;
 
   const used = $derived(labelsWithRecipes(store.content));

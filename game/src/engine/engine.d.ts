@@ -238,7 +238,7 @@ declare module 'virtual:heavens' {
   export const Planet: { view(spec: Spec, size: number, fine?: number): Moving };
   export const PlanetRules: {
     propose(planet: { climate: Record<string, string>; labels: string[]; colour?: 'chance' | 'hint' | 'clear'; fixed?: Spec }, seed: number, count: number): { spec: Spec; signs: { from: string; text: string }[] }[];
-    LABELS: Record<string, { name: string; in: string; blank?: boolean }>;
+    LABELS: Record<string, { name: string; in: string; blank?: boolean; climate?: Record<string, string[]> }>;
     /** The headings the labels are sorted under */
     GROUPS: Record<string, string>;
     CLIMATE: Record<string, { name: string; values: string[] }>;

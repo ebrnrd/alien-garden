@@ -1,5 +1,5 @@
 // The recipes, as they are in content/recipes.json. Every change is saved by itself and can be undone.
-import type { Content } from '../../src/game/making.ts';
+import type { Content, Recipe } from '../../src/game/making.ts';
 
 export type { Content, Recipe } from '../../src/game/making.ts';
 
@@ -45,6 +45,16 @@ class Store {
     this.#future = [];
     how(this.content);
     this.#later();
+  }
+  /** A new recipe, switched off: the game's planets shouldn't get half-finished ones. Gives back its id, or nothing if it couldn't be added */
+  add(about: Partial<Recipe> = {}, after = '') {
+    if (!this.#version) return '';
+    const id = crypto.randomUUID().slice(0, 8);
+    this.change(`add:${id}`, ({ recipes }) => {
+      const at = recipes.findIndex((r) => r.id === after);
+      recipes.splice(at < 0 ? recipes.length : at + 1, 0, { name: 'New recipe', idea: '', labels: [], with: [], without: [], when: {}, rules: {}, ...about, on: false, id });
+    });
+    return id;
   }
   undo() {
     this.#step(true);

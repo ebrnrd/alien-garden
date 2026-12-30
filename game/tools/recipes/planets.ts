@@ -47,8 +47,22 @@ export function conflict(labels: string[]): [string, string] | null {
   }
   return null;
 }
-/** Why no planet can have this recipe, or nothing */
-export function problem(recipe: Recipe): string {
+/** Can grow on planets that have this label and no other */
+export const aloneOn = (recipe: Recipe, label: string) => recipe.labels.includes(label) && recipe.with.every((l) => l === label) && !recipe.without.includes(label) && Object.keys(recipe.when).every((what) => levelsOf(recipe, [label], what).length);
+/** How many of the first planets have no recipe that fits */
+export function bare(content: Content, planets: number) {
+  const pool = labelsWithRecipes(content);
+  let count = 0;
+  for (let n = 1; n <= planets; n++) {
+    const place = roll(n, pool);
+    if (!content.recipes.some((r) => fits(r, place))) count++;
+  }
+  return count;
+}
+/** It fixes nothing, so its plants are like those without a recipe */
+export const empty = (recipe: Recipe) => !Object.values(recipe.rules).some((rule) => rule.values.length);
+/** Why no planet can have this recipe, or nothing. used: the labels planets can get now */
+export function problem(recipe: Recipe, used: string[]): string {
   if (!recipe.labels.length) return 'No planet uses it yet: give it a label.';
   const both = recipe.with.find((l) => recipe.without.includes(l));
   if (both) return `It needs "${nameOf(both)}" and can't stand it at the same time.`;
@@ -56,5 +70,7 @@ export function problem(recipe: Recipe): string {
   const clashes = recipe.labels.map((l) => conflict([...new Set([l, ...recipe.with])]));
   if (clashes.every(Boolean)) return `No planet can be both "${nameOf(clashes[0]![0])}" and "${nameOf(clashes[0]![1])}".`;
   if (!edges(recipe).length) return "No planet with its labels has the climate it needs.";
+  const missing = recipe.with.find((l) => !used.includes(l) && !recipe.labels.includes(l));
+  if (missing) return `No planet gets "${nameOf(missing)}" yet: that label needs a recipe of its own that is switched on.`;
   return '';
 }

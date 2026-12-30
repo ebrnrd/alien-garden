@@ -296,7 +296,13 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - How many flowers (none, one, two or three, some, many), their size (up to a new "huge") and their shape (all twenty). The climate still ties number to size: large ones are few, tiny ones many. A recipe can take the two apart, as in "one huge flower". Big hanging flowers low on a plant are held sideways, or they would reach into the soil.
   - Colours: leaves (hue, strength, how the two colours relate), stems, flowers, fruit. Leaves and stems can be grey, flowers white; stems can take the colour of the leaves. Roots follow the stem. A recipe's colours stand above the planet's.
   - Fruit can't be fixed yet, except its colour.
-- Still to do in step 2: shared traits, an overview of the labels.
+- **Overview of the labels** (step 2, second part, built 2026-12-30, awaits verdict): a third page, "Labels".
+  - All 40 labels with the climate each asks for and its recipes. It says where a label has recipes, but none that grows when it is the only label, and how many planets have no recipe that fits.
+  - An idea can be jotted down beside any label, as "Name: how it lives". It becomes a recipe that is switched off.
+  - A click on a label shows planets with it, also when it has no recipes yet.
+- **New and duplicated recipes start switched off** (2026-12-30), because the game uses the file now and a half-finished recipe would reach the next star.
+- The tool warns when a recipe that is switched on fixes nothing, and when it needs a label that planets don't get yet. The list of recipes can be searched by name, idea and label.
+- Still to do in step 2: shared traits. They wait until there are more recipes. Fruit can only get a colour so far.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
 - **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.
