@@ -4,7 +4,7 @@
   import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
   import { describe } from './settings.ts';
-  import { drawn, edges, hueOf, labelsWithRecipes, nameOf, problem } from './planets.ts';
+  import { drawn, edges, hueOf, nameOf, problem } from './planets.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
   let { chosen = $bindable(), open }: { chosen: string; open: (shape: GrownShape, title: string) => void } = $props();
@@ -14,7 +14,6 @@
   let round = $state(1);
   let search = $state('');
   const recipes = $derived(store.content.recipes);
-  const used = $derived(labelsWithRecipes(store.content));
   const recipe = $derived(recipes.find((r) => r.id === chosen) ?? recipes[0]);
   // Each climate stands for one planet, which has a colour of its own. "Other plants" are on other planets
   // A shared recipe always shows several, since each of them draws its own values
@@ -56,12 +55,12 @@
 
 <div class="view">
   <nav aria-label="Recipes">
-    <button onclick={add}>New recipe</button>
+    <button onclick={add} data-tip="Adds an empty recipe. It starts switched off, so the game doesn't get it before it is finished.">New recipe</button>
     <input aria-label="Search the recipes" placeholder="Search" bind:value={search} />
     {#each groups as [label, list] (label)}
       <h2>{label ? nameOf(label) : 'Without a label'}</h2>
       {#each list as r (r.id)}
-        <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{r.shared !== undefined ? ', shared' : ''}{!r.on ? ' (off)' : problem(r, used) ? ' (!)' : ''}</button>
+        <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{r.shared !== undefined ? ', shared' : ''}{!r.on ? ' (off)' : problem(r) ? ' (!)' : ''}</button>
       {/each}
     {:else}
       <p class="note">Nothing found</p>
@@ -71,7 +70,7 @@
     {#key recipe.id}<Editor {recipe} {copy} {remove} />{/key}
     <section aria-label="Plants of this recipe">
       <div class="top">
-        <button onclick={() => round++}>Other plants</button>
+        <button onclick={() => round++} data-tip="Grows this recipe again on other planets, from other seeds.">Other plants</button>
         <span class="note">{recipe.shared === undefined ? 'Each row is a climate this recipe can meet. Plants below each other come from the same seed, so what differs is the climate.' : 'Each row is a planet that picked this recipe. Its plants follow no other recipe here; the Planets page shows both together.'}</span>
       </div>
       {#each climates as { name, labels, climate, hue, rules, says }, i (i)}

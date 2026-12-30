@@ -1,0 +1,616 @@
+{
+  "locked": {
+    "name": "Tidally locked",
+    "in": "light",
+    "not": [
+      "nights",
+      "hours",
+      "suns",
+      "eclipse",
+      "swing"
+    ],
+    "look": {
+      "spin": 0,
+      "shade": "night",
+      "cold": "night",
+      "ice": [
+        0.3,
+        0.45
+      ]
+    }
+  },
+  "nights": {
+    "name": "Months-long nights",
+    "in": "light",
+    "not": [
+      "hours",
+      "suns",
+      "eclipse",
+      "swing"
+    ],
+    "look": {
+      "spin": 0.2,
+      "shade": "wide"
+    }
+  },
+  "suns": {
+    "name": "Two suns",
+    "in": "light",
+    "not": [
+      "eclipse",
+      "swing"
+    ],
+    "climate": {
+      "light": [
+        "bright",
+        "blazing"
+      ]
+    },
+    "look": {
+      "shade": "none"
+    }
+  },
+  "glow": {
+    "name": "Glowing ground",
+    "in": "light",
+    "look": {
+      "ground": [
+        "ember"
+      ],
+      "shade": "wide"
+    }
+  },
+  "eclipse": {
+    "name": "Permanent eclipse",
+    "in": "light",
+    "not": [
+      "swing"
+    ],
+    "climate": {
+      "light": [
+        "deep shade",
+        "partial"
+      ]
+    },
+    "look": {
+      "shade": "night",
+      "moons": 1,
+      "moon": 2.2
+    }
+  },
+  "flares": {
+    "name": "Frequent solar flares",
+    "in": "light"
+  },
+  "rain": {
+    "name": "Constant rain",
+    "in": "water",
+    "climate": {
+      "water": [
+        "moist",
+        "waterlogged"
+      ],
+      "hum": [
+        "humid",
+        "saturated"
+      ]
+    },
+    "look": {
+      "clouds": [
+        "veil",
+        "fronts",
+        "heaps"
+      ],
+      "cover": [
+        0.5,
+        0.72
+      ],
+      "tint": "dark",
+      "deep": 1
+    }
+  },
+  "acid": {
+    "name": "Acid rain",
+    "in": "water",
+    "look": {
+      "clouds": [
+        "veil",
+        "puffs",
+        "whirls"
+      ],
+      "cover": [
+        0.35,
+        0.55
+      ],
+      "tint": "tinted"
+    },
+    "hue": {
+      "of": "clouds",
+      "at": 112,
+      "word": "acid yellow-green"
+    }
+  },
+  "once": {
+    "name": "One rainfall a year",
+    "in": "water",
+    "climate": {
+      "water": [
+        "arid",
+        "dry"
+      ],
+      "hum": [
+        "dry air",
+        "moderate"
+      ]
+    },
+    "look": {
+      "clouds": [
+        "heaps",
+        "puffs"
+      ],
+      "cover": [
+        0.03,
+        0.06
+      ],
+      "ground": [
+        "rust",
+        "dunes",
+        "basin",
+        "craters"
+      ]
+    }
+  },
+  "tides": {
+    "name": "Extreme tides",
+    "in": "water",
+    "climate": {
+      "water": [
+        "moderate",
+        "moist",
+        "waterlogged"
+      ]
+    },
+    "look": {
+      "ground": [
+        "land",
+        "rivers"
+      ],
+      "tide": 0.42,
+      "moons": 1,
+      "moon": 1.6
+    }
+  },
+  "hail": {
+    "name": "Daily hailstorms",
+    "in": "water",
+    "climate": {
+      "hum": [
+        "moderate",
+        "humid",
+        "saturated"
+      ]
+    },
+    "look": {
+      "clouds": [
+        "heaps",
+        "flocks"
+      ],
+      "cover": [
+        0.2,
+        0.34
+      ],
+      "tint": "dark",
+      "deep": 2
+    }
+  },
+  "salt": {
+    "name": "Salt flats",
+    "in": "water",
+    "climate": {
+      "water": [
+        "arid",
+        "dry"
+      ]
+    },
+    "look": {
+      "ground": [
+        "basin"
+      ],
+      "vivid": 0.05
+    }
+  },
+  "snow": {
+    "name": "Permanent snow",
+    "in": "water",
+    "climate": {
+      "temp": [
+        "frigid",
+        "cold"
+      ]
+    },
+    "look": {
+      "ice": [
+        0.36,
+        0.52
+      ]
+    },
+    "hue": {
+      "of": "ground",
+      "at": 245,
+      "word": "blue"
+    }
+  },
+  "fog": {
+    "name": "Perennial fog",
+    "in": "air",
+    "climate": {
+      "hum": [
+        "humid",
+        "saturated"
+      ]
+    },
+    "look": {
+      "clouds": [
+        "fog"
+      ],
+      "cover": [
+        0.5,
+        0.7
+      ],
+      "air": 0.12
+    }
+  },
+  "winds": {
+    "name": "Extreme winds",
+    "in": "air",
+    "look": {
+      "clouds": [
+        "streaks",
+        "whirls",
+        "belts"
+      ],
+      "cover": [
+        0.25,
+        0.42
+      ],
+      "wind": 4
+    }
+  },
+  "dense": {
+    "name": "Dense atmosphere",
+    "in": "air",
+    "not": [
+      "thin"
+    ],
+    "look": {
+      "air": 0.14
+    }
+  },
+  "thin": {
+    "name": "Thin atmosphere",
+    "in": "air",
+    "look": {
+      "air": 0,
+      "clouds": [
+        "none",
+        "flocks"
+      ],
+      "cover": [
+        0.06,
+        0.12
+      ]
+    }
+  },
+  "sand": {
+    "name": "Constant sandstorms",
+    "in": "air",
+    "climate": {
+      "water": [
+        "arid",
+        "dry"
+      ]
+    },
+    "look": {
+      "ground": [
+        "dunes",
+        "rust"
+      ],
+      "clouds": [
+        "belts",
+        "streaks",
+        "whirls"
+      ],
+      "cover": [
+        0.35,
+        0.5
+      ],
+      "tint": "tinted",
+      "wind": 3
+    },
+    "hue": {
+      "of": "clouds",
+      "at": 75,
+      "word": "sand"
+    }
+  },
+  "lightning": {
+    "name": "Constant lightning",
+    "in": "air",
+    "look": {
+      "clouds": [
+        "heaps",
+        "whirls",
+        "veil",
+        "puffs"
+      ],
+      "cover": [
+        0.35,
+        0.5
+      ],
+      "tint": "dark",
+      "bolts": 1
+    }
+  },
+  "dust": {
+    "name": "Permanent dust clouds",
+    "in": "air",
+    "look": {
+      "clouds": [
+        "veil",
+        "belts",
+        "puffs"
+      ],
+      "cover": [
+        0.45,
+        0.65
+      ],
+      "tint": "tinted"
+    },
+    "hue": {
+      "of": "clouds",
+      "at": 65,
+      "word": "dust"
+    }
+  },
+  "ash": {
+    "name": "Volcanic with frequent ashfall",
+    "in": "ground",
+    "look": {
+      "ground": [
+        "vents",
+        "ember"
+      ],
+      "clouds": [
+        "puffs",
+        "heaps",
+        "flocks"
+      ],
+      "cover": [
+        0.15,
+        0.28
+      ],
+      "tint": "dark",
+      "vivid": 0.07
+    }
+  },
+  "scorch": {
+    "name": "Scorching ground",
+    "in": "ground",
+    "climate": {
+      "temp": [
+        "hot",
+        "scorching"
+      ]
+    },
+    "look": {
+      "ground": [
+        "ember",
+        "rust",
+        "vents"
+      ],
+      "ice": [
+        0,
+        0
+      ]
+    },
+    "hue": {
+      "of": "ground",
+      "at": 48,
+      "word": "burnt orange"
+    }
+  },
+  "rock": {
+    "name": "Bare rock without soil",
+    "in": "ground",
+    "look": {
+      "ground": [
+        "stone",
+        "craters",
+        "agate"
+      ],
+      "plants": [
+        0.02,
+        0.05
+      ]
+    }
+  },
+  "dunes": {
+    "name": "Shifting dunes",
+    "in": "ground",
+    "climate": {
+      "water": [
+        "arid",
+        "dry"
+      ]
+    },
+    "look": {
+      "ground": [
+        "dunes"
+      ]
+    }
+  },
+  "quakes": {
+    "name": "Constant earthquakes",
+    "in": "ground",
+    "look": {
+      "ground": [
+        "cracks",
+        "rust"
+      ]
+    }
+  },
+  "toxic": {
+    "name": "Toxic soil",
+    "in": "ground",
+    "look": {
+      "vivid": 0.15
+    },
+    "hue": {
+      "of": "ground",
+      "at": 118,
+      "word": "poisonous green"
+    }
+  },
+  "caves": {
+    "name": "Life only in caves",
+    "in": "ground",
+    "not": [
+      "wildfire"
+    ],
+    "look": {
+      "plants": [
+        0,
+        0
+      ]
+    }
+  },
+  "geysers": {
+    "name": "Geyser fields",
+    "in": "ground",
+    "look": {
+      "clouds": [
+        "flocks"
+      ],
+      "cover": [
+        0.1,
+        0.18
+      ],
+      "deep": 2,
+      "ground": [
+        "basin",
+        "cracks",
+        "vents"
+      ]
+    }
+  },
+  "light": {
+    "name": "Low gravity",
+    "in": "gravity",
+    "not": [
+      "heavy"
+    ],
+    "look": {
+      "deep": 2
+    }
+  },
+  "heavy": {
+    "name": "High gravity",
+    "in": "gravity",
+    "look": {
+      "deep": 0
+    }
+  },
+  "pull": {
+    "name": "Strong lunar pull",
+    "in": "gravity",
+    "look": {
+      "moons": 1,
+      "moon": 2.2
+    }
+  },
+  "swing": {
+    "name": "Boiling days and freezing nights",
+    "in": "time",
+    "climate": {
+      "hum": [
+        "dry air",
+        "moderate"
+      ]
+    },
+    "look": {
+      "shade": "wide",
+      "frost": true,
+      "ice": [
+        0,
+        0
+      ]
+    }
+  },
+  "winters": {
+    "name": "Forty-year winters",
+    "in": "time",
+    "climate": {
+      "temp": [
+        "frigid",
+        "cold",
+        "cool"
+      ]
+    },
+    "look": {
+      "ice": [
+        0.24,
+        0.36
+      ]
+    },
+    "hue": {
+      "of": "ground",
+      "at": 245,
+      "word": "blue"
+    }
+  },
+  "hours": {
+    "name": "One-hour days",
+    "in": "time",
+    "look": {
+      "spin": 2
+    }
+  },
+  "wildfire": {
+    "name": "Yearly wildfires",
+    "in": "time",
+    "climate": {
+      "temp": [
+        "mild",
+        "warm",
+        "hot"
+      ]
+    },
+    "look": {
+      "burn": 1,
+      "plants": [
+        0.4,
+        0.55
+      ]
+    }
+  },
+  "beast": {
+    "name": "Unidentified herbivore",
+    "in": "life"
+  },
+  "pollen": {
+    "name": "Single pollinator species",
+    "in": "life"
+  },
+  "fat": {
+    "name": "Succulents only",
+    "in": "life"
+  },
+  "climb": {
+    "name": "Climbing plants only",
+    "in": "life"
+  },
+  "epi": {
+    "name": "Epiphytes only",
+    "in": "life"
+  }
+}

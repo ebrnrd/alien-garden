@@ -2,10 +2,12 @@
 // It is made of plain scripts that see each other's names. This plugin joins them, in order, into modules that the game can import:
 // 'virtual:engine' for the plants and the world, 'virtual:heavens' for stars and planets.
 // Plants get free room on both sides here (ROOM), so their branches aren't cut short at the walls of a case that is wider than its picture.
+// The planets get the labels of content/labels.json instead of the prototype's own.
 // Nothing else in ../prototype is changed. Once the slow test is over, these files can move in here and become modules of their own.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import { pathOf } from './content-plugin.ts';
 
 /** In plant pixels, on each side of the 160 of a case. The slow test has none */
 const ROOM = 40;
@@ -44,7 +46,8 @@ export function engine(): Plugin {
       const page = `if (typeof document === 'undefined') globalThis.document = { createElement: () => new OffscreenCanvas(1, 1) };`;
       // plant-gen.js puts itself on the page instead of in a name of its own
       const generator = id.endsWith('virtual:engine') ? 'const PLANT_GEN = globalThis.PlantGen;' : '';
-      return `${page}\n${parts.join('\n')}\n${generator}\nexport { ${module.names.join(', ')} };`;
+      const labels = id.endsWith('virtual:heavens') ? `const LABELS_NOW = ${JSON.stringify(JSON.parse(readFileSync(pathOf('labels'), 'utf8')))};\nPlanetRules.use(() => LABELS_NOW);` : '';
+      return `${page}\n${parts.join('\n')}\n${generator}\n${labels}\nexport { ${module.names.join(', ')} };`;
     },
   };
 }

@@ -288,7 +288,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 **Suggested** 2026-12-29
 - Labels bring recipes, the climate brings nudges. Whatever a recipe leaves open is chosen by the climate. Where a recipe allows several values, the climate weighs those too. The old stars chose evenly; the tool and new stars weigh (`weigh` in `recipes.js`).
 - A recipe belongs to a label, so a planet gets the recipes of all its labels. A recipe can also name labels it needs or can't go with: Streamer needs low gravity.
-- Only labels that have recipes are rolled. The list grows as recipes get written.
+- Any label that is switched on can be rolled, with or without recipes (user, 2026-12-30; before: only those with recipes).
 
 - **A label can give all plants of its planet something in common** (user: "it can happen, sure"). It is a possibility, not something every label does. See "Shared recipes" below.
 
@@ -353,7 +353,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
 - **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.
 - When the ship leaves for a star, that star is made once and saved: each planet's seed, labels, climate, light, and a copy of the recipes that fit. After that recipes can be changed, added or deleted freely; only later stars change with them.
-- Planets only get labels that have recipes. The three planets of a star each start with a different label.
+- **Planets can get any label that isn't switched off, also without recipes** (user, 2026-12-30): a label can be only background and fantasy. The three planets of a star each start with a different label.
 - Temperature range and distance follow from the climate. So does difficulty: the further the climate is from the middle, the harder ("Difficulty" under "Choosing a planet").
 - Games saved before this keep their old stars as they were; their next star is the first one made by rule. "Start again" makes all of them by rule.
 - The recipes are built into the finished game. While developing, the game has a changed recipe the next time its page is loaded.
@@ -413,6 +413,31 @@ The generator itself is unchanged. It rolls a plant as always, and the page repl
 
 **Open**
 - Conditions the case can't recreate, like wind: do they change only the looks?
+
+# The dashboard
+Discussed 2026-12-30. The Labels page is built and awaits the user's verdict; the rest isn't.
+
+**Decided**
+- One dashboard to control the content of the game; the recipe tool is part of it (user).
+- It must be possible to add new planet labels there (user).
+- Planets are still made by rule, but the user can step in on single stars that are still to come.
+
+**Suggested**
+- The recipe tool gets more pages, instead of a new program.
+- Pages: Labels, Names (stars, planets, words for plants), Stars (types), Coming up (the next stars as the game would make them), Texts, Numbers. Order: Labels, Names, Coming up, then the rest.
+- A label can be switched off, not deleted, because recipes and saved stars refer to it. A new label combines looks that exist; a new kind of ground or cloud has to be drawn first.
+- Stepping in: make a star or one planet again, or set its labels, climate or name by hand. Only what was changed is saved; the rest stays by rule. Not possible once the ship has arrived.
+- For that, all games need the same stars. Today every new game draws its own (`world.seed` in `game.svelte.ts`).
+- A star nobody touched can still change until the ship arrives, when recipes or labels change. "Keep it like this" would fix it.
+
+**The Labels page** (built 2026-12-30, awaits verdict; in the recipe tool, `game/tools/recipes`)
+- The labels are in `content/labels.json`. The game, its planet pictures and the tool all read them there. Moving them changed no planet: 12,000 looks compared. The prototype pages keep their own older set in `rules.js`.
+- A label has a name, a group, the climate it allows, labels it can't share a planet with, and how it shows. What isn't settled is left to the climate and to chance.
+- Six planets that have only this label show what it brings, in pictures and in words.
+- A label needs no recipe. Only its switch decides whether new planets can get it. It can only be deleted while no recipe names it.
+- **Consequence, measured with 60 stars:** with 6 of 40 labels having recipes, 88 % of planets have no recipe that fits, and one star in three has any planet with one. There the climate alone decides about the plants. No rule gives recipes a better chance (user, 2026-12-30): it solves itself as more recipes get written.
+- Tooltips explain the tool: rest the pointer on something for a moment (asked for by the user). They are written as `data-tip`, shown by `Tips.svelte`.
+- Changes to a label also show on planets that were already visited, because stars only keep their labels by name, not a copy of them. New climate limits don't change the climate or the plants there.
 
 # Planet labels
 Discussed 2026-12-24.

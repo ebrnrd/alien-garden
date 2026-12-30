@@ -1,8 +1,9 @@
-// Lets the recipe tool (tools/recipes) read and write content/recipes.json. Only while the game is being developed: nothing of this is in the finished files.
+// Lets the recipe tool (tools/recipes) read and write the files in content/. Only while the game is being developed: nothing of this is in the finished files.
 //   GET  /content/recipes.json   the file. The header 'etag' says which version it is
 //   PUT  /content/recipes.json   replaces it, if 'if-match' still names the version that is there. Otherwise 412: something else changed it meanwhile
-// The game itself imports the recipes as 'virtual:content', in the finished files too. Saving them doesn't reload its page; the next time it is loaded it has them.
-// Nothing but this one file can be written, and only by a page of this server.
+// The game itself imports the recipes as 'virtual:content', and the labels are part of 'virtual:heavens' (engine-plugin.ts), in the finished files too.
+// Saving them doesn't reload its page; the next time it is loaded it has them.
+// Nothing but the files named here can be written, and only by a page of this server.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
@@ -10,7 +11,15 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 
-const FILE = fileURLToPath(new URL('../../content/recipes.json', import.meta.url));
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+/** Each file: the module it is part of, and what it has to look like at least */
+const FILES = {
+  recipes: { module: '\0virtual:content', isRight: (x: unknown) => isObject(x) && Array.isArray(x.recipes) },
+  labels: { module: '\0virtual:heavens', isRight: (x: unknown) => isObject(x) && Object.values(x).every((l) => isObject(l) && typeof l.name === 'string' && typeof l.in === 'string') },
+};
+type Name = keyof typeof FILES;
+const NAMES = Object.keys(FILES) as Name[];
+export const pathOf = (name: Name) => fileURLToPath(new URL(`../../content/${name}.json`, import.meta.url));
 const LARGEST = 5_000_000;
 // The same text counts as the same version, whatever git does to the ends of its lines
 const versionOf = (text: string) => createHash('sha1').update(text.replaceAll('\r\n', '\n')).digest('hex');
@@ -26,17 +35,17 @@ async function bodyOf(request: IncomingMessage) {
   return Buffer.concat(parts).toString('utf8');
 }
 
-const MODULE = '\0virtual:content';
+const MODULE = FILES.recipes.module;
 export function recipes(): Plugin {
   return {
     name: 'cosmic-garden-recipes',
     resolveId: (id) => (id === 'virtual:content' ? MODULE : undefined),
-    load: (id) => (id === MODULE ? `export default ${JSON.stringify(JSON.parse(readFileSync(FILE, 'utf8')))};` : undefined),
+    load: (id) => (id === MODULE ? `export default ${JSON.stringify(JSON.parse(readFileSync(pathOf('recipes'), 'utf8')))};` : undefined),
     configureServer(server) {
-      server.watcher.add(FILE);
+      server.watcher.add(NAMES.map(pathOf));
       server.watcher.on('change', (file) => {
-        if (!file.replaceAll('\\', '/').endsWith('content/recipes.json')) return;
-        const module = server.moduleGraph.getModuleById(MODULE);
+        const name = NAMES.find((n) => file.replaceAll('\\', '/').endsWith(`content/${n}.json`));
+        const module = name && server.moduleGraph.getModuleById(FILES[name].module);
         if (module) server.moduleGraph.invalidateModule(module);
       });
     },
@@ -48,7 +57,8 @@ export function content(): Plugin {
     name: 'cosmic-garden-content',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/content/recipes.json', (request, response) => {
+      for (const name of NAMES) server.middlewares.use(`/content/${name}.json`, (request, response) => {
+        const FILE = pathOf(name);
         const answer = (status: number, text = '', version = '') => {
           response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...(version && { etag: version }) }).end(text);
         };
@@ -60,15 +70,14 @@ export function content(): Plugin {
           if (!origin || new URL(origin).host !== host) return answer(403);
           const text = await bodyOf(request);
           if (request.headers['if-match'] !== versionOf(now)) return answer(412);
-          const { recipes } = JSON.parse(text) as { recipes?: unknown };
-          if (!Array.isArray(recipes)) return answer(400);
+          if (!FILES[name].isRight(JSON.parse(text))) return answer(400);
           // First beside it, then in its place: the file is never half written
           await writeFile(FILE + '.new', text);
           await rename(FILE + '.new', FILE);
           answer(200, '', versionOf(text));
         };
         last = last.then(work).catch((problem: unknown) => {
-          server.config.logger.error(`recipes.json: ${String(problem)}`);
+          server.config.logger.error(`${name}.json: ${String(problem)}`);
           answer(500);
         });
       });

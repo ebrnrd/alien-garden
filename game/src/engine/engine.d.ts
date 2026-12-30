@@ -240,12 +240,34 @@ declare module 'virtual:heavens' {
     draw(seconds: number): void;
   }
   type Spec = Record<string, unknown>;
+  /** A planet's label, as in content/labels.json. What isn't there is left to chance and to the climate */
+  export interface Label {
+    name: string;
+    /** Its group */
+    in: string;
+    /** Switched off: new planets don't get it */
+    on?: boolean;
+    /** Labels it can't share a planet with. Written at one of the two */
+    not?: string[];
+    /** The levels it allows */
+    climate?: Record<string, string[]>;
+    /** How the planet looks. Explained in prototype/planet-style/rules.js */
+    look?: Look;
+    hue?: { of: 'ground' | 'clouds'; at: number; word: string };
+  }
+  export type Look = Partial<Record<'ground' | 'clouds', string[]> & Record<'cover' | 'ice' | 'plants', [number, number]> & Record<'tint' | 'shade' | 'cold', string> & Record<'deep' | 'wind' | 'air' | 'spin' | 'moons' | 'moon' | 'vivid' | 'tide' | 'bolts' | 'burn', number> & { frost: boolean }>;
   export const Planet: { view(spec: Spec, size: number, fine?: number): Moving };
   export const PlanetRules: {
     propose(planet: { climate: Record<string, string>; labels: string[]; colour?: 'chance' | 'hint' | 'clear'; fixed?: Spec }, seed: number, count: number): { spec: Spec; signs: { from: string; text: string }[] }[];
     /** The hue of what covers most of it, in degrees */
     mainHue(spec: Spec): number;
-    LABELS: Record<string, { name: string; in: string; blank?: boolean; climate?: Record<string, string[]> }>;
+    /** All labels there are now */
+    readonly LABELS: Record<string, Label>;
+    /** Works with other labels from now on. It asks for them each time */
+    use(labels: () => Record<string, Label>): void;
+    /** Kinds of ground and clouds that a label can ask for */
+    GROUNDS: Record<string, string>;
+    CLOUDS: Record<string, string>;
     /** The headings the labels are sorted under */
     GROUPS: Record<string, string>;
     CLIMATE: Record<string, { name: string; values: string[] }>;

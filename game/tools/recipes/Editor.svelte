@@ -2,7 +2,7 @@
   import type { Mode } from 'virtual:engine';
   import { PlanetRules } from 'virtual:heavens';
   import LabelPicker from './LabelPicker.svelte';
-  import { empty, labelsWithRecipes, problem, reach } from './planets.ts';
+  import { empty, problem, reach } from './planets.ts';
   import { blocked, MODES, PARTS, SETTINGS, stageOf, state, swatch } from './settings.ts';
   import { stage } from './plants.svelte.ts';
   import { store, type Recipe } from './store.svelte.ts';
@@ -10,7 +10,7 @@
   let { recipe, copy, remove }: { recipe: Recipe; copy: () => void; remove: () => void } = $props();
 
   const { CLIMATE } = PlanetRules;
-  const wrong = $derived(problem(recipe, labelsWithRecipes(store.content)));
+  const wrong = $derived(problem(recipe));
   const percent = (part: number) => Math.round(part * 100);
   const reached = $derived(recipe.on && recipe.shared ? reach(store.content, recipe) : null);
   const change = (what: string, how: (r: Recipe) => void) => {
@@ -35,11 +35,11 @@
   <input class="name" aria-label="Name of the recipe" value={recipe.name} oninput={(e) => { const text = e.currentTarget.value; change('name', (r) => (r.name = text)); }} />
   <textarea rows="3" aria-label="How these plants live" value={recipe.idea} oninput={(e) => { const text = e.currentTarget.value; change('idea', (r) => (r.idea = text)); }}></textarea>
   <div class="actions">
-    <label><input type="checkbox" checked={recipe.on} onchange={(e) => { const on = e.currentTarget.checked; change('on', (r) => (r.on = on)); }} /> Planets can use it</label>
-    <button onclick={copy}>Duplicate</button>
-    <button onclick={remove}>Delete</button>
+    <label data-tip="On: plants of new planets can follow this recipe. Stars that were already visited keep the recipes they had."><input type="checkbox" checked={recipe.on} onchange={(e) => { const on = e.currentTarget.checked; change('on', (r) => (r.on = on)); }} /> Planets can use it</label>
+    <button onclick={copy} data-tip="Makes a copy of this recipe, switched off.">Duplicate</button>
+    <button onclick={remove} data-tip="Removes this recipe. Undo brings it back.">Delete</button>
   </div>
-  <label><input type="checkbox" checked={recipe.shared !== undefined} onchange={(e) => { const on = e.currentTarget.checked; change('shared', (r) => { if (on) r.shared = 0.5; else delete r.shared; }); }} /> Shared: for all plants of a planet</label>
+  <label data-tip="On: a planet that picks this recipe gives it to all its plants. Off: each plant follows its own recipe."><input type="checkbox" checked={recipe.shared !== undefined} onchange={(e) => { const on = e.currentTarget.checked; change('shared', (r) => { if (on) r.shared = 0.5; else delete r.shared; }); }} /> Shared: for all plants of a planet</label>
   {#if recipe.shared !== undefined}
     <label class="chance">Chance that a planet picks it: {percent(recipe.shared)}%
       <input type="range" min="0" max="1" step="0.05" value={recipe.shared} oninput={(e) => { const chance = +e.currentTarget.value; change('chance', (r) => (r.shared = chance)); }} />
@@ -51,11 +51,11 @@
   {#if recipe.on && empty(recipe)}<p class="warning">It fixes nothing yet, so its plants are like those without a recipe.</p>{/if}
 
   <h2>Where it grows</h2>
-  <LabelPicker title="Planets with any of these labels" chosen={recipe.labels} change={(labels) => change('labels', (r) => (r.labels = labels))} />
-  <LabelPicker title="Only together with" chosen={recipe.with} change={(labels) => change('with', (r) => (r.with = labels))} />
-  <LabelPicker title="Never together with" chosen={recipe.without} change={(labels) => change('without', (r) => (r.without = labels))} />
+  <LabelPicker title="Planets with any of these labels" chosen={recipe.labels} tip="The recipe can grow on a planet that has at least one of these labels." change={(labels) => change('labels', (r) => (r.labels = labels))} />
+  <LabelPicker title="Only together with" chosen={recipe.with} tip="The planet needs all of these labels as well." change={(labels) => change('with', (r) => (r.with = labels))} />
+  <LabelPicker title="Never together with" chosen={recipe.without} tip="The recipe never grows on a planet that has one of these labels." change={(labels) => change('without', (r) => (r.without = labels))} />
   {#each Object.entries(CLIMATE) as [what, { name, values }] (what)}
-    <div class="field">
+    <div class="field" data-tip="The recipe only grows where the planet's climate is one of the dark ones. Click one to allow it or rule it out.">
       <span>{name}{recipe.when[what] ? '' : ': any'}</span>
       <div class="levels">
         {#each values as level (level)}
@@ -72,10 +72,10 @@
     {const { off, note } = $derived(state(key, recipe.rules))}
     <div class={["rule", { off }]}>
       <strong>{setting.name}</strong>
-      <select aria-label="{setting.name}: how strict" value={rule.mode} onchange={(e) => { const mode = e.currentTarget.value as Mode; change(`${key}:mode`, (r) => (r.rules[key].mode = mode)); }}>
+      <select aria-label="{setting.name}: how strict" data-tip="How strict this is. Must be: every plant. Is usually: about six plants in seven. More or less likely: only changes the odds." value={rule.mode} onchange={(e) => { const mode = e.currentTarget.value as Mode; change(`${key}:mode`, (r) => (r.rules[key].mode = mode)); }}>
         {#each MODES as [mode, text] (mode)}<option value={mode}>{text}</option>{/each}
       </select>
-      <button class="x" aria-label="Leave {setting.name} to the climate" title="Leave it to the climate" onclick={() => change(`${key}:gone`, (r) => delete r.rules[key])}>×</button>
+      <button class="x" aria-label="Leave {setting.name} to the climate" data-tip="Takes this setting out of the recipe, so the climate and chance decide it again." onclick={() => change(`${key}:gone`, (r) => delete r.rules[key])}>×</button>
       <div class="chips">
         {#each rule.values as value (value)}
           <button class="chip" aria-label="Remove {setting.values[value] ?? value}" onclick={() => change(`${key}:-${value}`, (r) => (r.rules[key].values = r.rules[key].values.filter((v) => v !== value)))}>{#if swatch(key, value)}<i style:background={swatch(key, value)}></i>{/if}{setting.values[value] ?? value} ×</button>
@@ -93,7 +93,7 @@
       {#if off}<p class="warning">Does nothing now: {off}.</p>{:else if note}<p class="warning">{note}</p>{/if}
     </div>
   {/each}
-  <select aria-label="Fix something else" value="" onchange={(e) => { const key = e.currentTarget.value; e.currentTarget.value = ''; if (key) change(`${key}:new`, (r) => (r.rules[key] = { mode: 'always', values: [] })); }}>
+  <select aria-label="Fix something else" data-tip="Adds a setting to the recipe. Everything that isn't in the recipe is left to the climate and chance." value="" onchange={(e) => { const key = e.currentTarget.value; e.currentTarget.value = ''; if (key) change(`${key}:new`, (r) => (r.rules[key] = { mode: 'always', values: [] })); }}>
     <option value="">Fix something else…</option>
     {#each Object.entries(PARTS) as [part, keys] (part)}
       <optgroup label={part}>

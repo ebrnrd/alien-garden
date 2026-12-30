@@ -1,18 +1,38 @@
-// The recipes, as they are in content/recipes.json. Every change is saved by itself and can be undone.
+// The recipes and labels, as they are in content/. Every change is saved by itself and can be undone.
+import { PlanetRules, type Label } from 'virtual:heavens';
 import type { Content, Recipe } from '../../src/game/making.ts';
 
 export type { Content, Recipe } from '../../src/game/making.ts';
 
-const URL_ = '/content/recipes.json';
+export type Labels = Record<string, Label>;
+interface All {
+  content: Content;
+  labels: Labels;
+}
+// What each file holds
+const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels };
+type Name = keyof typeof FILES;
+const NAMES = Object.keys(FILES) as Name[];
+const urlOf = (name: Name) => `/content/${name}.json`;
+const textOf = (what: unknown) => JSON.stringify(what, null, 2) + '\n';
 const WAIT = 400; // after the last change, until it is saved
 const TOGETHER = 1200; // changes to the same thing this quickly after each other are undone together
 
 class Store {
   content = $state<Content>({ share: 0.67, recipes: [] });
+  /** Replaced as a whole with every change, never changed inside: the rules for planets read them very often */
+  labels = $state.raw<Labels>({});
   state = $state<'loading' | 'saved' | 'saving' | 'failed' | 'elsewhere'>('loading');
   #past = $state.raw<string[]>([]);
   #future = $state.raw<string[]>([]);
-  #version = '';
+  /** Of each file: its version, and what is in it */
+  #files: Partial<Record<Name, { version: string; text: string }>> = {};
+  get #loaded() {
+    return NAMES.every((name) => this.#files[name]?.version);
+  }
+  get #all(): All {
+    return { content: this.content, labels: this.labels };
+  }
   #timer: ReturnType<typeof setTimeout> | undefined;
   #busy = false;
   #again = false;
@@ -24,10 +44,17 @@ class Store {
   async load() {
     this.state = 'loading';
     try {
-      const answer = await fetch(URL_, { cache: 'no-store' });
-      if (!answer.ok) throw new Error(String(answer.status));
-      this.content = (await answer.json()) as Content;
-      this.#version = answer.headers.get('etag') ?? '';
+      const [content, labels] = await Promise.all(
+        NAMES.map(async (name) => {
+          const answer = await fetch(urlOf(name), { cache: 'no-store' });
+          if (!answer.ok) throw new Error(String(answer.status));
+          const what: unknown = await answer.json();
+          this.#files[name] = { version: answer.headers.get('etag') ?? '', text: textOf(what) };
+          return what;
+        }),
+      );
+      this.content = content as Content;
+      this.labels = labels as Labels;
       this.#past = this.#future = [];
       this.#last = { what: '', at: 0 };
       this.state = 'saved';
@@ -38,22 +65,40 @@ class Store {
 
   /** what: names the thing that changes, so that typing a word is one step and not one per letter */
   change(what: string, how: (content: Content) => void) {
-    if (!this.#version) return; // nothing was loaded, so nothing may be saved over it
+    this.#do(what, () => how(this.content));
+  }
+  /** Changes the labels: how gets a copy of them */
+  changeLabels(what: string, how: (labels: Labels) => void) {
+    this.#do(what, () => {
+      const labels = structuredClone(this.labels);
+      how(labels);
+      this.labels = labels;
+    });
+  }
+  #do(what: string, how: () => void) {
+    if (!this.#loaded) return; // nothing was loaded, so nothing may be saved over it
     const now = Date.now();
-    if (what !== this.#last.what || now - this.#last.at > TOGETHER) this.#past = [...this.#past.slice(-199), JSON.stringify(this.content)];
+    if (what !== this.#last.what || now - this.#last.at > TOGETHER) this.#past = [...this.#past.slice(-199), JSON.stringify(this.#all)];
     this.#last = { what, at: now };
     this.#future = [];
-    how(this.content);
+    how();
     this.#later();
   }
   /** A new recipe, switched off: the game's planets shouldn't get half-finished ones. Gives back its id, or nothing if it couldn't be added */
   add(about: Partial<Recipe> = {}, after = '') {
-    if (!this.#version) return '';
+    if (!this.#loaded) return '';
     const id = crypto.randomUUID().slice(0, 8);
     this.change(`add:${id}`, ({ recipes }) => {
       const at = recipes.findIndex((r) => r.id === after);
       recipes.splice(at < 0 ? recipes.length : at + 1, 0, { name: 'New recipe', idea: '', labels: [], with: [], without: [], when: {}, rules: {}, ...about, on: false, id });
     });
+    return id;
+  }
+  /** A new label. No planet gets it before it has a recipe */
+  addLabel(group: string) {
+    if (!this.#loaded) return '';
+    const id = `l-${crypto.randomUUID().slice(0, 8)}`;
+    this.changeLabels(`add:${id}`, (labels) => (labels[id] = { name: 'New label', in: group }));
     return id;
   }
   undo() {
@@ -65,10 +110,10 @@ class Store {
   #step(back: boolean) {
     const from = back ? this.#past : this.#future;
     if (!from.length) return;
-    const now = JSON.stringify(this.content);
+    const now = JSON.stringify(this.#all);
     if (back) [this.#past, this.#future] = [from.slice(0, -1), [...this.#future, now]];
     else [this.#past, this.#future] = [[...this.#past, now], from.slice(0, -1)];
-    this.content = JSON.parse(from.at(-1)!) as Content;
+    ({ content: this.content, labels: this.labels } = JSON.parse(from.at(-1)!) as All);
     this.#last = { what: '', at: 0 };
     this.#later();
   }
@@ -88,13 +133,19 @@ class Store {
     this.#busy = true;
     this.#again = false;
     try {
-      const answer = await fetch(URL_, { method: 'PUT', headers: { 'content-type': 'application/json', 'if-match': this.#version }, body: JSON.stringify(this.content, null, 2) + '\n' });
-      if (answer.status === 412) this.state = 'elsewhere';
-      else if (!answer.ok) this.state = 'failed';
-      else {
-        this.#version = answer.headers.get('etag') ?? '';
-        this.state = 'saved';
+      this.state = 'saving';
+      for (const name of NAMES) {
+        const file = this.#files[name]!;
+        const text = textOf(FILES[name](this.#all));
+        if (text === file.text) continue;
+        const answer = await fetch(urlOf(name), { method: 'PUT', headers: { 'content-type': 'application/json', 'if-match': file.version }, body: text });
+        if (!answer.ok) {
+          this.state = answer.status === 412 ? 'elsewhere' : 'failed';
+          break;
+        }
+        this.#files[name] = { version: answer.headers.get('etag') ?? '', text };
       }
+      if (this.state === 'saving' && !this.#again) this.state = 'saved';
     } catch {
       this.state = 'failed';
     }
@@ -103,3 +154,4 @@ class Store {
   }
 }
 export const store = new Store();
+PlanetRules.use(() => store.labels);

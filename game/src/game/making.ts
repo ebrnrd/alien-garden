@@ -35,16 +35,13 @@ export interface Place {
   labels: string[];
   climate: Climate;
 }
-const { CLIMATE, LABELS, limits, clash } = PlanetRules;
+const { CLIMATE, limits, clash } = PlanetRules;
 
 /** In which order numbers put a list, without changing the order of the others when one is added */
 export const shuffled = <T>(list: T[], key: (item: T) => number) => list.map((item) => ({ item, at: key(item) })).sort((a, b) => a.at - b.at).map(({ item }) => item);
 
-/** Labels that bring plants with them. Planets only get these */
-export function labelsWithRecipes({ recipes }: Content) {
-  const used = new Set(recipes.filter((r) => r.on && r.shared !== 0).flatMap((r) => r.labels));
-  return Object.keys(LABELS).filter((l) => used.has(l));
-}
+/** The labels planets can get: all that aren't switched off. They don't need recipes: some are only background */
+export const labelsOn = () => Object.entries(PlanetRules.LABELS).filter(([, { on = true }]) => on).map(([l]) => l);
 
 /** pool: the labels it can get. first: one it gets for certain */
 export function roll(seed: number, pool: string[], first = ''): Place {

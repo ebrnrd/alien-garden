@@ -3,6 +3,7 @@
 //     planet: { climate: { temp, water, hum, light }, labels: [up to 3], colour: 'chance', 'hint' or 'clear', fixed: { ground, clouds, ... } }
 //   clash(labels, key)       → the chosen label that can't go together with this one, or null
 //   climateOf(planet)        → the climate, moved to where the labels allow it
+//   use(() => labels)        → works with other labels than its own from now on. Those it doesn't know are left out
 // Climate sets the amounts, labels set the features, chance does the rest; what is fixed by hand beats them all.
 'use strict';
 const PlanetRules = (() => {
@@ -13,16 +14,17 @@ const PlanetRules = (() => {
     hum: { name: 'Air humidity', values: ['dry air', 'moderate', 'humid', 'saturated'] }, light: { name: 'Light', values: ['deep shade', 'partial', 'bright', 'blazing'] },
   };
   const GROUPS = { Light: 'light', Water: 'water', Air: 'air', Ground: 'ground', Gravity: 'gravity', 'Heat and time': 'time', Life: 'life' };
-  // climate: the values a label allows. only: labels with the same word can't go together. look: what it asks for (lists are choices, [a, b] in cover, ice, plants and sea is a range). hue: what its colour means.
-  // blank: it doesn't show, on purpose
+  // climate: the values a label allows. not: labels it can't go together with, written at one of the two. look: what it asks for (lists are choices, [a, b] in cover, ice, plants and sea is a range). hue: what its colour means.
+  // on: false switches it off for new planets. Without look and hue it doesn't show, on purpose
+  // These are the ones of the prototype's pages. The game and its tool use content/labels.json instead: use(() => labels)
   const HOT = ['hot', 'scorching'], COLD = ['frigid', 'cold'], DRY = ['arid', 'dry'], WET = ['moist', 'waterlogged'], DAMP = ['humid', 'saturated'];
-  const LABELS = {
-    locked: { name: 'Tidally locked', in: 'light', only: ['spin', 'shade'], look: { spin: 0, shade: 'night', cold: 'night', ice: [0.3, 0.45] } },
-    nights: { name: 'Months-long nights', in: 'light', only: ['spin', 'shade'], look: { spin: 0.2, shade: 'wide' } },
-    suns: { name: 'Two suns', in: 'light', only: ['shade'], climate: { light: ['bright', 'blazing'] }, look: { shade: 'none' } },
+  const OWN = {
+    locked: { name: 'Tidally locked', in: 'light', not: ['nights', 'hours', 'suns', 'eclipse', 'swing'], look: { spin: 0, shade: 'night', cold: 'night', ice: [0.3, 0.45] } },
+    nights: { name: 'Months-long nights', in: 'light', not: ['hours', 'suns', 'eclipse', 'swing'], look: { spin: 0.2, shade: 'wide' } },
+    suns: { name: 'Two suns', in: 'light', not: ['eclipse', 'swing'], climate: { light: ['bright', 'blazing'] }, look: { shade: 'none' } },
     glow: { name: 'Glowing ground', in: 'light', look: { ground: ['ember'], shade: 'wide' } },
-    eclipse: { name: 'Permanent eclipse', in: 'light', only: ['shade'], climate: { light: ['deep shade', 'partial'] }, look: { shade: 'night', moons: 1, moon: 2.2 } },
-    flares: { name: 'Frequent solar flares', in: 'light', blank: true },
+    eclipse: { name: 'Permanent eclipse', in: 'light', not: ['swing'], climate: { light: ['deep shade', 'partial'] }, look: { shade: 'night', moons: 1, moon: 2.2 } },
+    flares: { name: 'Frequent solar flares', in: 'light' },
     rain: { name: 'Constant rain', in: 'water', climate: { water: WET, hum: DAMP }, look: { clouds: ['veil', 'fronts', 'heaps'], cover: [0.5, 0.72], tint: 'dark', deep: 1 } },
     acid: { name: 'Acid rain', in: 'water', look: { clouds: ['veil', 'puffs', 'whirls'], cover: [0.35, 0.55], tint: 'tinted' }, hue: { of: 'clouds', at: 112, word: 'acid yellow-green' } },
     once: { name: 'One rainfall a year', in: 'water', climate: { water: DRY, hum: ['dry air', 'moderate'] }, look: { clouds: ['heaps', 'puffs'], cover: [0.03, 0.06], ground: ['rust', 'dunes', 'basin', 'craters'] } },
@@ -32,8 +34,8 @@ const PlanetRules = (() => {
     snow: { name: 'Permanent snow', in: 'water', climate: { temp: COLD }, look: { ice: [0.36, 0.52] }, hue: { of: 'ground', at: 245, word: 'blue' } },
     fog: { name: 'Perennial fog', in: 'air', climate: { hum: DAMP }, look: { clouds: ['fog'], cover: [0.5, 0.7], air: 0.12 } },
     winds: { name: 'Extreme winds', in: 'air', look: { clouds: ['streaks', 'whirls', 'belts'], cover: [0.25, 0.42], wind: 4 } },
-    dense: { name: 'Dense atmosphere', in: 'air', only: ['air'], look: { air: 0.14 } },
-    thin: { name: 'Thin atmosphere', in: 'air', only: ['air'], look: { air: 0, clouds: ['none', 'flocks'], cover: [0.06, 0.12] } },
+    dense: { name: 'Dense atmosphere', in: 'air', not: ['thin'], look: { air: 0.14 } },
+    thin: { name: 'Thin atmosphere', in: 'air', look: { air: 0, clouds: ['none', 'flocks'], cover: [0.06, 0.12] } },
     sand: { name: 'Constant sandstorms', in: 'air', climate: { water: DRY }, look: { ground: ['dunes', 'rust'], clouds: ['belts', 'streaks', 'whirls'], cover: [0.35, 0.5], tint: 'tinted', wind: 3 }, hue: { of: 'clouds', at: 75, word: 'sand' } },
     lightning: { name: 'Constant lightning', in: 'air', look: { clouds: ['heaps', 'whirls', 'veil', 'puffs'], cover: [0.35, 0.5], tint: 'dark', bolts: 1 } },
     dust: { name: 'Permanent dust clouds', in: 'air', look: { clouds: ['veil', 'belts', 'puffs'], cover: [0.45, 0.65], tint: 'tinted' }, hue: { of: 'clouds', at: 65, word: 'dust' } },
@@ -43,28 +45,30 @@ const PlanetRules = (() => {
     dunes: { name: 'Shifting dunes', in: 'ground', climate: { water: DRY }, look: { ground: ['dunes'] } },
     quakes: { name: 'Constant earthquakes', in: 'ground', look: { ground: ['cracks', 'rust'] } },
     toxic: { name: 'Toxic soil', in: 'ground', look: { vivid: 0.15 }, hue: { of: 'ground', at: 118, word: 'poisonous green' } },
-    caves: { name: 'Life only in caves', in: 'ground', only: ['plants'], look: { plants: [0, 0] } },
+    caves: { name: 'Life only in caves', in: 'ground', not: ['wildfire'], look: { plants: [0, 0] } },
     geysers: { name: 'Geyser fields', in: 'ground', look: { clouds: ['flocks'], cover: [0.1, 0.18], deep: 2, ground: ['basin', 'cracks', 'vents'] } },
-    light: { name: 'Low gravity', in: 'gravity', only: ['gravity'], look: { deep: 2 } },
-    heavy: { name: 'High gravity', in: 'gravity', only: ['gravity'], look: { deep: 0 } },
+    light: { name: 'Low gravity', in: 'gravity', not: ['heavy'], look: { deep: 2 } },
+    heavy: { name: 'High gravity', in: 'gravity', look: { deep: 0 } },
     pull: { name: 'Strong lunar pull', in: 'gravity', look: { moons: 1, moon: 2.2 } },
-    swing: { name: 'Boiling days and freezing nights', in: 'time', only: ['shade'], climate: { hum: ['dry air', 'moderate'] }, look: { shade: 'wide', frost: true, ice: [0, 0] } },
+    swing: { name: 'Boiling days and freezing nights', in: 'time', climate: { hum: ['dry air', 'moderate'] }, look: { shade: 'wide', frost: true, ice: [0, 0] } },
     winters: { name: 'Forty-year winters', in: 'time', climate: { temp: [...COLD, 'cool'] }, look: { ice: [0.24, 0.36] }, hue: { of: 'ground', at: 245, word: 'blue' } },
-    hours: { name: 'One-hour days', in: 'time', only: ['spin'], look: { spin: 2 } },
-    wildfire: { name: 'Yearly wildfires', in: 'time', only: ['plants'], climate: { temp: ['mild', 'warm', 'hot'] }, look: { burn: 1, plants: [0.4, 0.55] } },
-    beast: { name: 'Unidentified herbivore', in: 'life', blank: true }, pollen: { name: 'Single pollinator species', in: 'life', blank: true }, fat: { name: 'Succulents only', in: 'life', blank: true }, climb: { name: 'Climbing plants only', in: 'life', blank: true }, epi: { name: 'Epiphytes only', in: 'life', blank: true },
+    hours: { name: 'One-hour days', in: 'time', look: { spin: 2 } },
+    wildfire: { name: 'Yearly wildfires', in: 'time', climate: { temp: ['mild', 'warm', 'hot'] }, look: { burn: 1, plants: [0.4, 0.55] } },
+    beast: { name: 'Unidentified herbivore', in: 'life' }, pollen: { name: 'Single pollinator species', in: 'life' }, fat: { name: 'Succulents only', in: 'life' }, climb: { name: 'Climbing plants only', in: 'life' }, epi: { name: 'Epiphytes only', in: 'life' },
   };
+  let source = () => OWN;
+  const known = labels => labels.filter(l => source()[l]), blank = l => !Object.keys(source()[l].look || {}).length && !source()[l].hue;
   // where a ground belongs: from and to on the scales of temperature and water, 0..1
   const HOME = { land: [0.1, 0.9, 0.5, 1], rivers: [0.25, 0.85, 0.5, 0.9], craters: [0, 1, 0, 0.3], agate: [0.2, 0.9, 0.2, 0.8], ember: [0.8, 1, 0, 0.7], vents: [0.65, 1, 0, 0.75], rust: [0.25, 0.95, 0, 0.35], stone: [0, 0.6, 0, 0.25], basin: [0, 0.75, 0.05, 0.45], cracks: [0, 0.2, 0.2, 1], dunes: [0.3, 1, 0, 0.25] };
   const SKY = { 'dry air': ['none', 'none', 'flocks', 'streaks'], moderate: ['puffs', 'flocks', 'streaks', 'ripples'], humid: ['puffs', 'heaps', 'belts', 'fronts', 'whirls'], saturated: ['veil', 'fronts', 'heaps', 'fog'] };
   const PLANTS = { green: ['Green', 140], yellow: ['Yellow', 100], red: ['Red', 25], purple: ['Purple', 310], blue: ['Blue', 255] };      // the colour of the planet's plants, if its author chose one
 
-  const limits = (labels, k) => labels.map(l => LABELS[l].climate && LABELS[l].climate[k]).filter(Boolean).reduce((a, b) => a.filter(v => b.includes(v)), CLIMATE[k].values);
-  const clash = (labels, key) => labels.filter(l => l !== key).find(l => (LABELS[l].only || []).some(w => (LABELS[key].only || []).includes(w))) || (labels.includes(key) ? null : (Object.keys(CLIMATE).some(k => !limits([...labels, key], k).length) ? labels.find(l => Object.keys(CLIMATE).some(k => !limits([l, key], k).length)) || labels[0] : null)) || null;
+  const limits = (labels, k) => known(labels).map(l => source()[l].climate && source()[l].climate[k]).filter(Boolean).reduce((a, b) => a.filter(v => b.includes(v)), CLIMATE[k].values);
+  const clash = (labels, key) => known(labels).filter(l => l !== key).find(l => (source()[l].not || []).includes(key) || ((source()[key] || {}).not || []).includes(l)) || (labels.includes(key) ? null : (Object.keys(CLIMATE).some(k => !limits([...labels, key], k).length) ? labels.find(l => Object.keys(CLIMATE).some(k => !limits([l, key], k).length)) || labels[0] : null)) || null;
   function climateOf(planet) { const out = {}; for (const k in CLIMATE) { const all = CLIMATE[k].values, may = limits(planet.labels, k), at = all.indexOf(planet.climate[k]); out[k] = may.reduce((a, b) => Math.abs(all.indexOf(b) - at) < Math.abs(all.indexOf(a) - at) ? b : a); } return out; }
 
   function propose(planet, seed, n = 3) {
-    const { labels, colour = 'hint', fixed = {} } = planet, climate = climateOf(planet), at = k => CLIMATE[k].values.indexOf(climate[k]) / (CLIMATE[k].values.length - 1), T = at('temp'), W = at('water'), H = at('hum'), out = [], used = { ground: [], clouds: [] }, turn = rng(seed * 101 + 7)() * 360;
+    const LABELS = source(), labels = known(planet.labels), { colour = 'hint', fixed = {} } = planet, climate = climateOf(planet), at = k => CLIMATE[k].values.indexOf(climate[k]) / (CLIMATE[k].values.length - 1), T = at('temp'), W = at('water'), H = at('hum'), out = [], used = { ground: [], clouds: [] }, turn = rng(seed * 101 + 7)() * 360;
     for (let i = 0; i < n; i++) {
       const R = rng(seed * 977 + i * 131 + 3), pick = a => a[R() * a.length | 0], span = ([a, b]) => a + (b - a) * R(), look = {}, from = {}, signs = [], lost = [];
       const spec = P.random((seed * 31 + i * 7919) % 1e6 | 0);
@@ -114,7 +118,7 @@ const PlanetRules = (() => {
       say(because('plants', 'Temperature, water'), spec.plants > 0.005 ? `Plants on ${Math.max(1, Math.round(spec.plants * 100))}% of the land` : 'No plants to be seen'); if (spec.burn) say(because('burn'), 'Fires and burnt land'); if (spec.tide) say(from.tide, 'The coast floods and dries');
       if (from.spin || 'spin' in fixed) say(because('spin'), spec.spin === 0 ? 'Doesn’t turn' : spec.spin < 0.6 ? 'Turns slowly' : spec.spin > 1.5 ? 'Turns fast' : 'Turns'); if (from.shade || 'shade' in fixed) say(because('shade'), { none: 'No shade', thin: 'Thin shade', wide: 'Wide shade', night: 'Half in the dark' }[spec.shade]); if (spec.moons && from.moons) say(from.moons, 'Large moon');
       if (claims.ground && heard) say(claims.ground.l === 'temp' ? 'Temperature' : claims.ground.l, 'Ground leans to ' + claims.ground.word); if (claims.clouds && colour !== 'chance' && spec.tint === 'tinted') say(claims.clouds.l, 'Clouds lean to ' + claims.clouds.word);
-      for (const [l, what] of lost) say(l, 'No room for ' + what); for (const l of labels) if (LABELS[l].blank) say(l, 'Doesn’t show');
+      for (const [l, what] of lost) say(l, 'No room for ' + what); for (const l of labels) if (blank(l)) say(l, 'Doesn’t show');
       out.push({ spec: { ...spec, soft: 0.25, flat: 0.6, pace: 1 }, signs });
     }
     return out;
@@ -122,6 +126,6 @@ const PlanetRules = (() => {
   // the hue of what covers most of the planet: its sea or its land, or its ground where there is no sea. In degrees, on the same colour wheel as the plants (OKLCH)
   // measured 2026-12-30 from pictures: craters and rivers show their land most, land its sea from 42% on, agate its own hue, the other grounds the step in their middle
   const mainHue = ({ colours: c, ground, sea }) => ((c.hue + (ground === 'craters' || ground === 'rivers' || ground === 'land' && sea <= 0.42 ? c.far : ground === 'land' || ground === 'agate' ? 0 : c.drift * 0.6)) % 360 + 360) % 360;
-  return { propose, mainHue, clash, climateOf, limits, CLIMATE, LABELS, GROUPS, PLANTS };
+  return { propose, mainHue, clash, climateOf, limits, blank, use: how => { source = how; }, get LABELS() { return source(); }, CLIMATE, GROUPS, PLANTS, GROUNDS: Object.fromEntries(Object.keys(HOME).map(k => [k, P.GROUNDS[k]])), CLOUDS: P.CLOUDS };
 })();
 if (typeof module !== 'undefined') module.exports = PlanetRules;

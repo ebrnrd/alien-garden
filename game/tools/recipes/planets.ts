@@ -1,11 +1,11 @@
 // Which climates a recipe can meet, and what keeps it from growing anywhere. The rules for planets are the game's own (src/game/making.ts).
 import { PlanetRules } from 'virtual:heavens';
-import { drawn, fits, hueOf, labelsWithRecipes, ordinaryOf, recipeOf, roll, sharedFor, sharedOf, together, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
+import { drawn, fits, hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedFor, sharedOf, together, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
 
-export { drawn, fits, hueOf, labelsWithRecipes, ordinaryOf, roll, sharedFor, sharedOf, together, type Climate, type Place };
-const { LABELS, limits, clash } = PlanetRules;
+export { drawn, fits, hueOf, labelsOn, ordinaryOf, roll, sharedFor, sharedOf, together, type Climate, type Place };
+const { limits, clash } = PlanetRules;
 
-export const nameOf = (label: string) => LABELS[label]?.name ?? label;
+export const nameOf = (label: string) => PlanetRules.LABELS[label]?.name || 'Without a name';
 /** For each plant its recipe, or null where only the climate decides */
 export function shareOut(content: Content, place: Place, seed: string, count: number): (Recipe | null)[] {
   const fitting = ordinaryOf(content, place);
@@ -13,7 +13,7 @@ export function shareOut(content: Content, place: Place, seed: string, count: nu
 }
 /** On how many of the planets where it fits a shared recipe ends up, 0 to 1: others can compete for them. Null if none of those tried has room for it */
 export function reach(content: Content, recipe: Recipe): number | null {
-  const pool = labelsWithRecipes(content);
+  const pool = labelsOn();
   const chances = recipe.labels.filter((l) => pool.includes(l)).flatMap((l) => Array.from({ length: 150 }, (_, n) => sharedFor(content, roll(n + 1, pool, l)).find((x) => x.recipe.id === recipe.id)?.chance ?? []).flat());
   return chances.length ? chances.reduce((a, b) => a + b) / chances.length : null;
 }
@@ -57,7 +57,7 @@ export function conflict(labels: string[]): [string, string] | null {
 export const aloneOn = (recipe: Recipe, label: string) => recipe.labels.includes(label) && recipe.with.every((l) => l === label) && !recipe.without.includes(label) && Object.keys(recipe.when).every((what) => levelsOf(recipe, [label], what).length);
 /** How many of the first planets have no recipe that fits */
 export function bare(content: Content, planets: number) {
-  const pool = labelsWithRecipes(content);
+  const pool = labelsOn();
   let count = 0;
   for (let n = 1; n <= planets; n++) {
     const place = roll(n, pool);
@@ -67,16 +67,17 @@ export function bare(content: Content, planets: number) {
 }
 /** It fixes nothing, so its plants are like those without a recipe */
 export const empty = (recipe: Recipe) => !Object.values(recipe.rules).some((rule) => rule.values.length);
-/** Why no planet can have this recipe, or nothing. used: the labels planets can get now */
-export function problem(recipe: Recipe, used: string[]): string {
+/** Why no planet can have this recipe, or nothing */
+export function problem(recipe: Recipe): string {
   if (!recipe.labels.length) return 'No planet uses it yet: give it a label.';
+  if (recipe.labels.every((l) => PlanetRules.LABELS[l]?.on === false)) return `"${nameOf(recipe.labels[0])}" is switched off, so no new planet gets it.`;
   const both = recipe.with.find((l) => recipe.without.includes(l));
   if (both) return `It needs "${nameOf(both)}" and can't stand it at the same time.`;
   if (recipe.labels.every((l) => recipe.without.includes(l))) return "It can't stand any of its own labels.";
   const clashes = recipe.labels.map((l) => conflict([...new Set([l, ...recipe.with])]));
   if (clashes.every(Boolean)) return `No planet can be both "${nameOf(clashes[0]![0])}" and "${nameOf(clashes[0]![1])}".`;
   if (!edges(recipe).length) return "No planet with its labels has the climate it needs.";
-  const missing = recipe.with.find((l) => !used.includes(l) && !recipe.labels.includes(l));
-  if (missing) return `No planet gets "${nameOf(missing)}" yet: that label needs a recipe of its own that is switched on.`;
+  const missing = recipe.with.find((l) => PlanetRules.LABELS[l]?.on === false);
+  if (missing) return `"${nameOf(missing)}" is switched off, so no new planet gets it.`;
   return '';
 }

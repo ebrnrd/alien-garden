@@ -4,7 +4,7 @@
   import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
   import { describe } from './settings.ts';
-  import { labelsWithRecipes, nameOf, ordinaryOf, roll, sharedFor, sharedOf, shareOut, together } from './planets.ts';
+  import { labelsOn, nameOf, ordinaryOf, roll, sharedFor, sharedOf, shareOut, together } from './planets.ts';
   import { queue } from './plants.svelte.ts';
   import { store } from './store.svelte.ts';
 
@@ -14,10 +14,10 @@
   const SIZE = 260;
   let round = $state(1);
   let hidden = $state(false);
-  const { LABELS, CLIMATE } = PlanetRules;
+  const { CLIMATE } = PlanetRules;
 
-  const used = $derived(labelsWithRecipes(store.content));
-  const pool = $derived(every ? Object.keys(LABELS) : used);
+  const used = $derived(labelsOn());
+  const pool = $derived(every ? Object.keys(PlanetRules.LABELS) : used);
   const place = $derived(roll(number, pool, pool.includes(first) ? first : ''));
   // Text, so that a change elsewhere in the recipes doesn't draw the same planet again
   const about = $derived(JSON.stringify({ ...place, number }));
@@ -52,7 +52,7 @@
     </div>
     <div class="picture" role="img" aria-label="Planet {number}" {@attach turning}></div>
     <h2>Labels</h2>
-    <ul>{#each place.labels as label (label)}<li>{nameOf(label)}{used.includes(label) ? '' : ' (no recipes yet)'}</li>{:else}<li>None: no recipe has a label</li>{/each}</ul>
+    <ul>{#each place.labels as label (label)}<li>{nameOf(label)}{used.includes(label) ? '' : ' (off)'}</li>{:else}<li>None: all labels are switched off</li>{/each}</ul>
     <h2>Climate</h2>
     <dl>{#each Object.entries(place.climate) as [what, level] (what)}<dt>{CLIMATE[what].name}</dt><dd>{level}</dd>{/each}<dt>Main colour</dt><dd><PlanetColour {hue} /></dd></dl>
     {#if !hidden}
@@ -65,18 +65,18 @@
       <ul>{#each fitting as r (r.id)}<li><button class="link" onclick={() => edit(r.id)}>{r.name}</button></li>{:else}<li>None: only the climate decides</li>{/each}</ul>
     {/if}
     <h2>Which planets</h2>
-    <label class="column">Always with
+    <label class="column" data-tip="Every planet here gets this label. Its other labels are left to chance.">Always with
       <select bind:value={first}><option value="">any label</option>{#each pool as label (label)}<option value={label}>{nameOf(label)}</option>{/each}</select>
     </label>
-    <label><input type="checkbox" bind:checked={every} /> Also labels without recipes</label>
-    <label class="column">Plants that follow a recipe: {Math.round(store.content.share * 100)}%
+    <label data-tip="Also shows planets with labels that are switched off, which the game doesn't give out."><input type="checkbox" bind:checked={every} /> Also labels that are off</label>
+    <label class="column" data-tip="The other plants are left to the climate alone. This counts for the whole game, not only for this planet.">Plants that follow a recipe: {Math.round(store.content.share * 100)}%
       <input type="range" min="0" max="1" step="0.01" value={store.content.share} oninput={(e) => { const share = +e.currentTarget.value; store.change('share', (content) => (content.share = share)); }} />
     </label>
   </aside>
   <section aria-label="Plants of this planet">
     <div class="bar">
-      <button onclick={() => round++}>Other plants</button>
-      <label><input type="checkbox" bind:checked={hidden} /> Hide which recipe they follow</label>
+      <button onclick={() => round++} data-tip="Shows twelve other plants of the same planet.">Other plants</button>
+      <label data-tip="Hides the names under the plants, to see whether they fit together without knowing."><input type="checkbox" bind:checked={hidden} /> Hide which recipe they follow</label>
     </div>
     <div class="plants">
       {#each plants as recipe, n (n)}

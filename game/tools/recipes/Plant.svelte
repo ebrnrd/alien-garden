@@ -32,7 +32,7 @@
 </script>
 
 <figure>
-  <button class={["plant", { old }]} aria-label="Enlarge {name}" disabled={!shape} onclick={() => shape && open(shape)}>
+  <button class={["plant", { old }]} data-tip="Shows this plant larger. There it moves when you touch it." aria-label="Enlarge {name}" disabled={!shape} onclick={() => shape && open(shape)}>
     <canvas bind:this={canvas} width={CW * PX} height={CH * PX}></canvas>
   </button>
   {#if failed}<figcaption>This plant could not be grown</figcaption>{:else if caption}<figcaption>{caption}</figcaption>{/if}

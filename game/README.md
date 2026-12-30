@@ -16,7 +16,7 @@ Needs [Node](https://nodejs.org). In this folder:
 | `npm run build` | Makes the finished files, in `dist/`. `npm run preview` shows them |
 
 ## The recipe tool
-http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the recipes of plants and trying them on random planets. It saves by itself to `../content/recipes.json`; commit that file like code. The game takes its plants from that file: each star keeps a copy of the recipes when the ship sets off for it, so changes only show at later stars ("For testing": to the departure, or start again). The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
+http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the recipes of plants, making planet labels, and trying both on random planets. It saves by itself to `../content/recipes.json` and `../content/labels.json`; commit those files like code. The game takes its plants and planets from them: each star keeps a copy of the recipes when the ship sets off for it, so changes to recipes only show at later stars ("For testing": to the departure, or start again). A label's name and look change everywhere. The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
 
 ## Where things are
 | Folder | |
@@ -31,7 +31,7 @@ http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the re
 | `tools/recipes/` | The recipe tool |
 
 ## The plants
-The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them, except that it gives plants more room at their sides. It does the same with the stars and planets from `../prototype/planet-style`. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.
+The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them, except that it gives plants more room at their sides. It does the same with the stars and planets from `../prototype/planet-style`, and gives them the labels of `../content/labels.json`. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.
 
 Pictures are drawn in the background (`src/engine/painter.worker.ts`, and `heavens.worker.ts` for stars and planets), so the page never stands still for them.
 

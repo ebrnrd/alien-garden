@@ -7,7 +7,7 @@ import { Kinds, World, type Made, type OldKind, type Rule } from 'virtual:engine
 import { PlanetRules } from 'virtual:heavens';
 import type { PlanetLook, StarHue } from '../engine/heavens.ts';
 import { game } from './game.svelte.ts';
-import { hueOf, labelsWithRecipes, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Shared } from './making.ts';
+import { hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedOf, shuffled, together, type Climate, type Shared } from './making.ts';
 
 export interface Planet {
   name: string;
@@ -94,7 +94,7 @@ export function arrive(star: number): boolean {
 function planetsAt(n: number): SavedPlanet[] {
   return (saved.made[n] ??= (() => {
     unsaved = true;
-    const pool = labelsWithRecipes(content);
+    const pool = labelsOn();
     const seeds = [0, 1, 2].map((p) => Math.floor(1e9 * hash(`${game.world.seed}:${n}:${p}`))); // far apart: seeds that are close give planets that are alike
     // Each planet starts with another label, so the three differ
     const firsts = shuffled(pool, (l) => hash(`${seeds[0]}:${l}`));
@@ -131,7 +131,7 @@ function byRule({ seed, labels, climate, light, hue, share, recipes, shared = nu
     hard,
     range: RANGE[climate.temp],
     light,
-    labels: labels.map((l) => PlanetRules.LABELS[l]?.name ?? l),
+    labels: labels.flatMap((l) => PlanetRules.LABELS[l]?.name ?? []),
     plant(number) {
       let made = plants.get(number);
       if (!made) plants.set(number, (made = { seed: `${seed}-${number}`, climate, rules: together(shared, recipeOf(recipes, share, `plants-${seed}`, number)?.rules ?? null), hard, ...(hue !== undefined && { hue }) }));

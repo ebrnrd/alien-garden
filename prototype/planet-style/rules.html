@@ -49,7 +49,7 @@ function all() {
   history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(s))); const now = PlanetRules.climateOf(s), list = PlanetRules.propose(s, s.seed, 3), mine = ++round;
   $('moving').textContent = moving ? 'Pause' : 'Play'; $('clear').disabled = !s.labels.length;
   $('signs').replaceChildren(...list.map(p => el('dl', '', ...p.signs.flatMap(({ from, text }) => [el('dt', '', text), el('dd', '', from)]))));
-  $('labels').replaceChildren(...Object.entries(GROUPS).map(([name, g]) => set(name, Object.entries(LABELS).filter(([, l]) => l.in === g).map(([k, l]) => { const on = s.labels.includes(k), bad = !on && PlanetRules.clash(s.labels, k), full = !on && s.labels.length >= 3; return button(l.name + (l.blank ? ' (doesn’t show)' : ''), on, () => change({ labels: on ? s.labels.filter(x => x !== k) : [...s.labels, k] }), bad || full, bad ? 'Can’t go together with ' + LABELS[bad].name : full ? 'Three labels at most' : ''); }))));
+  $('labels').replaceChildren(...Object.entries(GROUPS).map(([name, g]) => set(name, Object.entries(LABELS).filter(([, l]) => l.in === g).map(([k, l]) => { const on = s.labels.includes(k), bad = !on && PlanetRules.clash(s.labels, k), full = !on && s.labels.length >= 3; return button(l.name + (PlanetRules.blank(k) ? ' (doesn’t show)' : ''), on, () => change({ labels: on ? s.labels.filter(x => x !== k) : [...s.labels, k] }), bad || full, bad ? 'Can’t go together with ' + LABELS[bad].name : full ? 'Three labels at most' : ''); }))));
   $('climate').replaceChildren(...Object.entries(CLIMATE).map(([k, c]) => { const may = PlanetRules.limits(s.labels, k); return set(c.name, c.values.map(v => button(v, v === now[k], () => change({ climate: { ...s.climate, [k]: v } }), !may.includes(v), may.includes(v) ? '' : 'Ruled out by a label'))); }));
   $('colour').replaceChildren(set('Colours mean something', [['chance', 'Never: all by chance'], ['hint', 'A hint: two planets in three, loosely'], ['clear', 'Always, and clearly']].map(([k, t]) => button(t, s.colour === k, () => change({ colour: k })))));
   $('hand').replaceChildren(...HAND.map(([k, name, opts]) => set(name, [button('From the properties', !(k in s.fixed), () => { const { [k]: _, ...fixed } = s.fixed; change({ fixed }); }), ...opts.map(([v, t]) => button(t, s.fixed[k] === v, () => change({ fixed: { ...s.fixed, [k]: v } })))])));
@@ -59,7 +59,7 @@ function all() {
 }
 const dice = a => a[Math.random() * a.length | 0], roll = () => Math.random() * 1e6 | 0;
 $('others').onclick = () => change({ seed: roll() }); $('clear').onclick = () => change({ labels: [] }); $('moving').onclick = () => { moving = !moving; $('moving').textContent = moving ? 'Pause' : 'Play'; };
-$('chance').onclick = () => { const labels = [], n = 1 + Math.random() * 3 | 0; for (let t = 0; t < 40 && labels.length < n; t++) { const k = dice(Object.keys(LABELS)); if (!LABELS[k].blank && !labels.includes(k) && !PlanetRules.clash(labels, k)) labels.push(k); } change({ labels, climate: Object.fromEntries(Object.entries(CLIMATE).map(([k, c]) => [k, dice(c.values)])), fixed: {}, seed: roll() }); };
+$('chance').onclick = () => { const labels = [], n = 1 + Math.random() * 3 | 0; for (let t = 0; t < 40 && labels.length < n; t++) { const k = dice(Object.keys(LABELS)); if (!PlanetRules.blank(k) && !labels.includes(k) && !PlanetRules.clash(labels, k)) labels.push(k); } change({ labels, climate: Object.fromEntries(Object.entries(CLIMATE).map(([k, c]) => [k, dice(c.values)])), fixed: {}, seed: roll() }); };
 read(); all();
 </script>
 </body>
