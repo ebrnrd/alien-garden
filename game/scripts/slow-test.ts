@@ -43,6 +43,8 @@ export const SLOW_RULES: Record<string, { from: string; to: string; put: string 
     { from: 'if (q.t < 1) q.t = Math.min(1, q.t + go / p.days.grow);', to: '', put: 'if (q.t < 1) q.t = Math.min(1, further(q, p, days, Life.pace(q.life, sum)));' },
     { from: 'return { week,', to: '', put: 'return { shoot, week,' },
   ],
+  // The plants of the test stay as they were when it began: none of them glows by chance
+  'shared/chance.js': [{ from: "{ 'deep shade': 1 / 25, partial: 1 / 150, bright: 1 / 2000, blazing: 0 }", to: '', put: '{}' }],
   'shared/life.js': [{ from: '(1 - 0.5 * Math.min(1, sum / LIMIT))', to: '', put: '(1 - 0.25 * Math.min(1, sum / LIMIT))' }],
   'shared/plant-view.js': [{ from: 'Object.assign(api, { make, create, paint,', to: '', put: 'Object.assign(api, { make, create, paint, compose,' }],
 };

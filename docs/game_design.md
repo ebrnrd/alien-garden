@@ -342,6 +342,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - The planet's main colour is saved with its star. Planets saved before have none, but their recipes don't ask for it.
   - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
 - **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Without a recipe about 1 plant in 20 has one ("By chance", below). A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
+- **Glowing flowers** (approved and built 2026-12-31): "Glowing flowers", under Flowers: no, faint, medium or strong. Works in any light, also where it never comes by chance.
 - **Shut stems** (approved and built 2026-12-30): "How the stems stand", under Body and stems: open, closed together or curled up. Without a recipe about 1 plant in 30 has it ("By chance", below).
 - **Shared recipes** (last part of step 2; how they work was decided by the user on 2026-12-30 after the test page `prototype/shared-traits/`; built and approved the same day). In the dashboard and the game.
   - A recipe can be switched to "Shared: for all plants of a planet". It belongs to labels and has conditions like any other, but every plant of the planet gets it, also those without a recipe.
@@ -608,6 +609,12 @@ How it works:
 - With floats, the settings for the shape, edge, tip, holes, pattern and thickness of leaves do nothing, nor does "Leaves blown".
 - Dropped on the way: floats at the tips, along the stems and on threads beside the leaves; a solid skin.
 
+**Glowing flowers by chance** (user, 2026-12-31: rare; basically impossible in strong light, a bit more common but still rare in deep shade). The numbers are Claude's and await the user's verdict.
+- Of the plants with flowers: deep shade 1 in 25, partial light 1 in 150, bright 1 in 2000, blazing never. Over the coming planets about 1 in 125.
+- Of those that glow, a third is faint, half medium, a sixth strong.
+- The colour of the light is always the flower's main colour (user), made paler so that it shows.
+- The light in the player's case decides how well it shows: least in full light. It fades as the flowers turn into fruit; fruit doesn't glow.
+
 **By chance, without a recipe** (approved and built 2026-12-30, page `prototype/chance/`). Coats, turned plants, shut stems and floats don't only come from recipes: they also turn up on their own.
 - How often, over all climates (user): coats 1 in 20, turned one way 1 in 25, shut 1 in 30, floats 1 in 80. Any of them: about 1 in 7.
 - The climate makes them likelier or rarer, never more than 2.5 times likelier. Coats: cold or dry. Turned: shade, then mostly toward the light. Shut: dry or cold. Floats: wet, humid air; almost never in dry air.
@@ -663,7 +670,7 @@ All 40 labels gone through on 2026-12-30 (Claude), replacing a first list of eig
 | 10 | **Webs** | Webs: skin stretched between stems, like a sail or a net | 5 | large | no |
 | 11 | **Scars** | Scars: broken tips, burnt bark, bites. Close to the signs of a sick plant | 5 | small | no |
 | 12 | **Climber stems** | Climber stems: twiner, tendril and root climber that differ | 1 | small | no |
-| 13 | **Glow** | Glow: light needs darkness around it, and the cases are pale | 4 | medium | no |
+| 13 | **Glow** | Glow: flowers that give off light. On `prototype/glow/` since 2026-12-31. Chosen by the user: a lamp for flowers with a mouth, a halo for all others, very soft, very blurred, in clear dots; the smaller the flower, the weaker its light, and bunches add up. **Approved and in the generator** 2026-12-31 | 4 | medium | no |
 | 14 | **From the ceiling** | Growing from the ceiling: turns case, soil, roots and care upside down | 1 | large | no |
 | 15 | **Host and guests** | Host and guests: two plants in one case | 1 | large | no |
 

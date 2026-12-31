@@ -133,6 +133,7 @@ function look(part: Part, seed: string, g: Genes, count: (what: string, value: s
   if (part === 'Flowers') {
     spread('flowers', { yes: blooms, none });
     spread('budget', FlowerPlan.budgets(g), blooms);
+    spread('glow', Chance.glow(g), blooms);
     const [group] = FlowerPlan.roll(p, { flowers: 'yes', hold: flower.view === 'side' ? flower.hold : 'front' }).groups;
     is('fspot', group?.sp, blooms);
     is('fgroup', group?.group, blooms);

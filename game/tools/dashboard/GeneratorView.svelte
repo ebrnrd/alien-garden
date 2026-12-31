@@ -88,6 +88,7 @@
       free('fpetal', 'Shape of the petals', 'Many kinds of flower allow only some of them.', Object.fromEntries(Object.keys(FlowerRender.PETALS).map((petal) => [petal, petal])), BLOOM),
       free('fstar', 'What stands out', 'Every flower has at most one special detail.', { pattern: 'a pattern', edge: 'the edge of its petals', heart: 'its middle', extra: 'something extra, like sepals', none: 'nothing' }, BLOOM),
       free('fpattern', 'Pattern on the petals', 'Only on flowers that have one.', PATTERNS, { ...BLOOM, fstar: 'pattern' }),
+      list('glow', 'Flowers that give off light. Rare, a bit less so in deep shade, and almost never in strong light.', undefined, undefined, BLOOM),
     ],
     Fruit: [
       list('fruits', 'Of the plants with flowers.', 'Any fruit', { yes: 'fruit', none: 'no fruit' }, BLOOM),

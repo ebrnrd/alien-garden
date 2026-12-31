@@ -2208,6 +2208,17 @@ Approved 2026-12-22, in the plant lab. The habitat also nudges which flower a pl
 - **Front or side view follows from the looks:** a habitat that favours tubes and bells gets more side-view flowers.
 - The plant lab shows the likeliest looks for the current plant's habitat under its flowers.
 
+## Glowing flowers
+Flowers can give off light (approved by the user 2026-12-31, page `prototype/glow/`): `p.glow` is `faint`, `medium` or `strong`. Code: `prototype/shared/glow.js`, attached by `FlowerPlan.attach`; from a recipe or by chance (`Chance.glow`, by the light of the climate, apart from the four of "Features by chance": a glowing plant can have one of those too).
+
+- Flowers with a mouth seen from the side shine out of it like a lamp, all others have a halo. Clear dots, the dither of the plants with 64 steps instead of 16. Air behind the plant and nearby leaves and stems are lit; soil and roots are not.
+- The smaller a flower, the weaker its light; lights add up to a limit (`KINDS`: `power`, `most`).
+- The colour is the petals' main colour, paler until it stands out by brightness, not only by hue.
+- The light comes from the coloured part of each flower as it is drawn: none from a bud, less and less as it turns into fruit.
+- `C.dark` (0 to 1) says how dark the case is; the game sets it from the light setting. Pictures without a case (catalogue, diary, garden) are drawn as if the case were half dark. The plant's own strength stays: a faint glow is faint in every picture of that plant (user, 2026-12-31).
+- Worked out on a coarse grid, and only when a flower has moved.
+- Siblings share it. The slow test has none by chance.
+
 ## Flower physics
 Like the leaves: nothing moves on its own; a brush pushes a flower, and when its stem moves the flower lags behind, then swings after it. Two springs:
 - **Swing:** the flower turns where it is attached.

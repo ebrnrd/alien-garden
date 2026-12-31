@@ -3,6 +3,7 @@
 //   ODDS:            how many plants in how many have each, over all climates (the user's numbers, 2026-12-30)
 //   likely(g):       the chance of each for one plant (g: from PlantGen.generate), in its climate. 0 where its body can't have it
 //   pick(g, seed):   null, or { what, kind }: at most one per plant
+//   glow(g):         how likely the light of its flowers is of each kind (../shared/glow.js), 'none' too, for a plant with flowers. Apart from the others: a glowing plant can have one of them as well
 //   odds(k, g):      how likely each value of one of them is for this plant, 'none' too, for a recipe that only makes some likelier
 'use strict';
 const Chance = (() => {
@@ -49,7 +50,13 @@ const Chance = (() => {
     }
     return null;
   }
+  // Glowing flowers (the user, 2026-12-31): rare, a bit less so in deep shade, basically impossible in strong light. By the light of the climate, of all plants with flowers
+  const GLOWS = { 'deep shade': 1 / 25, partial: 1 / 150, bright: 1 / 2000, blazing: 0 }, STRENGTHS = { faint: 2, medium: 3, strong: 1 };
+  function glow(g) {
+    const p = PlantGen.chance('glow', GLOWS[g.habitat.light] ?? 0, STRENGTHS), w = PlantGen.say('glow', STRENGTHS), all = Object.values(w).reduce((a, x) => a + x, 0);
+    return { none: 1 - p, ...Object.fromEntries(Object.entries(w).map(([k, x]) => [k, p * x / all])) };
+  }
   const average = n => { const s = Object.fromEntries(Object.keys(ODDS).map(k => [k, 0])); for (let i = 0; i < n; i++) { const g = PlantGen.generate('mean' + i, { weird: 0.3, habitat: {} }); for (const k in s) s[k] += weight(k, g) / n; } return s; };
   const able = (k, g) => weight(k, g) > 0;      // can this plant have it at all
-  return { ODDS, KINDS, able, likely, pick, odds, average };
+  return { ODDS, KINDS, able, likely, pick, odds, glow, average };
 })();

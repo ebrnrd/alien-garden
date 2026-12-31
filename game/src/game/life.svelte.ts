@@ -17,7 +17,7 @@ export class Living {
   changes = $state(0);
   /** How wet its soil looks, in 40 steps: as it is set, at once, like the climate on the glass */
   wet = $state(0);
-  shown = { t: -1, f: -1, strength: -1, care: -1 };
+  shown = { t: -1, f: -1, strength: -1, care: -1, dark: -1 };
   constructor(
     readonly shape: Shape,
     readonly view: View,
@@ -158,19 +158,23 @@ export function prepare(cases: PlantCase[], first: number) {
   };
   waiting = setTimeout(work, 20);
 }
+/** How dark its case is, in 20 steps, as it is set. Only flowers that glow show it */
+const darkness = (c: PlantCase, { glow }: Shape) => (glow ? Math.round((100 - c.settings.light) / 5) / 20 : 0.5);
 /** Brings a picture to how its plant is now. False if nothing can be seen of the difference */
 function follow(c: PlantCase, picture: Living, atOnce = false): boolean {
   const { plant: q } = lifeOf(c, c.plant!);
   const { view, shown } = picture;
   const wet = Math.round(c.settings.water / 2.5) / 40;
+  const dark = darkness(c, picture.shape);
   Signs.follow(view, q.signs, atOnce);
-  if (!atOnce && Math.abs(shown.t - q.t) <= 0.002 && Math.abs(shown.f - q.f) <= 0.01 && Math.abs(shown.strength - q.life.s) <= 0.01 && shown.care === q.care.v && picture.wet === wet) return false;
-  picture.shown = { t: q.t, f: q.f, strength: q.life.s, care: q.care.v };
+  if (!atOnce && Math.abs(shown.t - q.t) <= 0.002 && Math.abs(shown.f - q.f) <= 0.01 && Math.abs(shown.strength - q.life.s) <= 0.01 && shown.care === q.care.v && picture.wet === wet && shown.dark === dark) return false;
+  picture.shown = { t: q.t, f: q.f, strength: q.life.s, care: q.care.v, dark };
   picture.wet = wet;
   picture.changes++;
   view.t = q.t;
   view.fruit = q.f;
   view.wet = c.settings.water / 100;
+  view.dark = dark;
   view.ps = pose(view.p, view.t, false);
   return true;
 }
@@ -191,7 +195,7 @@ export function closer(c: PlantCase): View | undefined {
   view.signs.S.still = true;
   const { plant: q } = lifeOf(c, c.plant!);
   Signs.follow(view, q.signs, true);
-  Object.assign(view, { t: q.t, fruit: q.f, wet: c.settings.water / 100, ps: pose(view.p, q.t, false) });
+  Object.assign(view, { t: q.t, fruit: q.f, wet: c.settings.water / 100, dark: darkness(c, picture.shape), ps: pose(view.p, q.t, false) });
   view.hang = PlantView.hangs(view);
   PlantView.paint(view);
   PlantView.awake.delete(view);

@@ -10,6 +10,8 @@ declare module 'virtual:engine' {
 
   /** A plant as it was invented: its shape and what it is like. Always the same for the same species and sibling */
   export interface Shape {
+    /** Its flowers give off light, and how strong */
+    glow?: string;
     gen: { tol: Values };
     uplan: { none?: boolean };
     kin?: Shape;
@@ -59,6 +61,8 @@ declare module 'virtual:engine' {
     t: number;
     fruit: number;
     wet: number;
+    /** How dark its case is, 0 to 1. Glowing flowers show it */
+    dark?: number;
     hang: number;
     clear: boolean;
     live: boolean;
@@ -155,7 +159,7 @@ declare module 'virtual:engine' {
   }
   type Genes = Omit<Shape['gen'], 'P'> & { sub: string; type: string; habitat: Record<string, string>; P: Record<string, string> };
   /** The chance of each coat, turn, shut stem and float for a plant */
-  export const Chance: { able(what: string, gen: Genes): boolean; likely(gen: Genes): Record<string, number>; odds(what: string, gen: Genes): (value: string) => number };
+  export const Chance: { able(what: string, gen: Genes): boolean; likely(gen: Genes): Record<string, number>; odds(what: string, gen: Genes): (value: string) => number; /** of plants with flowers */ glow(gen: Genes): Record<string, number> };
   export const LeafLean: { of(gen: Genes): { lean: Record<string, number>; flesh: boolean } };
   type Pair = { kind: string; strength: string };
   interface Leaf {

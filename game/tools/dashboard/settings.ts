@@ -44,7 +44,7 @@ export const SETTINGS: Record<string, Setting> = Object.fromEntries(
   ]),
 );
 const LEAVES = ['amount', 'leaf', 'floats', 'floatskin', 'str', 'outline', 'tip', 'holes', 'edge', 'deco', 'pattern', 'bend', 'lflesh', 'fat', 'langle', 'habit', 'sway'];
-const FLOWERS = ['flowers', 'fsize', 'flook', 'fspot'];
+const FLOWERS = ['flowers', 'fsize', 'flook', 'fspot', 'glow'];
 const FRUIT = ['fruits', 'usize', 'ulook', 'uskin', 'uopen'];
 export const PARTS: Record<string, string[]> = {
   'Body and stems': ['body', 'size', 'stout', 'curve', 'shut', 'turned', 'turnwhat', 'taper', 'surface', 'sedge', 'arm', 'depth', 'angle', 'place', 'span', 'mesh', 'cross', 'rhythm'],
@@ -198,6 +198,7 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
     if (some.includes('none')) notes.push('Some plants have no flowers. Fix how many to make sure they do.');
     const lost = rules[key]?.mode === 'never' ? [] : (rules[key]?.values.filter((v) => blocked(key, v, rules)) ?? []);
     if (lost.length) notes.push(`Can't be here: ${lost.map((v) => `${SETTINGS[key].values[v]} (${blocked(key, v, rules)})`).join(', ')}.`);
+    if (key === 'glow' && rules.glow?.values.length && rules.glow.values.some((v) => v !== 'none')) notes.push('The smaller a flower, the weaker its light. It shows most in a dark case, so the pictures here are dark.');
     if (key === 'fsize' && !rules.flowers) notes.push('Large ones are few, tiny ones many, unless you fix how many.');
     return notes.length ? { note: notes.join(' ') } : {};
   }

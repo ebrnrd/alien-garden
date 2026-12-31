@@ -7,7 +7,7 @@
 // So a change to one rule changes only that part of the plants on the page. Nothing in ../shared is changed by this.
 // planet.weigh (the dashboard, game/tools/dashboard): the climate has a say in what a rule leaves open. Among several allowed values the likelier ones win more often,
 // and two more modes work: more and less, which make values likelier or rarer than the climate alone would. Without it every plant stays exactly as it was before.
-// With planet.weigh, coats, turned plants, shut stems and floats also come by chance (../shared/chance.js).
+// With planet.weigh, coats, turned plants, shut stems, floats and glowing flowers also come by chance (../shared/chance.js).
 // Some things can't be replaced in a finished roll (a borrowed trait, how closely a net is woven, enough hanging roots or leaves): there, other seeds are tried until one fits.
 'use strict';
 const Recipes = (() => {
@@ -30,7 +30,7 @@ const Recipes = (() => {
     sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['none', 'one', 'few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
     roots: { name: 'Roots', values: { ...RootGen.LAYOUTS, breathing: RootGen.AIR.breathing, buttress: RootGen.AIR.buttress } }, rdeep: { name: 'Root depth', values: same(['shallow', 'medium', 'deep']) }, rwide: { name: 'Root width', values: same(['narrow', 'medium', 'wide']) }, rdense: { name: 'Root density', values: same(['sparse', 'normal', 'dense']) },
     hanging: { name: 'Hanging roots', values: { yes: 'yes', none: 'none' } },
-    flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none', one: 'one', few: 'two or three', some: 'some', many: 'many' } }, fsize: { name: 'Flower size', values: same(['tiny', 'medium', 'large', 'huge']) }, flook: { name: 'Flower shape', values: { ...FlowerGen.LOOKS, ...FlowerGen.SIDE } },
+    flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none', one: 'one', few: 'two or three', some: 'some', many: 'many' } }, fsize: { name: 'Flower size', values: same(['tiny', 'medium', 'large', 'huge']) }, flook: { name: 'Flower shape', values: { ...FlowerGen.LOOKS, ...FlowerGen.SIDE } }, glow: { name: 'Glowing flowers', values: { none: 'no', faint: 'faint', medium: 'medium', strong: 'strong' } },
     chue: { name: 'Leaf colour', values: same([...Object.keys(LeafColor.FAMILIES), 'grey']) }, lrule: { name: 'Leaf colour rule', values: { any: 'any', same: 'Same hue', near: 'Close', ...FlowerGen.RULES } }, cstrength: { name: 'Leaf colour strength', values: LeafColor.STRENGTH }, cpair: { name: 'Leaf colour pair', values: LeafColor.PAIRS },
     shue: { name: 'Stem colour', values: { leaves: 'as the leaves', ...same([...Object.keys(LeafColor.FAMILIES), 'grey']) } }, frule: { name: 'Flower colour rule', values: { any: 'any', same: 'Same hue', near: 'Close', ...FlowerGen.RULES } }, urule: { name: 'Fruit colour rule', values: { any: 'any', same: 'Same hue', near: 'Close', ...FlowerGen.RULES } }, fhue: { name: 'Flower colour', values: same([...Object.keys(LeafColor.FAMILIES), 'white']) }, fruits: { name: 'Fruit', values: { yes: 'yes', none: 'none', one: 'one', few: 'two or three', some: 'some', many: 'many' } }, usize: { name: 'Fruit size', values: same(['small', 'middle', 'big', 'huge']) }, ulook: { name: 'Fruit shape', values: FruitGen.FORMS }, uhue: { name: 'Fruit colour', values: same(Object.keys(LeafColor.FAMILIES)) },
   };
@@ -167,6 +167,12 @@ const Recipes = (() => {
     if (made.size && f.hold === 'down' && Math.max(...FlowerPlan.members(q, 0).map(m => m.y)) + 1.9 * q.R > GROUND) { fixed.look = f.look; fixed.hold = 'side'; design(); }      // too big to hang: it would reach into the soil
   }
 
+  // flowers that give off light (../shared/glow.js), from the recipe or by chance. A rule reaches climates where it never comes by chance: there the odds only say which strength
+  function glow(p, keep, W, R) {
+    if (p.fplan.none) return; const odds = W ? Chance.glow(p.gen) : { none: 1 }, all = Object.keys(SETTINGS.glow.values), OWN = { faint: 2e-6, medium: 3e-6, strong: 1e-6 };
+    const kind = keep('glow', W ? weighed(all, v => odds[v], R('glow:own')) : 'none', all, v => Math.max(odds[v] || 0, OWN[v] || 0)); if (kind !== 'none') p.glow = kind;
+  }
+
   // ---- the recipe's fruit. It grows where flowers were, so a recipe that wants more fruit than there are flowers gets more flowers, unless it has a rule against them
   const UCOUNT = { one: [1, 1], few: [2, 3], some: [5, 11], many: [14, 30] }, UHUGE = [11, 16], NEEDS = { yes: ['yes'], one: ['yes'], few: ['few', 'some', 'many'], some: ['some', 'many'], many: ['many'] };
   // by how many flowers a plant has: how often one, two or three, some or many of them become fruit (500 plants, measured 2026-12-30)
@@ -277,7 +283,7 @@ const Recipes = (() => {
     p.plan = habit === free.habit ? free : LeafPlan.plan(p, p.gen, p.lg, { one, full, habit, size: rules.leaf ? size : undefined });
 
     if (bare) p.plan.leaves = [];      // soft branches on a woody stem grow leaves of their own accord
-    flowers(p, keep, rules, W, R);
+    flowers(p, keep, rules, W, R); glow(p, keep, W, R);
     fruit(p, keep, rules, W, R);
     // stems held in for good (../shared/shut.js), last, since everything on them moves along.
     const shut = special('shut'); if (shut !== 'none') Shut.put(p, shut);

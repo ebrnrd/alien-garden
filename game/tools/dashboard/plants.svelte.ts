@@ -56,6 +56,11 @@ export function grow({ climate, hue, rules, seed, taste = store.generator, wante
 export function draw(canvas: HTMLCanvasElement, shape: GrownShape, px: number, at = stage.now): View {
   const view = PlantView.create(canvas as unknown as OffscreenCanvas, shape, shape.plan, { px, rows: CH });
   view.fruit = at === 'fruit' ? 1 : 0;
+  // Light needs darkness around it: these stand before the sky of a case without light
+  const glows = !!shape.glow && at === 'flower';
+  view.clear = glows;
+  view.dark = 1;
+  canvas.style.background = glows ? '#7f7575' : '';
   FlowerPlan.attach(view, shape.fplan, shape.flower, { fruit: shape.uplan });
   PlantView.paint(view);
   return view;

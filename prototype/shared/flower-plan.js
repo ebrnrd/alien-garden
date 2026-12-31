@@ -170,7 +170,7 @@ const FlowerPlan = (() => {
 
   // C: from PlantView.create. q: the plan. f: the flower (FlowerGen.roll). opts.edge: as FlowerRender.bake; opts.fruit: from FruitPlan.roll.
   // C.fruit, 0..1: how far fruiting has come once the plant is grown (0: in flower, 1: ripe)
-  function attach(C, q, f, opts) { flowersOn(C, q, f, opts); if (C.p.lg.float) Floats.attach(C); }      // floats pull at the stems together with the fruit, so they come after it
+  function attach(C, q, f, opts) { flowersOn(C, q, f, opts); if (C.p.glow && q && !q.none && f && typeof Glow !== 'undefined') Glow.attach(C, f); if (C.p.lg.float) Floats.attach(C); }      // floats pull at the stems together with the fruit, so they come after it
   function flowersOn(C, q, f, opts = {}) {
     const p = C.p, FR = FlowerRender, FM = FlowerMove;
     if (!q || q.none || !f) { C.bloom = () => {}; C.onBrush = C.onStep = null; return; }
@@ -268,7 +268,7 @@ const FlowerPlan = (() => {
           // while many flowers open at once some keep their last picture for a frame or two; open ones are always right
           if (!made.has(key)) { if (m.v && open < 1 && spent > 5) stale = true; else { const T0 = performance.now(); made.set(key, FR.bake(f, R, { open, bud, full: m.R, spin: f.spin + spin * qq, angle: Math.round(angle / qq) * qq, flip, edge: opts.edge || 'full' })); spent += performance.now() - T0; } }
           const v = m.v = made.get(key) || m.v, id = ids && ids.push({ kind: 'flower', f, open, bud, spin: f.spin + (f.view === 'side' ? 0 : m.own * 6.283), inks: I });
-          FR.draw(px, W, H, v, fx + ox, fy + oy, id ? { dark: id, dark2: id, darkHeart: id, main: id, second: id, heart: id, line: id, green: [id, id] } : I);
+          (C.shine && !id ? C.shine : FR.draw)(px, W, H, v, fx + ox, fy + oy, id ? { dark: id, dark2: id, darkHeart: id, main: id, second: id, heart: id, line: id, green: [id, id] } : I);
           m.at = [fx, fy, pa, fx + ox + v.cx, fy + oy + v.cy, Math.max(v.bw, v.bh) / 2];
             }
             if (fr && life > 0.12) drawFruit(px, W, H, m, fr, fx, fy, pa0, life, ids);
