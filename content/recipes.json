@@ -985,7 +985,7 @@
       "id": "6ed9ce42"
     },
     {
-      "name": "Hibernation",
+      "name": "Hibernator",
       "idea": "Plants with lots of small leaves and a big storage underground",
       "labels": [
         "nights"
@@ -1136,6 +1136,83 @@
       },
       "on": true,
       "id": "609d11ad"
+    },
+    {
+      "name": "Own Shade",
+      "idea": "A big leaf protects the plant from the constant sunlight",
+      "labels": [
+        "suns"
+      ],
+      "with": [],
+      "without": [],
+      "when": {
+        "light": [
+          "bright",
+          "blazing"
+        ]
+      },
+      "rules": {
+        "body": {
+          "mode": "more",
+          "values": [
+            "tree",
+            "palm-like",
+            "woody spring",
+            "soft spring",
+            "column"
+          ],
+          "also": [
+            {
+              "mode": "never",
+              "values": [
+                "leaf rosette"
+              ]
+            }
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single",
+            "pair",
+            "trio"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "disc",
+            "oval"
+          ]
+        },
+        "edge": {
+          "mode": "always",
+          "values": [
+            "smooth",
+            "wavy"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        },
+        "tip": {
+          "mode": "always",
+          "values": [
+            "plain"
+          ]
+        }
+      },
+      "on": true,
+      "id": "062fa49d"
     }
   ]
 }
