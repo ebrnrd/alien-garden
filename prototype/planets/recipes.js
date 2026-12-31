@@ -5,7 +5,7 @@
 // A rule is { mode, values }: always = only these; mostly = these, except about one plant in seven; never = anything but these. No rule: chance, as today.
 // The generator rolls the plant first, exactly as it does today. A roll that breaks a rule is replaced by one of the allowed values, everything else stays.
 // So a change to one rule changes only that part of the plants on the page. Nothing in ../shared is changed by this.
-// planet.weigh (the recipe tool, game/tools/recipes): the climate has a say in what a rule leaves open. Among several allowed values the likelier ones win more often,
+// planet.weigh (the dashboard, game/tools/dashboard): the climate has a say in what a rule leaves open. Among several allowed values the likelier ones win more often,
 // and two more modes work: more and less, which make values likelier or rarer than the climate alone would. Without it every plant stays exactly as it was before.
 // With planet.weigh, coats, turned plants, shut stems and floats also come by chance (../shared/chance.js).
 // Some things can't be replaced in a finished roll (a borrowed trait, how closely a net is woven, enough hanging roots or leaves): there, other seeds are tried until one fits.

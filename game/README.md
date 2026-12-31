@@ -15,8 +15,8 @@ Needs [Node](https://nodejs.org). In this folder:
 | `npm run check:design` | Looks for colours, sizes and times that don't come from the design, and for components missing in the gallery |
 | `npm run build` | Makes the finished files, in `dist/`. `npm run preview` shows them |
 
-## The recipe tool
-http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the recipes of plants, making planet labels, choosing the names of stars, planets and plants, changing and keeping single stars before the ship gets there, and trying recipes and labels on random planets. It saves by itself to `recipes.json`, `labels.json`, `names.json`, `stars.json` and `coming.json` in `../content/`; commit those files like code. The game takes its plants and planets from them: each star keeps a copy of the recipes when the ship sets off for it, so changes to recipes only show at later stars ("For testing": to the departure, or start again). A label's name and look change everywhere. The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
+## The dashboard
+http://localhost:5173/dashboard.html, while `npm run dev` runs. For writing the recipes of plants, making planet labels, choosing the names of stars, planets and plants, changing and keeping single stars before the ship gets there, and trying recipes and labels on random planets. It saves by itself to `recipes.json`, `labels.json`, `names.json`, `stars.json` and `coming.json` in `../content/`; commit those files like code. The game takes its plants and planets from them: each star keeps a copy of the recipes when the ship sets off for it, so changes to recipes only show at later stars ("For testing": to the departure, or start again). A label's name and look change everywhere. The tool is never part of the finished files, and doesn't follow the game's design. Explained in `../docs/game_design.md`, "How it fits together".
 
 ## Where things are
 | Folder | |
@@ -27,8 +27,8 @@ http://localhost:5173/recipes.html, while `npm run dev` runs. For writing the re
 | `src/app/` | The game's pages. The laboratory (`laboratory/`), the system (`system/`), the catalogue (`catalogue/`), the diary (`diary/`), the garden (`garden/`), completing a plant with its name (`finish/`), the care guide (`guide/`), signing in and the player's menu (`account/`), and the trays |
 | `src/game/` | What the player has (`game.svelte.ts`), how the plants live (`life.svelte.ts`), the settings, stars and planets (`planets.ts`, made by `stars.ts` with the rules in `making.ts` and names from `naming.ts`), the ship's journey (`journey.ts`), what everybody knows about the plants (`catalogue.svelte.ts`), the player's own plants (`diary.svelte.ts`), names and votes (`names.svelte.ts`) |
 | `src/engine/` | The door to the code that draws plants, stars and planets; the sky and the climate on the glass (`sky.ts`, `climate.ts`) |
-| `scripts/` | Tools for building and checking, and what lets the recipe tool save and the game read the recipes (`content-plugin.ts`) |
-| `tools/recipes/` | The recipe tool |
+| `scripts/` | Tools for building and checking, and what lets the dashboard save and the game read the recipes (`content-plugin.ts`) |
+| `tools/dashboard/` | The dashboard |
 
 ## The plants
 The code that draws and grows them still lives in `../prototype/shared`, because the slow test runs on it. `scripts/engine-plugin.ts` joins those files into one module, without changing them, except that it gives plants more room at their sides. It does the same with the stars and planets from `../prototype/planet-style`, and gives them the labels of `../content/labels.json`. So there is only one version of the plants, and a change there also shows here. **Don't move or rename those files** without changing the list in that script.

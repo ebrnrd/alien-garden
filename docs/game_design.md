@@ -121,7 +121,7 @@ A recap from 2026-12-24. The user corrected the parts they disagreed with; those
 
 - Up close, a planet shows it as "Difficulty 3 of 5". On the map it isn't shown.
 - Simulated players' plants still die more often on harder planets, as before.
-- All these numbers can be changed on the Numbers page of the recipe tool since 2026-12-30.
+- All these numbers can be changed on the Numbers page of the dashboard since 2026-12-30.
 - About 2 in 5 plants are one level easier or harder than their planet, so its number is an average.
 - The habitat still decides which sliders, but no longer how many ("Tolerance" in [[plant_generation]]).
 - Set from the planet's facts and never corrected, about 1 in 5 plants of level 5 slowly weaken, and none of level 1 (simulated).
@@ -308,14 +308,14 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - What makes a body what it is can't be overridden; the tool should say so.
 - A recipe changes looks, never care.
 
-**The recipe tool, step 1** (built 2026-12-29, awaits verdict): `npm run dev` in `game/`, then http://localhost:5173/recipes.html. Code in `game/tools/recipes`.
+**The dashboard, step 1** (built 2026-12-29, awaits verdict): `npm run dev` in `game/`, then http://localhost:5173/dashboard.html. Code in `game/tools/dashboard`.
 - **Recipes:** where a recipe grows (labels, only with, never with, climate) and what it fixes. Its plants stand in up to four climates; plants below each other share a seed, so what differs is the climate.
 - **Planets:** random planets by rule, twelve plants each, with the recipe each one follows (can be hidden). Extreme climates are likelier than for plants, so that planets differ.
 - Every change is saved to `content/recipes.json`, which belongs into git. If something else changed the file meanwhile, the tool says so and doesn't overwrite it.
 - The thirteen recipes were moved in: rain and fog under their label, Anchor and Creeper under Extreme winds, Kite, Streamer and Bridge under Low gravity, only together with Extreme winds.
 - The game uses the file since 2026-12-30 (below). `prototype/planets` stays as it was, with its own copy of the recipes.
 - A nudge makes a value about four times likelier or rarer. Where the generator's odds aren't known (such as how many leaves, the colours of stems, flowers and fruit), three in ten of the other plants change instead.
-- **Settings corrected** (2026-12-29): the user found "none" under Leaf size instead of How many leaves; all 34 were checked and measured. No leaves is now one of "How many leaves"; "Leans" is "Leaves blown", under Leaves; several names are clearer. The tool only offers what works with the chosen body and leaves, and says why the rest doesn't. What each body ignores was measured by growing plants and stands in `game/tools/recipes/settings.ts`: **measure again when a body is added or changed.**
+- **Settings corrected** (2026-12-29): the user found "none" under Leaf size instead of How many leaves; all 34 were checked and measured. No leaves is now one of "How many leaves"; "Leans" is "Leaves blown", under Leaves; several names are clearer. The tool only offers what works with the chosen body and leaves, and says why the rest doesn't. What each body ignores was measured by growing plants and stands in `game/tools/dashboard/settings.ts`: **measure again when a body is added or changed.**
 - Bodies with a bulb keep it whatever the root setting; disc, fan and star make the leaf one blade; "few" or "many" leaves also gives leaves to bodies that usually have none.
 - Left as it is: twiner, tendril and root climber grow the same stems.
 - Seen while testing: about 8 % of the planets have no recipe that fits, all with Low gravity alone. Net leaves so much open that a frigid climate can make it unrecognisable.
@@ -343,7 +343,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
 - **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Without a recipe about 1 plant in 20 has one ("By chance", below). A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
 - **Shut stems** (approved and built 2026-12-30): "How the stems stand", under Body and stems: open, closed together or curled up. Without a recipe about 1 plant in 30 has it ("By chance", below).
-- **Shared recipes** (last part of step 2; how they work was decided by the user on 2026-12-30 after the test page `prototype/shared-traits/`; built and approved the same day). In the recipe tool and the game.
+- **Shared recipes** (last part of step 2; how they work was decided by the user on 2026-12-30 after the test page `prototype/shared-traits/`; built and approved the same day). In the dashboard and the game.
   - A recipe can be switched to "Shared: for all plants of a planet". It belongs to labels and has conditions like any other, but every plant of the planet gets it, also those without a recipe.
   - **A planet has one shared recipe at most** (user). Each has a chance of its own, and what is left over is the chance of none (user): with 40 and 20 %, four planets in ten have none. If they add up to more than 100 %, all get less in proportion and there is always one. So 100 % is only certain while no other shared recipe fits the planet; the tool says on how many planets it really ends up.
   - From several values the planet draws one, for all its plants. "Never" and "less likely" stay as they are.
@@ -421,19 +421,19 @@ The generator itself is unchanged. It rolls a plant as always, and the page repl
 Discussed 2026-12-30. All its pages are built and await the user's verdict.
 
 **Decided**
-- One dashboard to control the content of the game; the recipe tool is part of it (user).
+- One dashboard to control the content of the game (user). It grew out of the recipe tool and took the name "dashboard" on 2026-12-31.
 - It must be possible to add new planet labels there (user).
 - Planets are still made by rule, but the user can step in on single stars that are still to come.
 
 **Suggested**
-- The recipe tool gets more pages, instead of a new program.
+- The first tool, for recipes only, gets more pages, instead of a new program.
 - Pages: Labels, Names (stars, planets, words for plants), Stars (types), Coming up (the next stars as the game would make them), Texts, Numbers. Order: Labels, Names, Coming up, then the rest. The tabs, by the user (2026-12-30): Stars, Planet Labels, Recipes, Planets, Names, Coming up. Numbers and Texts were added after them.
 - A label can be switched off, not deleted, because recipes and saved stars refer to it. A new label combines looks that exist; a new kind of ground or cloud has to be drawn first.
 - Stepping in: make a star or one planet again, or set its labels, climate or name by hand. Only what was changed is saved; the rest stays by rule. Not possible once the ship has arrived.
 - **All games have the same stars** (built 2026-12-30): they follow from `seed` in `content/stars.json`, and another number gives a whole new list. The simulated players still differ from game to game. For testing, the game's menu has "Start again with other stars". Beginning at star 3 is only for testing, so there is something to find already (`FIRST` in `game.svelte.ts`). **The real game begins at star 1** (user, 2026-12-30), with one calendar shared by all players, which comes with the server.
 - A star nobody touched can still change until the ship arrives, when recipes or labels change. "Keep it like this" would fix it.
 
-**The Planet Labels page** (built 2026-12-30, awaits verdict; in the recipe tool, `game/tools/recipes`)
+**The Planet Labels page** (built 2026-12-30, awaits verdict; in the dashboard, `game/tools/dashboard`)
 - The labels are in `content/labels.json`. The game, its planet pictures and the tool all read them there. Moving them changed no planet: 12,000 looks compared. The prototype pages keep their own older set in `rules.js`.
 - A label has a name, a group, the climate it allows, labels it can't share a planet with, and how it shows. What isn't settled is left to the climate and to chance.
 - Six planets that have only this label show what it brings, in pictures and in words.
@@ -561,7 +561,7 @@ How it works:
 - Everything moves slowly: the surface turns and changes, flames lick, loops rise and tear.
 - Not in the wireframe yet. There, long borders come close to the first planet.
 
-**New borders for the stars.** Approved and in the game and the recipe tool 2026-12-30.
+**New borders for the stars.** Approved and in the game and the dashboard 2026-12-30.
 - The user found classic sun, fine rays, petals and beads too fake. The new ones should be more lifelike: they don't have to exist, but should be believable.
 - Chosen from eight: streamers, jets, plumes, bubbles, clumps, falling gas. Turned down: arches and needles.
 - What makes them believable: nothing repeats at an even distance, sizes differ a lot, some of the edge stays calm, and things rise, tear and fade.
@@ -569,22 +569,22 @@ How it works:
 # New features for the generator
 **Decided** (user, 2026-12-30)
 - The first version gets the first six features of the list below: Hidden looks, Coat, Turned one way, Dead parts, Shut, Floats. The other nine are not in it.
-- **The user approves each one before it goes into the actual generator.** Very important to them. Until then a feature lives on a test page of its own, and nothing in `prototype/shared`, `prototype/planets/recipes.js`, the recipe tool or the game uses it.
+- **The user approves each one before it goes into the actual generator.** Very important to them. Until then a feature lives on a test page of its own, and nothing in `prototype/shared`, `prototype/planets/recipes.js`, the dashboard or the game uses it.
 
 | Feature | State |
 |---|---|
-| Hidden looks | approved 2026-12-30 (nine of ten), in the generator and the recipe tool |
+| Hidden looks | approved 2026-12-30 (nine of ten), in the generator and the dashboard |
 | Coat | **approved and in the generator** 2026-12-30: wool, hairs, crystals, crust |
-| Turned one way | approved 2026-12-30, in the generator and the recipe tool |
+| Turned one way | approved 2026-12-30, in the generator and the dashboard |
 | Dead parts | skipped for now (user, 2026-12-30) |
 | Shut | **approved and in the generator** 2026-12-30: closed together, curled up |
-| Floats | approved 2026-12-30, in the generator and the recipe tool |
+| Floats | approved 2026-12-30, in the generator and the dashboard |
 
 **Coat: the user's verdict on the first draft** (2026-12-30)
 - **Decided:** on the stems only, in general. Dust is out for now: hard to read, and easily mistaken for a problem of the plant. It was meant for Permanent dust clouds, Constant sandstorms and Volcanic with frequent ashfall.
 - Wool: liked very much; should feel soft to the touch. Hairs: loved; shorter, a different length on each plant, and they should react to the cursor. Crystals: fine, but too many, too big on thin stems, and they flickered. Crust: not liked, too close to crystals and cluttered.
 
-**Floats, as approved by the user** (2026-12-30, page `prototype/floats/`). In the generator and the recipe tool. See-through bladders full of gas, a leaf type and nothing else: a plant has either leaves or floats.
+**Floats, as approved by the user** (2026-12-30, page `prototype/floats/`). In the generator and the dashboard. See-through bladders full of gas, a leaf type and nothing else: a plant has either leaves or floats.
 - Look (user): see-through skin only, no curved highlight, 12 smooth rounded shapes, four skins (plain, ribs, rings, specks). One shape and one skin per plant.
 - They take the place, size and two colours of the leaves, and grow, move, wilt, show signs of trouble, fall and die like them.
 - They always stand upright, to suggest that they float (user), and thin branches rise a little, the opposite of fruit.
@@ -602,14 +602,14 @@ How it works:
 - A recipe's rules win: if it gives a plant one of the four, chance adds no other. "More likely" and "less likely" work from the climate's own odds.
 - It holds for every plant on a planet made by rule, those in a test game too, so some of them look different now. Before release, existing plants needn't be protected if that makes things more complicated (user).
 
-**Hidden looks, as approved by the user** (2026-12-30, page `prototype/hidden/`). In the generator and the recipe tool. Looks plants already have by chance, that a recipe can now ask for. Nothing new is drawn.
+**Hidden looks, as approved by the user** (2026-12-30, page `prototype/hidden/`). In the generator and the dashboard. Looks plants already have by chance, that a recipe can now ask for. Nothing new is drawn.
 - Nine settings: stem surface, stem outline, rhythm of growth (under "Body and stems"); kind of leaf pattern, how leaves bend, fleshy leaf shape (under "Leaves"); where flowers sit; fruit skin, how the fruit opens.
 - **Left out by the user:** how fleshy leaves are formed. Only the shading changed.
 - Unlike coats, shut stems, turning and floats, plants without a rule still get these by chance, exactly as before.
 - Limits, all said in the tool: clusters, wings, cages and lumpy fruit are always smooth; only simple fruits open; not every body has every place for flowers; a rhythm only shows while the plant grows. A recipe that must have a skin or an opening gets a fruit shape that can have it, unless it fixes the shape.
 - Stem surface and outline show best on thick stems.
 
-**Turned one way, as approved by the user** (2026-12-30, page `prototype/turned/`). In the generator and the recipe tool. It changes only the angle of the leaves and the angle at which the branches point; the trunk and the main stems never move (user). For good, not a movement. Four ways:
+**Turned one way, as approved by the user** (2026-12-30, page `prototype/turned/`). In the generator and the dashboard. It changes only the angle of the leaves and the angle at which the branches point; the trunk and the main stems never move (user). For good, not a movement. Four ways:
 - To one side: branches and leaves point left or right, as if blown by a wind. Up: a narrow, upright crown. Down: the branches weep outwards.
 - Toward the light (asked for by the user): the upper left corner, where the light of the case comes from. Every leaf and branch aims at that one spot, so the angle follows from where it sits: low leaves point steeply up, high ones more to the side.
 - The planet decides left or right, from its climate and main colour, so all its plants agree. It isn't shown or set anywhere yet; labels may decide it later.
@@ -655,7 +655,7 @@ All 40 labels gone through on 2026-12-30 (Claude), replacing a first list of eig
 
 - New features should show in the outline first. Patterns and colours alone don't make a planet recognisable.
 - They should only appear when a recipe asks for them. Then plants that exist stay as they are, without versions of the generator.
-- Not for the generator: traits shared by a whole planet (one flower for all, one direction of the sun or wind). They are shared recipes now, in the recipe tool.
+- Not for the generator: traits shared by a whole planet (one flower for all, one direction of the sun or wind). They are shared recipes now, in the dashboard.
 
 **Label by label.** "Works now": can recipes make plants that fit it with what exists?
 

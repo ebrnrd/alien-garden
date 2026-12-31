@@ -121,7 +121,7 @@ declare module 'virtual:engine' {
     freed(shape: GrownShape, again: () => GrownShape): GrownShape;
   };
 
-  // ---- for the recipe tool (tools/recipes)
+  // ---- for the dashboard (tools/dashboard)
   /** always, never and mostly: only (or anything but) these values. more, less: likelier or rarer than the climate makes them */
   export type Mode = 'always' | 'never' | 'mostly' | 'more' | 'less';
   export interface Rule {

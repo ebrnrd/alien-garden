@@ -1,4 +1,4 @@
-// Planets made by rule, and which plants grow there. The game and the recipe tool (tools/recipes) share these rules.
+// Planets made by rule, and which plants grow there. The game and the dashboard (tools/dashboard) share these rules.
 //   roll(seed, pool): a climate and labels;  fits(recipe, place);  recipeOf(planet, i): what the plant with this number follows
 //   sharedOf(content, place, seed): what all plants of a planet have in common;  together(shared, own): the rules a plant follows in the end
 import { PlantGen, type Rule } from 'virtual:engine';

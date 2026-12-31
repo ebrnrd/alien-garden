@@ -20,7 +20,7 @@ const Chance = (() => {
     shut: { together: [1, {}], curled: [1, {}] },
     floats: Object.fromEntries(Object.keys(Floats.SHAPES).map(k => [k, [1, {}]])),
   };
-  // bodies that can't have them (measured for the recipe tool)
+  // bodies that can't have them (measured for the dashboard)
   const NOT = { coat: ['leaf rosette'], turned: [], floats: [], shut: ['stilt', 'ladder', 'globe', 'pads', 'balloon stack', 'leaf rosette'] };
   // what the climates and bodies come to on average, so that ODDS stay true over all plants. Measured with average()
   const MEAN = { coat: 0.511, turned: 1.141, shut: 0.957, floats: 0.854 };

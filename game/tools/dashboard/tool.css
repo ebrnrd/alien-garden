@@ -1,4 +1,4 @@
-/* The recipe tool is for working, not part of the game, so it doesn't follow the game's design */
+/* The dashboard is for working, not part of the game, so it doesn't follow the game's design */
 * { box-sizing: border-box; }
 body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #111; background: #f4f4f2; }
 button, select, input, textarea { font: inherit; color: inherit; }

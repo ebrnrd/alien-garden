@@ -1,4 +1,4 @@
-// The numbers that shape how the game feels, in content/numbers.json. The recipe tool changes them (its page Numbers).
+// The numbers that shape how the game feels, in content/numbers.json. The dashboard changes them (its page Numbers).
 // The rules of plants and of the shared world are in ../../prototype, which stays as it is: scripts/engine-plugin.ts puts these numbers in their place.
 export interface Numbers {
   /** Days, only travel is in hours. stay: at a star; travel: to the next one; vote: on a plant's name */

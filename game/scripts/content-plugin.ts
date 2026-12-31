@@ -1,4 +1,4 @@
-// Lets the recipe tool (tools/recipes) read and write the files in content/. Only while the game is being developed: nothing of this is in the finished files.
+// Lets the dashboard (tools/dashboard) read and write the files in content/. Only while the game is being developed: nothing of this is in the finished files.
 //   GET  /content/recipes.json   the file. The header 'etag' says which version it is
 //   PUT  /content/recipes.json   replaces it, if 'if-match' still names the version that is there. Otherwise 412: something else changed it meanwhile
 // The game itself imports the recipes, names, rules for stars, choices for single ones, numbers and texts as 'virtual:content'. The labels are part of 'virtual:heavens' and the numbers of 'virtual:engine' too (engine-plugin.ts), in the finished files too.

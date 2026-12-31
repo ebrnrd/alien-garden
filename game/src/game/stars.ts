@@ -1,5 +1,5 @@
 // How the stars of the game are made: their planets and names, by rule, and what the author chose for single stars (content/coming.json).
-// The game asks when the ship arrives and saves the answer. The recipe tool (tools/recipes) shows the same stars before that.
+// The game asks when the ship arrives and saves the answer. The dashboard (tools/dashboard) shows the same stars before that.
 //   planetsOf(source, 5): its planets, from the nearest to its star to the furthest
 //   nameStars(source, 5, done): the names of all stars up to this one
 //   sunOf(source, 5): the star itself: its kind, its brightness and what it looks like
