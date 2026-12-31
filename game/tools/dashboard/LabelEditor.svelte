@@ -81,7 +81,7 @@
       <select value={label.in} onchange={(e) => { const group = e.currentTarget.value; change('group', (l) => (l.in = group)); }}>{#each Object.entries(GROUPS) as [name, group] (group)}<option value={group}>{name}</option>{/each}</select>
     </label>
     <div class="actions">
-      <button data-tip="Opens the Planets page and shows only planets that have this label, together with other labels it can meet and with the plants that grow there." onclick={() => planets(id)}>Show it on planets with plants</button>
+      <button data-tip="Opens the page Planet Preview and shows only planets that have this label, together with other labels it can meet and with the plants that grow there." onclick={() => planets(id)}>Show it on planets with plants</button>
       <span data-tip={naming.length || stars.length ? 'Recipes or stars need this label, so it can\'t be deleted. Switch it off instead, or take it out there first.' : 'Removes this label for good. Undo brings it back while the tool stays open.'}><button disabled={!!(naming.length || stars.length)} onclick={remove}>Delete</button></span>
     </div>
     {#if naming.length}<p class="note">It can't be deleted while recipes name it: {naming.map((r) => r.name || 'Without a name').join(', ')}.</p>{/if}

@@ -286,7 +286,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
 - **The goal now is the system, not the first planets:** how it all works, and how the user makes the game's content with it. Labels are only test cases for now.
 - **The climate keeps nudging the plants by itself,** as the generator already does. It adds emergence and leaves less to write in each recipe. Temperature and the like are scales, unlike labels such as "Low gravity".
 - **A recipe beats the climate:** it can override whatever the generator decides.
-- **About two plants in three follow a recipe,** the others only the climate. A starting point, to be adjustable in the tool. The old stars of the game had five in six.
+- **About two plants in three follow a recipe,** the others only the climate. A starting point, set at the top of the dashboard's Recipes page. The old stars of the game had five in six.
 
 **Suggested** 2026-12-29
 - Labels bring recipes, the climate brings nudges. Whatever a recipe leaves open is chosen by the climate. Where a recipe allows several values, the climate weighs those too. The old stars chose evenly; the tool and new stars weigh (`weigh` in `recipes.js`).
@@ -351,7 +351,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - A label that only has a shared recipe can turn up on planets too.
   - Looks only, never care. The game doesn't say what is shared.
   - Best kept to one or two settings. The recipe and the values drawn are saved with the star; stars made before have none.
-  - The tool: the Recipes page shows four planets with what each drew, the Planets page the picked one with all chances and both kinds of recipes together. The test page is older and still gives every planet of a label its trait.
+  - The tool: the Recipes page shows four planets with what each drew, the page Planet Preview (called Planets until 2026-12-31) the picked one with all chances and both kinds of recipes together. The test page is older and still gives every planet of a label its trait.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
 - **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.

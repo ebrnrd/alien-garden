@@ -66,7 +66,7 @@
   <button aria-pressed={view === 'labels'} data-tip="What planets are like: their labels, climate and looks." onclick={() => { if (view === 'labels') label = ''; view = 'labels'; }}>Planet Labels</button>
   <button aria-pressed={view === 'generator'} data-tip="How often each body, stem, leaf, colour, flower, fruit and root comes, on plants without a recipe." onclick={() => (view = 'generator')}>Plants Generator</button>
   <button aria-pressed={view === 'recipes'} data-tip="How plants live: what they look like, and on which planets." onclick={() => (view = 'recipes')}>Recipes</button>
-  <button aria-pressed={view === 'planets'} data-tip="Planets as the game makes them, with their plants." onclick={() => (view = 'planets')}>Planets</button>
+  <button aria-pressed={view === 'planets'} data-tip="Planets as the game makes them, with their plants." onclick={() => (view = 'planets')}>Planet Preview</button>
   <button aria-pressed={view === 'names'} data-tip="What stars and planets are called, and the words players name plants with." onclick={() => (view = 'names')}>Names</button>
   <button aria-pressed={view === 'coming'} data-tip="The stars of the game in their order. Here you can change single ones." onclick={() => (view = 'coming')}>Coming up</button>
   <button aria-pressed={view === 'numbers'} data-tip="How the game feels: how long things take, how picky plants are, what the grades ask for." onclick={() => (view = 'numbers')}>Numbers</button>

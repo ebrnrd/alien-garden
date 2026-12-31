@@ -71,11 +71,6 @@
     <label data-tip="Also shows planets with labels that are switched off, which the game doesn't give out."><input type="checkbox" bind:checked={every} /> Also labels that are off</label>
   </aside>
   <section aria-label="Plants of this planet">
-    <label class="share" data-tip="The other plants are left to the climate alone. This counts for the whole game, not only for this planet.">
-      <strong>Plants that follow a recipe: {Math.round(store.content.share * 100)}%</strong>
-      <input type="range" min="0" max="1" step="0.01" value={store.content.share} oninput={(e) => { const share = +e.currentTarget.value; store.change('share', (content) => (content.share = share)); }} />
-      <span class="note">On all planets of the game</span>
-    </label>
     <div class="bar">
       <button onclick={() => round++} data-tip="Shows twelve other plants of the same planet.">Other plants</button>
       <label data-tip="Hides the names under the plants, to see whether they fit together without knowing."><input type="checkbox" bind:checked={hidden} /> Hide which recipe they follow</label>
@@ -100,9 +95,6 @@
   ul { margin: 0; padding-left: 18px; }
   dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
   dd { margin: 0; }
-  .share { flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
-  .share strong { min-width: 235px; }
-  .share input { width: 240px; }
   .column { flex-direction: column; align-items: stretch; }
   .plants { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px 10px; }
 </style>

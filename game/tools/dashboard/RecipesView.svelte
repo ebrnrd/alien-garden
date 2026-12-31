@@ -53,6 +53,11 @@
   }
 </script>
 
+<label class="share" data-tip="The other plants are left to the climate alone. This counts for all recipes and all planets, not only for the recipe chosen here.">
+  <strong>Plants that follow a recipe: {Math.round(store.content.share * 100)}%</strong>
+  <input type="range" min="0" max="1" step="0.01" value={store.content.share} oninput={(e) => { const share = +e.currentTarget.value; store.change('share', (content) => (content.share = share)); }} />
+  <span class="note">On all planets of the game</span>
+</label>
 <div class="view">
   <nav aria-label="Recipes">
     <button onclick={add} data-tip="Adds an empty recipe. It starts switched off, so the game doesn't get it before it is finished.">New recipe</button>
@@ -71,7 +76,7 @@
     <section aria-label="Plants of this recipe">
       <div class="top">
         <button onclick={() => round++} data-tip="Grows this recipe again on other planets, from other seeds.">Other plants</button>
-        <span class="note">{recipe.shared === undefined ? 'Each row is a climate this recipe can meet. Plants below each other come from the same seed, so what differs is the climate.' : 'Each row is a planet that picked this recipe. Its plants follow no other recipe here; the Planets page shows both together.'}</span>
+        <span class="note">{recipe.shared === undefined ? 'Each row is a climate this recipe can meet. Plants below each other come from the same seed, so what differs is the climate.' : 'Each row is a planet that picked this recipe. Its plants follow no other recipe here; the page Planet Preview shows both together.'}</span>
       </div>
       {#each climates as { name, labels, climate, hue, rules, says }, i (i)}
         <h2>{name} <span class="note">{Object.values(climate).join(', ')}{labels.length ? `. ${labels.map(nameOf).join(', ')}` : ''}</span>{#if planetly}<span class="planet">Planet: <PlanetColour {hue} /></span>{/if}</h2>
@@ -92,6 +97,9 @@
 
 <style>
   .view { display: grid; grid-template-columns: 180px 340px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .share { flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  .share strong { min-width: 235px; }
+  .share input { width: 240px; }
   nav { display: flex; flex-direction: column; gap: 4px; }
   nav h2 { margin: 10px 0 0; }
   .item { text-align: left; border-color: transparent; }
