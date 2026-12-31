@@ -5,7 +5,6 @@
     "not": [
       "nights",
       "hours",
-      "suns",
       "eclipse",
       "swing"
     ],
@@ -24,30 +23,12 @@
     "in": "light",
     "not": [
       "hours",
-      "suns",
       "eclipse",
       "swing"
     ],
     "look": {
       "spin": 0.2,
       "shade": "wide"
-    }
-  },
-  "suns": {
-    "name": "Two suns",
-    "in": "light",
-    "not": [
-      "eclipse",
-      "swing"
-    ],
-    "climate": {
-      "light": [
-        "bright",
-        "blazing"
-      ]
-    },
-    "look": {
-      "shade": "none"
     }
   },
   "glow": {
