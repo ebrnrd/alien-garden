@@ -632,6 +632,7 @@ How it works:
 **Hidden looks, as approved by the user** (2026-12-30, page `prototype/hidden/`). In the generator and the dashboard. Looks plants already have by chance, that a recipe can now ask for. Nothing new is drawn.
 - Nine settings: stem surface, stem outline, rhythm of growth (under "Body and stems"); kind of leaf pattern, how leaves bend, fleshy leaf shape (under "Leaves"); where flowers sit; fruit skin, how the fruit opens.
 - **Left out by the user:** how fleshy leaves are formed. Only the shading changed.
+- **Added 2026-12-31, asked for by the user:** "Leaf stalk" (under "Leaves"; also on the Plants Generator page): none, short, or very long. Leaves in several parts always have a stalk, so a recipe that wants none gets leaves of one blade. A short stalk that a recipe asks for is never too short to see (at least 15% of the leaf). Without a rule plants are as before.
 - Unlike coats, shut stems, turning and floats, plants without a rule still get these by chance, exactly as before.
 - Limits, all said in the tool: clusters, wings, cages and lumpy fruit are always smooth; only simple fruits open; not every body has every place for flowers; a rhythm only shows while the plant grows. A recipe that must have a skin or an opening gets a fruit shape that can have it, unless it fixes the shape.
 - Stem surface and outline show best on thick stems.

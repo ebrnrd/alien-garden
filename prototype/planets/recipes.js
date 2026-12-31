@@ -28,7 +28,7 @@ const Recipes = (() => {
     leaf: stem('Leaf size', 'leaf'), str: { name: 'Leaf kind', values: LeafShape.STRUCTURES }, outline: { name: 'Leaf outline', values: same(['needle', 'ribbon', 'lance', 'oval', 'wide', 'disc', 'fan', 'star']) },
     tip: { name: 'Leaf tip', values: { plain: 'plain', tail: 'long drip tip', notch: 'notched', fork: 'forked' } }, holes: { name: 'Holes in leaves', values: { none: 'none', slots: 'long slots', scatter: 'scattered', lace: 'lace', window: 'one big hole' } },
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
-    sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['none', 'one', 'few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
+    sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), stalk: { name: 'Leaf stalk', values: LeafShape.STALKS }, amount: { name: 'How many leaves', values: same(['none', 'one', 'few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
     roots: { name: 'Roots', values: { ...RootGen.LAYOUTS, breathing: RootGen.AIR.breathing, buttress: RootGen.AIR.buttress } }, rdeep: { name: 'Root depth', values: same(['shallow', 'medium', 'deep']) }, rwide: { name: 'Root width', values: same(['narrow', 'medium', 'wide']) }, rdense: { name: 'Root density', values: same(['sparse', 'normal', 'dense']) },
     hanging: { name: 'Hanging roots', values: { yes: 'yes', none: 'none' } },
     flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none', one: 'one', few: 'two or three', some: 'some', many: 'many' } }, fsize: { name: 'Flower size', values: same(['tiny', 'medium', 'large', 'huge']) }, flook: { name: 'Flower shape', values: { ...FlowerGen.LOOKS, ...FlowerGen.SIDE } }, glow: { name: 'Glowing flowers', values: { none: 'no', faint: 'faint', medium: 'medium', strong: 'strong' } },
@@ -258,7 +258,7 @@ const Recipes = (() => {
     return g;
   }
   // what a rule fixes by trying, or by taking odds away, has to be possible even where the user never wants it by chance (PlantGen.tune)
-  const TRIED = { str: 'str', outline: 'outline', tip: 'tip', holes: 'holes', edge: 'edge', fat: 'fat', deco: 'leafpattern', pattern: 'leafpattern' };
+  const TRIED = { str: 'str', outline: 'outline', tip: 'tip', holes: 'holes', edge: 'edge', fat: 'fat', stalk: 'stalk', deco: 'leafpattern', pattern: 'leafpattern' };
   const plant = (planet, recipe, seed, paint) => G.aside(Object.keys(TRIED).filter(k => { const r = recipe && recipe.rules[k]; return ruled(r) && !nudges(r); }).map(k => TRIED[k]), () => raise(planet, recipe, seed, paint));
   function raise(planet, recipe, seed, paint) {
     const rules = (recipe && recipe.rules) || {}, R = G.rndOf(seed + ':recipe'), W = !!planet.weigh, keep = (k, rolled, all = Object.keys(SETTINGS[k].values), odds) => hold(rules[k], rolled, all, R, k, W ? odds : undefined), o = { habitat: planet.climate };
@@ -285,9 +285,15 @@ const Recipes = (() => {
     if (rules.outline && !soft.outline && rules.outline.values.length && !(rules.outline.mode === 'mostly' && R('outline:odd') >= OFTEN)) for (const k in SETTINGS.outline.values) if (rules.outline.values.includes(k) === (rules.outline.mode === 'never')) lean[k] = 0;
     // disc, fan and star are whole leaves: if nothing else is allowed, the leaf can't be made of several
     if (W && rules.outline && ['needle', 'ribbon', 'lance', 'oval', 'wide'].every(k => lean[k] === 0)) for (const k in SETTINGS.str.values) if (k !== 'single') lean[k === 'fan' ? 'fan2' : k] = 0;
+    // only leaves of one blade can do without a stalk
+    if (ruled(rules.stalk) && !nudges(rules.stalk) && lean.single !== 0 && !(rules.stalk.mode === 'mostly' && R('stalk:odd') >= OFTEN) && Object.keys(SETTINGS.stalk.values).every(v => rules.stalk.values.includes(v) === (rules.stalk.mode === 'never' ? v !== 'none' : v === 'none'))) for (const k in SETTINGS.str.values) if (k !== 'single') lean[k === 'fan' ? 'fan2' : k] = 0;
     if (rules.tip && !soft.tip) for (const k in SETTINGS.tip.values) if (rules.tip.values.includes(k) === (rules.tip.mode !== 'never')) lean[k === 'fork' ? 'forktip' : k] = (lean[k] ?? 1) * 20;
     if (rules.holes && !nudges(rules.holes)) lean.hole = rules.holes.values.includes('none') === (rules.holes.mode === 'never') ? 40 : 0.02;
-    const leaf = n => dyed(rules, keep, () => { const l = LeafShape.roll(n, { flesh, lean, size }), str = soft.str ? l.str : keep('str', l.str); return str === l.str ? l : LeafShape.roll(n, { flesh, lean, size, str }); }, planet.hue, R);
+    const stalked = (l, n, o) => {      // the leaf with the stalk the recipe asks for; everything else about it stays
+      if (!ruled(rules.stalk)) return l; const one = l.str === 'single', odds = LeafShape.stalks(one, lean), now = LeafShape.stalkOf(l), want = keep('stalk', now, one ? undefined : ['short', 'long'], v => odds[v]);
+      return want !== now || want === 'short' && !nudges(rules.stalk) ? LeafShape.roll(n, { ...o, str: l.str, stalk: want }) : l;
+    };
+    const leaf = n => dyed(rules, keep, () => { const o = { flesh, lean, size }, l = LeafShape.roll(n, o), str = soft.str ? l.str : keep('str', l.str); return stalked(str === l.str ? l : LeafShape.roll(n, { ...o, str }), n, o); }, planet.hue, R);
     let lg = leaf(numb); const seen = (l, k) => k === 'deco' ? (l.d.pat === 'none' ? 'none' : 'some') : l.b[k], right = l => ['tip', 'holes', 'edge', 'deco'].every(k => !rules[k] || soft[k] || keep(k, seen(l, k)) === seen(l, k));
     for (let i = 1, n = numb; i < LEAF_TRIES && !right(lg); i++) { n = h32(seed + ':look' + i) % 1e6; const l = leaf(n); if (right(l)) { lg = l; numb = n; } }
 

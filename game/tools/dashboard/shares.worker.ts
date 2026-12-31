@@ -82,6 +82,7 @@ function look(part: Part, seed: string, g: Genes, count: (what: string, value: s
     spread('leaf', { [g.P.leaf]: 1 - rises, ...(rises && { [up]: rises }) });
     if (g.P.leaf === 'none') return;
     spread('str', { [leaf.str]: own, float: likely.floats });
+    is('stalk', LeafShape.stalkOf(leaf), own);
     is('lflesh', leaf.flesh ? 'fleshy' : 'flat', own);
     is('leafpattern', leaf.d.pat, own);
     const { b } = leaf;

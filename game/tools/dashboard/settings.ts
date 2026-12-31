@@ -19,6 +19,7 @@ const NAMES: Record<string, { name?: string; values?: Record<string, string> }> 
   amount: { values: { one: 'only one', normal: 'as the climate decides' } },
   sway: { name: 'Leaves blown', values: { none: 'hardly' } },
   lflesh: { name: 'Flat or fleshy leaves' },
+  stalk: { values: { none: 'none, right on the stem' } },
   str: { name: 'Leaf structure', values: { single: 'one blade', pair: 'a pair', trio: 'three', feather: 'a feather of leaflets', fan: 'a fan of leaflets', wheel: 'a wheel of leaflets', chain: 'a chain', fork: 'forking strips', feather2: 'a double feather', trio2: 'three times three' } },
   outline: { name: 'Leaf shape', values: { fan: 'fan-shaped blade' } },
   tip: { values: { fork: 'split in two' } },
@@ -43,7 +44,7 @@ export const SETTINGS: Record<string, Setting> = Object.fromEntries(
     { name: NAMES[key]?.name ?? name, values: Object.fromEntries(Object.entries(values).filter(([v]) => !LEFT_OUT[key]?.includes(v)).map(([v, text]) => [v, NAMES[key]?.values?.[v] ?? text.toLowerCase()])) },
   ]),
 );
-const LEAVES = ['amount', 'leaf', 'floats', 'floatskin', 'str', 'outline', 'tip', 'holes', 'edge', 'deco', 'pattern', 'bend', 'lflesh', 'fat', 'langle', 'habit', 'sway'];
+const LEAVES = ['amount', 'leaf', 'floats', 'floatskin', 'str', 'outline', 'tip', 'holes', 'edge', 'deco', 'pattern', 'bend', 'lflesh', 'fat', 'stalk', 'langle', 'habit', 'sway'];
 const FLOWERS = ['flowers', 'fsize', 'flook', 'fspot', 'glow'];
 const FRUIT = ['fruits', 'usize', 'ulook', 'uskin', 'uopen'];
 export const PARTS: Record<string, string[]> = {
@@ -157,7 +158,7 @@ const OFTEN_BARE = ['column', 'candelabra', 'globe', 'pads', 'balloon stack', 's
 const WHOLE = ['disc', 'fan', 'star'];
 const SHAPES = ['outline', 'tip', 'holes', 'edge'];
 // What floats don't have: they are smooth, see-through and always upright
-const NOT_ON_FLOATS = [...SHAPES, 'str', 'deco', 'pattern', 'bend', 'lflesh', 'fat', 'sway'];
+const NOT_ON_FLOATS = [...SHAPES, 'str', 'deco', 'pattern', 'bend', 'lflesh', 'fat', 'stalk', 'sway'];
 // Fruit forms whose skin is always smooth, and those that can't open
 const SMOOTH = ['lumpy', 'cluster', 'winged', 'cage'];
 const CLOSED = [...SMOOTH, 'horn', 'pod', 'beads', 'coil', 'hand', 'head', 'ring', 'stack'];
@@ -306,6 +307,8 @@ export function blocked(key: string, value: string, all: Rules): string {
   if (key === 'ulook' && SMOOTH.includes(value) && !left('uskin', rules).includes('smooth')) return 'always smooth';
   if (key === 'ulook' && CLOSED.includes(value) && !left('uopen', rules).includes('none')) return "can't open";
   if (key === 'outline' && WHOLE.includes(value) && !left('str', rules).includes('single')) return 'only for leaves made of one blade';
+  if (key === 'stalk' && value === 'none' && !left('str', rules).includes('single')) return 'only for leaves made of one blade';
+  if (key === 'str' && value !== 'single' && left('stalk', rules).join() === 'none') return 'only one blade can do without a stalk';
   if (key === 'str' && value !== 'single' && left('outline', rules).every((v) => WHOLE.includes(v))) return 'disc, fan and star are one blade';
   return '';
 }

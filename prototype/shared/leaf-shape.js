@@ -24,6 +24,12 @@ const LeafShape = (() => {
   // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
   const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w);
 
+  // ---- the leaf's stalk: none, short or (now and then) very long. Leaves in several parts always have one.
+  // How likely each is, with the lean and the user's say on it, and which one a leaf has
+  const leant = (p, m = 1) => m === 1 ? p : p * m / (1 - p + p * m), STALKS = { none: 'None', short: 'Short', long: 'Very long' };
+  function stalks(single, lean = {}) { const some = single ? leant(0.55, lean.stalk) : 1, long = leant(0.08, lean.longstalk); return say('stalk', { none: (1 - some) * (1 - long), short: some * (1 - long), long }); }
+  const stalkOf = g => g.stalk === 0 ? 'none' : g.stalk < 0.5 ? 'short' : 'long';
+
   // ---------------------------------------------------------------- the roll
   // opts.lean: multipliers on the odds, from the plant type and stem (leaf-lean.js). Without it every leaf is pure chance.
   // Loud features (cuts, holes, a showy edge, a strange tip…) share a budget, so a leaf has one or two of them, not all.
@@ -40,8 +46,8 @@ const LeafShape = (() => {
     g.b = rollBlade(R, g, single, loud, by, odds);
     g.asym = R('asym') < 0.12 ? R.in('asym2', 0.35, 0.75) * (R('asym3') < 0.5 ? -1 : 1) : R.in('asym2', -0.08, 0.08);     // one half narrower
     g.wob = R('wob') < 0.2 ? R.in('wob2', 0.15, 0.32) : R.in('wob2', 0.03, 0.12);      // no outline is perfectly regular
-    g.stalk = single ? (R('stalk') < 1 - odds(0.55, 'stalk') ? 0 : R.in('stalk2', 0.05, 0.35)) : R.in('stalk2', 0.06, 0.3);
-    if (R('stl') < odds(0.08, 'longstalk')) g.stalk = R.in('stl2', 0.7, g.len > 40 ? 1 : 1.7);      // now and then a very long one
+    const st = stalks(single, lean), stalk = opts.stalk || (R('stl') < st.long / (st.none + st.short + st.long) ? 'long' : R('stalk') < st.none / (st.none + st.short) ? 'none' : 'short');
+    g.stalk = stalk === 'none' ? 0 : stalk === 'long' ? R.in('stl2', 0.7, g.len > 40 ? 1 : 1.7) : opts.stalk ? R.in('stalk2', 0.15, 0.35) : single ? R.in('stalk2', 0.05, 0.35) : R.in('stalk2', 0.06, 0.3);      // a short one that was asked for is never too short to see
     if (!single) g.lay = {
       n: R('ln'), end: R('lend'), alt: R('lalt') < 0.3, angle: R.in('lang', 0.6, 1.5), env: R('lenv'), leaf: R('lleaf'), bend: R('lbend') < 0.4 ? R.in('lb2', -1.3, 1.3) : R.in('lb2', -0.25, 0.25),
       spread: R('lspread'), start: R.in('lstart', 0.05, 0.3),
@@ -267,6 +273,6 @@ const LeafShape = (() => {
     a.push(Deco.describe(g.d));
     return a.filter(Boolean).join(', ');
   }
-  return { keyed, dropLoose, SIZES, STRUCTURES, HOLES, roll, build, simplify, describe, hash };
+  return { keyed, dropLoose, SIZES, STRUCTURES, HOLES, STALKS, stalks, stalkOf, roll, build, simplify, describe, hash };
 })();
 if (typeof module !== 'undefined') module.exports = LeafShape;

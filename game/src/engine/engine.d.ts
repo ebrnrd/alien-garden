@@ -175,6 +175,8 @@ declare module 'virtual:engine' {
   interface Leaf {
     str: string;
     flesh: boolean;
+    /** Its length, as a part of the leaf's */
+    stalk: number;
     b: { out?: string; style?: string; tip: string; edge: string; holes: string; fat?: string };
     v: { lay: string; style: string };
     d: { pat: string };
@@ -182,7 +184,7 @@ declare module 'virtual:engine' {
     c: Pair;
   }
   type Keyed = (key: string) => number;
-  export const LeafShape: { keyed(number: number): Keyed; roll(number: number, options: { flesh: boolean; lean: Record<string, number>; size: string }): Leaf };
+  export const LeafShape: { stalkOf(leaf: Leaf): string; keyed(number: number): Keyed; roll(number: number, options: { flesh: boolean; lean: Record<string, number>; size: string }): Leaf };
   export const LeafVeins: { LAYOUTS: Record<string, string>; STYLES: Record<string, string> };
   type StemLook = { skin: string; form: string; edge: string; c: unknown };
   export const StemRender: { FORMS: Record<string, string>; roll(random: Keyed, main: string, leaf: Pair, ground: string): Record<'woody' | 'herbaceous' | 'fleshy', StemLook> & { main: string } };

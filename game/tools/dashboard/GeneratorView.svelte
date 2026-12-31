@@ -56,6 +56,7 @@
       list('leaf', 'How large they are, or none at all. Bodies that are little without leaves always keep theirs.', undefined, [['none', 'no leaves'], ...Object.entries(SETTINGS.leaf.values)]),
       free('lpn', 'Leaves at one place', 'How many leaves grow from the same place on a stem.', { 1: 'one', 2: 'two', 3: 'three', 6: 'six' }),
       list('langle', 'How leaves stand on their stem.'),
+      list('stalk', 'What holds a leaf on its stem. Leaves in several parts always have one.'),
       list('turned', 'Whether leaves and branches all face the same way.'),
       list('lflesh', 'Some bodies always have fleshy leaves.'),
       list('fat', 'Only on fleshy leaves.'),
