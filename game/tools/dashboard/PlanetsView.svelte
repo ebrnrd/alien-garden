@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { GrownShape } from 'virtual:engine';
   import { Planet, PlanetRules } from 'virtual:heavens';
+  import LabelPicker from './LabelPicker.svelte';
   import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
   import { describe } from './settings.ts';
@@ -8,7 +9,7 @@
   import { queue } from './plants.svelte.ts';
   import { store } from './store.svelte.ts';
 
-  let { number = $bindable(), first = $bindable(), every = $bindable(), edit, open }: { number: number; first: string; every: boolean; edit: (id: string) => void; open: (shape: GrownShape, title: string) => void } = $props();
+  let { number = $bindable(), always = $bindable(), every = $bindable(), edit, open }: { number: number; always: string[]; every: boolean; edit: (id: string) => void; open: (shape: GrownShape, title: string) => void } = $props();
 
   const COUNT = 12;
   const SIZE = 260;
@@ -18,7 +19,10 @@
 
   const used = $derived(labelsOn());
   const pool = $derived(every ? Object.keys(PlanetRules.LABELS) : used);
-  const place = $derived(roll(number, pool, pool.includes(first) ? first : ''));
+  const may = (labels: string[]) => (label: string) => pool.includes(label) && !PlanetRules.clash(labels, label);
+  // Labels can change after they were chosen here. Those that don't go together any more are left out
+  const sure = $derived(always.reduce<string[]>((all, l) => (may(all)(l) ? [...all, l] : all), []));
+  const place = $derived(roll(number, pool, sure));
   // Text, so that a change elsewhere in the recipes doesn't draw the same planet again
   const about = $derived(JSON.stringify({ ...place, number }));
   const look = $derived.by(() => {
@@ -65,9 +69,7 @@
       <ul>{#each fitting as r (r.id)}<li><button class="link" onclick={() => edit(r.id)}>{r.name}</button></li>{:else}<li>None: only the climate decides</li>{/each}</ul>
     {/if}
     <h2>Which planets</h2>
-    <label class="column" data-tip="Every planet here gets this label. Its other labels are left to chance.">Always with
-      <select bind:value={first}><option value="">any label</option>{#each pool as label (label)}<option value={label}>{nameOf(label)}</option>{/each}</select>
-    </label>
+    <LabelPicker title="Always with" chosen={sure} may={may(sure)} tip="Every planet here gets all of these labels. Up to three look best. Only labels that go together with the others can be added. If there are fewer than three, chance can add more." change={(labels) => (always = labels)} />
     <label data-tip="Also shows planets with labels that are switched off, which the game doesn't give out."><input type="checkbox" bind:checked={every} /> Also labels that are off</label>
   </aside>
   <section aria-label="Plants of this planet">
@@ -95,6 +97,5 @@
   ul { margin: 0; padding-left: 18px; }
   dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
   dd { margin: 0; }
-  .column { flex-direction: column; align-items: stretch; }
   .plants { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px 10px; }
 </style>

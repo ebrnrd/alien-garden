@@ -26,8 +26,8 @@
   let star = $state(Math.min(500, Math.max(1, Math.floor(Number(star0)) || 1)));
   /** The part of the game whose texts are open */
   let group = $state(group0 ?? 'title');
-  // Which planets to show: always with this label (or any), and also with labels that are switched off
-  let first = $state('');
+  // Which planets to show: always with these labels (or any), and also with labels that are switched off
+  let always = $state<string[]>([]);
   let every = $state(false);
   let large = $state.raw<{ shape: GrownShape; title: string }>();
   $effect(() => history.replaceState(null, '', `#${view}/${chosen}/${number}/${label}/${star}/${group}`));
@@ -37,7 +37,7 @@
   };
   function planets(label: string) {
     if (!labelsOn().includes(label)) every = true;
-    first = label;
+    always = [label];
     view = 'planets';
   }
   const open = (shape: GrownShape, title: string) => (large = { shape, title });
@@ -97,7 +97,7 @@
     {:else if view === 'texts'}<TextsView bind:group />
     {:else if view === 'stars'}<StarsView />
     {:else if view === 'coming'}<ComingView bind:star {open} {edit} />
-    {:else}<PlanetsView bind:number bind:first bind:every {open} {edit} />{/if}
+    {:else}<PlanetsView bind:number bind:always bind:every {open} {edit} />{/if}
   {:else}
     <p>The files in content/ could not be loaded. Is the game's server running?</p>
   {/if}

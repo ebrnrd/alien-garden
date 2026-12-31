@@ -14,7 +14,7 @@
   const planets = $derived(
     Array.from({ length: COUNT }, (_, i) => {
       const number = round * COUNT + i + 1;
-      const { climate } = roll(number, [], id);
+      const { climate } = roll(number, [], [id]);
       const [{ spec, signs }] = PlanetRules.propose({ climate, labels: [id], colour: 'hint' }, number, 1);
       return { spec: JSON.stringify(spec), climate: Object.values(climate).join(', '), brings: signs.filter((s) => s.from === store.labels[id].name).map((s) => s.text) };
     }),

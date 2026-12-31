@@ -45,10 +45,10 @@ export const shuffled = <T>(list: T[], key: (item: T) => number) => list.map((it
 /** The labels planets can get: all that aren't switched off. They don't need recipes: some are only background */
 export const labelsOn = () => Object.entries(PlanetRules.LABELS).filter(([, { on = true }]) => on).map(([l]) => l);
 
-/** pool: the labels it can get. first: one it gets for certain */
-export function roll(seed: number, pool: string[], first = ''): Place {
+/** pool: the labels it can get. sure: those it gets for certain, which have to go together */
+export function roll(seed: number, pool: string[], sure: string[] = []): Place {
   const R = PlantGen.rndOf(`planet-${seed}`);
-  const labels = first ? [first] : [];
+  const labels = [...sure];
   const most = 1 + Math.floor(R('labels') * 3);
   for (const label of shuffled(pool, (l) => R(`label:${l}`))) if (labels.length < most && !labels.includes(label) && !clash(labels, label)) labels.push(label);
   return { labels, climate: climateFor(seed, labels) };

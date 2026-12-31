@@ -5,7 +5,7 @@
   import LabelPlanets from './LabelPlanets.svelte';
   import { CHOICES, chosen, has, LISTS, put, RANGES, SWITCHES, unseen } from './looks.ts';
   import PlanetColour from './PlanetColour.svelte';
-  import { nameOf, problem } from './planets.ts';
+  import { exclude, nameOf, never, problem, unsuited } from './planets.ts';
   import { store, type Labels } from './store.svelte.ts';
 
   let { id, back, edit, planets }: { id: string; back: () => void; edit: (recipe: string) => void; planets: (label: string) => void } = $props();
@@ -18,24 +18,11 @@
   const naming = $derived(store.content.recipes.filter((r) => [...r.labels, ...r.with, ...r.without].includes(id)));
   /** Stars it was chosen for, or that are kept with it */
   const stars = $derived(Object.entries(store.coming).filter(([, { planets = {}, kept }]) => [...Object.values(planets), ...(kept?.planets ?? [])].some((p) => p.labels?.includes(id))).map(([n]) => n));
-  const pairs = $derived(others.filter((l) => label.not?.includes(l) || store.labels[l].not?.includes(id)));
-  const byClimate = $derived(others.filter((l) => !pairs.includes(l) && PlanetRules.clash([l], id)));
+  const byClimate = $derived(unsuited(id));
   const double = $derived(others.some((l) => store.labels[l].name.trim().toLowerCase() === label.name.trim().toLowerCase()));
   const hidden = $derived(unseen(label));
 
   const change = (what: string, how: (label: Label, labels: Labels) => void) => store.changeLabels(`${id}:${what}`, (labels) => how(labels[id], labels));
-  function exclude(now: string[]) {
-    change('not', (mine, labels) => {
-      const without = (l: Label, gone: (other: string) => boolean) => {
-        l.not = l.not?.filter((other) => !gone(other));
-        if (!l.not?.length) delete l.not;
-      };
-      for (const l of others) if (!now.includes(l)) without(labels[l], (other) => other === id);
-      without(mine, (other) => !now.includes(other));
-      const more = now.filter((l) => !pairs.includes(l));
-      if (more.length) mine.not = [...(mine.not ?? []), ...more];
-    });
-  }
   function toggle(what: string, level: string) {
     const all = CLIMATE[what].values;
     const now = label.climate?.[what] ?? all;
@@ -104,7 +91,7 @@
     {/each}
 
     <h2>Other labels</h2>
-    <LabelPicker title="Never on one planet with" chosen={pairs} tip="A planet with this label never gets one of these, and the other way round." except={id} change={exclude} />
+    <LabelPicker title="Never on one planet with" chosen={never(id)} tip="A planet with this label never gets one of these, and the other way round." except={id} change={(now) => change('not', (_, labels) => exclude(labels, id, now))} />
     {#if byClimate.length}<p class="note">Its climate already rules out: {byClimate.map(nameOf).join(', ')}.</p>{/if}
 
     <h2>How the planet looks</h2>

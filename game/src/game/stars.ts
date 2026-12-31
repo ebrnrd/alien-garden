@@ -124,7 +124,7 @@ export function planetsOf({ content, rules, coming }: Source, n: number): SavedP
       const own = star.planets?.[slot] ?? {};
       const seed = seedOf(slot, own.again);
       // One that is made again stays away from the labels that the star's planets started with
-      const place = own.again ? roll(seed, pool.filter((l) => !firsts.includes(l))) : roll(seed, pool, first);
+      const place = own.again ? roll(seed, pool.filter((l) => !firsts.includes(l))) : roll(seed, pool, [first]);
       if (own.labels) {
         // Labels can change after they were chosen here. Those that don't go together any more are left out
         place.labels = own.labels.reduce<string[]>((all, l) => (PlanetRules.LABELS[l] && !PlanetRules.clash(all, l) ? [...all, l] : all), []);

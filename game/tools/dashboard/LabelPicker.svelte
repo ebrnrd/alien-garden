@@ -2,12 +2,12 @@
   import { PlanetRules } from 'virtual:heavens';
   import { nameOf } from './planets.ts';
 
-  let { title, chosen, except = '', may = () => true, tip, change }: { title: string; chosen: string[]; except?: string; may?: (label: string) => boolean; tip?: string; change: (labels: string[]) => void } = $props();
+  let { title, chosen, except = '', may = () => true, tip, untitled = false, change }: { title: string; chosen: string[]; except?: string; may?: (label: string) => boolean; tip?: string; /** For places where the title is already written above, like in a table */ untitled?: boolean; change: (labels: string[]) => void } = $props();
   const { GROUPS } = PlanetRules;
 </script>
 
 <div class="field" data-tip={tip}>
-  <span>{title}</span>
+  {#if !untitled}<span>{title}</span>{/if}
   <div class="chips">
     {#each chosen as label (label)}
       <button class="chip" aria-label="Remove {nameOf(label)}" onclick={() => change(chosen.filter((l) => l !== label))}>{nameOf(label)} ×</button>

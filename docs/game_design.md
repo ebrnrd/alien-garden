@@ -352,7 +352,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - A label that only has a shared recipe can turn up on planets too.
   - Looks only, never care. The game doesn't say what is shared.
   - Best kept to one or two settings. The recipe and the values drawn are saved with the star; stars made before have none.
-  - The tool: the Recipes page shows four planets with what each drew, the page Planet Preview (called Planets until 2026-12-31) the picked one with all chances and both kinds of recipes together. The test page is older and still gives every planet of a label its trait.
+  - The tool: the Recipes page shows four planets with what each drew, the page Planet Preview (called Planets until 2026-12-31) the picked one with all chances and both kinds of recipes together. There you can choose several labels that every planet should have; only those that go together can be added (asked for by the user, 2026-12-31). The test page is older and still gives every planet of a label its trait.
 
 **Recipes in the game** (built 2026-12-30, awaits verdict; keeping a copy of the recipes was decided by the user). Code in `game/src/game/planets.ts` and `making.ts`, which the tool shares.
 - **A plant is seed + climate + recipe + drawing code.** The seed alone isn't enough: it is a fixed set of dice rolls, the recipe says what they mean.
@@ -436,7 +436,7 @@ Discussed 2026-12-30. All its pages are built and await the user's verdict.
 
 **The Planet Labels page** (built 2026-12-30, awaits verdict; in the dashboard, `game/tools/dashboard`)
 - The labels are in `content/labels.json`. The game, its planet pictures and the tool all read them there. Moving them changed no planet: 12,000 looks compared. The prototype pages keep their own older set in `rules.js`.
-- A label has a name, a group, the climate it allows, labels it can't share a planet with, and how it shows. What isn't settled is left to the climate and to chance.
+- A label has a name, a group, the climate it allows, labels it can't share a planet with, and how it shows. What isn't settled is left to the climate and to chance. The table with all labels also shows, and lets you change, which labels each can't share a planet with (asked for by the user, 2026-12-31); below, in grey, those its climate rules out anyway.
 - Six planets that have only this label show what it brings, in pictures and in words.
 - A label needs no recipe. Only its switch decides whether new planets can get it. It can only be deleted while no recipe names it.
 - **Consequence, measured with 60 stars:** with 6 of 40 labels having recipes, 88 % of planets have no recipe that fits, and one star in three has any planet with one. There the climate alone decides about the plants. No rule gives recipes a better chance (user, 2026-12-30): it solves itself as more recipes get written.

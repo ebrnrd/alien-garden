@@ -1,5 +1,5 @@
 // Which climates a recipe can meet, and what keeps it from growing anywhere. The rules for planets are the game's own (src/game/making.ts).
-import { PlanetRules } from 'virtual:heavens';
+import { PlanetRules, type Label } from 'virtual:heavens';
 import { chancesOf, drawn, fits, kindsOf, hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedFor, sharedOf, together, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
 
 export { chancesOf, drawn, fits, kindsOf, hueOf, labelsOn, ordinaryOf, roll, sharedFor, sharedOf, together, type Climate, type Place };
@@ -14,7 +14,7 @@ export function shareOut(content: Content, place: Place, seed: string, count: nu
 /** On how many of the planets where it fits a shared recipe ends up, 0 to 1: others can compete for them. Null if none of those tried has room for it */
 export function reach(content: Content, recipe: Recipe): number | null {
   const pool = labelsOn();
-  const chances = recipe.labels.filter((l) => pool.includes(l)).flatMap((l) => Array.from({ length: 150 }, (_, n) => sharedFor(content, roll(n + 1, pool, l)).find((x) => x.recipe.id === recipe.id)?.chance ?? []).flat());
+  const chances = recipe.labels.filter((l) => pool.includes(l)).flatMap((l) => Array.from({ length: 150 }, (_, n) => sharedFor(content, roll(n + 1, pool, [l])).find((x) => x.recipe.id === recipe.id)?.chance ?? []).flat());
   return chances.length ? chances.reduce((a, b) => a + b) / chances.length : null;
 }
 
@@ -44,6 +44,25 @@ export function edges(recipe: Recipe): (Place & { name: string })[] {
     seen.add(key);
     return [{ name, labels, climate: climate as Climate }];
   });
+}
+/** Labels that were chosen never to be on one planet with this one. It is written at only one of the two, but counts for both */
+export const never = (label: string, labels: Record<string, Label> = PlanetRules.LABELS) => Object.keys(labels).filter((l) => l !== label && (labels[label].not?.includes(l) || labels[l].not?.includes(label)));
+/** Other labels that can't be with this one, because no climate suits both */
+export const unsuited = (label: string) => {
+  const chosen = never(label);
+  return Object.keys(PlanetRules.LABELS).filter((l) => l !== label && !chosen.includes(l) && clash([l], label));
+};
+/** Changes the labels so that this one is never together with exactly these */
+export function exclude(labels: Record<string, Label>, label: string, now: string[]) {
+  const before = never(label, labels);
+  const without = (l: Label, gone: (other: string) => boolean) => {
+    l.not = l.not?.filter((other) => !gone(other));
+    if (!l.not?.length) delete l.not;
+  };
+  for (const l of before) if (!now.includes(l)) without(labels[l], (other) => other === label);
+  without(labels[label], (other) => !now.includes(other));
+  const more = now.filter((l) => !before.includes(l));
+  if (more.length) labels[label].not = [...(labels[label].not ?? []), ...more];
 }
 /** Two labels that can't be on one planet */
 export function conflict(labels: string[]): [string, string] | null {
