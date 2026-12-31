@@ -22,9 +22,9 @@
   const look = (key: string) => (stage.now = stageOf(key) ?? stage.now);
   /** One of the rules for a setting: the first, or one of those that go with it */
   const lineOf = (r: Recipe, key: string, i: number) => (i ? r.rules[key].also![i - 1] : r.rules[key]);
-  function add(key: string, i: number, value: string) {
+  function add(key: string, i: number, ...values: string[]) {
     look(key);
-    change(`${key}:${i}:+${value}`, (r) => lineOf(r, key, i).values.push(value));
+    change(`${key}:${i}:+${values}`, (r) => lineOf(r, key, i).values.push(...values));
   }
   const another = (key: string) => change(`${key}:and`, (r) => (r.rules[key].also = [...(r.rules[key].also ?? []), { mode: 'never', values: [] }]));
   function drop(key: string, i: number) {
@@ -101,7 +101,7 @@
             <button class="chip" aria-label="Remove {setting.values[value] ?? value}" data-tip={key === 'body' ? BODY_TIPS[value] : undefined} onclick={() => change(`${key}:${i}:-${value}`, (r) => { const to = lineOf(r, key, i); to.values = to.values.filter((v) => v !== value); })}>{#if swatch(key, value)}<i style:background={swatch(key, value)}></i>{/if}{setting.values[value] ?? value} ×</button>
           {/each}
           {#if key === 'body'}
-            <BodyPicker chosen={line.values} why={(body) => blocked(key, body, recipe.rules)} add={(body) => add(key, i, body)} />
+            <BodyPicker chosen={line.values} why={(body) => blocked(key, body, recipe.rules)} add={(bodies) => add(key, i, ...bodies)} />
           {:else if line.values.length < Object.keys(setting.values).length}
             <select aria-label="Add a value to {setting.name}" value="" onchange={(e) => { const value = e.currentTarget.value; e.currentTarget.value = ''; if (value) add(key, i, value); }}>
               <option value="">{line.values.length ? 'or…' : 'Choose…'}</option>
