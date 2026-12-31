@@ -592,6 +592,7 @@ How it works:
 | Dead parts | skipped for now (user, 2026-12-30) |
 | Shut | **approved and in the generator** 2026-12-30: closed together, curled up |
 | Floats | approved 2026-12-30, in the generator and the dashboard |
+| One leaf ("one" in "How many leaves"; asked for on 2026-12-31, not one of the six) | approved 2026-12-31, in the generator and the dashboard. Only by recipe; whether it also comes by chance is open |
 
 **Coat: the user's verdict on the first draft** (2026-12-30)
 - **Decided:** on the stems only, in general. Dust is out for now: hard to read, and easily mistaken for a problem of the plant. It was meant for Permanent dust clouds, Constant sandstorms and Volcanic with frequent ashfall.

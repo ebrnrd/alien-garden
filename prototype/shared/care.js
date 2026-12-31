@@ -49,7 +49,9 @@ const Care = (() => {
     if (base.stilt || base.fins) { const ax = base.stilt ? segs[base.stilt.trunk].axis : base.fins.axis; segs.forEach((s, i) => { if (s.axis === ax) hold(i); }); }
     // where stems lie on the soil they stay on it, whatever their length
     K.floor = new Float32Array(n).fill(1e9); segs.forEach((s, i) => { const y = s.parent < 0 ? s.by : ps.ey[s.parent]; if (y <= GROUND + 0.5 && ps.ey[i] <= GROUND + 0.5) K.floor[i] = Math.max(GROUND - 1, ps.ey[i]); });
-    K.len0 = Float64Array.from(segs, s => s.len); K.dead = new Uint8Array(n); K.off = new Float32Array(n); K.hash = hash; K.p = p; K.base = base; K.first = segs.map((s, i) => !s.stub && !s.goesOn && !keep[i] && s.order > 0 && (s.parent < 0 || segs[s.parent].axis !== s.axis) ? hash('branch' + s.axis) : 0); return K;
+    K.len0 = Float64Array.from(segs, s => s.len); K.dead = new Uint8Array(n); K.off = new Float32Array(n); K.hash = hash; K.p = p; K.base = base; K.first = segs.map((s, i) => !s.stub && !s.goesOn && !keep[i] && s.order > 0 && (s.parent < 0 || segs[s.parent].axis !== s.axis) ? hash('branch' + s.axis) : 0);
+    for (const l of plan.leaves) if (l.only) for (let i = l.seg; i >= 0; i = segs[i].parent) K.first[i] = 0;      // the branch with the plant's only leaf always grows
+    return K;
   }
 
   // Works everything out again, only when a slider has moved

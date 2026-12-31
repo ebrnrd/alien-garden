@@ -75,12 +75,12 @@ const PlantView = (() => {
   // where the stem holds the leaf now, and how far it has grown
   // what care did to this leaf; the first small leaves keep the stem's time
   function marks(C, l, K, T) {
-    const M = l.care && l.care.v === K.v ? l.care : (l.care = { v: K.v, falls: l.gone ? 9 : Care.falls(K, Care.when(K, 'leaf', Math.min(1, l.birth + l.dur)), K.hash('leaf' + l.i)), t: -1 }); if (M.t === T) return M; M.t = T;
+    const M = l.care && l.care.v === K.v ? l.care : (l.care = { v: K.v, falls: l.gone || l.only ? 9 : Care.falls(K, Care.when(K, 'leaf', Math.min(1, l.birth + l.dur)), K.hash('leaf' + l.i)), t: -1 }); if (M.t === T) return M; M.t = T;
     const D = l.dur * 0.8, clock = l.gone ? 'stem' : 'leaf', of = name => Care.mean(K, name, clock, l.birth, D, T); M.size = l.way === 'slide' ? Care.look(K, 'leaf', Care.when(K, clock, l.birth)) : of('leaf'); M.pale = of('pale') * 0.75; M.limp = of('limp'); M.narrow = of('narrow'); return M;
   }
   function place(C, l) { const [x, y] = LP.spot(C.p, C.ps, l); l.X = x * C.PX; l.Y = y * C.PX; l.A = C.ps.abs[l.seg] + l.rel;
-    const B = C.p.beat, T = !B ? C.t : Rhythm.at(C.p, l.gone ? 'stem' : 'leaf', C.t); let x0 = C.ps.g[l.seg] > 0 ? (T - l.birth) / l.dur : 0; if (B && B.opens && !l.gone) x0 = Rhythm.open(C.p, l.down, x0, C.t); if (!LG) { l.k = smooth(x0); if (C.p.life) wither(C, l); return; } if (x0 <= 0) { l.k = 0; return; }
-    const S = LG.stage(x0, l.way), out = l.gone ? smooth((T - l.gone) / l.end) : 0; l.st = S; const K = C.p.care && C.p.care.on ? C.p.care : null, M = K ? marks(C, l, K, T) : null, dry = M ? Math.max(out, smooth((C.t - M.falls) / 0.1)) : out; l.out = dry; l.k = dry >= 1 ? 0 : S.size * (1 - 0.75 * dry * dry) * (M ? M.size : 1); l.A -= l.lean * l.lift * (1 - S.settle); if (B && B.breath) l.A -= l.lean * Math.min(0.12, l.lift * 0.3) * Rhythm.breath(C.p, C.t); if (C.p.life) wither(C, l);
+    const B = C.p.beat, T = !B ? C.t : Rhythm.at(C.p, l.gone ? 'stem' : 'leaf', C.t); let x0 = C.ps.g[l.grows ? l.foot : l.seg] > 0 ? (T - l.birth) / l.dur : 0; if (B && B.opens && !l.gone) x0 = Rhythm.open(C.p, l.down, x0, C.t); if (!LG) { l.k = smooth(x0); if (C.p.life) wither(C, l); return; } if (x0 <= 0) { l.k = 0; return; }
+    const S = LG.stage(x0, l.way), out = l.gone ? smooth((T - l.gone) / l.end) : 0; l.st = S; const K = C.p.care && C.p.care.on ? C.p.care : null, M = K ? marks(C, l, K, T) : null, dry = M ? Math.max(out, smooth((C.t - M.falls) / 0.1)) : out; l.out = dry; l.k = dry >= 1 ? 0 : S.size * (1 - 0.75 * dry * dry) * (M ? M.size : 1) * (l.grows ? 0.3 + 0.7 * smooth((T - l.birth) / Math.max(0.15, 0.85 - l.birth)) : 1); l.A -= l.lean * l.lift * (1 - S.settle); if (B && B.breath) l.A -= l.lean * Math.min(0.12, l.lift * 0.3) * Rhythm.breath(C.p, C.t); if (C.p.life) wither(C, l);
     // while the stem under it still moves, its tip stays above the soil
     const r = l.map.reach * l.k; if ((C.t < 1 || K) && l.Y < l.low && l.Y + Math.sin(l.A) * r > l.low) { const a = Math.asin((l.low - l.Y) / r), to = Math.cos(l.A) >= 0 ? a : Math.PI - a; l.A += Math.atan2(Math.sin(to - l.A), Math.cos(to - l.A)); }
     if (C.signs) C.signs.turn(l);

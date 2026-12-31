@@ -16,7 +16,7 @@ const NAMES: Record<string, { name?: string; values?: Record<string, string> }> 
   coat: { name: 'Coat on the stems' },
   coatmuch: { name: 'How thick the coat is' },
   curve: { values: { lean: 'leaning', arching: 'bending over' } },
-  amount: { values: { normal: 'as the climate decides' } },
+  amount: { values: { one: 'only one', normal: 'as the climate decides' } },
   sway: { name: 'Leaves blown', values: { none: 'hardly' } },
   lflesh: { name: 'Flat or fleshy leaves' },
   str: { name: 'Leaf made of', values: { single: 'one blade', pair: 'a pair', trio: 'three', feather: 'a feather of leaflets', fan: 'a fan of leaflets', wheel: 'a wheel of leaflets', chain: 'a chain', fork: 'forking strips', feather2: 'a double feather', trio2: 'three times three' } },
@@ -211,6 +211,9 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
   if (key === 'amount' && rules.amount?.values.includes('none')) {
     const keep = bodies.filter((b) => KEEP_LEAVES.includes(b));
     if (keep.length && keep.length < bodies.length) notes.push(`Leaves always stay on ${chosen ? list(keep) : `${keep.length} bodies, such as rosette and tuft`}: little would be left without them.`);
+  }
+  if (key === 'amount' && rules.amount?.mode !== 'never' && rules.amount?.values.includes('one') && left('str', rules).some((v) => v !== 'single')) {
+    notes.push('A leaf in several parts can look like several leaves. Set "Leaf made of" to one blade to avoid it.');
   }
   if (['langle', 'habit', 'sway'].includes(key) && !rules.leaf && !rules.amount) {
     const bare = bodies.filter((b) => OFTEN_BARE.includes(b) && !dead.includes(b));

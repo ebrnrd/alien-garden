@@ -1805,6 +1805,16 @@ Nine looks that every plant rolls can be fixed by a recipe (approved by the user
 
 Siblings get the stems, the leaf, the fruit and the place for flowers of their plant, and the rhythm if a recipe fixed it.
 
+### A single leaf
+"One" as a value of "How many leaves" (approved by the user 2026-12-31, page `prototype/one-leaf/`). Code: `only` in `prototype/shared/leaf-plan.js`. Plants without this rule are exactly as before.
+
+- The leaf takes the place the plant's habit wants most; of a pair, a ring or a rosette the biggest one stays. Every body can have it, rosettes too.
+- It isn't shrunk to suit a small body: it gets the size that was asked for, as far as the case has room.
+- It opens early, usually at 16 % of growth, and the growing tip carries it up to its place while it gets its size. Plants that grow bare on purpose stay bare. A leaf on a side shoot that comes late still comes late.
+- It is the plant's only leaf, so bad care alone doesn't take it, the branch it grows on always grows, and as a sign of trouble it falls only when things are really bad (0.7 of the sign). These three are Claude's choice, not judged yet.
+- If a body has no room for it, other seeds are tried. Siblings have one leaf as well.
+- Leaves in several parts look like several leaves; the dashboard says so.
+
 ## How stems grow
 Drafted 2026-12-22, step 1 of the [growth plan](#growth-plan), waiting for the user's verdict. Code: `schedule` and `pose` in `prototype/shared/stem-engine.js`.
 

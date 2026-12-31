@@ -67,7 +67,7 @@ const LeafPlan = (() => {
     return [0, 0];
   }
 
-  // g: the plant's leaf (LeafShape.roll). opts: { size: level, scale: multiplies the length, full: multiplies the fullness, habit }
+  // g: the plant's leaf (LeafShape.roll). opts: { size: level, scale: multiplies the length, full: multiplies the fullness, habit, one: a single leaf }
   // Gives { leaves: [{ seg, t, f, x, y, a, rel, L (blade length), v (its own traits), front, birth, dur }], size, len, full, habit, places, limit }
   function plan(plant, gen, g, opts = {}) {
     const R = rndOf(gen.seed + ':leafplan'), P = gen.P, { segs } = plant, ps = pose(plant, 1, false), out = { places: plant.leaves.length, leaves: [], full: fullness(gen, R) * (opts.full ?? 1), habit: opts.habit || pickOf(Object.fromEntries(Object.entries(HABITS).map(([k, x]) => [k, x[1]])), R('habit')) };
@@ -109,7 +109,7 @@ const LeafPlan = (() => {
     // the room around the places that want a leaf, counted in small squares
     const gw = Math.ceil(CW / CELL), gh = Math.ceil(GROUND / CELL), mark = new Uint8Array(gw * gh); let cells = 0;
     for (const G of all) { if (G.want < 0.3) continue; const r = G.r + 2, r2 = r * r; for (let j = Math.max(0, (G.y - r) / CELL | 0); j < Math.min(gh, (G.y + r) / CELL + 1); j++) for (let i = Math.max(Walls.left() / CELL, (G.x - r) / CELL | 0); i < Math.min(Math.ceil(Walls.right() / CELL), (G.x + r) / CELL + 1); i++) { const o = j * gw + i; if (!mark[o] && ((i + 0.5) * CELL - G.x) ** 2 + ((j + 0.5) * CELL - G.y) ** 2 < r2) { mark[o] = 1; cells++; } } }
-    const target = Math.max(cells, 1) * CELL * CELL * out.full;
+    const target = opts.one ? 0 : Math.max(cells, 1) * CELL * CELL * out.full;
 
     // one leaf after the other, keeping away from those already there
     const press = one ? 0.5 : h === 'clumps' ? 0.35 : 0.8; const cap = most(len); let area = 0, n = 0; const rest = new Set(all);
@@ -119,7 +119,22 @@ const LeafPlan = (() => {
       rest.delete(best); out.leaves.push(...best.list); n += best.list.length; area += best.area;
       for (const G of rest) { const d = Math.hypot(G.x - best.x, G.y - best.y) / ((G.r + best.r) * 0.9); if (d < 1) G.crowd += 1 - d; }
     }
+    if (opts.one && out.leaves.length) { only(plant, out, g, edge, R); area = out.leaves[0].L ** 2 * share; }
     out.leaves.sort((a, b) => a.i - b.i); out.area = area; out.room = cells * CELL * CELL; return out;
+  }
+  // A single leaf (approved by the user 2026-12-31): the biggest of the place that wants its leaf most. It isn't shrunk to suit a small body: it gets the size that was asked for, as far as the case has room.
+  // Its place on the stem is often born late, so it opens early and the growing tip carries it up: a piece of stem that isn't there yet ends where the stem ends now (pose). It gets its size on the way (PlantView).
+  // only: for whoever takes leaves away (Care, Signs). foot: the piece its stem starts with. grows: it opens before its place is there. Plants that grow bare on purpose stay bare
+  const EARLY = 0.16;
+  function only(plant, out, g, edge, R) {
+    const { segs } = plant, [lo, hi] = LS.SIZES[out.asked], want = Math.min(mix(lo, hi, R('onelen')), 100 / (1 + g.stalk)); let l = { ...out.leaves.reduce((a, b) => b.L > a.L ? b : a), only: true };
+    if (want > l.L) { const [turn, short] = fitIn(l.x, l.y, l.a, want, edge); if (want * short > l.L) Object.assign(l, { a: l.a + turn, rel: l.rel + turn, L: want * short }); }
+    l.foot = l.seg; while (segs[l.foot].parent >= 0) l.foot = segs[l.foot].parent;
+    if (!(plant.beat && plant.beat.bare)) for (let t = EARLY; t < 1; t += 0.02) {
+      const birth = plant.beat ? Rhythm.at(plant, 'leaf', t) : t; if (birth >= l.birth) break;
+      const ps = pose(plant, t, false); if (ps.g[l.foot] > 0 && spot(plant, ps, l)[1] < GROUND + 1) { l.birth = birth; l.grows = true; break; }
+    }
+    out.one = true; out.leaves = [l]; out.size = Object.keys(LS.SIZES).find(k => l.L < LS.SIZES[k][1]) || 'giant'; out.limit = false;
   }
   const describe = q => q.leaves.length ? `${q.leaves.length} ${q.size} ${q.leaves.length === 1 ? 'leaf' : 'leaves'}` : 'no leaves';
   return { UP_ONE, HABITS: Object.fromEntries(Object.entries(HABITS).map(([k, x]) => [k, x[0]])), most, prepare, plan, spot, fitIn, describe };

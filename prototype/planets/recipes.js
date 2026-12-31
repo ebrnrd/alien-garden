@@ -27,7 +27,7 @@ const Recipes = (() => {
     leaf: stem('Leaf size', 'leaf'), str: { name: 'Leaf kind', values: LeafShape.STRUCTURES }, outline: { name: 'Leaf outline', values: same(['needle', 'ribbon', 'lance', 'oval', 'wide', 'disc', 'fan', 'star']) },
     tip: { name: 'Leaf tip', values: { plain: 'plain', tail: 'long drip tip', notch: 'notched', fork: 'forked' } }, holes: { name: 'Holes in leaves', values: { none: 'none', slots: 'long slots', scatter: 'scattered', lace: 'lace', window: 'one big hole' } },
     edge: { name: 'Leaf edge', values: { smooth: 'smooth', wavy: 'wavy', round: 'scalloped', saw: 'saw', spiky: 'spiky', ragged: 'ragged', fringe: 'fringed' } }, deco: { name: 'Leaf pattern', values: { none: 'plain', some: 'patterned' } },
-    sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['none', 'few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
+    sway: { name: 'Leans', values: { left: 'to the left', none: 'hardly', right: 'to the right' } }, lflesh: stem('Leaf thickness', 'lflesh'), langle: stem('Leaf angle', 'langle'), amount: { name: 'How many leaves', values: same(['none', 'one', 'few', 'normal', 'many']) }, habit: { name: 'Leaves sit', values: LeafPlan.HABITS },
     roots: { name: 'Roots', values: { ...RootGen.LAYOUTS, breathing: RootGen.AIR.breathing, buttress: RootGen.AIR.buttress } }, rdeep: { name: 'Root depth', values: same(['shallow', 'medium', 'deep']) }, rwide: { name: 'Root width', values: same(['narrow', 'medium', 'wide']) }, rdense: { name: 'Root density', values: same(['sparse', 'normal', 'dense']) },
     hanging: { name: 'Hanging roots', values: { yes: 'yes', none: 'none' } },
     flowers: { name: 'Flowers', values: { yes: 'yes', none: 'none', one: 'one', few: 'two or three', some: 'some', many: 'many' } }, fsize: { name: 'Flower size', values: same(['tiny', 'medium', 'large', 'huge']) }, flook: { name: 'Flower shape', values: { ...FlowerGen.LOOKS, ...FlowerGen.SIDE } },
@@ -236,13 +236,13 @@ const Recipes = (() => {
     let g = G.generate(seed, o); const bodies = W && rules.body ? Object.fromEntries(G.typeProbs(g.habitat).flatMap((p, i) => { const [names, q] = G.subformProbs(G.TYPES[i], g.habitat); return names.map((n, j) => [n, p * q[j]]); })) : {}, sub = keep('body', g.sub, undefined, v => bodies[v] || 0); if (sub !== g.sub) g = G.generate(seed, { ...o, sub });
     const hard = G.FORMS[g.sub].hard || [];      // what makes the body what it is can't be changed
     for (const [k, s] of Object.entries(SETTINGS)) if (s.param && !hard.includes(s.param)) { const [levels, p] = g.odds[s.param] || [[], []]; g.P[s.param] = keep(k, g.P[s.param], undefined, v => p[levels.indexOf(v)] || 0); }
-    // how many leaves: none takes them all away; asking for few or many gives leaves to a plant that would have none
+    // how many leaves: none takes them all away; asking for one, few or many gives leaves to a plant that would have none
     const many = keep('amount', 'normal'), bare = many === 'none' && !LEAF_BODIED.includes(g.sub);
     // coats, turned plants, shut stems and floats also come by chance (../shared/chance.js), at most one per plant and none if the recipe already gives one.
     const as = bare ? { ...g, P: { ...g.P, leaf: 'none' } } : g, given = k => ruled(rules[k]) && (['always', 'mostly'].includes(rules[k].mode) && !rules[k].values.includes('none') || rules[k].mode === 'never' && rules[k].values.includes('none'));
     const luck = W && !['coat', 'turned', 'shut', 'floats'].some(given) ? Chance.pick(as, seed) : null, special = k => keep(k, luck && luck.what === k ? luck.kind : 'none', undefined, W && ruled(rules[k]) ? Chance.odds(k, as) : undefined);
     const floats = bare ? 'none' : special('floats');      // asking for floats asks for leaves too: they take their places
-    if (bare) g.P.leaf = 'none'; else if (W && g.P.leaf === 'none' && (['few', 'many'].includes(many) || floats !== 'none' && !rules.leaf)) { const [levels, p] = g.odds.leaf, some = levels.filter(l => l !== 'none'); g.P.leaf = some.length ? weighed(some, v => p[levels.indexOf(v)], R('leafed')) : 'small'; }
+    if (bare) g.P.leaf = 'none'; else if (W && g.P.leaf === 'none' && (['one', 'few', 'many'].includes(many) || floats !== 'none' && !rules.leaf)) { const [levels, p] = g.odds.leaf, some = levels.filter(l => l !== 'none'); g.P.leaf = some.length ? weighed(some, v => p[levels.indexOf(v)], R('leafed')) : 'small'; }
     LeafPlan.prepare(g);
 
     // the leaf: rolled as always, then its kind, outline and thickness are held to the rules
@@ -273,8 +273,8 @@ const Recipes = (() => {
     const coat = special('coat'); if (coat !== 'none') p.coat = { kind: coat, heavy: keep('coatmuch', R('coat:much') < 0.5 && !(luck && luck.kind === 'hairs') ? 'light' : 'heavy') === 'heavy', pale: keep('coatcolour', 'pale') === 'pale' };
     const stem = rules.shue && stems(p, keep, R); p.dyed = !!stem;      // dyed: for its siblings
     roots(p, keep, rules, W); if (stem === 'grey') p.roots.c = greyed(p.roots.c);
-    const full = { none: 1, few: 0.45, normal: 1, many: 2 }[many], free = LeafPlan.plan(p, p.gen, p.lg, { full, size: rules.leaf ? size : undefined }), habit = free.habit && keep('habit', free.habit);
-    p.plan = habit === free.habit ? free : LeafPlan.plan(p, p.gen, p.lg, { full, habit, size: rules.leaf ? size : undefined });
+    const one = many === 'one', full = { none: 1, one: 1, few: 0.45, normal: 1, many: 2 }[many], free = LeafPlan.plan(p, p.gen, p.lg, { one, full, size: rules.leaf ? size : undefined }), habit = free.habit && keep('habit', free.habit);
+    p.plan = habit === free.habit ? free : LeafPlan.plan(p, p.gen, p.lg, { one, full, habit, size: rules.leaf ? size : undefined });
 
     if (bare) p.plan.leaves = [];      // soft branches on a woody stem grow leaves of their own accord
     flowers(p, keep, rules, W, R);
@@ -312,6 +312,7 @@ const Recipes = (() => {
     if (rules.sway && !p.turned && !p.floats) has.sway = sway(p);
     for (const k in has) if (hold(rules[k], has[k], Object.keys(SETTINGS[k].values), R, k) !== has[k]) return false;
     if (asks('hanging', 'yes') && !(p.roots.hang && p.roots.hang.sys.axes.filter(A => A.rest0 && A.rest0[1] < GROUND - HIGH).length >= HANGING)) return false;
+    if (asks('amount', 'one') && p.plan.leaves.length !== 1) return false;      // no room for it here
     return !(asks('amount', 'many') || asks('amount', 'normal')) || p.plan.leaves.length >= LEAFY;
   }
   function grow(planet, recipe, seed) {      // if nothing fits, the first try
