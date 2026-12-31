@@ -583,11 +583,11 @@
     "in": "life"
   },
   "fat": {
-    "name": "Succulents only",
+    "name": "Overrun by succulents",
     "in": "life"
   },
   "climb": {
-    "name": "Climbing plants only",
+    "name": "Overrun by vines",
     "in": "life"
   },
   "epi": {

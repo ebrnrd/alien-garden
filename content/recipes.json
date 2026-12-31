@@ -5701,6 +5701,62 @@
       },
       "on": true,
       "id": "9e150003"
+    },
+    {
+      "name": "Only Succulents",
+      "idea": "",
+      "labels": [
+        "fat"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "column",
+            "candelabra",
+            "globe",
+            "pads",
+            "leaf rosette",
+            "strings",
+            "caudex",
+            "balloon stack",
+            "spring"
+          ]
+        }
+      },
+      "on": true,
+      "id": "dc0bc0b6",
+      "shared": 1
+    },
+    {
+      "name": "Only climbers",
+      "idea": "",
+      "labels": [
+        "climb"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "twiner",
+            "tendril",
+            "scrambler",
+            "root climber",
+            "trailing",
+            "net",
+            "ladder"
+          ]
+        }
+      },
+      "on": true,
+      "id": "aceba475",
+      "shared": 1
     }
   ]
 }
