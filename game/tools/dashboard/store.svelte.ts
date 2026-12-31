@@ -1,7 +1,8 @@
-// The recipes, labels, names, rules for stars, choices for single ones, numbers and texts, as they are in content/. Every change is saved by itself and can be undone.
+// The recipes, labels, names, rules for stars, choices for single ones, numbers, texts and what was changed in the plant generator, as they are in content/. Every change is saved by itself and can be undone.
 import { PlanetRules, type Label } from 'virtual:heavens';
 import type { Names } from '../../src/game/naming.ts';
 import { FIRST_NUMBERS, type Numbers } from '../../src/game/numbers.ts';
+import type { Taste } from 'virtual:engine';
 import type { Text, TextName } from '../../src/texts.ts';
 import type { Coming } from '../../src/game/stars.ts';
 import type { Content, Recipe, StarRules } from '../../src/game/making.ts';
@@ -17,10 +18,11 @@ interface All {
   stars: StarRules;
   coming: Coming;
   numbers: Numbers;
+  generator: Taste;
   texts: Texts;
 }
 // What each file holds
-const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels, names: (all: All) => all.names, stars: (all: All) => all.stars, coming: (all: All) => all.coming, numbers: (all: All) => all.numbers, texts: (all: All) => all.texts };
+const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels, names: (all: All) => all.names, stars: (all: All) => all.stars, coming: (all: All) => all.coming, numbers: (all: All) => all.numbers, generator: (all: All) => all.generator, texts: (all: All) => all.texts };
 type Name = keyof typeof FILES;
 const NAMES = Object.keys(FILES) as Name[];
 const urlOf = (name: Name) => `/content/${name}.json`;
@@ -37,6 +39,7 @@ class Store {
   stars = $state.raw<StarRules>({ seed: 0, planets: {}, kinds: [] });
   coming = $state.raw<Coming>({});
   numbers = $state.raw<Numbers>(structuredClone(FIRST_NUMBERS));
+  generator = $state.raw<Taste>({ strange: 0.3, odds: {} });
   texts = $state.raw<Texts>({} as Texts);
   state = $state<'loading' | 'saved' | 'saving' | 'failed' | 'elsewhere'>('loading');
   #past = $state.raw<string[]>([]);
@@ -47,7 +50,7 @@ class Store {
     return NAMES.every((name) => this.#files[name]?.version);
   }
   get #all(): All {
-    return { content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, texts: this.texts };
+    return { content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, generator: this.generator, texts: this.texts };
   }
   #timer: ReturnType<typeof setTimeout> | undefined;
   #busy = false;
@@ -60,7 +63,7 @@ class Store {
   async load() {
     this.state = 'loading';
     try {
-      const [content, labels, names, stars, coming, numbers, texts] = await Promise.all(
+      const [content, labels, names, stars, coming, numbers, generator, texts] = await Promise.all(
         NAMES.map(async (name) => {
           const answer = await fetch(urlOf(name), { cache: 'no-store' });
           if (!answer.ok) throw new Error(String(answer.status));
@@ -75,6 +78,7 @@ class Store {
       this.stars = stars as StarRules;
       this.coming = coming as Coming;
       this.numbers = numbers as Numbers;
+      this.generator = generator as Taste;
       this.texts = texts as Texts;
       this.#past = this.#future = [];
       this.#last = { what: '', at: 0 };
@@ -123,6 +127,14 @@ class Store {
       this.numbers = numbers;
     });
   }
+  /** Changes how likely things are in the plant generator: how gets a copy of it */
+  changeGenerator(what: string, how: (generator: Taste) => void) {
+    this.#do(`generator:${what}`, () => {
+      const generator = structuredClone(this.generator);
+      how(generator);
+      this.generator = generator;
+    });
+  }
   /** Changes the texts: how gets a copy of them */
   changeTexts(what: string, how: (texts: Texts) => void) {
     this.#do(`texts:${what}`, () => {
@@ -169,7 +181,7 @@ class Store {
     const now = JSON.stringify(this.#all);
     if (back) [this.#past, this.#future] = [from.slice(0, -1), [...this.#future, now]];
     else [this.#past, this.#future] = [[...this.#past, now], from.slice(0, -1)];
-    ({ content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, texts: this.texts } = JSON.parse(from.at(-1)!) as All);
+    ({ content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, generator: this.generator, texts: this.texts } = JSON.parse(from.at(-1)!) as All);
     this.#last = { what: '', at: 0 };
     this.#later();
   }

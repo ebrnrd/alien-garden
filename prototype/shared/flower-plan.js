@@ -35,7 +35,7 @@ const FlowerPlan = (() => {
     p *= { understory: 1.6, wetland: 1.4, perched: 1.3, open: 0.7, rocky: 0.9 }[h.niche] || 1;
     if (t === 'woody' && (h.temp === 'cold' || h.temp === 'frigid')) p *= 1.8;
     if (t === 'geophyte') p *= 0.3;      // a bulb's whole point is its flower
-    return clamp(p, 0.02, 0.4);
+    return PlantGen.chance('flowers', clamp(p, 0.02, 0.4), { none: 1 }, 'yes');
   }
 
   // every place a flower could sit, by kind. A place: { seg, x, y (at rest), a: the way it points, birth, w: how much it wants a flower }
@@ -67,7 +67,7 @@ const FlowerPlan = (() => {
     if (h.niche === 'open' || h.light === 'bright' || h.light === 'blazing') { bw.many *= 1.4; bw.few *= 0.8; }
     if (h.niche === 'understory' || h.light === 'deep shade') { bw.few *= 1.5; bw.many *= 0.6; }
     if (h.niche === 'rocky' || h.water === 'dry' || h.water === 'arid') { bw.few *= 1.5; }
-    return bw;
+    return PlantGen.say('budget', bw);
   }
   // opts: { flowers: 'none' | 'yes', spot, group, budget, size: [from, to], count: [from, to] }: fixed by hand; otherwise rolled
   function roll(plant, opts = {}) {
@@ -81,8 +81,8 @@ const FlowerPlan = (() => {
     const sw = { ...SPOT_W[type] }; if (all.stalk.length) sw.stalk = (sw.stalk + 0.5) * 3;
     if (h.niche === 'understory' || h.light === 'deep shade') sw.wood *= 2;      // flowers on the trunk, below the leaves, where things that carry pollen walk
     for (const k in sw) if (!all[k].length) sw[k] = 0;
-    const spot = opts.spot && all[opts.spot].length ? opts.spot : pick(sw, R('spot')) || 'soil';
-    delete sw[spot]; const spot2 = !opts.spot && R('two') < 0.15 ? pick(sw, R('spot2')) : null;
+    const spot = opts.spot && all[opts.spot].length ? opts.spot : pick(PlantGen.say('fspot', sw), R('spot')) || 'soil';
+    delete sw[spot]; const spot2 = !opts.spot && R('two') < 0.15 ? pick(PlantGen.told('fspot') ? Object.fromEntries(Object.entries(sw).map(([k, x]) => [k, x * PlantGen.liked('fspot', k)])) : sw, R('spot2')) : null;
 
     const budget = opts.budget || pick(budgets(gen), R('budget'));
 
@@ -107,8 +107,8 @@ const FlowerPlan = (() => {
       const need = Math.max(1, left * share), fixed = opts.group && sp === spot;
       for (const k in gw) if (LEAST[k] > Math.round(need)) gw[k] = 0;      // too few flowers left for this group
       const perOf = k => k === 'alone' ? 1 : Math.max(LEAST[k], Math.round(mix(...PER[budget], R('per' + sp))));
-      let group = fixed ? opts.group : pick(gw, R('group' + sp)) || 'alone', per = perOf(group);
-      if (group === 'alone' && list.length < need * 0.6 && !fixed) { delete gw.alone; group = pick(gw, R('group2' + sp)) || 'alone'; per = perOf(group); }
+      let group = fixed ? opts.group : pick(PlantGen.say('fgroup', gw), R('group' + sp)) || 'alone', per = perOf(group);
+      if (group === 'alone' && list.length < need * 0.6 && !fixed) { delete gw.alone; group = pick(PlantGen.say('fgroup', gw), R('group2' + sp)) || 'alone'; per = perOf(group); }
       let want = Math.min(list.length, Math.max(1, Math.round(need / per))); if (budget === 'few') want = Math.min(want, 3);
       if (group !== 'alone') per = clamp(Math.round(need / want), LEAST[group], budget === 'many' ? 14 : 7);
       for (const p of list.slice(0, want)) {

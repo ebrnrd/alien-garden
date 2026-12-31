@@ -14,9 +14,11 @@ const FruitGen = (() => {
   const TONES = { bright: 'Bright', rich: 'Rich', deep: 'Deep', pale: 'Pale' }, MODES = { mix: 'As rolled', two: 'Two: main + shade', three: 'Three: shade + main + light', multi: 'Three + a second hue' };
   const SECOND = 0.35;      // how many fruits have a second hue; the others have one
 
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w);
   // One hue: the main colour, its shade (the same colour darker) and its light. The hue comes from the stem by the same colour-wheel rules as the flowers.
   function colours(R, o) {
-    const h = o.hue ?? FG.colours(Object.assign(k => R('fruit' + k), { in: (k, a, b) => R.in('fruit' + k, a, b) }), { stemHue: o.stemHue, rule: o.rule }).hue, tone = o.tone || pick({ bright: 4.5, rich: 3, deep: 1.7, pale: 1 }, R('tone'));
+    const h = o.hue ?? FG.colours(Object.assign(k => R('fruit' + k), { in: (k, a, b) => R.in('fruit' + k, a, b) }), { stemHue: o.stemHue, rule: o.rule, fruit: true }).hue, tone = o.tone || pick(say('utone', { bright: 4.5, rich: 3, deep: 1.7, pale: 1 }), R('tone'));
     const best = q => { let b = 0, at = 0.7; for (let L = 0.5; L < 0.93; L += 0.02) { const c = LC.most(L, q); if (c > b) { b = c; at = L; } } return at; };
     const set = q => {
       const T = best(q), L = tone === 'bright' ? clamp(T, 0.62, 0.86) : tone === 'rich' ? clamp(T - 0.1, 0.56, 0.74) : tone === 'deep' ? R.in('tl', 0.4, 0.5) : R.in('tl', 0.84, 0.9), k = { bright: 0.97, rich: 0.85, deep: 0.8, pale: 0.5 }[tone];
@@ -36,7 +38,7 @@ const FruitGen = (() => {
 
   // the nudge: weights times the multipliers of one part (form, skin, star, open, cap, end, hold); no bias, no change
   const nudge = (w, bias, part) => { const b = bias && bias[part]; return b ? Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x * (b[k] ?? 1)])) : w; };
-  const forms = bias => nudge(Object.fromEntries(Object.entries(FORMS).map(([k, x]) => [k, x[1]])), bias, 'form'), odds = bias => { const w = forms(bias), t = Object.values(w).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x / t])); };
+  const forms = bias => say('ulook', nudge(Object.fromEntries(Object.entries(FORMS).map(([k, x]) => [k, x[1]])), bias, 'form')), odds = bias => { const w = forms(bias), t = Object.values(w).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x / t])); };
 
   // o.bias, o.parts (the flower's number of petals): from FruitHabitat. The rest fixes a choice by hand.
   function roll(seed, o = {}) {
@@ -65,15 +67,15 @@ const FruitGen = (() => {
       cage: () => { b.L = on('L', 2.1, 2.7); b.p = on('p', 0.45, 0.65); b.q = on('q', 0.55, 1); f.n = Math.round(on('n', 6, 10)); f.bit = on('bit', 0.36, 0.55); },
     }; F[form]();
     // One standout thing per fruit: a strong form, its skin, an opening or what sits on its ends. The rest stays plain or mild.
-    const bare = ['lumpy', 'cluster', 'winged', 'cage'].includes(form), whole = !strong, star = f.star = strong ? 'form' : o.skin && o.skin !== 'smooth' ? 'skin' : o.open && o.open !== 'none' ? 'open' : pick(N({ skin: 5, open: 1.8, ends: 1, none: 0.8 }, 'star'), R('star'));
+    const bare = ['lumpy', 'cluster', 'winged', 'cage'].includes(form), whole = !strong, star = f.star = strong ? 'form' : o.skin && o.skin !== 'smooth' ? 'skin' : o.open && o.open !== 'none' ? 'open' : pick(say('ustar', N({ skin: 5, open: 1.8, ends: 1, none: 0.8 }, 'star')), R('star'));
     const mild = { smooth: 5, pores: 1, ribs: 1.4, wrinkles: 0.7, rings: ['pod', 'coil', 'ring', 'hand'].includes(form) ? 1.4 : 0 };
-    f.skin = bare ? 'smooth' : o.skin || pick(N(star === 'skin' ? { pores: 0.7, bumps: 1.4, cobble: 1.4, scales: 1.6, net: 1.2, cracks: 0.7, maze: 1, ribs: 1.5, ridges: 1, rings: 1, wrinkles: 0.9, thorns: 1.1, horns: 0.8, hairs: 0.9, fuzz: 0.6 } : mild, 'skin'), R('skin'));
+    f.skin = bare ? 'smooth' : o.skin || pick(say('uskin', N(star === 'skin' ? { pores: 0.7, bumps: 1.4, cobble: 1.4, scales: 1.6, net: 1.2, cracks: 0.7, maze: 1, ribs: 1.5, ridges: 1, rings: 1, wrinkles: 0.9, thorns: 1.1, horns: 0.8, hairs: 0.9, fuzz: 0.6 } : mild, 'skin')), R('skin'));
     f.fine = on('fi', 0.75, 1.35); f.depth = on('dp', 0.6, 1.2); f.ribs = Math.round(on('ri', 7, 15)); f.few = Math.round(on('fw', 3.6, 6.4)); f.turn = R('tn') * 6.28; f.long = on('lo', 0.7, 1.3);
-    const ok = whole && form !== 'horn', kind = !ok ? 'none' : o.open || (star === 'open' ? pick(N({ seam: 2, husk: 1.3, windows: 1 }, 'open'), R('op')) : 'none');
+    const ok = whole && form !== 'horn', kind = !ok ? 'none' : o.open || (star === 'open' ? pick(say('uopen', N({ seam: 2, husk: 1.3, windows: 1 }, 'open')), R('op')) : 'none');
     f.openKind = kind; f.open = kind === 'none' ? null : { kind, side: (R('os') - 0.5) * 0.7, wide: on('ow', 0.3, 0.62), t0: kind === 'husk' ? on('o0', 0.42, 0.55) : on('o0', 0.1, 0.22), t1: on('o1', 0.82, 0.96), n: Math.round(on('on', 3, 6) * (b.L > 2.6 ? 1.3 : 1)), teeth: on('ot', 0.16, 0.32), k: Math.round(on('ok', 2, 4)), gap: on('og', 0.6, 0.85), r: on('or', 0.17, 0.25) };
-    f.cap = o.cap || pick(N(['ring', 'winged', 'cage', 'head'].includes(form) ? { none: 1 } : { none: 3, star: star === 'ends' ? 4 : 1.8, cup: whole && b.p < 0.75 ? (star === 'ends' ? 2 : 0.4) : 0 }, 'cap'), R('cap')); if (f.cap === 'cup') { b.dent = 0; f.capAt = on('ca', 0.18, 0.36); }
+    f.cap = o.cap || pick(say('ucap', N(['ring', 'winged', 'cage', 'head'].includes(form) ? { none: 1 } : { none: 3, star: star === 'ends' ? 4 : 1.8, cup: whole && b.p < 0.75 ? (star === 'ends' ? 2 : 0.4) : 0 }, 'cap')), R('cap')); if (f.cap === 'cup') { b.dent = 0; f.capAt = on('ca', 0.18, 0.36); }
     f.capN = Math.round(on('cn', 3, 6)); f.capL = on('cl', 0.55, 1); f.capW = on('cw', 0.09, 0.17); f.capCurl = on('cc', -0.9, 0.8);
-    f.end = !whole ? 'none' : o.end || pick(N({ none: star === 'ends' ? 1 : 7, crown: star === 'ends' ? 2 : 0.8, tuft: star === 'ends' ? 1.4 : 0.2, thread: 1 }, 'end'), R('end')); f.endN = Math.round(on('en', 3, 5));
+    f.end = !whole ? 'none' : o.end || pick(say('uend', N({ none: star === 'ends' ? 1 : 7, crown: star === 'ends' ? 2 : 0.8, tuft: star === 'ends' ? 1.4 : 0.2, thread: 1 }, 'end')), R('end')); f.endN = Math.round(on('en', 3, 5));
     f.shade = o.shade || pick({ side: 3, round: 1.4, shiny: ['smooth', 'ribs'].includes(f.skin) ? 2.4 : 0.3, matte: 1, dusk: 1 }, R('sh'));
     f.hold = form === 'head' ? 'up' : R('hold') < (['horn', 'spindle', 'cluster'].includes(form) ? 0.25 : 0.06) * (o.bias?.hold?.up ?? 1) ? 'up' : 'down'; f.rest = f.hold === 'up' ? -Math.PI / 2 : Math.PI / 2;
     f.stalk = { len: on('sl', 0.3, 0.9), w: on('sw', 0.07, 0.13), turn: (R('st') - 0.5) * 0.9 };

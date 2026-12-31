@@ -2,10 +2,10 @@
   import { CH, CW, type GrownShape } from 'virtual:engine';
   import { untrack } from 'svelte';
   import { draw, grow, later, stage, type PlantJob } from './plants.svelte.ts';
+  import { store } from './store.svelte.ts';
 
-  let { job, name, caption = '', open }: { job: PlantJob; name: string; caption?: string; open: (shape: GrownShape) => void } = $props();
+  let { job, name, caption = '', px = 1.5, open }: { job: PlantJob; name: string; caption?: string; px?: number; open: (shape: GrownShape) => void } = $props();
 
-  const PX = 1.5;
   let canvas: HTMLCanvasElement;
   let shape = $state.raw<GrownShape>();
   let old = $state(true); // the picture doesn't show the latest change yet
@@ -15,11 +15,12 @@
   $effect(() => {
     const now = JSON.parse(key) as PlantJob;
     const at = stage.now;
+    void store.generator; // grows again when the generator changes
     untrack(() => (old = true));
     return later(canvas, () => {
       try {
         const next = grow(now);
-        draw(canvas, next, PX, at);
+        draw(canvas, next, px, at);
         shape = next;
         failed = false;
       } catch (problem) {
@@ -33,7 +34,7 @@
 
 <figure>
   <button class={["plant", { old }]} data-tip="Shows this plant larger. There it moves when you touch it." aria-label="Enlarge {name}" disabled={!shape} onclick={() => shape && open(shape)}>
-    <canvas bind:this={canvas} width={CW * PX} height={CH * PX}></canvas>
+    <canvas bind:this={canvas} width={CW * px} height={CH * px}></canvas>
   </button>
   {#if failed}<figcaption>This plant could not be grown</figcaption>{:else if caption}<figcaption>{caption}</figcaption>{/if}
 </figure>

@@ -88,7 +88,12 @@ const LeafLean = (() => {
     for (const [k, t] of Object.entries(STEM)) by(t[P[k]]);
     if (home) for (const [k, t] of Object.entries(HABITAT)) for (const [q, x] of Object.entries(t[habitat[k]] || {})) h[q] = (h[q] || 1) * Math.pow(x, HAB_STRENGTH);
     for (const q in h) if (q !== 'flesh') m[q] = (m[q] || 1) * h[q];
-    const r = PlantGen.rndOf(gen.seed)('leafflesh'); let p = FLESH[sub] ?? FLESH[type]; if (P.kind === 'fleshy' && type !== 'succulent') p = Math.max(p, 0.5); if (p < 1 && h.flesh) p = p * h.flesh / (1 - p + p * h.flesh);
+    // the user's say (PlantGen.tune). A smooth edge and no holes have no odds of their own: the others get them the other way round
+    const { told, liked } = PlantGen, more = (q, x) => { m[q] = (m[q] ?? 1) * x; }, NAMED = { str: { fan: 'fan2' }, tip: { fork: 'forktip' } };
+    for (const what of ['str', 'outline', 'tip', 'fat']) if (told(what)) for (const [v, x] of Object.entries(PlantGen.TASTE.odds[what])) more((NAMED[what] || {})[v] || v, x);
+    if (told('edge')) for (const v of ['wavy', 'round', 'saw', 'spiky', 'ragged', 'fringe']) more(v, liked('edge', v) / Math.max(1e-6, liked('edge', 'smooth')));
+    if (told('holes')) { const w = LeafShape.HOLES; let a = 0, b = 0; for (const v in w) { a += w[v]; b += w[v] * liked('holes', v); } more('hole', b / a / Math.max(1e-6, liked('holes', 'none'))); }
+    const r = PlantGen.rndOf(gen.seed)('leafflesh'); let p = FLESH[sub] ?? FLESH[type]; if (P.kind === 'fleshy' && type !== 'succulent') p = Math.max(p, 0.5); if (p < 1 && h.flesh) p = p * h.flesh / (1 - p + p * h.flesh); if (p < 1) p = PlantGen.chance('lflesh', p, { fleshy: 1 }, 'flat');
     return { lean: m, flesh: p === 1 || (P.sig || []).includes('lflesh') || (type === 'climber' && cross === 'succulent') ? P.lflesh === 'fleshy' || p === 1 : r < p, p };
   }
   // A plant's leaf: the leaf generator with the plant's lean on it. follow: 'all', 'plant' (type and stem only) or '' (pure chance). flesh: true or false decides it outright

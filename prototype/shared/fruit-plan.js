@@ -15,7 +15,7 @@ const FruitPlan = (() => {
   const R_OF = { small: [2.7, 3.7], middle: [4, 5.8], big: [6.2, 9.5] }, MOST = { small: [8, 30], middle: [4, 14], big: [2, 5] }, A_GROUP = { small: 14, middle: 4, big: 2 }, SAG = { small: 0.12, middle: 0.28, big: 0.5 };
 
   // a flowering plant without fruit: its seeds are dust, or it spreads by its bulbs
-  const NO_FRUIT = { woody: 0.2, herb: 0.4, climber: 0.6, succulent: 0.8, geophyte: 0.8 }, noneOdds = gen => NO_FRUIT[gen.type];
+  const NO_FRUIT = { woody: 0.2, herb: 0.4, climber: 0.6, succulent: 0.8, geophyte: 0.8 }, noneOdds = gen => PlantGen.chance('fruits', NO_FRUIT[gen.type], { none: 1 }, 'yes');
   // the plant's fruit: one design for the whole plant, its hue from the stem, its shape nudged by the habitat and by the flower it grew from
   const fruit = (plant, n = 0, flower = plant.flower, fixed = {}) => FruitGen.roll(h32(plant.seed + ':fruit:' + n) % 1e6, { stemHue: FlowerPlan.stemHue(plant), bias: FruitHabitat.bias(plant.gen.habitat, flower), parts: FruitHabitat.count(flower), ...fixed });
 
@@ -23,7 +23,7 @@ const FruitPlan = (() => {
   function sizes({ type, habitat: h }, budget) {
     const w = {}; for (const k in SIZES) w[k] = BY_BUDGET[budget][k] * BY_TYPE[type][k];
     if (h.water === 'arid' || h.water === 'dry') { w.big *= 0.6; w.small *= 1.3; } if (h.niche === 'understory') w.big *= 1.4;      // flesh costs water; in the shade a big seed needs a big fruit
-    return w;
+    return PlantGen.say('usize', w);
   }
   // opts: { fruit: 'none' | 'yes', size, ripen, count: [from, to], R: [from, to] }: fixed by hand; otherwise rolled. count: how many, as far as there are flowers and room. R: how big, whatever the size is called
   function roll(plant, q, f, opts = {}) {

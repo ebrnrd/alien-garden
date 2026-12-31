@@ -67,12 +67,6 @@
     { group: 'trouble', key: 'slow', name: 'How slowly it weakens', tip: 'The higher, the more time there is to notice a mistake. It recovers more slowly too.', min: 0.5, max: 10, step: 0.25, says: (x) => `${x}×` },
   ];
   const GRADES: Knob[] = (['S', 'A', 'B', 'C'] as const).map((key) => ({ group: 'grades', key, name: `${key} from`, tip: 'How well a plant was kept over its life and at its end, compared with a perfect life. For an S its whole life has to reach this too, not only its end.', min: 0.05, max: 1, step: 0.01, says: percent }));
-  const RARE: Knob[] = [
-    ['coat', 'Coat', 'Wool, hairs, crystals or a crust.'],
-    ['turned', 'Turned one way', 'All leaves face the same way.'],
-    ['shut', 'Shut', 'Leaves that are closed.'],
-    ['floats', 'Floats', 'Parts filled with air.'],
-  ].map(([key, name, tip]) => ({ group: 'rare', key, name, tip: `${tip} Over all climates together: some make it likelier. Recipes can always ask for it. 0: never by chance.`, min: 0, max: 300, step: 5, says: (x) => (x ? `1 plant in ${x}` : 'never') }));
 
   function around(x: number) {
     return `± ${+(x * 5).toFixed(1)} °C, ± ${Math.round(x * 25)}% light or humidity`;
@@ -190,12 +184,6 @@
     <h1>Grades</h1>
     {#each GRADES as k (k.key)}{@render knob(k)}{/each}
     <p class="note">Below C it is a D.</p>
-  </section>
-
-  <section>
-    <h1>Rare looks</h1>
-    {#each RARE as k (k.key)}{@render knob(k)}{/each}
-    <p class="note">Plants in this tool follow after you reload its page.</p>
   </section>
 </div>
 

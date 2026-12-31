@@ -1,7 +1,7 @@
 // Lets the dashboard (tools/dashboard) read and write the files in content/. Only while the game is being developed: nothing of this is in the finished files.
 //   GET  /content/recipes.json   the file. The header 'etag' says which version it is
 //   PUT  /content/recipes.json   replaces it, if 'if-match' still names the version that is there. Otherwise 412: something else changed it meanwhile
-// The game itself imports the recipes, names, rules for stars, choices for single ones, numbers and texts as 'virtual:content'. The labels are part of 'virtual:heavens' and the numbers of 'virtual:engine' too (engine-plugin.ts), in the finished files too.
+// The game itself imports the recipes, names, rules for stars, choices for single ones, numbers and texts as 'virtual:content'. The labels are part of 'virtual:heavens' and the numbers of 'virtual:engine' too (engine-plugin.ts), in the finished files too. What was changed in the plant generator is only part of 'virtual:engine'.
 // Saving them doesn't reload its page; the next time it is loaded it has them.
 // Nothing but the files named here can be written, and only by a page of this server.
 import { createHash } from 'node:crypto';
@@ -14,7 +14,7 @@ import type { Text } from '../src/texts.ts';
 import { slowNumbers } from './slow-test.ts';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const GROUPS = ['ship', 'seeds', 'plants', 'growing', 'trouble', 'difficulty', 'tolerance', 'grades', 'rare'];
+const GROUPS = ['ship', 'seeds', 'plants', 'growing', 'trouble', 'difficulty', 'tolerance', 'grades'];
 /** Each file: the modules it is part of, and what it has to look like at least */
 const FILES = {
   recipes: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Array.isArray(x.recipes) },
@@ -22,6 +22,7 @@ const FILES = {
   stars: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && typeof x.seed === 'number' && isObject(x.planets) && Array.isArray(x.kinds) && x.kinds.length > 0 && Object.values(x.planets).every((n) => typeof n === 'number' && n >= 0) },
   coming: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Object.values(x).every(isObject) },
   numbers: { modules: ['\0virtual:content', '\0virtual:engine'], isRight: (x: unknown) => isObject(x) && GROUPS.every((group) => isObject(x[group])) },
+  generator: { modules: ['\0virtual:engine'], isRight: (x: unknown) => isObject(x) && typeof x.strange === 'number' && isObject(x.odds) && Object.values(x.odds).every((o) => isObject(o) && Object.values(o).every((n) => typeof n === 'number' && n >= 0)) },
   texts: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Object.keys(x).length > 0 && Object.values(x).every((t) => isObject(t) && typeof t.text === 'string' && typeof t.where === 'string') },
   names: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && [x.first, x.second].every((words) => Array.isArray(words) && words.length) && Array.isArray(x.stars) },
 };

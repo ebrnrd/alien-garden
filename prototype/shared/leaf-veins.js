@@ -19,11 +19,13 @@ const LeafVeins = (() => {
     if (small) { w.midrib = 3; w.none = 3; w.feather = 2; }
     return w;
   }
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w);
   // R: the plant's keyed random numbers; opts can fix the layout or the style
   function roll(R, g, opts = {}) {
     const pick = (w, r) => { const e = Object.entries(w); let s = 0; for (const x of e) s += x[1]; r *= s; for (const [k, x] of e) { r -= x; if (r < 0) return k; } return e[0][0]; };
     return {
-      lay: opts.veins || pick(options(g), R('vlay')), style: opts.vstyle || pick({ fine: 3, tapered: 2.6, bold: 0.9, double: 0.8, dashed: 1, dotted: 0.6, soft: 1.4 }, R('vsty')),
+      lay: opts.veins || pick(say('veins', options(g)), R('vlay')), style: opts.vstyle || pick(say('vstyle', { fine: 3, tapered: 2.6, bold: 0.9, double: 0.8, dashed: 1, dotted: 0.6, soft: 1.4 }), R('vsty')),
       n: R('vn'), slant: R('vsl') < 0.12 ? R.in('vsl2', -0.5, 0) : R.in('vsl2', 0.15, 1.5), bend: R('vb') < 0.6 ? R.in('vb2', 0, 0.5) : R.in('vb2', -0.35, 1.2), alt: R('valt') < 0.45, sub: R('vsub') < 0.5,
       reach: R('vre') < 0.4 ? 0 : R.in('vre2', 0.05, 0.4), wob: R('vwo') < 0.7 ? R.in('vwo2', 0, 0.25) : R.in('vwo2', 0.4, 1), k: R('vk'),
     };

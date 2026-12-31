@@ -132,13 +132,95 @@ declare module 'virtual:engine' {
     seed: string;
     gen: Shape['gen'] & { sub: string; type: string; habitat: Record<string, string> };
   }
+  /** What a grown plant got, for the examples on the Plants Generator page */
+  export interface Looks {
+    gen: { P: Record<string, string> };
+    lg: Leaf;
+    look: ReturnType<typeof StemRender.roll>;
+    flower: Flower;
+    fplan: { groups?: { group: string }[] };
+    uplan?: { f?: Fruit };
+    roots: { spec: Record<'relief' | 'marks' | 'trim' | 'tip', string> };
+  }
   export const Recipes: {
     SETTINGS: Record<string, { name: string; param?: string; values: Record<string, string> }>;
     /** weigh: the climate has a say in what the rules leave open. Without a recipe only the climate decides */
     grow(planet: { weigh: true; climate: Record<string, string>; hue?: number }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
     once(planet: { weigh: true; climate: Record<string, string>; hue?: number }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
   };
+  /** What the user made likelier or rarer on the Plants Generator page (content/generator.json). strange: how unlikely plants may be, 0 to 0.6. odds: by trait and value, how many times likelier; what is missing counts 1 */
+  export interface Taste {
+    strange: number;
+    odds: Record<string, Record<string, number>>;
+  }
+  type Genes = Omit<Shape['gen'], 'P'> & { sub: string; type: string; habitat: Record<string, string>; P: Record<string, string> };
+  /** The chance of each coat, turn, shut stem and float for a plant */
+  export const Chance: { able(what: string, gen: Genes): boolean; likely(gen: Genes): Record<string, number>; odds(what: string, gen: Genes): (value: string) => number };
+  export const LeafLean: { of(gen: Genes): { lean: Record<string, number>; flesh: boolean } };
+  type Pair = { kind: string; strength: string };
+  interface Leaf {
+    str: string;
+    flesh: boolean;
+    b: { out?: string; style?: string; tip: string; edge: string; holes: string; fat?: string };
+    v: { lay: string; style: string };
+    d: { pat: string };
+    s: { form: string; ground: string };
+    c: Pair;
+  }
+  type Keyed = (key: string) => number;
+  export const LeafShape: { keyed(number: number): Keyed; roll(number: number, options: { flesh: boolean; lean: Record<string, number>; size: string }): Leaf };
+  export const LeafVeins: { LAYOUTS: Record<string, string>; STYLES: Record<string, string> };
+  type StemLook = { skin: string; form: string; edge: string; c: unknown };
+  export const StemRender: { FORMS: Record<string, string>; roll(random: Keyed, main: string, leaf: Pair, ground: string): Record<'woody' | 'herbaceous' | 'fleshy', StemLook> & { main: string } };
+  export const Rhythm: { roll(plant: { gen: Genes; seed: string }): { twist: string } };
+  /** The bare skeleton of a plant */
+  export function build(P: Genes['P'], seed: string): object;
+  interface Bones {
+    seed: string;
+    gen: Genes;
+    segs: unknown[];
+    look: object;
+    plan?: unknown;
+  }
+  interface Flower {
+    view?: string;
+    hold?: string;
+    look: string;
+    petal?: string;
+    star: string;
+    pattern: string;
+    side?: { petal?: string };
+    c: { strength: string; harmony: string };
+  }
+  interface Fruit {
+    form: string;
+    star: string;
+    skin: string;
+    openKind: string;
+    cap: string;
+    end: string;
+  }
+  export const FlowerGen: { RULES: Record<string, string>; STRENGTH: Record<string, string>; HARMONY: Record<string, string>; TURNS: Record<string, { w: number }>; roll(number: number, options: { stemHue: number }): Flower };
+  export const FlowerRender: { PATTERNS: Record<string, string>; PETALS: Record<string, unknown> };
+  export const FruitGen: { TONES: Record<string, string>; CAPS: Record<string, string>; ENDS: Record<string, string> };
+  export const FruitPlan: { noneOdds(gen: Genes): number; sizes(gen: Genes, budget: string): Record<string, number>; fruit(plant: Bones, which: number, flower: Flower): Fruit };
+  export const RootGen: Record<'RELIEFS' | 'MARKS' | 'TRIMS' | 'TIPS', Record<string, string>>;
+  /** UP_ONE: leaves that become a size larger, and how often */
+  export const LeafPlan: { prepare(gen: Genes): Genes; plan(plant: Bones, gen: Genes, leaf: Leaf, options: object): unknown; UP_ONE: Record<string, [string, number]> };
   export const PlantGen: {
+    TYPES: string[];
+    SF: Record<string, { base: Record<string, number> }>;
+    h32(text: string): number;
+    tune(taste: Taste): void;
+    /** How many times likelier the user made it */
+    liked(what: string, value: string): number;
+    /** Odds, with the user's say over them */
+    say(what: string, odds: Record<string, number>): Record<string, number>;
+    generate(seed: string, options: { habitat: Record<string, string> }): Genes;
+    typeProbs(habitat: Record<string, string>): number[];
+    subformProbs(type: string, habitat: Record<string, string>): [string[], number[]];
+    /** Traits that do nothing on this body */
+    ignoredParams(P: Genes['P']): Set<string>;
     LV: Record<string, string[]>;
     ORDER: string[];
     TYPE_NAMES: Record<string, string>;
@@ -153,10 +235,13 @@ declare module 'virtual:engine' {
     hex(light: number, strength: number, hue: number): string;
     /** The strongest colour a screen can show */
     most(light: number, hue: number): number;
+    /** The family of the hue that a leaf with these random numbers gets */
+    rolled(random: Keyed): string;
     /** The family a hue is in */
     family(hue: number): string;
   };
-  export const RootPlan: { describe(shape: Shape): string };
+  /** glance: what kind of roots a plant gets, without growing them. w: the chance of each form; hanging: null where the body can't have them */
+  export const RootPlan: { describe(shape: Shape): string; glance(plant: Bones): { w: Record<string, number>; spec: Record<'relief' | 'marks' | 'trim' | 'tip', string>; hanging: number | null } };
   /** What the guide has to know to find the right place on a plant. ps: where its stems are, by number */
   export interface GuideView extends View {
     p: Shape & { cx: number };
@@ -167,7 +252,7 @@ declare module 'virtual:engine' {
     signs: { S: { still?: boolean; spores: { x: number; y: number; l?: unknown }[]; anchors: { seg: number; up: number }[] } };
   }
   export const Care: { make(): unknown; set(care: unknown, setting: string, value: number, from: number, whole: boolean): void };
-  export const FlowerPlan: { attach(view: View, plan: unknown, flower: unknown, options: { fruit: unknown }): void };
+  export const FlowerPlan: { GROUPS: Record<string, string>; noneOdds(gen: Genes): number; budgets(gen: Genes): Record<string, number>; flower(plant: Bones, which: number): Flower; roll(plant: Bones, options: object): { groups: { sp: string; group: string }[] }; attach(view: View, plan: unknown, flower: unknown, options: { fruit: unknown }): void };
   export const PlantView: {
     create(canvas: OffscreenCanvas, shape: Shape, plan: unknown, options: Record<string, unknown>): GuideView;
     paint(view: View): void;

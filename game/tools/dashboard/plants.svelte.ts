@@ -1,6 +1,7 @@
 // Plants are grown and drawn one at a time, so the page stays usable meanwhile.
-import { CH, FlowerPlan, Kinds, PlantView, Recipes, type GrownShape, type Rule, type View } from 'virtual:engine';
+import { CH, FlowerPlan, Kinds, PlantGen, PlantView, Recipes, type GrownShape, type Looks, type Rule, type Taste, type View } from 'virtual:engine';
 import type { Climate } from './planets.ts';
+import { store } from './store.svelte.ts';
 
 export interface PlantJob {
   climate: Climate;
@@ -9,6 +10,10 @@ export interface PlantJob {
   /** null: only the climate decides */
   rules: Record<string, Rule> | null;
   seed: string;
+  /** Grown with these odds instead of those of the Plants Generator page */
+  taste?: Taste;
+  /** A trait recipes can't ask for, and its value: other seeds are tried until the plant has it */
+  wanted?: [what: string, value: string];
 }
 const KEPT = 80;
 const grown = new Map<string, GrownShape>();
@@ -18,13 +23,29 @@ export const queue = $state({ left: 0 });
 /** What the pictures show: grown plants in flower, or later with ripe fruit */
 export const stage = $state<{ now: 'flower' | 'fruit' }>({ now: 'flower' });
 
-export function grow({ climate, hue, rules, seed }: PlantJob): GrownShape {
-  const key = JSON.stringify([climate, hue, rules, seed]);
+// Not every body, leaf or flower can have everything
+const TRAITS: Record<string, (p: Looks) => string | undefined> = {
+  veins: (p) => p.lg.v.lay,
+  vstyle: (p) => (p.lg.v.lay === 'none' ? undefined : p.lg.v.style),
+  sform: (p) => p.look[p.look.main as 'woody'].form,
+  fgroup: (p) => p.fplan.groups?.[0]?.group,
+  fpetal: (p) => p.flower.petal ?? p.flower.side?.petal,
+  fpattern: (p) => p.flower.pattern,
+  ustar: (p) => p.uplan?.f?.star,
+  ucap: (p) => p.uplan?.f?.cap,
+  uend: (p) => p.uplan?.f?.end,
+};
+const TRIES = 30;
+export function grow({ climate, hue, rules, seed, taste = store.generator, wanted }: PlantJob): GrownShape {
+  const key = JSON.stringify([climate, hue, rules, seed, taste, wanted]);
   let shape = grown.get(key);
   if (!shape) {
+    PlantGen.tune(taste); // normally as it is on the Plants Generator page now
     const planet = { weigh: true as const, climate, hue };
     const recipe = rules && { rules };
-    const first = Recipes.grow(planet, recipe, seed);
+    let first = Recipes.grow(planet, recipe, seed);
+    const trait = wanted && TRAITS[wanted[0]];
+    for (let i = 1; trait && i < TRIES && trait(first as unknown as Looks) !== wanted[1]; i++) first = Recipes.grow(planet, recipe, `${seed}+${i}`);
     shape = Kinds.freed(first, () => Recipes.once(planet, recipe, first.seed));
   }
   grown.delete(key);

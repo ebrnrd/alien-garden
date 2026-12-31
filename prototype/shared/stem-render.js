@@ -43,19 +43,21 @@ const StemRender = (() => {
     return best;
   }
 
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w), chance = (what, p, w, none) => typeof PlantGen === 'undefined' ? p : PlantGen.chance(what, p, w, none);
   // One look per stem kind, so soft shoots on a woody trunk get their own. R: keyed randomness. leafC: the plant's leaf colours.
   function roll(R, main, leafC, leafGround, opts = {}) {
     const look = { main, seed: Math.floor(R('sseed') * 1e6) };
     KINDS.forEach((kind, i) => {
       const r = k => R(kind + k), on = (k, a, b) => a + (b - a) * r(k), l = look[kind] = { kind };
-      l.skin = opts.skin || (r('has') < SKINNED[i] ? pick(col(SKINS, i), r('skin')) : 'none'); l.form = opts.form || pick(col(FORMS, i), r('form')); l.edge = opts.edge || pick(col(EDGES, i), r('edge'));
+      l.skin = opts.skin || (r('has') < chance('surface', SKINNED[i], col(SKINS, i)) ? pick(say('surface', col(SKINS, i)), r('skin')) : 'none'); l.form = opts.form || pick(say('sform', col(FORMS, i)), r('form')); l.edge = opts.edge || pick(say('sedge', col(EDGES, i)), r('edge'));
       if (!opts.form && ['maze', 'worms', 'net', 'shell', 'eyes', 'half'].includes(l.skin) && l.form === 'twist') l.form = 'side';      // one star per stem
       l.where = pick(kind === 'woody' ? { all: 4, old: 4, patches: 1 } : { all: 6, old: 1.5, patches: 1.5 }, r('where'));
       l.ground = opts.ground || (r('ground') < [0.75, 0.5, 0.22][i] ? 'dark' : 'light');
       l.scale = r('sc') < 0.7 ? on('sc2', 0, 0.4) : on('sc2', 0.4, 1); l.cover = r('cov'); l.k = r('k'); l.n = r('n'); l.turn = r('turn') * 6.28; l.amt = on('amt', 0.62, 0.95); l.rough = on('ro', 0.5, 1); l.hand = r('hand') < 0.5 ? -1 : 1;
       l.flare = kind === 'woody' ? on('fl', 0, 1) ** 1.5 * 0.85 : 0; l.age = r('age') < 0.5 ? on('age2', 0.2, 0.5) : 0;
     });
-    const own = LeafColor.roll(Object.assign(k => R('own' + k), { in: (k, a, b) => R.in('own' + k, a, b) }), { strength: 'calm' });
+    const own = LeafColor.roll(Object.assign(k => R('own' + k), { in: (k, a, b) => R.in('own' + k, a, b) }), { strength: 'calm', stem: true });
     const shared = () => {      // a quiet, pale light colour next to the leaves' dark one
       const [L, C, h] = own.L, c = Math.min(C, 0.05); let q = Math.max(0.76, L); const make = () => ({ dark: leafC.dark, D: leafC.D, L: [q, c, h], light: LeafColor.hex(q, c, h) });
       let p = make(); for (let i = 0; i < 20 && LeafColor.contrast(p) < LeafColor.RATIO; i++) { q = Math.min(0.945, q + 0.01); p = make(); } return p;

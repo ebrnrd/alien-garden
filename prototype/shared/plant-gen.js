@@ -1,6 +1,8 @@
 // Plant generator: habitat -> type -> sub-form -> cross-trait -> skeleton parameters (docs/plant_generation.md).
 // Works in the browser (window.PlantGen) and in Node (require). Leaf details, flowers and fruit are placeholders.
 //
+// WHENEVER THE GENERATOR CHANGES (here or in any other script of plants), the dashboard's page Plants Generator has to change with it: docs/game_design.md, "The Plants Generator page".
+//
 // There are no "Earth" and "alien" levels: every level has a base weight and habitat nudges. Whether a plant feels
 // alien is an outcome of chance, never a category in the code. Only the traits that define a type are fixed.
 (function (root) {
@@ -24,6 +26,25 @@
     w = w.map(x => Math.max(x / s, floor));
     s = w.reduce((a, b) => a + b, 0);
     return w.map(x => x / s);
+  }
+  // The user's own say, from the Plants Generator page of the dashboard (content/generator.json). It comes on top of everything below.
+  //   strange: the weirdness of every plant;  odds: { what: { value: how many times likelier } }. What isn't named counts 1, 0 is never
+  //   what: 'body' (sub-forms), a parameter of PARAMS, 'coat', 'shut', 'turned' (chance.js), 'str' (leaf structures, and 'float'), 'outline' and others (leaf-lean.js);
+  //   the other scripts name theirs where they ask: say(what, weights) for a choice, chance(what, p, weights) for a choice that comes with chance p
+  // Nothing in it: every plant is exactly as without it.
+  const TASTE = { strange: 0.3, odds: {} };
+  const tune = taste => Object.assign(TASTE, { strange: 0.3, odds: {} }, taste);
+  let muted = new Set();
+  const told = what => !!TASTE.odds[what] && !muted.has(what), liked = (what, v) => told(what) ? TASTE.odds[what][v] ?? 1 : 1;
+  function say(what, w) { if (!told(what)) return w; const o = {}; let s = 0; for (const k in w) s += o[k] = w[k] * liked(what, k); return s > 0 ? o : w; }
+  // p: the chance to have any of w at all; none: what the rest is called
+  function chance(what, p, w, none = 'none') { if (!told(what) || !(p > 0)) return p; let a = 0, b = 0; for (const k in w) { a += w[k]; b += w[k] * liked(what, k); } const yes = p * b / a, no = (1 - p) * liked(what, none); return yes + no > 0 ? yes / (yes + no) : p; }
+  // makes something without the user's say on these: a recipe asks for them
+  function aside(whats, make) { const was = muted; muted = new Set([...was, ...whats]); try { return make(); } finally { muted = was; } }
+  function tasted(what, names, p) {
+    if (!told(what)) return p;
+    const w = p.map((x, i) => x * liked(what, names[i])), s = w.reduce((a, b) => a + b, 0);
+    return s > 0 ? w.map(x => x / s) : p;      // nothing left to choose from: as if there were no say
   }
   function pick(p, r) { let a = 0; for (let i = 0; i < p.length; i++) { a += p[i]; if (r < a) return i; } return p.length - 1; }
 
@@ -168,7 +189,12 @@
     season: { none: [1.1, 1, 1.2, 1, .4], 'dry rest': [.9, 1, .7, 1.6, 2.2], 'cold rest': [1.2, 1.2, .6, .4, 2] },
     niche: { open: [1, 1.4, .5, 1, 1.2], understory: [.8, 1.3, 2.2, .4, 1], rocky: [.7, 1, .6, 2, 1.2], wetland: [.6, 1.6, .5, .15, 1.6], perched: [.3, 1.4, .8, 1.6, .3] },
   };
-  const typeProbs = h => combine(TB, Object.keys(TM).map(k => TM[k][h[k]]), 0.5, 0.02);
+  // A type is as likely as its bodies together, so making one body likelier takes from all the others alike
+  function typeProbs(h) {
+    const p = combine(TB, Object.keys(TM).map(k => TM[k][h[k]]), 0.5, 0.02); if (!TASTE.odds.body) return p;
+    const w = p.map((x, i) => { const [names, q] = bodyProbs(TYPES[i], h); return x * q.reduce((a, y, j) => a + y * liked('body', names[j]), 0); }), s = w.reduce((a, b) => a + b, 0);
+    return s > 0 ? w.map(x => x / s) : p;
+  }
 
   const SUB_STRENGTH = 0.5, SUB_FLOOR = 0.03;
   const SF = {
@@ -285,11 +311,12 @@
   for (const [t, subs] of Object.entries(NEW_SF)) for (const [s, vars] of Object.entries(subs)) for (const [v, rows] of Object.entries(vars)) for (const [lvl, m] of Object.entries(rows)) {
     const by = SF[t].by; by[v] = by[v] || {}; by[v][lvl] = by[v][lvl] || {}; by[v][lvl][s] = m;
   }
-  function subformProbs(type, h) {
+  function bodyProbs(type, h) {      // before the user's say
     const t = SF[type], names = Object.keys(t.base);
     const mults = Object.entries(t.by).filter(([v, rows]) => rows[h[v]]).map(([v, rows]) => names.map(n => rows[h[v]][n] ?? 1));
     return [names, combine(names.map(n => t.base[n]), mults, SUB_STRENGTH, SUB_FLOOR)];
   }
+  function subformProbs(type, h) { const [names, p] = bodyProbs(type, h); return [names, tasted('body', names, p)]; }
   const typeOfSub = sub => TYPES.find(t => sub in SF[t].base);
 
   const CROSS = {
@@ -572,7 +599,7 @@
     const allowed = levels.filter(l => sw(l) > 0);
     const hab = Object.entries(HM[k] || {}).map(([v, rows]) => rows[h[v]] || {});
     const w = allowed.map(l => Math.pow(sw(l) * (e[l] ?? 1), SHARPEN) * Math.pow(hab.reduce((p, row) => p * (row[l] ?? 1), 1), HM_STRENGTH));
-    return [allowed, combine(w, [], 1, allowed.length > 1 ? PARAM_FLOOR : 0)];
+    return [allowed, tasted(k, allowed, combine(w, [], 1, allowed.length > 1 ? PARAM_FLOOR : 0))];
   }
 
   // Parameters a builder doesn't use (dimmed in the lab, never signatures).
@@ -635,11 +662,11 @@
       let levels, w;
       if (k.startsWith('b_')) {          // branches unlike the trunk
         const base = k.slice(2), trunk = P[base], [lv, p] = odds[base] || [PARAMS[base], PARAMS[base].map(() => 1)];
-        levels = BRANCH[k].filter(l => l !== 'same' && l !== trunk);
+        levels = BRANCH[k].filter(l => l !== 'same' && l !== trunk && liked(base, l) > 0);
         w = levels.map(l => { const i = lv.indexOf(l); return Math.pow(i < 0 ? 0.02 : Math.max(p[i], 0.005), FLATTEN); });
       } else {
         const [lv, p] = odds[k];
-        levels = lv.filter(l => l !== P[k]);
+        levels = lv.filter(l => l !== P[k] && liked(k, l) > 0);
         w = levels.map(l => Math.pow(Math.max(p[lv.indexOf(l)], 0.005), FLATTEN) * (1 - p[lv.indexOf(l)]));
       }
       if (!levels.length) continue;
@@ -651,9 +678,9 @@
   // ---------------------------------------------------------------------------
   //  The whole chain
   // ---------------------------------------------------------------------------
-  // opts: { weird (0–0.6, default 0.3), habitat: { var: level } locks, type, sub }
+  // opts: { weird (0–0.6, default TASTE.strange), habitat: { var: level } locks, type, sub }
   function generate(seed, opts = {}) {
-    const R = rndOf(seed), weird = opts.weird ?? 0.3;
+    const R = rndOf(seed), weird = opts.weird ?? TASTE.strange;
     const habitat = genHabitat(R, opts.habitat || {});
     let type = opts.sub ? typeOfSub(opts.sub) : opts.type;
     if (!type) type = TYPES[pick(typeProbs(habitat), R('type'))];
@@ -673,7 +700,7 @@
   }
 
   const api = {
-    h32, rndOf, combine, pick,
+    h32, rndOf, combine, pick, TASTE, tune, told, tasted, liked, say, chance, aside,
     LV, ORDER, CHAIN, HAB_STRENGTH, HAB_FLOOR, habitatProbs, genHabitat, TOLERANCE, TOL, tolProbs, genTolerance, levelTolerance,
     TYPES, TYPE_NAMES, TB, TM, typeProbs, SF, subformProbs, typeOfSub, CROSS, crossProbs,
     PARAMS, BRANCH, LABELS, DEFAULTS, FORMS, HM, RARE, SHARPEN, HM_STRENGTH, paramProbs, ignoredParams, applyCross, signatures, SIGW,

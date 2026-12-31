@@ -29,9 +29,17 @@ const Chance = (() => {
   // by chance a coat only comes where it can be seen: large leaves hide it, and tiny plants and bulbs have too little stem (measured 2026-12-30). A recipe can put one on any plant
   const bareEnough = ({ type, P }) => type !== 'geophyte' && P.size !== 'tiny' && (['none', 'tiny', 'small'].includes(P.leaf) || P.leaf === 'medium' && P.size !== 'small');
   const weight = (k, g) => NOT[k].includes(g.sub) || k === 'coat' && !bareEnough(g) || k === 'floats' && g.P.leaf === 'none' ? 0 : Math.min(MOST, times(CLIMATE[k], g.habitat));
-  const likely = g => Object.fromEntries(Object.keys(ODDS).map(k => [k, ODDS[k] * weight(k, g) / MEAN[k]]));
-  const kinds = (k, g) => Object.entries(KINDS[k]).map(([v, [x, by]]) => [v, x * times(by, g.habitat)]);
-  function odds(k, g) { const p = likely(g)[k], w = kinds(k, g), all = w.reduce((a, x) => a + x[1], 0), o = Object.fromEntries(w.map(([v, x]) => [v, Math.max(1e-6, p) * x / all])); o.none = 1 - p; return v => o[v]; }      // never quite 0, so a recipe can always choose among them
+  // The user's say (PlantGen.tune) comes on top: over each kind and over having none; floats are one of the leaf's structures there
+  const say = (k, v) => k === 'floats' ? v === 'none' ? 1 : PlantGen.liked('str', 'float') : PlantGen.liked(k, v), said = k => PlantGen.told(k === 'floats' ? 'str' : k);
+  const wild = (k, g) => Object.entries(KINDS[k]).map(([v, [x, by]]) => [v, x * times(by, g.habitat)]), sum = w => w.reduce((a, x) => a + x[1], 0);
+  const kinds = (k, g) => wild(k, g).map(([v, x]) => [v, x * say(k, v)]);
+  function likely(g) {
+    const p = Object.fromEntries(Object.keys(ODDS).map(k => [k, ODDS[k] * weight(k, g) / MEAN[k]])); let any = false;
+    for (const k in p) if (said(k) && p[k] > 0) { any = true; const yes = p[k] * sum(kinds(k, g)) / sum(wild(k, g)), no = (1 - p[k]) * say(k, 'none'); p[k] = yes ? yes / (yes + no) : 0; }
+    const all = Object.values(p).reduce((a, b) => a + b, 0); if (any && all > 1) for (const k in p) p[k] /= all;      // at most one per plant
+    return p;
+  }
+  function odds(k, g) { const p = likely(g)[k], w = kinds(k, g), all = sum(w) || 1, o = Object.fromEntries(w.map(([v, x]) => [v, Math.max(1e-6, p) * x / all])); o.none = 1 - p; return v => o[v]; }      // never quite 0, so a recipe can always choose among them
   function pick(g, seed) {
     const R = PlantGen.rndOf(seed + ':chance'), p = likely(g); let r = R('which');
     for (const k in p) {
@@ -42,5 +50,6 @@ const Chance = (() => {
     return null;
   }
   const average = n => { const s = Object.fromEntries(Object.keys(ODDS).map(k => [k, 0])); for (let i = 0; i < n; i++) { const g = PlantGen.generate('mean' + i, { weird: 0.3, habitat: {} }); for (const k in s) s[k] += weight(k, g) / n; } return s; };
-  return { ODDS, KINDS, likely, pick, odds, average };
+  const able = (k, g) => weight(k, g) > 0;      // can this plant have it at all
+  return { ODDS, KINDS, able, likely, pick, odds, average };
 })();

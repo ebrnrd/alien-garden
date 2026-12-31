@@ -22,10 +22,16 @@ const LeafColor = (() => {
   const lum = (L, C, h) => { const c = linear(L, C, h).map(x => clamp(x)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const contrast = p => (lum(...p.L) + 0.05) / (lum(...p.D) + 0.05);
 
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w);
+  // the family of a leaf's hue, and any hue at all now and then, but none the user never wants
+  const hues = Object.fromEntries(HUES.map(x => [x[0], x[3]])), nearest = h => HUES.reduce((a, b) => Math.abs(off(a[1], h)) <= Math.abs(off(b[1], h)) ? a : b)[0];
+  const wild = (R, free) => R('cany') < 0.07 && (free || typeof PlantGen === 'undefined' || PlantGen.liked('chue', nearest(R('cany2') * 360)) > 0);
+  // opts.stem: colours of a stem, which the user's say on leaves leaves alone
   function roll(R, opts = {}) {
-    const kind = opts.pair || pick(PAIR_W, R('cpair')), fam = opts.hue || pick(Object.fromEntries(HUES.map(x => [x[0], x[3]])), R('chue')), F = HUES.find(x => x[0] === fam);
-    const h = opts.at != null ? opts.at : R('cany') < 0.07 && !opts.hue ? R('cany2') * 360 : F[1] + (R('ch1') + R('ch2') - 1) * F[2];      // the plant's main hue. opts.at: exactly this one
-    const sgn = R('csg') < 0.5 ? -1 : 1, str = opts.strength || pick(Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[3]])), R('cviv')), S = STRENGTH[str], cap = R.in('cv2', S[1], S[2]);
+    const say_ = opts.stem ? (_, w) => w : say, kind = opts.pair || pick(say_('cpair', PAIR_W), R('cpair')), fam = opts.hue || pick(say_('chue', hues), R('chue')), F = HUES.find(x => x[0] === fam);
+    const h = opts.at != null ? opts.at : !opts.hue && wild(R, opts.stem) ? R('cany2') * 360 : F[1] + (R('ch1') + R('ch2') - 1) * F[2];      // the plant's main hue. opts.at: exactly this one
+    const sgn = R('csg') < 0.5 ? -1 : 1, str = opts.strength || pick(say_('cstrength', Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[3]]))), R('cviv')), S = STRENGTH[str], cap = R.in('cv2', S[1], S[2]);
     let hd = h, hl = h, Ld, Ll, kd = 1, kl = R.in('cv3', 0.85, 1.25);       // hues, brightness, and each colour's share of the strength
     const lightOf = q => clamp(Math.max(peak(q), 0.76) + R.in('cll', -0.04, 0.07), 0.74, 0.94), darkOf = q => clamp(Math.min(peak(q), 0.56) * R.in('cld', 0.72, 1.02), 0.3, 0.58);
     if (kind === 'drift') {      // the light one slides along the colour wheel, mostly toward yellow, as light does on real leaves
@@ -41,8 +47,8 @@ const LeafColor = (() => {
   }
 
   // for recipes: the families of hues { middle, half width, weight }, the family a hue is in, and the one roll() picks for a plant
-  const FAMILIES = Object.fromEntries(HUES.map(([k, at, wide, w]) => [k, { at, wide, w }])), family = h => HUES.reduce((a, b) => Math.abs(off(a[1], h)) <= Math.abs(off(b[1], h)) ? a : b)[0];
-  const rolled = R => R('cany') < 0.07 ? family(R('cany2') * 360) : pick(Object.fromEntries(HUES.map(x => [x[0], x[3]])), R('chue')), WEIGHTS = { pair: PAIR_W, strength: Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[3]])) };
+  const FAMILIES = Object.fromEntries(HUES.map(([k, at, wide, w]) => [k, { at, wide, w }])), family = nearest;
+  const rolled = R => wild(R) ? family(R('cany2') * 360) : pick(say('chue', hues), R('chue')), WEIGHTS = { pair: PAIR_W, strength: Object.fromEntries(Object.entries(STRENGTH).map(([k, x]) => [k, x[3]])) };
 
   const WORDS = [[12, 'crimson', 'pink'], [38, 'red', 'coral'], [66, 'brown', 'orange'], [82, 'umber', 'amber'], [104, 'olive', 'yellow'], [130, 'moss', 'lime'], [158, 'green', 'light green'], [185, 'sea green', 'mint'], [215, 'teal', 'aqua'], [250, 'deep blue', 'sky'], [280, 'blue', 'light blue'], [312, 'violet', 'lilac'], [340, 'purple', 'orchid'], [361, 'magenta', 'pink']];
   function word([L, C, h], light) { h = turn(h); if (light && C < 0.065 && L > 0.86) return 'pale ' + WORDS.find(w => h < w[0])[2].replace('light ', ''); if (!light && L < 0.29 && C < 0.09) return C < 0.02 ? 'black' : WORDS.find(w => h < w[0])[1].replace('deep ', '') + '-black'; if (C < 0.02) return light ? 'pale grey' : 'grey'; return (C < 0.045 ? 'dusty ' : '') + WORDS.find(w => h < w[0])[light ? 2 : 1]; }

@@ -36,7 +36,7 @@ const Rhythm = (() => {
     const calm = clamp((h.season && h.season !== 'none' ? 0.6 : 0.1) + 0.4 * R('calm')), w = Object.fromEntries(Object.entries(TWISTS).map(([k, x]) => [k, x[1]]));
     // a reason to be strange: a hard season makes plants open or flower at one stroke, water makes them breathe, shade sends a wave down from the light
     if (h.season === 'dry rest') w.together *= 2.5; if (h.season === 'cold rest') w.bare *= 2.5; if (g.type === 'succulent' || h.water === 'waterlogged') w.breath *= 2.5; if (h.light === 'deep shade' || h.niche === 'perched') w.wave *= 2.5;
-    let twist = fixed.twist || (R('tw') < HOW_OFTEN ? Object.keys(w)[0] : 'none'); if (!fixed.twist && twist !== 'none') { let r = R('which') * Object.values(w).reduce((a, b) => a + b, 0); for (const [k, x] of Object.entries(w)) { twist = k; if ((r -= x) < 0) break; } }
+    let twist = fixed.twist || (R('tw') < PlantGen.chance('beat', HOW_OFTEN, w) ? Object.keys(w)[0] : 'none'); if (!fixed.twist && twist !== 'none') { const u = PlantGen.say('beat', w); let r = R('which') * Object.values(u).reduce((a, b) => a + b, 0); for (const [k, x] of Object.entries(u)) { twist = k; if ((r -= x) < 0) break; } }
     let c = TYPES[type][1](R, calm); if (TWISTS[twist]) c = TWISTS[twist][2](c, R);
     const table = f => { const a = new Float64Array(N + 1); for (let i = 1; i <= N; i++) a[i] = Math.max(a[i - 1], clamp(f(i / N))); a[N] = 1; return a; }, B = { type, twist, breath: c.breath || 0, opens: c.opens || null, bare: !!c.bare, stem: table(c.stem), thick: table(c.thick), leaf: table(c.leaf), flower: table(c.flower) };
     for (let i = 0; i < N; i++) { B.leaf[i] = Math.min(B.leaf[i], B.stem[i]); B.flower[i] = Math.min(B.flower[i], B.stem[i]); } return B;

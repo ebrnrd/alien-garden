@@ -1092,7 +1092,7 @@ A plant should read as **a plant with one striking thing**, not as four mild odd
 1. **Usual levels first:** every parameter rolls from its base weights, its sub-form and the habitat (see [Rolling the skeleton](#rolling-the-skeleton)).
 2. **Then 1–3 signatures:** a few parameters are pushed to a level that was **unlikely for this plant**. The new level is drawn from the plant's own odds, flattened (`odds ^ 0.5 × (1 − odds)`): rare levels get a real chance, the likely ones lose out, and levels the habitat favours stay likelier than the rest. There is no list of extreme levels. For the branch parameters (see [Trunk and branches](#trunk-and-branches)) a signature means branches unlike the trunk.
 
-- A **weirdness** dial (default 30%) sets how many signatures a plant gets.
+- A **weirdness** dial (default 30%) sets how many signatures a plant gets. On the dashboard's page Plants Generator it is called strangeness.
 - Parameters that define the type (stem kind, and the sub-form's fixed ones) never become signatures.
 - Each parameter has a signature weight: curve, branch kind and branch curve are picked most often; size, fork arms and stem kind least.
 - Only parameters the sub-form uses can become signatures (see [Parameters a sub-form ignores](#parameters-a-sub-form-ignores)). The candidates are re-checked after each pick, because one signature (depth 0, say) can switch others off.
@@ -1775,6 +1775,7 @@ Leaves can all face, and branches all point, the same way for good (approved by 
 Coats, turned plants, shut stems and floats also come without a recipe (approved by the user 2026-12-30). Code: `prototype/shared/chance.js`, asked by `prototype/planets/recipes.js` wherever the climate has a say (`planet.weigh`).
 
 - `ODDS`: coat 1 in 20, turned 1 in 25, shut 1 in 30, floats 1 in 80, over all climates. `CLIMATE` makes each likelier or rarer, at most 2.5 times likelier (`MOST`); `MEAN` keeps the overall odds true. After a change to `CLIMATE`, `NOT` or `bareEnough`, measure `MEAN` again with `average()`.
+- The user's say from the dashboard's page Plants Generator comes on top (`PlantGen.tune`, `content/generator.json`): there these four are ordinary traits of stems and leaves.
 - At most one per plant (`pick`). None if the recipe already gives the plant one of the four.
 - `NOT`: bodies that can't have a feature. Coats also stay off plants that would hide them (`bareEnough`): large leaves, tiny plants, bulbs, small plants with medium leaves. Hairs by chance are always thick.
 - `odds(k, g)` gives recipes the real odds of each value, for "more likely" and "less likely".

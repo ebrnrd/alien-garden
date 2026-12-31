@@ -15,6 +15,8 @@ const LeafShade = (() => {
   const NAMES = Object.fromEntries(Object.entries(FORMS).map(([k, x]) => [k, x[0]])), BUSY = { wavy: 1, pleat: 1, quilt: 1, blister: 1, crumple: 1 };
   const pick = (w, r) => { const e = Object.entries(w).filter(x => x[1] > 0); let s = 0; for (const x of e) s += x[1]; r *= s; for (const [k, x] of e) { r -= x; if (r < 0) return k; } return e[0][0]; };
 
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w);
   function roll(R, g, opts = {}) {
     const b = g.b, radial = b.kind === 'radial', full = radial && b.spread >= PI - 0.01, narrow = !radial && !(b.asp > 0.16), pattern = g.d.pat !== 'none' && g.d.pat !== 'painted', print = g.d.pat === 'half' || g.d.pat === 'sym', veined = !['none', 'midrib'].includes(g.v.lay);
     let w;
@@ -28,7 +30,7 @@ const LeafShade = (() => {
       if (pattern) for (const k in BUSY) w[k] = (w[k] || 0) * 0.12;       // a pattern is already the star
       else if (veined) for (const k of ['pleat', 'blister', 'crumple']) w[k] = (w[k] || 0) * 0.3;
     }
-    let form = opts.shade || pick(w, R('sfor')); if (form === 'quilt' && g.v.lay === 'none') form = 'valley';
+    let form = opts.shade || pick(say('bend', w), R('sfor')); if (form === 'quilt' && g.v.lay === 'none') form = 'valley';
     return { form, k: R.in('sk', 0.5, 0.95), n: R('sn'), a: R('sa'), flip: R('sfl') < 0.4, ground: R('sgro') < 0.5 ? 'dark' : 'light', seed: g.seed };
   }
 

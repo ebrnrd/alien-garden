@@ -20,6 +20,9 @@ const LeafShape = (() => {
   const STRUCTURES = { single: 'One blade', pair: 'Pair', trio: 'Trio', feather: 'Feather', fan: 'Fan', wheel: 'Wheel', chain: 'Chain', fork: 'Forking', feather2: 'Double feather', trio2: 'Triple trio' };
   const STR_W = { single: 11, pair: 0.6, trio: 1, feather: 2.6, fan: 1.6, wheel: 0.9, chain: 1, fork: 0.9, feather2: 0.9, trio2: 0.5 };
   const pick = (w, r) => { const e = Object.entries(w); let s = 0; for (const x of e) s += x[1]; r *= s; for (const [k, x] of e) { r -= x; if (r < 0) return k; } return e[e.length - 1][0]; };
+  const HOLES = { slots: 1.4, scatter: 1, lace: 0.8, window: 0.7 };
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w);
 
   // ---------------------------------------------------------------- the roll
   // opts.lean: multipliers on the odds, from the plant type and stem (leaf-lean.js). Without it every leaf is pure chance.
@@ -48,7 +51,7 @@ const LeafShape = (() => {
     const busy = g.d.pat !== 'none' && g.d.pat !== 'painted', dense = !['none', 'midrib'].includes(g.v.lay) && (g.v.lay === 'web' || g.v.lay === 'parallel' || g.v.style === 'soft' || g.v.style === 'dotted' || g.v.style === 'dashed' || g.v.n > 0.35);
     if (busy && dense && g.d.pat !== 'echo') {
       const r = R('star'), calmV = !opts.veins, calmD = !opts.deco;
-      if (calmV && (r < 0.6 || !calmD)) { g.v.lay = R('star2') < 0.6 ? 'midrib' : 'none'; if (g.v.style === 'soft' || g.v.style === 'dotted' || g.v.style === 'dashed') g.v.style = 'tapered'; }
+      if (calmV && (r < 0.6 || !calmD || typeof PlantGen !== 'undefined' && PlantGen.liked('leafpattern', 'none') === 0)) { g.v.lay = R('star2') < 0.6 ? 'midrib' : 'none'; if (g.v.style === 'soft' || g.v.style === 'dotted' || g.v.style === 'dashed') g.v.style = 'tapered'; }
       else if (calmD) g.d.pat = 'none';
     }
     g.s = Shade.roll(R, g, opts); g.c = Color.roll(R, opts); g.w = Vary.roll(R, g, opts); g.m = Move.roll(R, g, opts);
@@ -87,7 +90,7 @@ const LeafShape = (() => {
       if (b.tip === 'notch' || b.tip === 'fork') { b.ft = R.in('ft3', 0.8, 1); b.m = Math.max(b.m, 0.5); if (b.base !== 'plain') b.m = 0.45; }
       if (o !== 'needle' && loud('cut', odds((single ? 0.34 : 0.1) * (o === 'ribbon' ? 0.6 : 1), 'cut'))) { b.cut = R.in('cutd', 0.3, 0.9); b.cs = R.in('cs1', 0.09, 0.24); b.ck = R('ck') < 0.55 ? R.in('ck2', 1.1, 2.5) : R.in('ck2', 3, 9); b.slant = R.in('slant', 0, 1.1); b.calt = R('calt') < 0.25; b.lyre = R('lyre') < 0.25 ? R.in('ly', 0.5, 0.75) : 0.9; if (o === 'ribbon') b.asp *= 1.8; }
     }
-    if (single && b.out !== 'needle' && b.out !== 'ribbon' && loud('hole', odds(0.2, 'hole'))) { b.holes = pick({ slots: b.kind === 'long' ? 1.4 : 0, scatter: 1, lace: 0.8, window: 0.7 }, R('hk')); b.hs = R('hs'); }
+    if (single && b.out !== 'needle' && b.out !== 'ribbon' && loud('hole', odds(0.2, 'hole'))) { b.holes = pick(say('holes', { ...HOLES, slots: b.kind === 'long' ? HOLES.slots : 0 }), R('hk')); b.hs = R('hs'); }
     const ew = by({ wavy: 1.2, round: 1, saw: 1.4, spiky: 0.8, ragged: 0.7, fringe: 0.6 }), em = Object.values(ew).reduce((a, x) => a + x, 0) / 5.7;
     if (b.out !== 'needle' && R('edge') < (Math.abs(em - 1) < 1e-9 ? 0.5 : em / (1 + em))) {
       const e = pick(ew, R('edge2'));
@@ -264,6 +267,6 @@ const LeafShape = (() => {
     a.push(Deco.describe(g.d));
     return a.filter(Boolean).join(', ');
   }
-  return { keyed, dropLoose, SIZES, STRUCTURES, roll, build, simplify, describe, hash };
+  return { keyed, dropLoose, SIZES, STRUCTURES, HOLES, roll, build, simplify, describe, hash };
 })();
 if (typeof module !== 'undefined') module.exports = LeafShape;

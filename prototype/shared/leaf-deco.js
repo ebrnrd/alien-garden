@@ -19,13 +19,15 @@ const LeafDeco = (() => {
   const REL = { under: 'under the veins', away: 'away from the veins', out: 'growing from the veins' };
   const pick = (w, r) => { const e = Object.entries(w).filter(x => x[1] > 0); let s = 0; for (const x of e) s += x[1]; r *= s; for (const [k, x] of e) { r -= x; if (r < 0) return k; } return e[0][0]; };
 
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w);
   // Most leaves get a pattern. Busy shapes (lace, double feathers…) get calmer ones more often.
   function roll(R, g, opts = {}) {
     const b = g.b, thin = b.out === 'needle', busy = b.holes === 'lace' || b.holes === 'scatter' || g.str === 'feather2' || g.str === 'trio2' || (b.cut > 0.6 && g.str !== 'single');
     const w = { none: 3, painted: 3, blotch: 1.4, maze: 1.8, spots: 1.6, worms: 1.3, sponge: 1, stripes: 1.8, marble: 1.6, ripples: 1.2, contour: 1.3, cross: 1, echo: g.v.lay === 'none' ? 0.8 : 1.6, net: 1.2, cracks: 1, scales: 1, cells: 1.1, dots: 1.7, eyes: 1.2, stars: 0.8, splash: 1.2, shell: 1.1, tiles: 0.9, signs: 0.8, checks: 0.7, half: 1, sym: 0.8 };
     if (g.flesh) Object.assign(w, { none: 7, dots: 3, painted: 4, half: 0.4, sym: 0.3, checks: 0.2, signs: 0.4, cracks: 0.5, tiles: 0.5 });
     if (thin) for (const k in w) w[k] = k === 'none' ? 2 : k === 'painted' ? 2 : k === 'stripes' ? 1 : 0; else if (busy) { w.none = 8; w.painted = 8; }
-    const d = { pat: opts.deco || pick(w, R('dpat')) }, p = d.pat;
+    const d = { pat: opts.deco || pick(say('leafpattern', w), R('dpat')) }, p = d.pat;
     d.where = opts.where || pick(p === 'painted' ? { centre: 2, edge: 3, tip: 1.6, base: 1.4, half: 1.3 } : { all: 6, centre: 1, edge: 1.3, tip: 0.8, base: 0.9, half: 0.7, patches: 1 }, R('dwhe'));
     if (p === 'painted' && (d.where === 'all' || d.where === 'patches')) d.where = 'edge';
     d.flow = opts.flow || pick(['stripes', 'shell', 'scales', 'marble'].includes(p) ? { straight: 0.8, along: 2, spread: 1.4 } : { straight: 1, along: 1.4, spread: 0.8 }, R('dflo'));

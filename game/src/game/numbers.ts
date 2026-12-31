@@ -16,8 +16,6 @@ export interface Numbers {
   tolerance: { narrow: number; medium: number; wide: number; perfect: number };
   /** From this part of a perfect life on */
   grades: { S: number; A: number; B: number; C: number };
-  /** One plant in so many. 0: none */
-  rare: { coat: number; turned: number; shut: number; floats: number };
 }
 
 /** What the numbers were when the page Numbers was made */
@@ -30,5 +28,4 @@ export const FIRST_NUMBERS: Numbers = {
   difficulty: { far: 1.35, other: 0.2, levels: { 1: [0, 3], 2: [0, 2], 3: [1, 1], 4: [2, 0], 5: [3, 0] } },
   tolerance: { narrow: 0.6, medium: 1.2, wide: 2, perfect: 0.4 },
   grades: { S: 0.97, A: 0.84, B: 0.7, C: 0.5 },
-  rare: { coat: 20, turned: 25, shut: 30, floats: 80 },
 };

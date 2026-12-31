@@ -45,14 +45,15 @@ const RootPlan = (() => {
     else if (g.cross === 'storage roots') w = { fingers: 1 }; else if (g.cross === 'tuberous root') w = { tuber: 3, fingers: 1 };
     else { w = times(rulesOf(g), 'form', TYPE[g.type]); let s = 0; for (const k in w) s += w[k]; for (const k in w) w[k] = Math.max(w[k] / s, 0.01); }
     let s = 0; for (const k in w) s += w[k]; for (const k in w) w[k] /= s;
-    const sp = special(p); let left = 1; for (const k of ['breathing', 'buttress']) if (sp[k]) { left -= sp[k]; } for (const k in w) w[k] *= left; for (const k of ['breathing', 'buttress']) if (sp[k]) w[k] = sp[k]; return w;
+    const sp = special(p); let left = 1; for (const k of ['breathing', 'buttress']) if (sp[k]) { left -= sp[k]; } for (const k in w) w[k] *= left; for (const k of ['breathing', 'buttress']) if (sp[k]) w[k] = sp[k];
+    const names = Object.keys(w), q = PlantGen.tasted('roots', names, Object.values(w)); return Object.fromEntries(names.map((k, i) => [k, q[i]]));
   }
   // special roots: rare, and each belongs to a place
   function special(p) {
     const g = p.gen, { water, hum, niche } = g.habitat, out = {}, trunk = ['tree', 'palm-like'].includes(g.sub) && p.P.kind === 'woody';
     if (!['geophyte', 'climber'].includes(g.type) && g.sub !== 'stilt' && !g.cross) out.breathing = Math.min(0.4, ({ waterlogged: 0.2, moist: 0.02 }[water] || 0.004) * (niche === 'wetland' ? 1.6 : 1));
     if (trunk && p.trunks === 1) out.buttress = Math.min(0.4, 0.05 * ({ humid: 2, saturated: 2.8, 'dry air': 0.3 }[hum] || 1) * (niche === 'understory' ? 1.8 : 1) * (['arid', 'dry'].includes(water) ? 0.4 : 1));
-    if (['tree', 'shrub', 'arch', 'palm-like', 'twiner', 'tendril', 'scrambler', 'root climber', 'trailing', 'net', 'ladder', 'candelabra'].includes(g.sub)) out.hanging = Math.min(0.5, (g.type === 'climber' ? 0.09 : 0.05) * ({ humid: 2, saturated: 3, 'dry air': 0.1 }[hum] || 0.8) * (niche === 'perched' ? 2 : 1) * (g.sub === 'root climber' ? 1.8 : 1));
+    if (['tree', 'shrub', 'arch', 'palm-like', 'twiner', 'tendril', 'scrambler', 'root climber', 'trailing', 'net', 'ladder', 'candelabra'].includes(g.sub)) out.hanging = Math.min(0.5, (g.type === 'climber' ? 0.09 : 0.05) * ({ humid: 2, saturated: 3, 'dry air': 0.1 }[hum] || 0.8) * (niche === 'perched' ? 2 : 1) * (g.sub === 'root climber' ? 1.8 : 1)), out.hanging = PlantGen.chance('hanging', out.hanging, { yes: 1 });
     return out;
   }
 
@@ -100,6 +101,13 @@ const RootPlan = (() => {
   }
 
   // ---------------------------------------------------------------- choosing
+  // what kind of roots a plant gets, before they grow. p.trunks: how many stems rise from the soil
+  function choose(p, R, rules, fixed = {}) {
+    const g = p.gen, own = ['stilt', 'lantern'].includes(g.sub) ? g.sub : '', w = odds(p), form = own || fixed.form || pick(w, R('form')), group = form in RG.LAYOUTS ? 'soil' : form in RG.ORGANS ? 'organ' : 'air';
+    return { own, w, form, spec: RG.roll(R, { group, layout: form, relief: fixed.relief, marks: fixed.marks, trim: fixed.trim, bias: { relief: times(rules, 'relief', RG.ONES.relief), trim: times(rules, 'trim', RG.ONES.trim) } }) };
+  }
+  // the same for measuring many plants quickly (the dashboard)
+  function glance(p) { p.trunks = p.segs.filter(s => s.parent < 0 && s.by > GROUND - 2 && !s.stub).length; return { ...choose(p, LeafShape.keyed(h32(p.gen.P.gseed + ':root') % 1e6), rulesOf(p.gen)), hanging: special(p).hanging ?? null }; }
   // fixed: { form, relief, marks, trim, hanging: 'yes' | 'none' } chosen by hand
   function roll(p, fixed = {}) {
     const g = p.gen, R = LeafShape.keyed(h32(g.P.gseed + ':root') % 1e6), ps = pose(p, 1, false), { segs } = p, rules = rulesOf(g), seed = h32(p.seed + ':roots') % 1e6;
@@ -112,8 +120,7 @@ const RootPlan = (() => {
     // the crown: roots mirror its size, its spread and how much it branches
     let top = GROUND, lo = x, hi = x; for (const s of segs) if (ps.g[s.id] > 0) { top = Math.min(top, ps.ey[s.id]); lo = Math.min(lo, ps.ex[s.id]); hi = Math.max(hi, ps.ex[s.id]); } for (const l of p.leaves) { lo = Math.min(lo, ps.ex[l.seg] - l.len * 0.6); hi = Math.max(hi, ps.ex[l.seg] + l.len * 0.6); }
     const spread = clamp((hi - lo) / BW), tall = clamp((GROUND - top) / 120), size = clamp(0.5 + 0.45 * Math.max(tall, spread * 0.9) + 0.25 * tall, 0.5, 1.05), busy = clamp(Math.log2(1 + p.stems) / 6);
-    const own = ['stilt', 'lantern'].includes(g.sub) ? g.sub : '', w = odds(p), form = own || fixed.form || pick(w, R('form')), group = form in RG.LAYOUTS ? 'soil' : form in RG.ORGANS ? 'organ' : 'air', sum = k => rules.reduce((q, r) => q + (r[k] || 0), 0);
-    const spec = RG.roll(R, { group, layout: form, relief: fixed.relief, marks: fixed.marks, trim: fixed.trim, bias: { relief: times(rules, 'relief', RG.ONES.relief), trim: times(rules, 'trim', RG.ONES.trim) } });
+    const { own, w, form, spec } = choose(p, R, rules, fixed), sum = k => rules.reduce((q, r) => q + (r[k] || 0), 0);
     spec.seed = seed; const v = k => R('g' + k);
     spec.depth = mix(0.32, 1, push(v('dp'), sum('deep'))) * size; spec.width = mix(0.3, 1, push(v('wd'), sum('wide') + (spread - 0.4) * 1.6)) * mix(size, 1, 0.3); spec.dense = push(v('dn'), sum('dense') + (busy - 0.5) * 1.4) ** 1.35; spec.thick = push(v('th'), sum('thick') + (p.P.stout === 'stout' ? 0.5 : p.P.stout === 'slender' ? -0.5 : 0) + (g.cross === 'storage trunk' ? 1 : 0));
     if (sum('kinks') && v('ki') < sum('kinks')) spec.kinks = Math.max(spec.kinks, 0.6 + 0.4 * v('ki2'));
@@ -178,6 +185,6 @@ const RootPlan = (() => {
   }
   const describe = p => RG.describe(p.roots.spec) + (p.roots.hang ? `, and ${p.roots.hang.n} hanging` : '');
   const likely = (p, n = 5) => Object.entries(p.roots.odds).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, x]) => `${RG.NAMES[k].toLowerCase()} ${Math.round(x * 100)}%`).join(' · ');
-  return { TYPE, RULES, odds, special, roll, paint, touch, step, describe, likely };
+  return { TYPE, RULES, odds, special, roll, glance, paint, touch, step, describe, likely };
 })();
 if (typeof module !== 'undefined') module.exports = RootPlan;

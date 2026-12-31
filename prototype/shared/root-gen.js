@@ -22,13 +22,15 @@ const RootGen = (() => {
   const TIPS = { thin: ['Thin tips', 5], blunt: ['Blunt tips', 1.6], club: ['Club tips', 1.4] };
   const names = o => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x[0]])), wts = o => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x[1]]));
 
+  // what the user made likelier or rarer (PlantGen.tune); pages without the plant generator have none
+  const say = (what, w) => typeof PlantGen === 'undefined' ? w : PlantGen.say(what, w), chance = (what, p, w, none) => typeof PlantGen === 'undefined' ? p : PlantGen.chance(what, p, w, none);
   // group: 'soil' | 'organ' | 'air'
   function roll(R, opts = {}) {
     const group = opts.group || 'soil', set = { soil: LAYOUTS, organ: ORGANS, air: AIR }[group], v = (k, a, b) => a + (b - a) * R('r' + k);
     const s = { group, seed: Math.floor(R('rseed') * 1e6), layout: opts.layout || pick(wts(set), R('rlay')) };
-    const by = (o, m) => { const w = wts(o); for (const k in m || {}) w[k] *= m[k]; return w; }, bias = opts.bias || {}; s.relief = opts.relief || pick(by(RELIEFS, bias.relief), R('rrel')); const strong = s.relief !== 'smooth';
-    s.marks = opts.marks || (R('rmk') < (strong ? 0.25 : 0.6) ? pick(wts(MARKS), R('rmk2')) : 'none');      // the shape comes first: a strong shape seldom carries marks too
-    s.trim = opts.trim || pick(by(TRIMS, bias.trim), R('rtr')); s.tip = pick(wts(TIPS), R('rtip'));
+    const by = (o, m) => { const w = wts(o); for (const k in m || {}) w[k] *= m[k]; return w; }, bias = opts.bias || {}; s.relief = opts.relief || pick(say('rrelief', by(RELIEFS, bias.relief)), R('rrel')); const strong = s.relief !== 'smooth';
+    s.marks = opts.marks || (R('rmk') < chance('rmarks', strong ? 0.25 : 0.6, wts(MARKS)) ? pick(say('rmarks', wts(MARKS)), R('rmk2')) : 'none');      // the shape comes first: a strong shape seldom carries marks too
+    s.trim = opts.trim || pick(say('rtrim', by(TRIMS, bias.trim)), R('rtr')); s.tip = pick(say('rtip', wts(TIPS)), R('rtip'));
     s.amp = v('amp', 0.6, 1); s.period = v('per', 0, 1); s.k = v('k', 0, 1); s.n = v('n', 0, 1); s.hand = R('rh') < 0.5 ? -1 : 1; s.shade = v('sh', 0.42, 0.78);
     // gestures: how far down, how wide, how many, how thick, how much they wander
     s.depth = v('dp', 0.35, 1); s.width = v('wd', 0.35, 1); s.dense = v('dn', 0, 1) ** 1.35; s.coat = v('co', 0.56, 0.78); s.fade = v('fa', 16, 34); s.thick = v('th', 0, 1); s.wander = v('wa', 0, 1) ** 1.5; s.kinks = R('rki') < 0.25 ? v('ki2', 0.4, 1) : 0; s.lop = v('lo', -1, 1) * 0.5; s.env = pick({ cone: 3, even: 1.5, belly: 1.2, skirt: 1 }, R('ren'));
@@ -239,6 +241,6 @@ const RootGen = (() => {
   // several systems of one plant, drawn as one
   function join(list) { const axes = [], balls = [], by = new Map(); let n = 0; for (const s of list) { let top = 0; for (const A of s.axes) { top = Math.max(top, A.id); A.id += n; if (A.parent) A.parent += n; axes.push(A); by.set(A.id, A); } for (const b of s.balls) { b.axis += n; balls.push(b); } n += top; } return { ...list[0], axes, balls, by }; }
   const describe = s => [{ ...names(LAYOUTS), ...names(ORGANS), ...names(AIR) }[s.layout], RELIEFS[s.relief][0], s.marks === 'none' ? '' : MARKS[s.marks][0], s.trim === 'none' ? '' : TRIMS[s.trim][0], s.kinks ? 'kinked' : ''].filter(Boolean).join(', ').toLowerCase();
-  return { LAYOUTS: names(LAYOUTS), ORGANS: names(ORGANS), AIR: names(AIR), RELIEFS: names(RELIEFS), MARKS: names(MARKS), TRIMS: names(TRIMS), roll, colors, grow, join, describe, NAMES: { ...names(LAYOUTS), ...names(ORGANS), ...names(AIR) }, ONES: Object.fromEntries([['relief', RELIEFS], ['trim', TRIMS]].map(([k, o]) => [k, Object.fromEntries(Object.keys(o).map(x => [x, 1]))])) };
+  return { LAYOUTS: names(LAYOUTS), ORGANS: names(ORGANS), AIR: names(AIR), RELIEFS: names(RELIEFS), MARKS: names(MARKS), TRIMS: names(TRIMS), TIPS: names(TIPS), roll, colors, grow, join, describe, NAMES: { ...names(LAYOUTS), ...names(ORGANS), ...names(AIR) }, ONES: Object.fromEntries([['relief', RELIEFS], ['trim', TRIMS]].map(([k, o]) => [k, Object.fromEntries(Object.keys(o).map(x => [x, 1]))])) };
 })();
 if (typeof module !== 'undefined') module.exports = RootGen;

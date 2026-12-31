@@ -71,7 +71,7 @@ const LeafPlan = (() => {
   // Gives { leaves: [{ seg, t, f, x, y, a, rel, L (blade length), v (its own traits), front, birth, dur }], size, len, full, habit, places, limit }
   function plan(plant, gen, g, opts = {}) {
     const R = rndOf(gen.seed + ':leafplan'), P = gen.P, { segs } = plant, ps = pose(plant, 1, false), out = { places: plant.leaves.length, leaves: [], full: fullness(gen, R) * (opts.full ?? 1), habit: opts.habit || pickOf(Object.fromEntries(Object.entries(HABITS).map(([k, x]) => [k, x[1]])), R('habit')) };
-    let level = opts.size || (P.leaf === 'none' ? 'small' : P.leaf); if (!opts.size && UP_ONE[level] && R('upone') < UP_ONE[level][1]) level = UP_ONE[level][0]; if (!opts.size && (level === 'huge' && R('giant') < 0.28 || level === 'large' && R('giant') < 0.03)) level = 'giant';
+    let level = opts.size || (P.leaf === 'none' ? 'small' : P.leaf); if (!opts.size && UP_ONE[level] && PlantGen.liked('leaf', UP_ONE[level][0]) > 0 && R('upone') < UP_ONE[level][1]) level = UP_ONE[level][0]; if (!opts.size && (level === 'huge' && R('giant') < 0.28 || level === 'large' && R('giant') < 0.03)) level = 'giant';
     const [lo, hi] = LS.SIZES[level], one = !!BODY[P.form]; let len = mix(lo, hi, R('len')) * (opts.scale ?? 1); out.size = level; if (one || P.form === 'periscope') out.habit = null;      // all from one point
     if (!plant.leaves.length) return out;
 
@@ -122,6 +122,6 @@ const LeafPlan = (() => {
     out.leaves.sort((a, b) => a.i - b.i); out.area = area; out.room = cells * CELL * CELL; return out;
   }
   const describe = q => q.leaves.length ? `${q.leaves.length} ${q.size} ${q.leaves.length === 1 ? 'leaf' : 'leaves'}` : 'no leaves';
-  return { HABITS: Object.fromEntries(Object.entries(HABITS).map(([k, x]) => [k, x[0]])), most, prepare, plan, spot, fitIn, describe };
+  return { UP_ONE, HABITS: Object.fromEntries(Object.entries(HABITS).map(([k, x]) => [k, x[0]])), most, prepare, plan, spot, fitIn, describe };
 })();
 if (typeof module !== 'undefined') module.exports = LeafPlan;

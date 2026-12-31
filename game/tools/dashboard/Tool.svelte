@@ -2,6 +2,7 @@
   import type { GrownShape } from 'virtual:engine';
   import { onMount } from 'svelte';
   import ComingView from './ComingView.svelte';
+  import GeneratorView from './GeneratorView.svelte';
   import LabelsView from './LabelsView.svelte';
   import Large from './Large.svelte';
   import { labelsOn } from './planets.ts';
@@ -17,7 +18,7 @@
 
   // The address remembers the view, the recipe, the planet, the label, the star and the texts, for reloading
   const [view0, recipe0, planet0, label0, star0, group0] = location.hash.slice(1).split('/');
-  let view = $state(view0 === 'planets' || view0 === 'labels' || view0 === 'names' || view0 === 'stars' || view0 === 'coming' || view0 === 'numbers' || view0 === 'texts' ? view0 : 'recipes');
+  let view = $state(view0 === 'planets' || view0 === 'labels' || view0 === 'names' || view0 === 'stars' || view0 === 'coming' || view0 === 'numbers' || view0 === 'generator' || view0 === 'texts' ? view0 : 'recipes');
   let chosen = $state(recipe0 ?? '');
   let number = $state(Math.max(1, Math.floor(Number(planet0)) || 1));
   /** The label that is open. None: all of them in a table */
@@ -63,6 +64,7 @@
   <!-- Stars, what their planets are like, what grows there, both together, what it is all called, the stars that come of it, how it all plays, and all words -->
   <button aria-pressed={view === 'stars'} data-tip="Which kinds of stars there are, and how many planets they have." onclick={() => (view = 'stars')}>Stars</button>
   <button aria-pressed={view === 'labels'} data-tip="What planets are like: their labels, climate and looks." onclick={() => { if (view === 'labels') label = ''; view = 'labels'; }}>Planet Labels</button>
+  <button aria-pressed={view === 'generator'} data-tip="How often each body, stem, leaf, colour, flower, fruit and root comes, on plants without a recipe." onclick={() => (view = 'generator')}>Plants Generator</button>
   <button aria-pressed={view === 'recipes'} data-tip="How plants live: what they look like, and on which planets." onclick={() => (view = 'recipes')}>Recipes</button>
   <button aria-pressed={view === 'planets'} data-tip="Planets as the game makes them, with their plants." onclick={() => (view = 'planets')}>Planets</button>
   <button aria-pressed={view === 'names'} data-tip="What stars and planets are called, and the words players name plants with." onclick={() => (view = 'names')}>Names</button>
@@ -70,7 +72,7 @@
   <button aria-pressed={view === 'numbers'} data-tip="How the game feels: how long things take, how picky plants are, what the grades ask for." onclick={() => (view = 'numbers')}>Numbers</button>
   <button aria-pressed={view === 'texts'} data-tip="All words players read: buttons, headings, messages and the care guide." onclick={() => (view = 'texts')}>Texts</button>
   <span class="gap"></span>
-  {#if view === 'recipes' || view === 'planets' || view === 'coming'}
+  {#if view === 'recipes' || view === 'planets' || view === 'coming' || view === 'generator'}
     <span class="stage" role="group" aria-label="Show the plants">
       <button aria-pressed={stage.now === 'flower'} data-tip="Shows all plants while they flower." onclick={() => (stage.now = 'flower')}>In flower</button>
       <button aria-pressed={stage.now === 'fruit'} data-tip="Shows all plants while they bear fruit." onclick={() => (stage.now = 'fruit')}>In fruit</button>
@@ -91,6 +93,7 @@
     {:else if view === 'labels'}<LabelsView bind:label {edit} {planets} />
     {:else if view === 'names'}<NamesView />
     {:else if view === 'numbers'}<NumbersView />
+    {:else if view === 'generator'}<GeneratorView {open} />
     {:else if view === 'texts'}<TextsView bind:group />
     {:else if view === 'stars'}<StarsView />
     {:else if view === 'coming'}<ComingView bind:star {open} {edit} />

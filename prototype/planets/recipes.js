@@ -115,7 +115,7 @@ const Recipes = (() => {
     const at = home != null && ruled(rules.lrule) ? byRule(home, keep, 'lrule', r) : null;
     if (at == null && !['chue', 'cstrength', 'cpair'].some(k => rules[k])) return make();
     const was = LeafColor.roll; LeafColor.roll = (R, o = {}) => {
-      const q = was(R, o), fam = at != null ? family(at) : was === RAW ? LeafColor.rolled(R) : family(q.D[2]), hue = keep('chue', fam, undefined, v => FAMILIES[v] ? FAMILIES[v].w : 0.6), strength = keep('cstrength', q.strength, undefined, v => WEIGHTS.strength[v]), pair = keep('cpair', q.kind, undefined, v => WEIGHTS.pair[v]);
+      const q = was(R, o), fam = at != null ? family(at) : was === RAW ? LeafColor.rolled(R) : family(q.D[2]), hue = keep('chue', fam, undefined, v => FAMILIES[v] ? FAMILIES[v].w * G.liked('chue', v) : 0.6), strength = keep('cstrength', q.strength, undefined, v => WEIGHTS.strength[v] * G.liked('cstrength', v)), pair = keep('cpair', q.kind, undefined, v => WEIGHTS.pair[v] * G.liked('cpair', v));
       if (at != null && hue === fam) return RAW(R, { ...o, strength, pair: ruled(rules.cpair) || !['drift', 'clash'].includes(pair) ? pair : 'same', at });
       const out = hue === fam && strength === q.strength && pair === q.kind ? q : (rules.chue ? RAW : was)(R, { ...o, strength, pair, ...(hue === 'grey' || hue === fam && !rules.chue ? {} : { hue }) }); return hue === 'grey' ? greyed(out) : out;
     };
@@ -137,7 +137,7 @@ const Recipes = (() => {
   const TURNS = { same: { w: 0, turns: [0], stray: 0 }, near: { w: 0, turns: [0], stray: 25 }, ...FlowerGen.TURNS };
   const leafHue = p => { const c = p.lg.c; return !p.plan.leaves.length || Math.max(c.D[1], c.L[1]) < 0.02 ? FlowerPlan.stemHue(p) : (c.kind === 'ink' ? c.L : c.D)[2]; };
   function byRule(from, keep, key, R) {
-    const own = weighed(Object.keys(FlowerGen.TURNS), v => TURNS[v].w, R(key + ':own')), want = keep(key, own, undefined, v => v === 'any' ? 1 : TURNS[v].w || 1), { turns, stray = 8 } = TURNS[want === 'any' ? own : want];
+    const own = weighed(Object.keys(FlowerGen.TURNS), v => TURNS[v].w * G.liked(key, v), R(key + ':own')), want = keep(key, own, undefined, v => v === 'any' ? 1 : TURNS[v].w || 1), { turns, stray = 8 } = TURNS[want === 'any' ? own : want];
     return turn(from + turns[Math.floor(R(key + ':turn') * turns.length)] + (R(key + ':jit') * 2 - 1) * stray);
   }
   const ruled = rule => !!rule && rule.values.length > 0;
@@ -228,8 +228,11 @@ const Recipes = (() => {
     if (ruled(rules.bend) && !g.flesh) { const want = keep('bend', g.s.form, Object.keys(SETTINGS.bend.values).filter(v => v !== 'quilt' || g.v.lay !== 'none')); if (want !== g.s.form) g = { ...g, s: LeafShade.roll(R, g, { shade: want }) }; }
     return g;
   }
-  function plant(planet, recipe, seed, paint) {
-    const rules = (recipe && recipe.rules) || {}, R = G.rndOf(seed + ':recipe'), W = !!planet.weigh, keep = (k, rolled, all = Object.keys(SETTINGS[k].values), odds) => hold(rules[k], rolled, all, R, k, W ? odds : undefined), o = { weird: 0.3, habitat: planet.climate };
+  // what a rule fixes by trying, or by taking odds away, has to be possible even where the user never wants it by chance (PlantGen.tune)
+  const TRIED = { str: 'str', outline: 'outline', tip: 'tip', holes: 'holes', edge: 'edge', fat: 'fat', deco: 'leafpattern', pattern: 'leafpattern' };
+  const plant = (planet, recipe, seed, paint) => G.aside(Object.keys(TRIED).filter(k => { const r = recipe && recipe.rules[k]; return ruled(r) && !nudges(r); }).map(k => TRIED[k]), () => raise(planet, recipe, seed, paint));
+  function raise(planet, recipe, seed, paint) {
+    const rules = (recipe && recipe.rules) || {}, R = G.rndOf(seed + ':recipe'), W = !!planet.weigh, keep = (k, rolled, all = Object.keys(SETTINGS[k].values), odds) => hold(rules[k], rolled, all, R, k, W ? odds : undefined), o = { habitat: planet.climate };
     let g = G.generate(seed, o); const bodies = W && rules.body ? Object.fromEntries(G.typeProbs(g.habitat).flatMap((p, i) => { const [names, q] = G.subformProbs(G.TYPES[i], g.habitat); return names.map((n, j) => [n, p * q[j]]); })) : {}, sub = keep('body', g.sub, undefined, v => bodies[v] || 0); if (sub !== g.sub) g = G.generate(seed, { ...o, sub });
     const hard = G.FORMS[g.sub].hard || [];      // what makes the body what it is can't be changed
     for (const [k, s] of Object.entries(SETTINGS)) if (s.param && !hard.includes(s.param)) { const [levels, p] = g.odds[s.param] || [[], []]; g.P[s.param] = keep(k, g.P[s.param], undefined, v => p[levels.indexOf(v)] || 0); }

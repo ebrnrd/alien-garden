@@ -470,10 +470,23 @@ Discussed 2026-12-30. All its pages are built and await the user's verdict.
 - Games started with "other stars" ignore the choices. A running game keeps the stars it has reached.
 
 **The Numbers page** (built 2026-12-30, awaits verdict)
-- The numbers that shape how the game feels, in `content/numbers.json`: how long the ship stays and travels, votes, plants per player, seeds in hand, days to grow, how exact care has to be, difficulty, suffering and dying, grades, rare looks. The page says what follows from them, such as after how many days a plant dies.
+- The numbers that shape how the game feels, in `content/numbers.json`: how long the ship stays and travels, votes, plants per player, seeds in hand, days to grow, how exact care has to be, difficulty, suffering and dying, grades. The page says what follows from them, such as after how many days a plant dies.
 - They began exactly as they were. Plants, care, grades and the simulated world were compared with the version before: no difference. A button brings each number back to that.
 - `prototype/` is untouched, because the slow test runs on it: `game/scripts/engine-plugin.ts` puts the numbers in while the game is loaded, and stops with an error if it can't find their place.
 - How long the ship stays and travels, votes and the number of plants are saved with each game, so they need a new game. The rest counts at once, also for plants that are growing.
+
+**The Plants Generator page** (built 2026-12-31; the user found the first part, bodies to leaves, fine to use; the rest awaits verdict)
+
+> **Whenever the generator changes, this page has to change with it** (user, 2026-12-31). A new body, trait or value, a renamed or removed one, or new odds: add it to `PARTS` in `game/tools/dashboard/GeneratorView.svelte`, measure it in `shares.worker.ts`, and let the user's say (`PlantGen.liked`) reach the place where it is rolled. New bodies and new values of traits that are already there appear by themselves; check them anyway.
+
+- How likely everything is on plants without a recipe, in `content/generator.json`: how strange plants are, bodies, stems, leaves, colours, flowers, fruit, roots. Only what differs from the generator is saved. Empty, every plant is as it was (compared with the generator from before).
+- Each slider makes a value likelier or rarer, from never to ten times. The bar beside it shows how often it really comes, measured on 1,600 to 4,000 plants of the coming planets, because climate and body have a say too. A click on a name shows only plants that have it.
+- **No category for "rare looks"** (user, 2026-12-31): coats, shut stems, turned plants and floats are not special. They left the Numbers page and stand among the other stems and leaves; a float is one of the things a leaf can be made of. By chance a plant still has at most one of the four.
+- Only the odds are on the page. How the climate changes them, and how things are drawn, stay in the code.
+- A warning on the page says that changes also reach older plants (user, 2026-12-31).
+- The slow test ignores the page: its plants stay as they are.
+- A trait set to never can still show up where nothing else is possible. A leaf has only one or two striking features, so one that has them already keeps a smooth edge and no holes.
+- Clicking a name shows only plants that have it. Recipes can't ask for some traits, such as veins or petal patterns; for these, other seeds are tried until the plant has it (`TRAITS` in `plants.svelte.ts`).
 
 **The Texts page** (built 2026-12-30, awaits verdict)
 - All words players read, in `content/texts.json`: 265 texts, sorted by where they are met, each with a note on where it stands. They were moved there word for word. Code asks for them with `say()` (`game/src/texts.ts`).
@@ -709,7 +722,7 @@ Discussed 2026-12-24. Not built.
 
 **It matters more since 2026-12-30,** because every discovered plant can be grown for good. What a past star's plants depend on today:
 - **Kept with the star:** seeds, climate, light, main colour and a copy of the recipes. Changing recipes, or which labels a planet can get, never touches them.
-- **Not kept, so a change reaches old plants too:** the drawing code; the Numbers page's odds of rare looks, difficulty, tolerance and days to grow; what a label is called and how its planet looks.
+- **Not kept, so a change reaches old plants too:** the drawing code; the Plants Generator page's odds; the Numbers page's difficulty, tolerance and days to grow; what a label is called and how its planet looks.
 
 **The user's idea:** the generator comes in versions, and each plant knows which one it belongs to.
 
