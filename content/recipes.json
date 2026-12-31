@@ -1066,15 +1066,17 @@
     },
     {
       "name": "Night Bloomer",
-      "idea": "a dark, plain plant with one huge white flower, the only thing visible in the dark.",
+      "idea": "a dark, plain plant with one huge white glowing flower, the only thing visible in the dark.",
       "labels": [
-        "nights"
+        "nights",
+        "locked"
       ],
       "with": [],
       "without": [],
       "when": {
         "light": [
-          "deep shade"
+          "deep shade",
+          "partial"
         ]
       },
       "rules": {
@@ -1107,13 +1109,28 @@
           "mode": "always",
           "values": [
             "violet",
-            "grey"
+            "grey",
+            "leaves"
           ]
         },
         "fhue": {
           "mode": "always",
           "values": [
             "white"
+          ]
+        },
+        "glow": {
+          "mode": "mostly",
+          "values": [
+            "medium",
+            "strong",
+            "faint"
+          ]
+        },
+        "fruits": {
+          "mode": "mostly",
+          "values": [
+            "none"
           ]
         }
       },
