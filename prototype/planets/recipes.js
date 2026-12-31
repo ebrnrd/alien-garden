@@ -3,6 +3,7 @@
 //   PLANETS:               the planets so far, by a short key
 //   grow(planet, recipe, seed): a whole plant, ready for PlantView.create. Without a recipe: today's rules in the same climate
 // A rule is { mode, values }: always = only these; mostly = these, except about one plant in seven; never = anything but these. No rule: chance, as today.
+// A rule can carry more rules for the same setting, in rule.also: they all hold at once. For each plant they become one rule before it grows (settle).
 // The generator rolls the plant first, exactly as it does today. A roll that breaks a rule is replaced by one of the allowed values, everything else stays.
 // So a change to one rule changes only that part of the plants on the page. Nothing in ../shared is changed by this.
 // planet.weigh (the dashboard, game/tools/dashboard): the climate has a say in what a rule leaves open. Among several allowed values the likelier ones win more often,
@@ -81,6 +82,28 @@ const Recipes = (() => {
     const inside = rule.values.includes(rolled); if (rule.mode === 'never' ? !inside : inside) return rolled;
     const from = rule.mode === 'never' ? all.filter(v => !rule.values.includes(v)) : rule.values.filter(v => all.includes(v)); if (odds && from.length) return weighed(from, odds, R(key)); return from.length ? from[Math.floor(R(key) * from.length)] : rolled;
   }
+
+  // ---- several rules for one setting. WIDE: values that stand for all the others but none
+  const WIDE = { flowers: 'yes', fruits: 'yes', lrule: 'any', frule: 'any', urule: 'any' }, all = rule => rule ? [rule, ...(rule.also || [])].filter(r => r.values.length) : [], against = r => r.mode === 'never' || r.mode === 'less', strict = r => r.mode === 'always' || r.mode === 'never';
+  const levels = key => Object.keys(SETTINGS[key].values).filter(v => v !== WIDE[key]), fit = (key, r, from) => { const named = r.values.includes(WIDE[key]) ? [...r.values, ...levels(key).filter(v => v !== 'none')] : r.values; return from.filter(v => named.includes(v) !== against(r)); };
+  // one rule that says the same as all of these together. One that would leave nothing is passed over
+  function merged(key, rules) {
+    if (rules.length < 2) return rules[0] && { mode: against(rules[0]) ? 'never' : 'always', values: rules[0].values };
+    let left = levels(key); for (const r of rules) { const now = fit(key, r, left); if (now.length) left = now; }
+    return rules.every(against) ? { mode: 'never', values: levels(key).filter(v => !left.includes(v)) } : { mode: 'always', values: left };
+  }
+  // the strict rules of a setting as one, or nothing
+  const join = (key, rule) => merged(key, all(rule).filter(strict));
+  // what a plant makes of them: must be and must not be always hold; each of the others holds for a part of the plants, and then as strictly
+  function settle(rules, seed) {
+    if (!Object.values(rules).some(r => r.also)) return rules; const R = G.rndOf(seed + ':and'), part = { mostly: OFTEN, more: SWITCH, less: 1 - 1 / NUDGE }, out = {};
+    for (const [key, rule] of Object.entries(rules)) {
+      const list = all(rule); if (!rule.also || list.length < 2) { out[key] = rule.also ? { mode: (list[0] || rule).mode, values: (list[0] || rule).values } : rule; continue; }
+      const one = merged(key, [...list.filter(strict), ...list.filter((r, i) => !strict(r) && R(key + i) < part[r.mode])]); if (one) out[key] = one;
+    }
+    return out;
+  }
+  const settled = (recipe, seed) => { if (!recipe) return recipe; const rules = settle(recipe.rules, seed); return rules === recipe.rules ? recipe : { ...recipe, rules }; };
 
   // ---- the planet's colours. planet.colour: { list: [{ hue: 0..359, strength: calm, medium or vivid }], shift: the most a plant may stray from its colour, in degrees, contrast: [lowest, highest], 0..1, every plant gets its own level in between, free: flowers and fruit keep their own colours }.
   // Every plant picks one colour of the list; its flowers and fruit pick again from the same list. An empty list, a missing strength or contrast: random, as today.
@@ -321,8 +344,9 @@ const Recipes = (() => {
     if (asks('amount', 'one') && p.plan.leaves.length !== 1) return false;      // no room for it here
     return !(asks('amount', 'many') || asks('amount', 'normal')) || p.plan.leaves.length >= LEAFY;
   }
-  function grow(planet, recipe, seed) {      // if nothing fits, the first try
+  function grow(planet, recipe, seed) {      // if nothing fits, the first try. To grow it again, use p.recipe with p.seed: several rules are settled by the first seed
+    recipe = settled(recipe, seed);
     let first = null; for (let i = 0; i < TRIES; i++) { const p = once(planet, recipe, i ? seed + '.' + i : seed); if (!recipe || fits(p, recipe.rules, seed)) return p; first = first || p; } return first;
   }
-  return { SETTINGS, PLANETS, SHIFT, MODES: ['always', 'mostly', 'never'], NUDGES: ['more', 'less'], grow, once };
+  return { SETTINGS, PLANETS, SHIFT, MODES: ['always', 'mostly', 'never'], NUDGES: ['more', 'less'], all, join, settle, grow, once };
 })();

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { GrownShape } from 'virtual:engine';
+  import { Recipes, type GrownShape } from 'virtual:engine';
   import Editor from './Editor.svelte';
   import PlanetColour from './PlanetColour.svelte';
   import Plant from './Plant.svelte';
@@ -26,7 +26,7 @@
       return { ...at, hue: Math.round(hueOf(round * 10 + i, at)), rules, says: shared ? describe(rules) : '' };
     });
   });
-  const planetly = $derived(recipe?.rules.lrule?.values.length);
+  const planetly = $derived(Recipes.all(recipe?.rules.lrule).length);
   // Under each of its labels. Those without one come first: they still need something
   const groups = $derived.by(() => {
     const out = new Map<string, Recipe[]>();

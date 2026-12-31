@@ -46,7 +46,7 @@ export function grow({ climate, hue, rules, seed, taste = store.generator, wante
     let first = Recipes.grow(planet, recipe, seed);
     const trait = wanted && TRAITS[wanted[0]];
     for (let i = 1; trait && i < TRIES && trait(first as unknown as Looks) !== wanted[1]; i++) first = Recipes.grow(planet, recipe, `${seed}+${i}`);
-    shape = Kinds.freed(first, () => Recipes.once(planet, recipe, first.seed));
+    shape = Kinds.freed(first, () => Recipes.once(planet, first.recipe, first.seed));
   }
   grown.delete(key);
   grown.set(key, shape);

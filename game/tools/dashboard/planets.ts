@@ -1,4 +1,5 @@
 // Which climates a recipe can meet, and what keeps it from growing anywhere. The rules for planets are the game's own (src/game/making.ts).
+import { Recipes } from 'virtual:engine';
 import { PlanetRules, type Label } from 'virtual:heavens';
 import { chancesOf, drawn, fits, kindsOf, hueOf, labelsOn, ordinaryOf, recipeOf, roll, sharedFor, sharedOf, together, type Climate, type Content, type Place, type Recipe } from '../../src/game/making.ts';
 
@@ -85,7 +86,7 @@ export function bare(content: Content, planets: number) {
   return count;
 }
 /** It fixes nothing, so its plants are like those without a recipe */
-export const empty = (recipe: Recipe) => !Object.values(recipe.rules).some((rule) => rule.values.length);
+export const empty = (recipe: Recipe) => !Object.values(recipe.rules).some((rule) => Recipes.all(rule).length);
 /** Why no planet can have this recipe, or nothing */
 export function problem(recipe: Recipe): string {
   if (!recipe.labels.length) return 'No planet uses it yet: give it a label.';

@@ -131,9 +131,13 @@ declare module 'virtual:engine' {
   export interface Rule {
     mode: Mode;
     values: string[];
+    /** More rules for the same setting. All of them hold at once */
+    also?: Rule[];
   }
   export interface GrownShape extends Shape {
     seed: string;
+    /** What it was grown from, with one rule per setting */
+    recipe: { rules: Record<string, Rule> } | null;
     gen: Shape['gen'] & { sub: string; type: string; habitat: Record<string, string> };
   }
   /** What a grown plant got, for the examples on the Plants Generator page */
@@ -148,6 +152,12 @@ declare module 'virtual:engine' {
   }
   export const Recipes: {
     SETTINGS: Record<string, { name: string; param?: string; values: Record<string, string> }>;
+    /** The rules of one setting that say something */
+    all(rule?: Rule): Rule[];
+    /** Its "must be" and "must not be" as one rule, or nothing without any */
+    join(key: string, rule?: Rule): Rule | undefined;
+    /** Several rules for one setting become one, as this seed has it */
+    settle(rules: Record<string, Rule>, seed: string): Record<string, Rule>;
     /** weigh: the climate has a say in what the rules leave open. Without a recipe only the climate decides */
     grow(planet: { weigh: true; climate: Record<string, string>; hue?: number }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;
     once(planet: { weigh: true; climate: Record<string, string>; hue?: number }, recipe: { rules: Record<string, Rule> } | null, seed: string): GrownShape;

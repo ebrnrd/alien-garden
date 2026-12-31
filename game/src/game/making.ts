@@ -1,7 +1,7 @@
 // Planets made by rule, and which plants grow there. The game and the dashboard (tools/dashboard) share these rules.
 //   roll(seed, pool): a climate and labels;  fits(recipe, place);  recipeOf(planet, i): what the plant with this number follows
 //   sharedOf(content, place, seed): what all plants of a planet have in common;  together(shared, own): the rules a plant follows in the end
-import { PlantGen, type Rule } from 'virtual:engine';
+import { PlantGen, Recipes, type Rule } from 'virtual:engine';
 import { PlanetRules } from 'virtual:heavens';
 import type { StarHue } from '../engine/heavens.ts';
 import { PLANETS } from './naming.ts';
@@ -89,7 +89,7 @@ export function sharedFor({ recipes }: Content, place: Place) {
 export function drawn({ id, name, rules }: Shared, seed: string): Shared {
   const R = PlantGen.rndOf(seed);
   const one = ([key, { mode, values }]: [string, Rule]): [string, Rule] => [key, { mode, values: mode === 'never' || mode === 'less' ? [...values] : [values[Math.floor(R(`value:${key}`) * values.length)]] }];
-  return { id, name, rules: Object.fromEntries(Object.entries(rules).filter(([, r]) => r.values.length).map(one)) };
+  return { id, name, rules: Object.fromEntries(Object.entries(Recipes.settle(rules, seed)).filter(([, r]) => r.values.length).map(one)) };
 }
 /** What all plants of a planet have in common: at most one shared recipe, or null */
 export function sharedOf(content: Content, place: Place, seed: string): Shared | null {
@@ -102,10 +102,13 @@ export function together(shared: Shared | null, own: Rules | null): Rules | null
   if (!shared) return own;
   const rules: Rules = { ...own };
   for (const [key, rule] of Object.entries(shared.rules)) {
-    const mine = own?.[key];
-    if (!mine?.values.length || mine.mode === 'more' || mine.mode === 'less') rules[key] = rule;
-    else if (mine.mode === 'never' && rule.mode === 'never') rules[key] = { mode: 'never', values: [...new Set([...mine.values, ...rule.values])] };
-    else if (mine.mode === 'never' && !rule.values.some((v) => mine.values.includes(v))) rules[key] = rule;
+    const mine = Recipes.all(own?.[key]);
+    const nudges = mine.filter(({ mode }) => mode === 'more' || mode === 'less');
+    const never = mine.filter(({ mode }) => mode === 'never').flatMap(({ values }) => values);
+    if (nudges.length === mine.length) rules[key] = rule;
+    else if (mine.some(({ mode }) => mode === 'always' || mode === 'mostly')) continue;
+    else if (rule.mode === 'never') rules[key] = { mode: 'never', values: [...new Set([...never, ...rule.values])], ...(nudges.length && { also: nudges }) };
+    else if (!rule.values.some((v) => never.includes(v))) rules[key] = rule;
   }
   return rules;
 }

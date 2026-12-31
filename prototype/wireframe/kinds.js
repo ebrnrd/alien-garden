@@ -14,8 +14,8 @@ const Kinds = (() => {
   // How picky it is follows from its planet's difficulty. Its siblings have it from here
   function picky(p, seed, hard) { for (const q of [p, p.boxed]) if (q) q.gen.tol = PlantGen.levelTolerance(seed, q.gen.habitat, hard); return p; }
   function species(key, art) {
-    if (typeof art === 'object') return keep(made_(key, art), () => { const P = { weigh: true, climate: art.climate, hue: art.hue }, recipe = art.rules && { rules: art.rules }, p = Recipes.grow(P, recipe, art.seed); return picky(freed(p, () => Recipes.once(P, recipe, p.seed)), art.seed, art.hard); });
-    return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art], recipe = i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], p = Recipes.grow(P, recipe, 'wireframe-' + key); return picky(freed(p, () => Recipes.once(P, recipe, p.seed)), 'wireframe-' + key, HARD[art]); });
+    if (typeof art === 'object') return keep(made_(key, art), () => { const P = { weigh: true, climate: art.climate, hue: art.hue }, recipe = art.rules && { rules: art.rules }, p = Recipes.grow(P, recipe, art.seed); return picky(freed(p, () => Recipes.once(P, p.recipe, p.seed)), art.seed, art.hard); });
+    return keep(key, () => { const [n, , i] = key.split('-').map(Number), P = PLANETS[art], recipe = i % ODD === ODD - 1 ? null : P.recipes[(i - Math.floor(i / ODD) + n) % P.recipes.length], p = Recipes.grow(P, recipe, 'wireframe-' + key); return picky(freed(p, () => Recipes.once(P, p.recipe, p.seed)), 'wireframe-' + key, HARD[art]); });
   }
   // As in the catalogue mock-up (../catalogue/catalogue.js): body, leaf, colours, flower, fruit, kind of roots and size stay; how it branches and where its leaves, flowers and roots sit is its own.
   // What a recipe asks for can get lost on the way, so a few seeds are tried until it stands like its species.

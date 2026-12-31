@@ -185,8 +185,24 @@ function left(key: string, rules: Rules) {
 }
 const traitsOf = (bodies: string[]) => new Set(['none', ...Object.values(PlantGen.CROSS).flat().filter(({ on }) => on.some((b) => bodies.includes(b))).map(({ trait }) => trait)]);
 
+/** With one rule per setting: what is certain, if anything is */
+const joined = (rules: Rules): Rules => Object.fromEntries(Object.entries(rules).map(([key, rule]) => [key, rule.also && key in SETTINGS ? (Recipes.join(key, rule) ?? Recipes.all(rule)[0] ?? rule) : rule]));
+/** What is wrong with one of several rules for a setting, or nothing. at: which one */
+export function quarrel(key: string, rule: Rule, at: number): string {
+  const all = [rule, ...(rule.also ?? [])];
+  const mine = all[at];
+  const others = all.filter((r, i) => i !== at && r.values.length && ['always', 'never'].includes(r.mode));
+  if (!mine.values.length || !others.length) return '';
+  const rest = left(key, { [key]: Recipes.join(key, { ...others[0], also: others.slice(1) })! });
+  const against = mine.mode === 'never' || mine.mode === 'less';
+  const now = rest.filter((v) => mine.values.includes(v) !== against);
+  if (!now.length) return ['always', 'never'].includes(mine.mode) ? 'Contradicts another rule here. The lower one is ignored.' : 'Contradicts a stricter rule here, so it is ignored.';
+  return now.length === rest.length ? 'Changes nothing: another rule here already settles it.' : '';
+}
+
 /** off: the setting can't do anything in this recipe, and why. note: what it can't do everywhere */
-export function state(key: string, rules: Rules): { off?: string; note?: string } {
+export function state(key: string, all: Rules): { off?: string; note?: string } {
+  const rules = joined(all);
   const bodies = left('body', rules);
   const chosen = bodies.length < BODIES.length;
   if (key === 'body') return {};
@@ -280,7 +296,8 @@ export function swatch(key: string, value: string): string {
   return LeafColor.hex(light, LeafColor.most(light, family.at) * 0.9, family.at);
 }
 /** Why a value can't come true in this recipe, or nothing */
-export function blocked(key: string, value: string, rules: Rules): string {
+export function blocked(key: string, value: string, all: Rules): string {
+  const rules = joined(all);
   const bodies = left('body', rules);
   if (key === 'amount' && value === 'none' && bodies.every((b) => KEEP_LEAVES.includes(b))) return 'little would be left of this body';
   if (key === 'fruits' && STEPS.indexOf(value) > mostFlowers(rules)) return 'more than there are flowers';
@@ -295,6 +312,7 @@ export function blocked(key: string, value: string, rules: Rules): string {
 /** Rules in words: "flower shape: bell, coat: never wool" */
 export const describe = (rules: Record<string, Rule>) =>
   Object.entries(rules)
-    .filter(([key, { values }]) => key in SETTINGS && values.length)
+    .filter(([key]) => key in SETTINGS)
+    .flatMap(([key, rule]) => Recipes.all(rule).map((r) => [key, r] as const))
     .map(([key, { mode, values }]) => `${SETTINGS[key].name.toLowerCase()}: ${mode === 'always' ? '' : `${MODES.find(([m]) => m === mode)![1].toLowerCase()} `}${values.map((v) => (SETTINGS[key].values[v] ?? v).toLowerCase()).join(' or ')}`)
     .join(', ');
