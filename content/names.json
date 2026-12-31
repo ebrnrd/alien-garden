@@ -145,5 +145,15 @@
     "whisper",
     "widow"
   ],
-  "stars": []
+  "stars": [
+    {
+      "star": "Mesua",
+      "planets": [
+        "Thomon",
+        "Fario",
+        "Arosan",
+        "Sethia"
+      ]
+    }
+  ]
 }

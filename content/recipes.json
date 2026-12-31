@@ -913,6 +913,212 @@
           ]
         }
       }
+    },
+    {
+      "name": "Stare",
+      "idea": "every leaf and branch points at the same spot in the sky, and has for its whole life.",
+      "labels": [
+        "locked"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "turned": {
+          "mode": "always",
+          "values": [
+            "light"
+          ]
+        }
+      },
+      "on": true,
+      "id": "fbddb084"
+    },
+    {
+      "name": "One Huge Leaf",
+      "idea": "if the sun never moves, one huge leaf at the right angle is enough. A single stalk with almost nothing else.",
+      "labels": [
+        "locked"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "amount": {
+          "mode": "always",
+          "values": [
+            "one"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "mostly",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "never",
+          "values": [
+            "needle"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        }
+      },
+      "on": true,
+      "id": "6ed9ce42"
+    },
+    {
+      "name": "Hibernation",
+      "idea": "Plants with lots of small leaves and a big storage underground",
+      "labels": [
+        "nights"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "more",
+          "values": [
+            "bulb",
+            "corm",
+            "tuber",
+            "rhizome"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "small",
+            "tiny",
+            "medium"
+          ]
+        },
+        "stout": {
+          "mode": "mostly",
+          "values": [
+            "slender"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "tiny"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "fingers"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        }
+      },
+      "on": true,
+      "id": "277c5275"
+    },
+    {
+      "name": "Night Bloomer",
+      "idea": "a dark, plain plant with one huge white flower, the only thing visible in the dark.",
+      "labels": [
+        "nights"
+      ],
+      "with": [],
+      "without": [],
+      "when": {
+        "light": [
+          "deep shade"
+        ]
+      },
+      "rules": {
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "one"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "shue": {
+          "mode": "always",
+          "values": [
+            "violet",
+            "grey"
+          ]
+        },
+        "fhue": {
+          "mode": "always",
+          "values": [
+            "white"
+          ]
+        }
+      },
+      "on": true,
+      "id": "609d11ad"
     }
   ]
 }
