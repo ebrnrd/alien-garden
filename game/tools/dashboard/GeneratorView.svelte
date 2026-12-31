@@ -1,12 +1,12 @@
 <!-- How likely everything is that a plant can be without a recipe, how often it really comes, and plants to look at meanwhile.
      Every trait of the generator is an ordinary choice in here. When the generator gets a new body, trait or value, it has to be added here and in shares.worker.ts. -->
 <script lang="ts">
-  import { FlowerGen, FlowerPlan, FlowerRender, FruitGen, LeafVeins, PlantGen, RootGen, StemRender, type GrownShape, type Taste } from 'virtual:engine';
+  import { FlowerGen, FlowerPlan, FlowerRender, FruitGen, LeafVeins, RootGen, StemRender, type GrownShape, type Taste } from 'virtual:engine';
   import { onMount } from 'svelte';
   import { planetsOf } from '../../src/game/stars.ts';
   import Plant from './Plant.svelte';
   import { stage, type PlantJob } from './plants.svelte.ts';
-  import { SETTINGS } from './settings.ts';
+  import { BODY_GROUPS, SETTINGS } from './settings.ts';
   import type { Answer, Ask, Counts, Part, SharesMessage } from './shares.worker.ts';
   import { store } from './store.svelte.ts';
 
@@ -27,13 +27,12 @@
   /** Not something recipes can ask for */
   const free = (what: string, name: string, tip: string, values: Names, needs?: List['needs']): List => ({ what, name, tip, values: Array.isArray(values) ? values : Object.entries(values).map(([v, text]) => [v, text.toLowerCase()]), needs });
   const without = (what: string, ...values: string[]) => Object.entries(SETTINGS[what].values).filter(([v]) => !values.includes(v));
-  const TYPES: Record<string, string> = { woody: 'Woody plants', herb: 'Soft plants', climber: 'Climbers', succulent: 'Succulents', geophyte: 'Bulbs and tubers' };
   const { none: spotless, ...MARKS } = RootGen.MARKS;
   const { plain: _, ...PATTERNS } = FlowerRender.PATTERNS;
   const BLOOM = { flowers: 'yes' };
   const BEAR = { flowers: 'yes', fruits: 'yes' };
   const PARTS: Record<Part, List[]> = {
-    Bodies: PlantGen.TYPES.map((type) => list('body', 'The build of the whole plant. All bodies share one 100%, whatever their kind.', TYPES[type], Object.keys(PlantGen.SF[type].base).map((body) => [body, body]))),
+    Bodies: BODY_GROUPS.map(([type, bodies]) => list('body', 'The build of the whole plant. All bodies share one 100%, whatever their kind.', type, bodies.map((body) => [body, body]))),
     Stems: [
       list('size', 'How large the plant gets.'),
       list('stout', 'How thick its stems are.'),

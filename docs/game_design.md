@@ -341,6 +341,7 @@ Discussed 2026-12-24, after the first result of the five-systems test.
   - Both leaf colours stay with the hue the rule gives, unless the recipe says otherwise under "Two leaf colours". Without leaves, or with grey ones, flowers and fruit count from the stem. A colour that must be a certain one beats the rule.
   - The planet's main colour is saved with its star. Planets saved before have none, but their recipes don't ask for it.
   - In the tool each climate row stands for one planet, with its colour named; "Other plants" takes other planets.
+- **The list of bodies** (asked for by the user, 2026-12-31): in five groups by type, each body with a description when the pointer rests on it.
 - **Coats** (approved and built 2026-12-30): three settings, the kind, how thick (light or heavy) and the colour (paler than the stem, or as the stem). Without a recipe about 1 plant in 20 has one ("By chance", below). A coat without the other two settings is light or heavy by chance, and paler. No effect on the leaf rosette, which has almost no stem.
 - **Glowing flowers** (approved and built 2026-12-31): "Glowing flowers", under Flowers: no, faint, medium or strong. Works in any light, also where it never comes by chance.
 - **Shut stems** (approved and built 2026-12-30): "How the stems stand", under Body and stems: open, closed together or curled up. Without a recipe about 1 plant in 30 has it ("By chance", below).

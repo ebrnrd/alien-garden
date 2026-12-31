@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Mode } from 'virtual:engine';
   import { PlanetRules } from 'virtual:heavens';
+  import BodyPicker from './BodyPicker.svelte';
   import LabelPicker from './LabelPicker.svelte';
   import { empty, problem, reach } from './planets.ts';
-  import { blocked, MODES, PARTS, SETTINGS, stageOf, state, swatch } from './settings.ts';
+  import { blocked, BODY_TIPS, MODES, PARTS, SETTINGS, stageOf, state, swatch } from './settings.ts';
   import { stage } from './plants.svelte.ts';
   import { store, type Recipe } from './store.svelte.ts';
 
@@ -19,6 +20,10 @@
   };
   /** Shows the plants as they are when this setting can be seen */
   const look = (key: string) => (stage.now = stageOf(key) ?? stage.now);
+  function add(key: string, value: string) {
+    look(key);
+    change(`${key}:+${value}`, (r) => r.rules[key].values.push(value));
+  }
   function toggle(what: string, level: string) {
     const all = CLIMATE[what].values;
     const now = recipe.when[what] ?? all;
@@ -78,10 +83,12 @@
       <button class="x" aria-label="Leave {setting.name} to the climate" data-tip="Takes this setting out of the recipe, so the climate and chance decide it again." onclick={() => change(`${key}:gone`, (r) => delete r.rules[key])}>×</button>
       <div class="chips">
         {#each rule.values as value (value)}
-          <button class="chip" aria-label="Remove {setting.values[value] ?? value}" onclick={() => change(`${key}:-${value}`, (r) => (r.rules[key].values = r.rules[key].values.filter((v) => v !== value)))}>{#if swatch(key, value)}<i style:background={swatch(key, value)}></i>{/if}{setting.values[value] ?? value} ×</button>
+          <button class="chip" aria-label="Remove {setting.values[value] ?? value}" data-tip={key === 'body' ? BODY_TIPS[value] : undefined} onclick={() => change(`${key}:-${value}`, (r) => (r.rules[key].values = r.rules[key].values.filter((v) => v !== value)))}>{#if swatch(key, value)}<i style:background={swatch(key, value)}></i>{/if}{setting.values[value] ?? value} ×</button>
         {/each}
-        {#if rule.values.length < Object.keys(setting.values).length}
-          <select aria-label="Add a value to {setting.name}" value="" onchange={(e) => { const value = e.currentTarget.value; e.currentTarget.value = ''; if (!value) return; look(key); change(`${key}:+${value}`, (r) => r.rules[key].values.push(value)); }}>
+        {#if key === 'body'}
+          <BodyPicker chosen={rule.values} why={(body) => blocked(key, body, recipe.rules)} add={(body) => add(key, body)} />
+        {:else if rule.values.length < Object.keys(setting.values).length}
+          <select aria-label="Add a value to {setting.name}" value="" onchange={(e) => { const value = e.currentTarget.value; e.currentTarget.value = ''; if (value) add(key, value); }}>
             <option value="">{rule.values.length ? 'or…' : 'Choose…'}</option>
             {#each Object.entries(setting.values).filter(([v]) => !rule.values.includes(v)) as [value, text] (value)}
               {const why = $derived(blocked(key, value, recipe.rules))}

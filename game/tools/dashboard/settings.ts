@@ -19,8 +19,8 @@ const NAMES: Record<string, { name?: string; values?: Record<string, string> }> 
   amount: { values: { one: 'only one', normal: 'as the climate decides' } },
   sway: { name: 'Leaves blown', values: { none: 'hardly' } },
   lflesh: { name: 'Flat or fleshy leaves' },
-  str: { name: 'Leaf made of', values: { single: 'one blade', pair: 'a pair', trio: 'three', feather: 'a feather of leaflets', fan: 'a fan of leaflets', wheel: 'a wheel of leaflets', chain: 'a chain', fork: 'forking strips', feather2: 'a double feather', trio2: 'three times three' } },
-  outline: { values: { fan: 'fan-shaped blade' } },
+  str: { name: 'Leaf structure', values: { single: 'one blade', pair: 'a pair', trio: 'three', feather: 'a feather of leaflets', fan: 'a fan of leaflets', wheel: 'a wheel of leaflets', chain: 'a chain', fork: 'forking strips', feather2: 'a double feather', trio2: 'three times three' } },
+  outline: { name: 'Leaf shape', values: { fan: 'fan-shaped blade' } },
   tip: { values: { fork: 'split in two' } },
   deco: { name: 'Plain or patterned leaves' },
   floats: { values: { round: 'round', cap: 'mushroom', beads: 'string of beads', twin: 'two together', trio: 'three together' } },
@@ -55,6 +55,50 @@ export const PARTS: Record<string, string[]> = {
   Fruit: FRUIT,
   Colours: ['lrule', 'chue', 'cstrength', 'cpair', 'shue', 'frule', 'fhue', 'urule', 'uhue'],
 };
+/** The bodies by type, under the names the tool gives the types */
+const TYPE_NAMES: Record<string, string> = { woody: 'Woody plants', herb: 'Soft plants', climber: 'Climbers', succulent: 'Succulents', geophyte: 'Bulbs and tubers' };
+export const BODY_GROUPS: [string, string[]][] = PlantGen.TYPES.map((type) => [TYPE_NAMES[type], Object.keys(PlantGen.SF[type].base)]);
+/** What each body looks like, as it is drawn now */
+export const BODY_TIPS: Record<string, string> = {
+  tree: 'A trunk with a branching crown, sometimes two or three trunks.',
+  shrub: 'Many woody stems from the ground, each with branches.',
+  'palm-like': 'A stout trunk with all its large leaves at the top. It rarely forks.',
+  creeping: 'Thin woody stems run along the ground to both sides and send up short shoots.',
+  arch: 'Stems arc over, root where they touch the soil and arc again: a chain of loops.',
+  stilt: 'A trunk with a crown, lifted above the soil on a cage of roots.',
+  'woody spring': 'A woody stem coiled into loops like a spring, mostly standing.',
+  rosette: 'A ring of leaves on the ground, without a visible stem. Flowers stand on bare stalks.',
+  upright: 'A few soft stems that grow straight up, with few or no branches.',
+  tuft: 'A dense bunch of long, narrow leaves from one point, like grass.',
+  cushion: 'Many short, thick stems packed with tiny leaves: a low clump.',
+  mat: 'Runners lie flat on the soil and send up short leafy shoots.',
+  fountain: 'One short stem breaks into many thin threads that fall back down on all sides.',
+  tentacle: 'A few thick, soft stems with curling tips. Leaves only at the foot.',
+  'soft spring': 'A soft stem coiled into loops like a spring, mostly standing.',
+  twiner: 'Long thin stems wander up the back wall. All climbers but net and ladder share these stems; here some leaves end in a long tip.',
+  tendril: 'The same stems as the twiner. Its leaves come more often in pairs or as feathers.',
+  scrambler: 'The same stems as the twiner, but usually with prickles, thorns or hooks.',
+  'root climber': 'The same stems as the twiner. Its leaves are more often round, cut or full of holes.',
+  trailing: 'The same stems as the twiner, but its branches droop. Its leaves are more often round or in chains.',
+  net: 'Climbing stems cross and grow together where they touch, like a net on the back wall.',
+  ladder: 'Two climbing stems side by side, joined by rungs.',
+  column: 'One thick, fleshy stem without branches, usually with spines and no leaves.',
+  candelabra: 'A thick, fleshy stem with arms that curve up, usually with spines and no leaves.',
+  globe: 'One round, fleshy ball on the ground, usually with spines and no leaves.',
+  pads: 'Flat, fleshy pieces that grow out of each other, like a prickly pear.',
+  'leaf rosette': 'A ring of thick, fleshy leaves on the ground, almost without a stem.',
+  strings: 'Thin stems run along the ground with small, fleshy leaves, often round like beads.',
+  caudex: 'A swollen base with thin, leafy stems on top.',
+  'balloon stack': 'Round, inflated bodies stacked on each other, each smaller than the one below.',
+  spring: 'A fleshy stem coiled into loops like a spring, mostly lying on the soil.',
+  bulb: 'Long narrow leaves and bare flower stalks from the ground, with a bulb in the soil.',
+  corm: 'Narrow leaves and bare flower stalks from the ground, with a stack of flat, ringed bodies in the soil.',
+  tuber: 'Broad leaves and bare flower stalks from the ground, with swollen lumps in the soil.',
+  rhizome: 'Long leaves and bare flower stalks from the ground, with a thick, jointed stem lying in the soil.',
+  lantern: 'The swollen root sits above the soil, on roots that reach down. Leaves and a flower stalk grow on top.',
+  periscope: 'A tall bare stalk with one huge leaf at the top, rarely two or three.',
+};
+
 export const MODES: [Mode, string][] = [
   ['always', 'must be'],
   ['never', 'must not be'],
@@ -214,7 +258,7 @@ export function state(key: string, rules: Rules): { off?: string; note?: string 
     if (keep.length && keep.length < bodies.length) notes.push(`Leaves always stay on ${chosen ? list(keep) : `${keep.length} bodies, such as rosette and tuft`}: little would be left without them.`);
   }
   if (key === 'amount' && rules.amount?.mode !== 'never' && rules.amount?.values.includes('one') && left('str', rules).some((v) => v !== 'single')) {
-    notes.push('A leaf in several parts can look like several leaves. Set "Leaf made of" to one blade to avoid it.');
+    notes.push('A leaf in several parts can look like several leaves. Set "Leaf structure" to one blade to avoid it.');
   }
   if (['langle', 'habit', 'sway'].includes(key) && !rules.leaf && !rules.amount) {
     const bare = bodies.filter((b) => OFTEN_BARE.includes(b) && !dead.includes(b));
