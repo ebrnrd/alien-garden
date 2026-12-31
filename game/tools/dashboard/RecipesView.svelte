@@ -27,12 +27,14 @@
     });
   });
   const planetly = $derived(recipe?.rules.lrule?.values.length);
-  // Under its first label. Those without one come first: they still need something
+  // Under each of its labels. Those without one come first: they still need something
   const groups = $derived.by(() => {
     const out = new Map<string, Recipe[]>();
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const about = (r: Recipe) => [r.name, r.idea, ...[...r.labels, ...r.with].map(nameOf)].join(' ').toLowerCase();
-    for (const r of recipes.filter((r) => words.every((w) => about(r).includes(w)))) out.set(r.labels[0] ?? '', [...(out.get(r.labels[0] ?? '') ?? []), r]);
+    for (const r of recipes.filter((r) => words.every((w) => about(r).includes(w)))) {
+      for (const label of r.labels.length ? new Set(r.labels) : ['']) out.set(label, [...(out.get(label) ?? []), r]);
+    }
     return [...out].sort(([a], [b]) => (a ? nameOf(a) : '').localeCompare(b ? nameOf(b) : ''));
   });
 
