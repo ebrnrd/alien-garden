@@ -154,6 +154,42 @@
         "Arosan",
         "Sethia"
       ]
+    },
+    {
+      "star": "Dosa",
+      "planets": [
+        "Fivea",
+        "Simae",
+        "Rifea",
+        "Avamak"
+      ]
+    },
+    {
+      "star": "Yovi",
+      "planets": [
+        "Piyuth",
+        "Lupoth",
+        "Ivumu",
+        "Vomo"
+      ]
+    },
+    {
+      "star": "Levoneth",
+      "planets": [
+        "Bunu",
+        "Muleve",
+        "Ekuluth",
+        "Kuboth"
+      ]
+    },
+    {
+      "star": "Ufevio",
+      "planets": [
+        "Mevethia",
+        "Ethive",
+        "Gufua",
+        "Vemu"
+      ]
     }
   ]
 }

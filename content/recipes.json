@@ -1877,6 +1877,3830 @@
       },
       "on": true,
       "id": "4a110a03"
+    },
+    {
+      "name": "Rime",
+      "idea": "It drinks the salty water and sweats the salt out again, so its stems are covered in crystals",
+      "labels": [
+        "salt"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "crystals"
+          ]
+        },
+        "coatmuch": {
+          "mode": "always",
+          "values": [
+            "heavy"
+          ]
+        },
+        "coatcolour": {
+          "mode": "always",
+          "values": [
+            "pale"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "tiny",
+            "small"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "fleshy"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5a170a01"
+    },
+    {
+      "name": "Brine Tanks",
+      "idea": "It locks the salt away in swollen chambers, and starts a new one when the last is full",
+      "labels": [
+        "salt"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "balloon stack",
+            "pads"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5a170a02"
+    },
+    {
+      "name": "Tiptoe",
+      "idea": "It holds its water store up off the salt and touches the ground with as few roots as it can",
+      "labels": [
+        "salt"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "lantern"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "narrow"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "sparse"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5a170a03"
+    },
+    {
+      "name": "Slide",
+      "idea": "Its branches slope down and its leaves are thin as needles, so the snow slips off before it gets heavy",
+      "labels": [
+        "snow"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2",
+            "3"
+          ]
+        },
+        "angle": {
+          "mode": "always",
+          "values": [
+            "drooping"
+          ]
+        },
+        "place": {
+          "mode": "always",
+          "values": [
+            "even"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "needle"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "down"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "both"
+          ]
+        }
+      },
+      "on": true,
+      "id": "540a0a01"
+    },
+    {
+      "name": "Thaw",
+      "idea": "Low and woolly, with leaves that are almost black: they soak up what light there is and melt a hole in the snow, while cupped flowers gather the warmth",
+      "labels": [
+        "snow"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "cushion"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "wool"
+          ]
+        },
+        "coatmuch": {
+          "mode": "always",
+          "values": [
+            "heavy"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "cpair": {
+          "mode": "always",
+          "values": [
+            "ink"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "few",
+            "some"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "flook": {
+          "mode": "always",
+          "values": [
+            "cupped"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "tip"
+          ]
+        },
+        "coatcolour": {
+          "mode": "always",
+          "values": [
+            "own"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "fibrous",
+            "spread",
+            "heart"
+          ]
+        }
+      },
+      "on": true,
+      "id": "540a0a02"
+    },
+    {
+      "name": "Marker",
+      "idea": "Its long bare stem reaches through the snow, however deep it gets, and everything it needs light for sits at the very top",
+      "labels": [
+        "snow"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "slender"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "tip"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "tap",
+            "heart"
+          ]
+        }
+      },
+      "on": true,
+      "id": "540a0a03"
+    },
+    {
+      "name": "Tether",
+      "idea": "In air this thick a bag of gas can fly: a few big floats hold up a stem too thin to stand by itself",
+      "labels": [
+        "dense"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "S-wave",
+            "lean",
+            "straight"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "round",
+            "cap"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "tap",
+            "heart"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "de05e001"
+    },
+    {
+      "name": "Slow Current",
+      "idea": "The air carries its weight like water would, so it never learned to be stiff: long limp ribbons on wavering stems",
+      "labels": [
+        "dense"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "S-wave",
+            "arching"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "ribbon"
+          ]
+        },
+        "bend": {
+          "mode": "always",
+          "values": [
+            "wavy",
+            "twist"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "up"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "even"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "leaves"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "de05e002"
+    },
+    {
+      "name": "Marbles",
+      "idea": "Nothing withstands pressure like a ball, so everything it grows is round",
+      "labels": [
+        "dense"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "upright",
+            "strings"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "taper": {
+          "mode": "always",
+          "values": [
+            "beaded"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "fleshy"
+          ]
+        },
+        "fat": {
+          "mode": "always",
+          "values": [
+            "bead"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "ulook": {
+          "mode": "always",
+          "values": [
+            "round"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "de05e003"
+    },
+    {
+      "name": "Gasp",
+      "idea": "There is so little to breathe that it needs an enormous surface: leaves divided again and again, as fine as lace",
+      "labels": [
+        "thin"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "tree",
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "feather2"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "needle",
+            "lance"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender",
+            "medium"
+          ]
+        }
+      },
+      "on": true,
+      "id": "7410a001"
+    },
+    {
+      "name": "Own Air",
+      "idea": "Thick pale wool holds a layer of still air around it, a small atmosphere of its own",
+      "labels": [
+        "thin"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "column",
+            "candelabra",
+            "globe"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "wool"
+          ]
+        },
+        "coatmuch": {
+          "mode": "always",
+          "values": [
+            "heavy"
+          ]
+        },
+        "coatcolour": {
+          "mode": "always",
+          "values": [
+            "pale"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "7410a002"
+    },
+    {
+      "name": "Cellar",
+      "idea": "It lives in the soil, where the thin air can't dry it out, and only shows a few small leaves and a flower",
+      "labels": [
+        "thin"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tuber",
+            "corm",
+            "bulb"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "fleshy"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "one"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "stalk"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        }
+      },
+      "on": true,
+      "id": "7410a003"
+    },
+    {
+      "name": "Dune Maker",
+      "idea": "Its stiff blades slow the wind until the sand drops, and its roots hold on to it: it builds its own hill",
+      "labels": [
+        "sand"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tuft"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "needle"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "fibrous"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5a4d0001"
+    },
+    {
+      "name": "Turned Away",
+      "idea": "It has grown with its back to the storm all its life, and only its stout trunk takes the sand",
+      "labels": [
+        "sand"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "lean"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "side"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "both"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "tap",
+            "heart"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2",
+            "3"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5a4d0002"
+    },
+    {
+      "name": "Borrowed Armour",
+      "idea": "Its skin is sticky, so the sand that should wear it down becomes a crust that protects it",
+      "labels": [
+        "sand"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tentacle"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "crust"
+          ]
+        },
+        "coatmuch": {
+          "mode": "always",
+          "values": [
+            "heavy"
+          ]
+        },
+        "coatcolour": {
+          "mode": "always",
+          "values": [
+            "pale"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5a4d0003"
+    },
+    {
+      "name": "Rod",
+      "idea": "A tall bare stem takes the strike and leads it straight down into the ground, past the leaves at its foot",
+      "labels": [
+        "lightning"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "low"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "tap"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "armpit"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "stout"
+          ]
+        }
+      },
+      "on": true,
+      "id": "11640001"
+    },
+    {
+      "name": "Struck",
+      "idea": "It has been hit more often than it can count: burnt, split and crooked, with new leaves at every break",
+      "labels": [
+        "lightning"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "zig-zag",
+            "kinked"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "cracks",
+            "scars"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "clumps",
+            "ends"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "rough",
+            "warts"
+          ]
+        }
+      },
+      "on": true,
+      "id": "11640002"
+    },
+    {
+      "name": "Afterglow",
+      "idea": "It stores the charge of every strike and lets it out slowly, as light in its flowers",
+      "labels": [
+        "lightning"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "fountain"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "tiny",
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "some",
+            "many"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "tip",
+            "armpit"
+          ]
+        },
+        "glow": {
+          "mode": "always",
+          "values": [
+            "strong"
+          ]
+        },
+        "fhue": {
+          "mode": "always",
+          "values": [
+            "white",
+            "blue",
+            "violet"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "11640003"
+    },
+    {
+      "name": "Edgewise",
+      "idea": "Its leaves stand on edge like knives, so the dust falls past them and nothing settles",
+      "labels": [
+        "dust"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tuft",
+            "bulb"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "lance",
+            "ribbon"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "edge": {
+          "mode": "always",
+          "values": [
+            "smooth"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "holes": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d0570001"
+    },
+    {
+      "name": "Dust Eater",
+      "idea": "Its round leaves are dishes held up to the sky: it feeds on the dust that settles there and hardly needs roots",
+      "labels": [
+        "dust"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "disc"
+          ]
+        },
+        "bend": {
+          "mode": "always",
+          "values": [
+            "cup"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "sparse"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "up"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "leaves"
+          ]
+        },
+        "holes": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "fibrous",
+            "spread",
+            "curtain"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d0570002"
+    },
+    {
+      "name": "Fresh Start",
+      "idea": "It drops every leaf as soon as it is dusty and grows a clean one; the scars run all the way down its stems",
+      "labels": [
+        "dust"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "1",
+            "2"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "scars"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "ringed",
+            "knots"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "ends"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d0570003"
+    },
+    {
+      "name": "Storeys",
+      "idea": "Every ashfall buries it a little deeper, so it adds a storey on top and grows new roots from the old ones",
+      "labels": [
+        "ash"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "palm-like"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "rings",
+            "bands"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "ringed"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "yes"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "06a00001"
+    },
+    {
+      "name": "Feast",
+      "idea": "Fresh ash is the richest soil there is, and the next eruption is never far: it grows as big and as fast as it can",
+      "labels": [
+        "ash"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "cstrength": {
+          "mode": "always",
+          "values": [
+            "vivid"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "06a00002"
+    },
+    {
+      "name": "Spearhead",
+      "idea": "It keeps its stems and leaves pressed together into a point, to push up through the ash",
+      "labels": [
+        "ash"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "together"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "lance",
+            "needle"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "06a00003"
+    },
+    {
+      "name": "Cork Boots",
+      "idea": "Thick cracked bark around its foot keeps the heat of the ground out, and its leaves stay as far away as they can",
+      "labels": [
+        "scorch"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "taper": {
+          "mode": "always",
+          "values": [
+            "thick base"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "cracks",
+            "peel"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "rough"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "1",
+            "2"
+          ]
+        },
+        "place": {
+          "mode": "always",
+          "values": [
+            "high"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5c020001"
+    },
+    {
+      "name": "Own Shade",
+      "idea": "Its flat, dense crown is a sunshade, and only in its own shadow is the ground cool enough for its roots",
+      "labels": [
+        "scorch"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2",
+            "3"
+          ]
+        },
+        "angle": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "place": {
+          "mode": "always",
+          "values": [
+            "high"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "spreading"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "ends"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "narrow"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5c020002"
+    },
+    {
+      "name": "Radiator",
+      "idea": "Deep ribs give it more surface, and so it loses the heat as fast as it comes in",
+      "labels": [
+        "scorch"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "column",
+            "candelabra"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "ribs"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "5c020003"
+    },
+    {
+      "name": "Clamp",
+      "idea": "There is nothing to root in, so it grips the rock with roots like the jaws of a clamp",
+      "labels": [
+        "rock"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "kinked",
+            "zig-zag"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "buttress"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "60c00001"
+    },
+    {
+      "name": "Crevice",
+      "idea": "It found a single crack, and all its roots go down through it",
+      "labels": [
+        "rock"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "rosette",
+            "fountain"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "winding"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "narrow"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "sparse"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "60c00002"
+    },
+    {
+      "name": "Nest",
+      "idea": "Its leaves form a nest that catches dust and dead leaves, until it has made the soil that it needs",
+      "labels": [
+        "rock"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tuft"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "ribbon",
+            "lance"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "fibrous"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "narrow"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        }
+      },
+      "on": true,
+      "id": "60c00003"
+    },
+    {
+      "name": "Tumbler",
+      "idea": "It curls up into a ball, lets go of the ground and rolls to wherever the sand is good",
+      "labels": [
+        "dunes"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "curled"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "tiny"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "narrow"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "sparse"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d0e50001"
+    },
+    {
+      "name": "Left Behind",
+      "idea": "The dune it grew on moved away and left it standing on its bare roots",
+      "labels": [
+        "dunes"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "stilt"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "fleshy"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d0e50002"
+    },
+    {
+      "name": "Passenger",
+      "idea": "It never stays: it runs along with the dune, rooting in front while the sand buries it behind",
+      "labels": [
+        "dunes"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "strings",
+            "creeping"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "fleshy"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d0e50003"
+    },
+    {
+      "name": "Many Feet",
+      "idea": "It roots wherever it touches the ground: when one foot is torn out, the others hold",
+      "labels": [
+        "quakes"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "arch"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium"
+          ]
+        },
+        "span": {
+          "mode": "always",
+          "values": [
+            "near"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "stout"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "9a4e0001"
+    },
+    {
+      "name": "Rattle",
+      "idea": "Its pods hang from thin stems, and every tremor shakes some of the seeds loose",
+      "labels": [
+        "quakes"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "arching"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "tiny",
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "fruits": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "usize": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "ulook": {
+          "mode": "always",
+          "values": [
+            "pod",
+            "long"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "tip",
+            "armpit"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "9a4e0002"
+    },
+    {
+      "name": "Ballast",
+      "idea": "Its water sits low in a swollen trunk, over wide roots, so it sways but never falls",
+      "labels": [
+        "quakes"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "palm-like"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "storage trunk"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "spread"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "9a4e0003"
+    },
+    {
+      "name": "Warning",
+      "idea": "It takes the poison in, and shows everyone that it has become poisonous itself",
+      "labels": [
+        "toxic"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "spines",
+            "thorns"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "some"
+          ]
+        },
+        "cpair": {
+          "mode": "always",
+          "values": [
+            "clash"
+          ]
+        },
+        "cstrength": {
+          "mode": "always",
+          "values": [
+            "vivid"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "70c10001"
+    },
+    {
+      "name": "Blisters",
+      "idea": "It doesn't resist the poison, it lives with it: nothing on it grows straight or smooth",
+      "labels": [
+        "toxic"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "kinked",
+            "zig-zag"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "warts"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "bend": {
+          "mode": "always",
+          "values": [
+            "blister",
+            "crumple"
+          ]
+        },
+        "edge": {
+          "mode": "always",
+          "values": [
+            "ragged"
+          ]
+        },
+        "holes": {
+          "mode": "always",
+          "values": [
+            "scatter",
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "70c10002"
+    },
+    {
+      "name": "Sump",
+      "idea": "Its swollen roots lock the poison away, so that everything above the ground stays clean",
+      "labels": [
+        "toxic"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "fingers"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "edge": {
+          "mode": "always",
+          "values": [
+            "smooth"
+          ]
+        },
+        "deco": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "holes": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "cpair": {
+          "mode": "always",
+          "values": [
+            "pale"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        }
+      },
+      "on": true,
+      "id": "70c10003"
+    },
+    {
+      "name": "Toward the Door",
+      "idea": "Somewhere there is an opening with a little light, and it has been climbing toward it all its life",
+      "labels": [
+        "caves"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "twiner",
+            "root climber"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "light"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "cpair": {
+          "mode": "always",
+          "values": [
+            "pale"
+          ]
+        },
+        "cstrength": {
+          "mode": "always",
+          "values": [
+            "calm"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "ca7e0001"
+    },
+    {
+      "name": "Pale Caps",
+      "idea": "Without light, green leaves are a waste: it feeds on what falls into the cave, and grows caps like a mushroom",
+      "labels": [
+        "caves"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "cap"
+          ]
+        },
+        "floatskin": {
+          "mode": "always",
+          "values": [
+            "plain",
+            "ribs"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        },
+        "chue": {
+          "mode": "always",
+          "values": [
+            "grey"
+          ]
+        },
+        "shue": {
+          "mode": "always",
+          "values": [
+            "grey"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "ca7e0002"
+    },
+    {
+      "name": "Stalagmite",
+      "idea": "It lives from the drops that fall from the ceiling and grows toward them, ring by ring",
+      "labels": [
+        "caves"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "column"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "taper": {
+          "mode": "always",
+          "values": [
+            "thick base"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "rings"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "ringed"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "shue": {
+          "mode": "always",
+          "values": [
+            "grey"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "ca7e0003"
+    },
+    {
+      "name": "Steam Hood",
+      "idea": "Its leaves are hoods that catch the steam from below and let the drops run down to its roots",
+      "labels": [
+        "geysers"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "disc",
+            "wide"
+          ]
+        },
+        "bend": {
+          "mode": "always",
+          "values": [
+            "cup"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "down"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "leaves"
+          ]
+        },
+        "holes": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "shallow"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "9e150001"
+    },
+    {
+      "name": "Pipework",
+      "idea": "It leads the hot water up through pipes of its own, and it has cooled down when it reaches the leaves",
+      "labels": [
+        "geysers"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "ladder"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "9e150002"
+    },
+    {
+      "name": "Lift-off",
+      "idea": "It waits beside the geyser with light, winged seeds, and lets the next eruption carry them away",
+      "labels": [
+        "geysers"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "tip"
+          ]
+        },
+        "fruits": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "ulook": {
+          "mode": "always",
+          "values": [
+            "winged",
+            "cage"
+          ]
+        },
+        "usize": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "9e150003"
     }
   ]
 }
