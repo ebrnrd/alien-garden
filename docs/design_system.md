@@ -332,14 +332,14 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 |---|---|
 | Title screen | Two buttons: into the garden, or looking around without an account. Whoever comes from the catalogue to sign in skips it |
 | Sign in | An email address, no password |
-| Check your email | Another address, or send it again |
+| The link is sent | Where it was sent, in one line if it fits, without a heading (user, 2027-01-01). Another address, or send it again |
 | Choose a username | Only the first time. 3 to 14 letters a to z, numbers, dots, underscores; not one that is taken. A word filter comes with the server |
 
 **A visitor has only the catalogue:** no bar with places, no seeds, no pencil; one button at the bottom leads to signing in. Whoever signs in from a plant's page is still there afterwards. A visitor never reads "You".
 
 **It is also the title screen** (user, 2026-12-29, 2027-01-01): the game's name is huge, in two lines at the left: from edge to edge on a phone, over the left half of a computer. It stands behind one plant, which covers a part of it.
 
-**What the game is about** in one line: "A shared botanical journey" (user, 2027-01-01), in the light weight, as wide as the name on a computer and as the buttons on a phone (user, 2027-01-01). Its size follows from how many letters it has (`--text-line`), so another text fits too. On a computer it stands right under the name, without stars over it, because they look like dots and commas between small letters. On a phone it stands over the two buttons in the black, 36 px above them (user, 2027-01-01), because the plant would cover it under the name; it goes when the form opens. Approved by the user on 2027-01-01.
+**What the game is about** in one line: "a shared botanical journey", without a capital (user, 2027-01-01), in the light weight, as wide as the name on a computer and as the buttons on a phone (user, 2027-01-01). Its size follows from how many letters it has (`--text-line`), so another text fits too. On a computer it stands right under the name, without stars over it, because they look like dots and commas between small letters. On a phone it stands over the two buttons in the black, 36 px above them (user, 2027-01-01), because the plant would cover it under the name; it goes when the form opens. Approved by the user on 2027-01-01.
 
 **The plant** (`titlePlant.ts`) is another one each time the page is opened, out of everything discovered: high, with leaves, sometimes in flower, never with fruit, and light enough that the name stays readable (it may cover 15 % of it). Plants that glow (their light would be cut off) or have hundreds of stems (too slow) are left out. Sizes are worked out away from the page and remembered in the browser (`cosmic-garden-title-sizes`), so the next visit has one at once. It answers the mouse and a finger **at once**, without holding first (`handy` in `LivePlant`), and only the patches where its stems moved are drawn again (`quick` in the engine). Dots twice as large for big plants were tried and looked too pixelated (user, 2027-01-01).
 

@@ -50,11 +50,11 @@
     -webkit-text-fill-color: var(--ink);
     caret-color: var(--ink);
   }
-  /* Two lines of room, so a longer problem doesn't push anything */
+  /* Two lines of room, so a longer problem doesn't push anything. Where the field is wide, the page sets less: --hint-room */
   p {
     display: flex;
     gap: var(--space-8);
-    min-height: calc(2 * var(--space-16) + var(--space-8));
+    min-height: var(--hint-room, calc(2 * var(--space-16) + var(--space-8)));
     padding-top: var(--space-8);
     font: var(--text-12);
     color: var(--quiet);

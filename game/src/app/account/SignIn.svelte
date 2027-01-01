@@ -29,7 +29,7 @@
     problem = undefined;
     step = next;
     await tick();
-    (form.querySelector('input') ?? form.querySelector('h2'))?.focus();
+    (form.querySelector<HTMLElement>('input') ?? form.querySelector<HTMLElement>('.sent'))?.focus();
   }
   function send(event: SubmitEvent) {
     event.preventDefault();
@@ -121,7 +121,7 @@
 {#snippet test()}<p class="test">{say('signIn.test')}</p>{/snippet}
 {#snippet emailForm(wrong?: string)}
   <h2>{say('signIn.title')}</h2>
-  <form novalidate onsubmit={send}>
+  <form class="brief" novalidate onsubmit={send}>
     <TextField label={say('signIn.email')} type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" hint={say('signIn.emailHint')} problem={wrong} bind:value={email} oninput={() => (problem = undefined)} />
     <Button type="submit" size="large" wide>{say('signIn.send')}</Button>
   </form>
@@ -148,8 +148,7 @@
           {:else if step === 'email'}
             {@render emailForm(problem)}
           {:else if step === 'sent'}
-            <h2 tabindex="-1">{say('signIn.check')}</h2>
-            <p class="sent">{say('signIn.sentTo')} <strong>{email.trim()}</strong></p>
+            <p class="sent" tabindex="-1">{say('signIn.sentTo')} <strong>{email.trim()}</strong></p>
             <Button size="large" wide onclick={follow}>{say('signIn.open')}</Button>
             <div class="other">
               <Button look="text" onclick={() => show('email')}>{say('signIn.other')}</Button>
@@ -270,14 +269,15 @@
   }
   h2 {
     font: var(--text-20);
-    outline: 0;
   }
   .sent {
-    flex: 1;
-    overflow-wrap: anywhere;
+    outline: 0;
   }
+  /* On the same line if there is room, otherwise whole on the next one */
   strong {
-    display: block;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     font: inherit;
   }
   .other {
@@ -308,9 +308,14 @@
     grid-template-columns: 2fr 1fr;
     align-items: end;
     gap: var(--space-16);
+    --hint-room: calc(2 * var(--space-16) + var(--space-8));
+  }
+  /* What is said under the email address always fits in one line here */
+  .broad .brief {
+    --hint-room: calc(var(--space-16) + var(--space-8));
   }
   .broad form > :global(button) {
-    margin-bottom: calc(2 * var(--space-16) + var(--space-8));
+    margin-bottom: var(--hint-room);
   }
   /* Under the name and as wide. The two buttons stand in the middle of the room that the open form takes */
   .wide .below {

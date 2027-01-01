@@ -9,7 +9,7 @@
   },
   "title.about": {
     "where": "Under the game's name on the first page: what the game is about",
-    "text": "A shared botanical journey"
+    "text": "a shared botanical journey"
   },
   "signIn.enter": {
     "where": "First page: button that leads to signing in",
@@ -46,10 +46,6 @@
   "signIn.emailMissing": {
     "where": "When nothing was typed",
     "text": "Your email address is needed"
-  },
-  "signIn.check": {
-    "where": "Heading after the link was sent",
-    "text": "Check your email"
   },
   "signIn.sentTo": {
     "where": "Before the email address",
