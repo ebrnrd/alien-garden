@@ -13,6 +13,9 @@ const StemRender = (() => {
   const mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, fr = x => x - Math.floor(x), ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
   const pick = (w, r) => { const e = Object.entries(w).filter(x => x[1] > 0); let s = 0; for (const x of e) s += x[1]; r *= s; for (const [k, x] of e) { r -= x; if (r < 0) return k; } return e[0][0]; };
   const KINDS = ['woody', 'herbaceous', 'fleshy'];
+  // The least distance between two marks grows with the stem's width (R: half of it once grown, in pixels), or fine patterns on a boulder look like noise. Thin stems and patterns that are
+  // large already stay as they are. "A little larger", approved by the user on 2027-01-01 on the page ../wide. FINER: patterns whose marks are smaller than their distance says, or larger
+  const WIDE = 0.38, FINER = { shell: 1.7, contour: 1.4, scales: 1.8, maze: 0.75, worms: 0.75, spots: 0.75 }, least = (l, R, px) => (R / px) ** 0.7 * px * WIDE * (FINER[l.skin] || 1) * mix(0.8, 1.3, l.scale);
 
   // ---------------------------------------------------------------- traits
   // [name, weight on woody, soft, fleshy stems, smallest period in pixels]
@@ -178,11 +181,11 @@ const StemRender = (() => {
   }
 
   // ---------------------------------------------------------------- painting one strip into the tone map
-  // o: { l: look, seed, coat, id, order, fuse: [[x, y, radius]] where it melts into what is below, cache, soil: first soil row or 0 }
+  // o: { l: look, seed, coat, id, order, fuse: [[x, y, radius]] where it melts into what is below, cache, soil: first soil row or 0, least: least distance between marks, in pixels }
   const ASIN = new Float32Array(513); for (let i = 0; i <= 512; i++) ASIN[i] = Math.asin(clamp(i / 256 - 1, -0.985, 0.985));
   function paint(S, W, H, n, o) {
     const { l, seed: s, coat, id, fuse, soil } = o, dark = l.ground === 'dark', other = dark ? 0 : 1, skin = l.skin, f = PAINT[skin], R = o.R || S.R, p = Math.max(SKINS[skin][4], Math.min(R * 2.2, 46) * mix(0.17, 0.5, l.scale));
-    const facet = PI / (3 + Math.floor(l.n * 3)), rib = PI / (3 + Math.round(l.n * 6 + Math.min(4, R / 14))), pitch = Math.max(14, R * mix(2.2, 5, l.k)) * l.hand, ox = hash(1, 5, s) * 400 + 60, oy = hash(2, 5, s) * 400 + 60, nodes = S.nodes, kn = KINDS.indexOf(l.kind);
+    const G = Math.max(1, (o.least || 0) / (skin === 'scars' && S.blob ? 20 : p)), facet = PI / (3 + Math.floor(l.n * 3)), rib = PI / (3 + Math.round(l.n * 6 + Math.min(4, R / 14))), pitch = Math.max(14, R * mix(2.2, 5, l.k)) * l.hand, ox = hash(1, 5, s) * 400 + 60, oy = hash(2, 5, s) * 400 + 60, nodes = S.nodes, kn = KINDS.indexOf(l.kind);
     // the skin is worked out once per point and kept: it belongs to the stem, not to the screen
     let tex = null, tw = 0, th = 0;
     if (f) { const c = o.cache, w = Math.ceil((S.full || S.len + S.R * 2) * SS) + 4, h = Math.ceil(R * PI / 2 * SS) + 2; if (!c.tex || c.w < w || c.h < h) { c.w = Math.max(w, c.w || 0); if (!(c.h >= h)) c.h = Math.ceil(h * 1.2); c.tex = new Uint8Array(c.w * c.h * 2); } tex = c.tex; tw = c.w; th = c.h; }
@@ -205,16 +208,16 @@ const StemRender = (() => {
       // ---- skin: only where the stem is wide enough to hold it; it thins out toward the twigs
       if (skin !== 'none' && skin !== 'half' && hw > 3.2) {
         let z = 9;
-        if (tex) { const a = clamp(u * SS | 0, 0, tw - 1), b = clamp(phi * hw * SS + th | 0, 0, th * 2 - 1), t = b * tw + a; let v = tex[t]; if (!v) v = tex[t] = clamp(Math.round(f(a / SS + ox, (b - th) / SS + oy, p, l, s) * 24) + 128, 1, 255); z = (v - 128) / 24; }
+        if (tex) { const a = clamp(u * SS | 0, 0, tw - 1), b = clamp(phi * hw * SS + th | 0, 0, th * 2 - 1), t = b * tw + a; let v = tex[t]; if (!v) v = tex[t] = clamp(Math.round(f(a / SS / G + ox, (b - th) / SS / G + oy, p, l, s) * G * 24) + 128, 1, 255); z = (v - 128) / 24; }
         else if (skin === 'ribs') { if (Math.abs(phi) < 1.25) z = Math.abs(fr((phi + l.turn + 0.1 * Math.sin(u / 40 + s)) / rib) - 0.5) * rib * hw * Math.cos(phi) - mix(0.5, 0.8, l.cover); }
-        else if (S.blob) { cell(u / 20 + ox, phi * hw / 20 + oy, s, 0.6); z = Math.abs(V.a * 20 - 5) - 0.7; }
+        else if (S.blob) { cell(u / 20 / G + ox, phi * hw / 20 / G + oy, s, 0.6); z = (Math.abs(V.a * 20 - 5) - 0.7) * G; }
         else {      // marks at the nodes
           let j = 0, D = 1e9; for (let m = 0; m < nodes.length; m++) { const e = Math.abs(nodes[m] - u); if (e < D) { D = e; j = m; } }
           if (skin === 'bands') z = Math.abs(u - nodes[j] - hw * 0.16 * c * c) - mix(0.7, 2.6, l.cover);
           else { const r = Math.min(9, hw * mix(0.3, 0.5, l.k)), e = Math.hypot((u - nodes[j]) * 1.5, (phi - (hash(j, 9, s) - 0.5) * 1.9) * hw); z = Math.min(Math.abs(e - r) - 0.7, e - r * 0.3); }
         }
         z += Math.max(0, 6.5 - hw) * 0.32;
-        if (l.where === 'old') z += Math.max(0, u / S.len * 1.5 - 0.55 + o.order * 0.3) * p * 0.35; else if (l.where === 'patches') z += Math.max(0, 0.52 - noise(u / 26 + ox, phi * 1.3 + 9, s + 4)) * p * 2.2;
+        if (l.where === 'old') z += Math.max(0, u / S.len * 1.5 - 0.55 + o.order * 0.3) * p * G * 0.35; else if (l.where === 'patches') z += Math.max(0, 0.52 - noise(u / 26 / Math.sqrt(G) + ox, phi * 1.3 + 9, s + 4)) * p * G * 2.2;
         if (z <= 0) d = other; else if (z < 0.9) d = other ? Math.min(d, 0.06) : Math.max(d, 0.94);
       }
       // ---- coat, and on some plants young parts lighter than old ones
@@ -283,9 +286,9 @@ const StemRender = (() => {
       const S = s0.shape ? blob(plant, ps, i0, l, seed, px) : chain(plant, ps, ids, l, seed, px); if (!S) continue;
       const care = plant.care && plant.care.on ? plant.care : null; if (care) S.pale = paleness(care, segs, ps, ids, S, t, px); if (plant.life) S.dry = Life.along(plant, ps, ids, S, px);
       S.full = ids.reduce((q, i) => q + (plant.segs0 || segs)[i].len, 0) * (care ? care.room : 1) * px + (mem.R.get(a) || S.R) * 2;
-      const pw = rooted ? S.w0 : Math.min(ps.w[s0.parent] * px / 2, S.w0 * 2.2), r = s0.shape ? Math.min(S.R * 0.35, 9) : Math.max(pw, S.w0 * 0.7) + S.w0 * 0.9;
-      paint(S, W, H, raster(S, W, H), { l, seed, coat: mem.coat.get(a), id: a, order: s0.order, cache: mem.cache.get(a), R: mem.R.get(a), soil, fuse: [[ps.ax[i0] * px, ps.ay[i0] * px, r + 2.5]] });
-      if (plant.fins && plant.fins.axis === a) plant.fins.dry = S.dry ? [S.dry[0]] : null, RootRender.fins(plant.fins, W, H, l, seed, t, px, mem.coat.get(a));      // buttress roots are part of the trunk
+      const apart = least(l, mem.R.get(a) || S.R, px), pw = rooted ? S.w0 : Math.min(ps.w[s0.parent] * px / 2, S.w0 * 2.2), r = s0.shape ? Math.min(S.R * 0.35, 9) : Math.max(pw, S.w0 * 0.7) + S.w0 * 0.9;
+      paint(S, W, H, raster(S, W, H), { l, seed, coat: mem.coat.get(a), id: a, order: s0.order, cache: mem.cache.get(a), R: mem.R.get(a), least: apart, soil, fuse: [[ps.ax[i0] * px, ps.ay[i0] * px, r + 2.5]] });
+      if (plant.fins && plant.fins.axis === a) plant.fins.dry = S.dry ? [S.dry[0]] : null, RootRender.fins(plant.fins, W, H, l, seed, t, px, mem.coat.get(a), apart);      // buttress roots are part of the trunk
     }
     for (const i of mem.stubs) if (ps.g[i] > 0 && ps.g[segs[i].parent] >= 1) thorn(W, H, ps.ax[i] * px, ps.ay[i] * px, ps.abs[i], segs[i].len * ps.g[i] * px, Math.max(0.8, ps.w[i] * px * 0.4), 0, 0, segs[i].axis, KINDS.indexOf(segs[i].kind) + dried(plant, i, 1));
     // fused crossings and rungs

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Garden: wide stems</title>
+<!-- Wide stems: patterns and coats that grow with the stem, next to the look of today. wide: { skin: how far apart marks are at least, for the stem's width, coat: how strongly pieces grow, from: half the stem width where that starts, in plant pixels }. "A little larger" approved by the user on 2027-01-01 and in the generator (StemRender, Coat). Uses its own older copies of stem-render.js and coat.js, which can still draw the look before. Works with a double-click. -->
+<style>
+  :root { --ink:#111; --mute:#595959; --line:#ddd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:10px 14px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; position:sticky; top:0; z-index:1; }
+  h1 { font-size:18px; margin:0; } h2 { font-size:15px; margin:0 0 8px; }
+  button, select { font:inherit; color:var(--ink); border:1px solid #888; background:#fff; border-radius:4px; padding:4px 8px; }
+  button { cursor:pointer; } button:hover { background:#f0f0f0; }
+  label { display:flex; align-items:center; gap:6px; }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  #state { color:var(--mute); }
+  main { padding:14px; display:flex; flex-direction:column; gap:14px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fill, 322px); gap:4px; }
+  .row button { padding:0 0 6px; border-color:transparent; min-width:0; }
+  .row button:hover { border-color:#888; background:#fff; }
+  .row canvas, dialog canvas { background-size:100% 100%; image-rendering:pixelated; }
+  .row canvas { display:block; width:320px; height:320px; image-rendering:pixelated; margin-bottom:4px; }
+  dialog { border:1px solid var(--ink); border-radius:6px; padding:12px; max-width:calc(100vw - 20px); max-height:calc(100vh - 20px); }
+  dialog::backdrop { background:#0006; }
+  dialog .bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin-bottom:8px; max-width:640px; } dialog .bar strong { flex:1 0 100%; }
+  dialog canvas { width:640px; height:640px; cursor:crosshair; }
+  .row span { font-size:13px; } h2 small { font-weight:400; color:var(--mute); } dialog .bar { align-items:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Patterns and coats on wide stems</h1>
+  <label>Coat <select id="kind"><option value="wool">wool</option><option value="hairs">hairs</option><option value="crystals">crystals</option><option value="crust">crust</option></select></label>
+  <label>Amount <select id="amount"><option value="1">heavy</option><option value="">light</option></select></label>
+  <button id="again">Other plants</button>
+  <span id="state" role="status"></span>
+</header>
+<main id="plants"></main>
+<dialog id="big"><div class="bar"><strong>Brush it with the cursor</strong><label>Size <select id="step"></select></label><label>Growth <input type="range" id="grow" min="0.05" max="1" step="0.01" value="1"></label><span id="ms"></span><button id="close">Close</button></div><canvas></canvas></dialog>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/glow.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="../shared/shut.js"></script>
+<script src="../shared/turned.js"></script>
+<script src="../shared/floats.js"></script>
+<script src="coat.js"></script>
+<script src="../shared/chance.js"></script>
+<script src="../planets/recipes.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; }, only = (...v) => ({ mode: 'always', values: v });
+const FROM = 6, STEPS = { today: ['Today'], little: ['A little larger', 0.38, 0.3], medium: ['Larger', 0.56, 0.45], lot: ['Much larger', 0.78, 0.6] };
+const few = { amount: only('few') }, boulder = { body: only('globe'), size: only('huge'), ...few }, column = { body: only('column', 'candelabra'), size: only('huge'), ...few }, base = { body: only('caudex'), size: only('huge'), ...few }, thin = { body: only('shrub', 'upright'), size: only('large'), stout: only('slender', 'medium') };
+const ANY = only('cracks', 'dots', 'spots', 'scales', 'peel', 'contour', 'maze', 'rings', 'spiral', 'net');
+const PATTERNS = [['Boulder', { ...boulder, surface: only('scales') }], ['Boulder', { ...boulder, surface: only('contour') }], ['Boulder', { ...boulder, surface: only('shell') }], ['Boulder', { ...boulder, surface: ANY }], ['Column', { ...column, surface: ANY }], ['Thick base', { ...base, surface: ANY }], ['Thin stems', { ...thin, surface: ANY }]];
+const COATS = [['Boulder', boulder], ['Boulder', boulder], ['Column', column], ['Thick base', base], ['Thick tree', { body: only('tree'), size: only('huge'), stout: only('stout') }], ['Thin stems', thin]];
+let set = 1, jobs = [], open = null, shown = null, coated = [];
+for (const k in STEPS) $('step').append(new Option(STEPS[k][0], k));
+const coat = () => ({ kind: $('kind').value, heavy: !!$('amount').value, pale: true });
+function draw(canvas, p, px, step, wear, t = 1) {
+  const q = Object.create(p), [, skin, grow] = STEPS[step]; q.coat = wear; if (skin) q.wide = { skin, coat: grow, from: FROM };
+  const v = PlantView.create(canvas, q, p.plan, { px, rows: 160, t }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); PlantView.paint(v); return v;
+}
+const pieces = v => v.coat && v.coat.all.length ? `, ${v.coat.all.length.toLocaleString('en')} pieces` : '';
+// one plant, once for each step
+function row(box, [name, rules], i, what) {
+  const r = el('div'), title = el('h2', name); r.className = 'row'; box.append(title, r); let p = null; const wear = () => what === 'coat' ? coat() : null, list = [];
+  jobs.push(() => { for (let n = 0; n < 20; n++) { p = Recipes.grow({ climate: {} }, { name: 'wide', rules }, `wide${set}-${what}${i}-${n}`); if (name === 'Thin stems' || what === 'coat' || (l => l.skin !== 'none' && l.where === 'all')(p.look[p.segs[0].kind])) break; } if (what !== 'coat') title.append(' ', el('small', StemRender.SKINS[p.look[p.segs[0].kind].skin].toLowerCase())); });
+  for (const k in STEPS) { const b = el('button'), c = el('canvas'), s = el('span', STEPS[k][0]); c.width = c.height = 320; b.append(c, s); r.append(b); const go = () => { const v = draw(c, p, 2, k, wear()); s.textContent = STEPS[k][0] + pieces(v); }; list.push(go); b.onclick = () => p && show(p, k, wear()); }
+  jobs.push(...list); if (what === 'coat') coated.push(...list);
+}
+function fill() {
+  $('plants').replaceChildren(); jobs = []; coated = [];
+  for (const [title, all, what] of [['Patterns', PATTERNS, 'skin'], ['Coats', COATS, 'coat']]) { const box = el('section'); box.append(el('h1', title)); $('plants').append(box); all.forEach((x, i) => row(box, x, i, what)); }
+}
+setInterval(() => { if (jobs.length) { try { jobs.shift()(); } catch (e) { console.error(e); } } $('state').textContent = jobs.length ? 'Drawing…' : ''; if (open) $('ms').textContent = PlantView.awake.size ? `${PlantView.ms.toFixed(0)} ms a frame` : ''; }, 20);
+$('again').onclick = () => { set++; fill(); }; $('kind').onchange = $('amount').onchange = () => { jobs = jobs.filter(j => !coated.includes(j)); jobs.push(...coated); };
+function show(p, step, wear) { shown = { p, wear }; $('step').value = step; $('grow').value = 1; $('big').showModal(); enlarge(); }
+function enlarge() { if (open) PlantView.unfeel(open); open = draw($('big').querySelector('canvas'), shown.p, 4, $('step').value, shown.wear, +$('grow').value); PlantView.feel(open); }
+$('step').onchange = $('grow').oninput = enlarge; $('big').onclose = () => { if (open) PlantView.unfeel(open); open = null; }; $('close').onclick = () => $('big').close(); $('big').onclick = e => { if (e.target === $('big')) $('big').close(); };
+fill();
+</script>
+</body>
+</html>

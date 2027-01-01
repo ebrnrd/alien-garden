@@ -196,11 +196,11 @@ const RootRender = (() => {
   }
 
   // buttress fins on a plant's own trunk, painted in its bark while the stems are drawn (StemRender.draw calls this right after the trunk). F: { list, x, w, at: how far the trunk leans at a height }
-  function fins(F, W, H, l, seed, t, px, coat) {
+  function fins(F, W, H, l, seed, t, px, coat, least) {      // least: of the trunk's pattern, so both match
     const G = GROUND, soil = Math.round(G * px), k = ease(t * 1.25 - 0.2); if (k <= 0.05) return;
     for (const f of F.list) {
       const S = M.strip(), hh = f.h * k, re = mix(F.w * 0.6, f.reach, k); let u = 0, last = null; for (let i = 0; i <= 40; i++) { const s = i / 40, y = G - hh * (1 - s) + 1, rx = mix(F.w * 0.35 * f.k, re, Math.pow(s, f.curl)) + Math.sin(s * 5) * f.wave * s * (1 - s), th = mix(0.5, 2.2, s), inn = Math.max(1.2, rx * (f.k < 0.3 ? 0.6 : 0.95)), x = F.x + F.at(y) + f.s * rx; if (last) u += Math.hypot(x - last[0], y - last[1]) * px; last = [x, y]; M.cut(S, x * px, y * px, PI / 2, (f.s > 0 ? inn : th) * px, (f.s > 0 ? th : inn) * px, u, 0, 0.5); }
-      S.len = u; S.R = Math.max(...S.hw); S.w0 = S.hw[0]; S.nodes = [0, u / 2, u]; S.dry = F.dry; const c = f.cache || (f.cache = {}); if (c.k !== px) { c.k = px; c.tex = null; } S.full = u * 1.3 / k; M.paint(S, W, H, M.raster(S, W, H), { l, seed: seed + f.id, coat: coat + (f.back - 0.5) * -0.2, id: 30000 + f.id, order: 0, cache: c, soil, fuse: [[(F.x + F.at(G - hh)) * px, (G - hh) * px, 9 + f.h * 0.5]] });
+      S.len = u; S.R = Math.max(...S.hw); S.w0 = S.hw[0]; S.nodes = [0, u / 2, u]; S.dry = F.dry; const c = f.cache || (f.cache = {}); if (c.k !== px) { c.k = px; c.tex = null; } S.full = u * 1.3 / k; M.paint(S, W, H, M.raster(S, W, H), { l, seed: seed + f.id, coat: coat + (f.back - 0.5) * -0.2, id: 30000 + f.id, order: 0, cache: c, soil, least, fuse: [[(F.x + F.at(G - hh)) * px, (G - hh) * px, 9 + f.h * 0.5]] });
     }
   }
 

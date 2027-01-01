@@ -1710,6 +1710,7 @@ Approved for now, on the stem page (`prototype/stem-style/`, drawn by `prototype
 | **Shading** | how round the stem is | lit from the side, round, angular, twisted, stepped at the nodes, glowing edges, flat |
 | **Coat** | a whole branch a bit darker or lighter | back branches lean darker, front ones lighter |
 
+- **Patterns grow on wide stems** (approved by the user 2027-01-01, page `prototype/wide/`): the least distance between two marks grows with the stem's width (`least` in `stem-render.js`), because very fine marks on a boulder look like noise. Thin stems and patterns that are large already stay as they are. Buttress roots take the distance of their trunk.
 - **Skins are less common than on leaves:** about 55% of woody, 50% of fleshy and 40% of soft stems have one (leaves: about 75%). They can cover the whole stem, only the older parts, or patches.
 - **Odds follow the kind:** bark patterns and rough or knotty edges mostly on wood, ribs mostly on fleshy stems, soft stems mostly smooth. Nothing is ruled out.
 - **Flare:** many trunks widen at the soil, and branches thicken where they join.
@@ -1755,6 +1756,7 @@ Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 Wool, hairs, crystals or a crust on the stems (approved by the user 2026-12-30). Not to be confused with the *coat* above, which only makes a branch darker or lighter. Drawn by `prototype/shared/coat.js` right after the stems, for plants with `p.coat`; from a recipe or by chance ("Features by chance").
 
 - Many small pieces, each stuck to a place on a stem. How far out the edge is, what other stems hide and which side of a crystal is lit is worked out once for each moment of growth, so nothing flickers.
+- **Pieces grow with their stem** once it is more than 12 plant pixels wide (approved by the user 2027-01-01, page `prototype/wide/`): wool and hairs most, crystals and crust less. So a boulder has far fewer pieces, looks calmer and is faster to draw (heavy wool on a large one: about 6,400 tufts before, 2,100 now).
 - Wool gives way to the cursor but never leaves its stem; hairs are combed over; crystals and crust are hard. A crusted stem bends about a third as far (heavy) or a bit more than half (light).
 - Signs of trouble are drawn over the coat, so they stay visible. The coat loses its colour with a weak plant and dries with its stem.
 - Siblings share it.
