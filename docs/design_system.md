@@ -343,7 +343,7 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 
 **The page is warm grey with black text** (user, 2027-01-01; black was tried). **Behind everything a starry sky** (`NightSky`): black dots of four sizes, never lines, turning slowly around the bottom centre of the page, under the ground. Still for less motion. The ground runs across the whole page.
 
-**On a computer** the words stand at the left, in the middle between the name and the ground, and the plant at the right. **On a phone and an upright tablet** the plant is in the middle, before the name, and the words stand under the ground, where the soil turns black dot by dot. When the keyboard of a phone makes the page lower, everything stays as it is and the page scrolls. The look **awaits the user's verdict**.
+**On a computer** the words stand right under the name and are as wide as it; the two together are in the middle between the top of the page and the ground (user, 2027-01-01), also when the form opens, so the name then moves up a little. The plant stands at the right. On a very low page everything is made higher and scrolls. **On a phone and an upright tablet** the plant is in the middle, before the name, and the words stand under the ground, where the soil turns black dot by dot: where the words begin, or earlier, where the soil of a small plant ends. When the keyboard of a phone makes the page lower, everything stays as it is and the page scrolls. The look **awaits the user's verdict**.
 
 **TextField** (in `components/`): label, line, hint. What is wrong takes the place of the hint, with a mark in front and a thicker line, never only a colour.
 

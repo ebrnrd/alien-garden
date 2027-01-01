@@ -74,13 +74,21 @@
   $effect(() => {
     if (width !== tallest.width || height > tallest.height) tallest = { width, height };
   });
-  const high = $derived(tallest.height);
-  /** Words beside the plant instead of under the ground */
-  const wide = $derived(width >= WIDE && width > high);
-  const ground = $derived(Math.round(high * (wide ? 0.82 : 0.56)));
+  let title = $state(0);
+  let titleWidth = $state(0);
+  let words = $state(0);
+  /** Name and words beside the plant instead of the words under the ground */
+  const wide = $derived(width >= WIDE && width > tallest.height);
+  const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
+  const NEAR = 24; // between the name and the words under it
+  const both = $derived(title + NEAR + words);
+  /** On a very low page the form would stand in the soil: then the page is made higher and scrolls */
+  const high = $derived(Math.max(tallest.height, wide ? Math.ceil((both + 2 * NEAR) / LAND) : 0));
+  const ground = $derived(Math.round(high * LAND));
+  /** On a computer the name and the words stand together in the middle of the sky */
+  const top = $derived(Math.round((ground - both) / 2));
   /** Where the plant stands: at the right of a computer, beside the words */
   const middle = $derived(wide ? 0.73 : 0.5);
-  let title = $state(0);
   /** How wide its case is. The plant reaches the second line of the title, unless it is so wide that it would leave the page */
   const picture = $derived.by(() => {
     if (!plant || !high) return 0;
@@ -92,18 +100,23 @@
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
   const from = $derived(Math.round(middle * width - picture / 2));
   const side = $derived(Math.max(0, from, width - from - picture));
+  /** Under the ground all is black from where the words begin, or from where the soil of a small plant ends */
+  let below = $state(0);
+  const black = $derived(Math.floor(Math.min(high - below, picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : ground + EDGE)) - 1);
 </script>
 
 <div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="stage" style:height="{high}px">
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
-    <h1 bind:clientHeight={title}>{say('title.first')}<br />{say('title.second')}</h1>
+    <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if look && picture}
       <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy /></div>
     {/if}
-    <div class={['below', { 'on-black': !wide }]} style:top={wide ? `${title}px` : undefined} style:height={wide ? `${ground - title}px` : undefined}>
-      {#if !wide}<div class="edge" style:height="{EDGE}px" style:background-image={edge}></div>{/if}
-      <div class="form" bind:this={form}>
+    {#if !wide}
+      <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
+    {/if}
+    <div class={['below', { 'on-black': !wide }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined}>
+      <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
         <div class="step" in:dissolve>
           {#if step === 'start'}
@@ -170,6 +183,11 @@
     inset: auto 0 0;
     padding: var(--space-16) var(--space-16) var(--space-12);
   }
+  .black {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
   .edge {
     position: absolute;
     inset: auto 0 100%;
@@ -217,17 +235,13 @@
   .wide h1 {
     font: var(--text-title-half);
   }
-  /* In the middle of the sky between the name and the ground. Only the form itself takes the mouse, the rest is the plant's */
+  /* Under the name and as wide */
   .wide .below {
-    inset: 0 auto auto;
-    display: grid;
-    align-content: center;
-    padding: 0 var(--space-16);
-    pointer-events: none;
+    inset: 0 auto auto var(--space-16);
+    padding: 0;
   }
   .wide .form {
-    width: min(var(--tray), 40cqw);
-    pointer-events: auto;
+    max-width: none;
   }
   /* At the bottom of the page, on the soil, so it doesn't push the rest out of the middle */
   .wide .test {
