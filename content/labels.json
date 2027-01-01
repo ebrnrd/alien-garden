@@ -574,24 +574,12 @@
       ]
     }
   },
-  "beast": {
-    "name": "Unidentified herbivore",
-    "in": "life"
-  },
-  "pollen": {
-    "name": "Single pollinator species",
-    "in": "life"
-  },
   "fat": {
     "name": "Overrun by succulents",
     "in": "life"
   },
   "climb": {
     "name": "Overrun by vines",
-    "in": "life"
-  },
-  "epi": {
-    "name": "Epiphytes only",
     "in": "life"
   }
 }
