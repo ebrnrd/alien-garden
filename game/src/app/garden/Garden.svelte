@@ -87,7 +87,7 @@
   /** The part of the path that can be seen meanwhile */
   const seen = $derived.by(() => {
     const middle = path.middles[at] ?? 0;
-    const far = Math.ceil(Math.max(((CASE_WIDTH / 2 + ROOM) * path.across) / CASE_WIDTH, width / path.size / CLOSER / 2));
+    const far = 2 * Math.ceil(0.5 * Math.max(((CASE_WIDTH / 2 + ROOM) * path.across) / CASE_WIDTH, width / path.size / CLOSER / 2));
     return { from: Math.max(0, middle - far), to: Math.min(path.length, middle + far) };
   });
   // The soil and the plant are drawn again with finer dots. Each takes the place of the usual one when it is ready
@@ -121,7 +121,8 @@
     walk?.scrollTo({ left: placeOf(goal), behavior: atOnce || isCalm() ? 'instant' : 'smooth' });
   }
   function look() {
-    if (walk && path.middles.length) at = nearest(walk.scrollLeft + width / 2);
+    // While the page gets another size the browser moves the path by itself. That is no walking
+    if (walk?.clientWidth === width && path.middles.length) at = nearest(walk.scrollLeft + width / 2);
   }
   /** The newest one if it isn't there */
   const indexOf = (plant?: number) => {

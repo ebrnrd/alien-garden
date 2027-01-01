@@ -2,9 +2,11 @@
 import { CASE_HEIGHT, CASE_WIDTH, dots } from '../../engine/pictures.ts';
 
 // From the middle of one plant to the next, in widths of a picture. Wide roots of neighbours can cross
-const NEXT = 0.64;
-/** The plants are two thirds as large as the page allows, so several are seen at once. Looking closer shows them so many times larger: twice as large as the page allows */
-export const CLOSER = 3;
+const NEXT = 0.58;
+/** The plants are about four fifths as large as the page allows, so their neighbours are seen too. Looking closer shows them so many times larger: twice as large as the page allows.
+    Everything here is an even number of dots, so that it is still whole dots when it is so many times larger */
+export const CLOSER = 2.5;
+const even = (x: number) => 2 * Math.ceil(x / 2);
 const MOST = 40; // plants on one piece of soil: a picture can't be wider than about 16,000 dots
 
 export interface Land {
@@ -31,15 +33,15 @@ export interface Plan {
 /** count: how many plants. width, height: the room there is, in pixels */
 export function plan(count: number, width: number, height: number): Plan {
   const { size, across: most } = dots(Math.min(width, (height * CASE_WIDTH) / CASE_HEIGHT));
-  const across = 4 * Math.floor((2 * most) / CLOSER / 4); // so the room beside it is whole dots too
+  const across = 40 * Math.max(1, Math.round((2 * most) / CLOSER / 40)); // so its height and the room beside it are whole dots too
   const rows = Math.round((CASE_HEIGHT * across) / CASE_WIDTH);
-  const half = Math.ceil(width / 2 / size);
+  const half = even(width / 2 / size);
   const middles: number[] = [];
   const lands: Land[] = [];
   let x = half;
   let from = 0;
   let first = 0;
-  const step = Math.round(NEXT * across);
+  const step = 4 * Math.round((NEXT * across) / 4);
   for (let i = 0; i < count; i++) {
     if (i) {
       const middle = x + Math.round(step / 2);

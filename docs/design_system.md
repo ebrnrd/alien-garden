@@ -297,7 +297,7 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 
 **The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands above, with its star and its planet under it, each with its icon and leading to its own page in the catalogue (user, 2026-12-30). Nothing marks where a plant comes from on the path (user, 2026-12-30; before, a dashed line stood between stars).
 
-**Several plants at once** (user, 2027-01-01): they are two thirds as large as the page allows. Half as large was too small (user). Looking closer still shows a plant twice as large as the page allows, so it enlarges three times (`CLOSER` in plan.ts).
+**Several plants at once** (user, 2027-01-01): they are about four fifths as large as the page allows, so the neighbours are seen too. Half and two thirds were too small (user). They stand a little closer together than they used to. Looking closer still shows a plant twice as large as the page allows, so it enlarges two and a half times (`CLOSER` in plan.ts).
 
 **The chosen plant always stands in the middle,** on a computer too, although half the page is then empty beside the newest one. A path that ended there, with plants chosen beside the middle, was tried and didn't work (user, 2027-01-01).
 
