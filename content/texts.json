@@ -201,7 +201,7 @@
   },
   "case.star": {
     "where": "What is known about its planet",
-    "text": "Star {brightness}L",
+    "text": "Star {brightness}",
     "with": [
       "brightness"
     ]
@@ -355,21 +355,13 @@
     "where": "What is known about its planet",
     "text": "Temperature"
   },
-  "seeds.range": {
-    "where": "What is known about its planet",
-    "text": "{low} to {high} °C",
-    "with": [
-      "low",
-      "high"
-    ]
-  },
   "seeds.star": {
     "where": "What is known about its planet",
     "text": "Star"
   },
   "seeds.starFacts": {
     "where": "What is known about its planet: how bright the star is, how far away",
-    "text": "{brightness} L☉, {distance} AU",
+    "text": "{brightness}, {distance}",
     "with": [
       "brightness",
       "distance"

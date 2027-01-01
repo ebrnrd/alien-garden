@@ -117,7 +117,7 @@
 
     <Example name="Tag" about="Filled for measured numbers, outlined for properties in words. Three sizes." both>
       {#each ['small', 'normal', 'large'] as const as size}
-        <div class="line tight"><Tag filled {size}>4–10°C</Tag><Tag filled {size}>1.39AU</Tag><Tag {size}>Low gravity</Tag></div>
+        <div class="line tight"><Tag filled {size}>4–10 °C</Tag><Tag filled {size}>1.39 AU</Tag><Tag {size}>Low gravity</Tag></div>
       {/each}
     </Example>
 
@@ -183,7 +183,7 @@
 
     <Example name="Pencil" about="Beside a plant's name: it can still be voted on." both><div class="line">Plant name <Pencil /></div></Example>
 
-    <Example name="Fact" about="One line of facts in a tray."><div class="stretch"><Fact name="Temperature" value="4 to 26 °C" /><Fact name="Star" value="2.40 L☉" /></div></Example>
+    <Example name="Fact" about="One line of facts in a tray."><div class="stretch"><Fact name="Temperature" value="4–26 °C" /><Fact name="Star" value="2.40 L" /></div></Example>
 
     <Example name="Message" about="Something short to know. It goes by itself."><Button onclick={() => (message = 'A short message')}>Show</Button></Example>
 

@@ -6,7 +6,7 @@
   import { size } from '../../design/measure.ts';
   import { unfold } from '../../design/motion.ts';
   import { nameOf, save, seedIn, showsFacts, type PlantCase } from '../../game/game.svelte.ts';
-  import { distanceOf, rangeOf, speciesOf } from '../../game/planets.ts';
+  import { brightnessOf, distanceOf, rangeOf, speciesOf } from '../../game/planets.ts';
   import { say } from '../../texts.ts';
 
   interface Props {
@@ -53,7 +53,7 @@
     {#if from && open}
       <div {id} class="curtain" transition:unfold><div class="facts">
         <Tag filled size="normal">{say('case.temperature', { range: rangeOf(from.planet) })}</Tag>
-        <Tag filled size="normal">{say('case.star', { brightness: from.star.brightness.toFixed(2) })}</Tag>
+        <Tag filled size="normal">{say('case.star', { brightness: brightnessOf(from.star) })}</Tag>
         <Tag filled size="normal">{say('case.distance', { distance: distanceOf(from.planet) })}</Tag>
         {#each from.planet.labels as label}<Tag size="normal">{label}</Tag>{/each}
       </div></div>

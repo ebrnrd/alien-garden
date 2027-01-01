@@ -132,8 +132,10 @@ export function starOf(n: number): Star {
   return star;
 }
 
-export const rangeOf = ({ range: [a, b] }: Planet) => `${degrees(a)}–${degrees(b)}°C`;
-export const distanceOf = ({ distance }: Planet) => `${distance.toFixed(2)}AU`;
+// The facts of a planet, written the same way on every page. The space before a unit never breaks
+export const rangeOf = ({ range: [a, b] }: Planet) => `${degrees(a)}–${degrees(b)}\u00a0°C`;
+export const distanceOf = ({ distance }: Planet) => `${distance.toFixed(2)}\u00a0AU`;
+export const brightnessOf = ({ brightness }: { brightness: number }) => `${brightness.toFixed(2)}\u00a0L`;
 
 export function speciesOf(key: string) {
   const [n, p, i] = key.split('-').map(Number);

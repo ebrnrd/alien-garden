@@ -1,4 +1,4 @@
-<!-- A small fact. filled: a measured number (4–26°C). Without: a property in words (Low gravity). -->
+<!-- A small fact. filled: a measured number (4–26 °C). Without: a property in words (Low gravity). -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
