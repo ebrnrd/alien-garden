@@ -22,7 +22,7 @@ Open `game/` and go through them once on the phone and once on the computer. Det
 
 - [x] **Completing and naming a plant** (not drawn by you): approved 2027-01-01
 - [x] **The garden** (not drawn by you), also looking closer: approved 2027-01-01
-- [ ] **The system page:** travelling, the welcome, the wide layout
+- [x] **The system page:** travelling, the welcome, the wide layout: approved 2027-01-01
 - [ ] **The catalogue:** a plant's own page, the choice of a star, the search, other players' plants seen large
 - [ ] **The diary:** a plant's page and its days
 - [ ] **The laboratory:** motion, and the planet's name smaller than the plant's

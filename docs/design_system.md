@@ -192,7 +192,7 @@ In `game/src/app/system/`.
 | Next planet | Planets and their facts follow the finger, then glide. A mouse wheel or trackpad goes on by one planet at a time (user) |
 | Getting a seed | It flies from the planet into the seed button. Whoever came from an empty case then returns there, with the seed ready |
 | Departure, if somebody watches | The star shrinks into the distance (2.6 s), each size dissolving into the next (user) |
-| Travelling | The ship flies through an endless field of stars that come towards it and pass by (user). The next star is at the top, the words in the middle, the old star at the bottom (user, to be tried). The old one gets smaller and the new one larger during the whole hour |
+| Travelling | The ship flies through an endless field of stars that come towards it and pass by (user). The next star is at the top, the words in the middle, the old star at the bottom (user). The old one gets smaller and the new one larger during the whole hour |
 | Arrival, if somebody watches | The ship gets faster, the new star comes to the middle and the stars stretch into lines from there (user). Then it rises to its place, without darkness or shaking |
 | Entering the system | The star moves up, the planets appear dot by dot |
 
