@@ -352,6 +352,8 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 
 **Open, for the server:** what happens to the discoveries, names and catalogue plants of somebody who deletes their account; whether a username can be changed.
 
+**Being redesigned** (2027-01-01): no form at first, two buttons instead; big plants with leaves and flowers, no fruit; the ground across the whole page; a short, vague line. Versions to compare on `title.html` (`game/tools/title/`, only while developing): one plant or a row, by day or at night (white as in the user's Figma drawing 368:31, in colours, or white with the colours arriving). Nothing is chosen yet.
+
 # The care guide
 In `game/src/app/guide/`, opened by the button in the laboratory. What it says comes from `game/src/game/guide.ts`. Not drawn; the behaviour is the one agreed for the wireframe (`docs/user_flow.md`), the look is **suggested**.
 
