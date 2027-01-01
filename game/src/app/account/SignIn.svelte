@@ -80,6 +80,9 @@
   let opened = $state(0);
   /** Name and words beside the plant instead of the words under the ground */
   const wide = $derived(width >= WIDE && width > tallest.height);
+  /** Wide enough for a form's button to stand beside its field, or both would get far too long */
+  const BROAD = 1200;
+  const broad = $derived(wide && width >= BROAD);
   const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
   const NEAR = 24; // between the name and the words under it
   const both = $derived(title + NEAR + opened);
@@ -123,7 +126,7 @@
   <div class="other"><Button look="text" onclick={() => show('start')}>{say('signIn.back')}</Button></div>
 {/snippet}
 
-<div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
+<div class={['page', 'on-grey', { wide, broad }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="stage" style:height="{high}px">
     <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
@@ -172,6 +175,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden auto;
+    scrollbar-width: none; /* it only scrolls on a very low page. A scrollbar would make the page narrower, so the name lower, so the scrollbar go, and so on */
   }
   .stage {
     position: relative;
@@ -239,7 +243,6 @@
   }
   .measure {
     position: absolute;
-    max-width: var(--tray);
     visibility: hidden;
   }
   form {
@@ -273,7 +276,17 @@
   .wide h1 {
     font: var(--text-title-half);
   }
-  /* Under the name, in the middle of its width. The two buttons stand in the middle of the room that the open form takes */
+  /* The button ends on the line of the field, above the room for its hint */
+  .broad form {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    align-items: end;
+    gap: var(--space-16);
+  }
+  .broad form > :global(button) {
+    margin-bottom: calc(2 * var(--space-16) + var(--space-8));
+  }
+  /* Under the name and as wide. The two buttons stand in the middle of the room that the open form takes */
   .wide .below {
     inset: 0 auto auto var(--space-16);
     display: grid;
@@ -282,6 +295,7 @@
   }
   .wide .form {
     width: 100%;
+    max-width: none;
   }
   /* At the bottom of the page, on the soil, so it doesn't push the rest out of the middle */
   .wide .test {
