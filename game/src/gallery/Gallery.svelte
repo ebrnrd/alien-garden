@@ -225,7 +225,7 @@
         <span>Code</span><span>5 days</span>
         {#snippet side()}<div class="rings"><Rings days={[1, 0.9, 0.6, 0.35, 0.8]} seed={2} letter="B" /></div>{/snippet}
       </PlantRow>
-      <PlantRow name="Try 2" {...plants[0]} sibling={1} inset><span>4 days</span></PlantRow>
+      <PlantRow name="#2" {...plants[0]} sibling={1} inset><span>4 days</span></PlantRow>
       <PlantRow name="Large" {...plants[1]} size="large"><span>5 days</span></PlantRow>
       <PlantRow name="Half" {...plants[1]} size="half"><span>5 days</span><Button>Button</Button></PlantRow>
     </Example>

@@ -81,6 +81,12 @@
   .large .side {
     padding: 0 var(--space-16) 0 0;
   }
+  /* Its name is only a number: the opposite of the one on the plant's page */
+  .inset h3 > button {
+    padding: 0 var(--space-4);
+    background: var(--ink);
+    color: var(--paper);
+  }
   h3 > button::before {
     content: '';
     position: absolute;

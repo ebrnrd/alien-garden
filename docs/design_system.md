@@ -253,7 +253,7 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 
 **While a plant is in its case nothing tells how it is doing:** its rings are all alike, and there is no letter, also when it is fully grown or dead. That comes when it leaves the case.
 
-**Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. They go from the first at the left to the newest at the right, like their numbers; the list has the newest first (user, 2027-01-02). The small squares at the top right show how many there are. Next to the name stands which one it is, "#2", as large as the name, on a light ground (user, 2026-12-29); the list calls it the same (user, 2027-01-02); a plant with one try has no number. On a wide page the button moves along with its try when swiping (user).
+**Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. They go from the first at the left to the newest at the right, like their numbers; the list has the newest first (user, 2027-01-02). The small squares at the top right show how many there are. Next to the name stands which one it is, "#2", as large as the name, on a light ground (user, 2026-12-29); the list calls it the same, there light on black (user, 2027-01-02); a plant with one try has no number. On a wide page the button moves along with its try when swiping (user).
 
 **Days on which a setting was changed** have a small square on the line (user, 2027-01-02).
 
