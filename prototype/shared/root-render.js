@@ -76,7 +76,7 @@ const RootRender = (() => {
   function plan(sys, now, clock) {
     const { thin, tips, young, seed } = AIL, { by } = sys, list = [...sys.axes].sort((a, b) => a.from - b.from || a.id - b.id).filter(A => A.role === 'root'), root = A => { const P = A.parent && by.get(A.parent); return P && P.role === 'root' ? P : null; }, forks = A => { const P = root(A); return P && A.from - P.from >= P.len * 0.93 ? P : null; };
     const sound = new Map(), full = new Map(), after = new Map(), rest = new Map(), len = new Map(), tail = new Map(), whole = new Map(), get = (m, A) => m.get(A.id) || 0, loss = Math.max(0.8 * thin, 0.5 * tips), stay = 1 - 0.55 * tips * Math.min(1, young * 1.6);
-    for (const A of list) { const q = length(A, A.real ? now : clock); sound.set(A.id, A.len * q); full.set(A.id, A.len * (thin && !side(A, by) ? 1 - Math.pow(1 - q, 1 + 2 * thin) : q)); }
+    for (const A of list) { const q = length(A, A.real ? now : clock); sound.set(A.id, A.len * q); full.set(A.id, A.len * (thin && !side(A, by) ? 1 - Math.pow(Math.max(0, 1 - q), 1 + 2 * thin) : q)); }
     const longest = (m, of) => { for (let i = list.length - 1; i >= 0; i--) { const A = list[i], P = forks(A); if (P && get(of, A) > 0) m.set(P.id, Math.max(get(m, P), get(of, A) + get(m, A))); } }; longest(after, full);
     for (const A of list) {
       const P = root(A), F = forks(A), own = get(full, A), fate = side(A, by) ? clamp(1 - (loss - hash(A.id, 31, seed) * (A.fine ? 0.85 : 1.15)) / 0.5) : 1; let left;
