@@ -28,6 +28,7 @@
   /* The game's name on its title screen: two lines of six letters from edge to edge, or over the left half of a computer. Its box is a container */
   --text-title: 500 calc(calc((100cqw - 2 * var(--space-16)) / 3.58) / var(--text-zoom)) / 0.92 var(--font);
   --text-title-line: 500 calc(calc((100cqw - 2 * var(--space-16)) / 7.78) / var(--text-zoom)) / 0.92 var(--font);
+  --text-title-two: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 3.58), calc((100vh - 140px) / 1.5)) / var(--text-zoom)) / 0.82 var(--font);
   --text-title-half: 500 calc(min(calc((50cqw - 2 * var(--space-16)) / 3.58), 20vh) / var(--text-zoom)) / 0.92 var(--font);
   /* "New Discovery!", in one line. Its box is a container too */
   --text-moment: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 12.4), 7cqh) / var(--text-zoom)) / 1 var(--font);
