@@ -21,7 +21,7 @@ Nothing else matters as much: it is the core in the pillars ([[game_design]]).
 Open `game/` and go through them once on the phone and once on the computer. Details: [[design_system]], everything marked **suggested**.
 
 - [x] **Completing and naming a plant** (not drawn by you): approved 2027-01-01
-- [ ] **The garden** (not drawn by you), also looking closer, where the neighbours dissolve
+- [x] **The garden** (not drawn by you), also looking closer: approved 2027-01-01
 - [ ] **The system page:** travelling, the welcome, the wide layout
 - [ ] **The catalogue:** a plant's own page, the choice of a star, the search, other players' plants seen large
 - [ ] **The diary:** a plant's page and its days
