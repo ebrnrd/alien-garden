@@ -17,6 +17,10 @@ interface Options {
   /** Size of the window, and width of the plant's picture in it */
   size: () => { width: number; height: number; picture: number };
   isOff?: () => boolean;
+  /** How many times larger it gets. Usually TIMES */
+  times?: () => number;
+  /** How far the plant's picture stands right of the window's middle, and above its bottom, in pixels. Usually 0 */
+  off?: () => [right: number, up: number];
   /** How far the view may go to the left and right of the plant's case, in plant pixels. Usually as far as the window reaches */
   beside?: () => [left: number, right: number];
 }
@@ -63,16 +67,24 @@ export class Closer {
   get #unit() {
     return this.#options.size().picture / CASE_WIDTH;
   }
+  get #off() {
+    return this.#options.off?.() ?? [0, 0];
+  }
+  get #times() {
+    return this.#options.times?.() ?? TIMES;
+  }
   #home(): [number, number, number] {
-    return [CASE_WIDTH / 2, CASE_HEIGHT - this.#options.size().height / 2 / this.#unit, 1];
+    const [right, up] = this.#off;
+    return [CASE_WIDTH / 2 - right / this.#unit, CASE_HEIGHT + (up - this.#options.size().height / 2) / this.#unit, 1];
   }
   #show() {
     if (!this.#place) return;
     const [x, y, z] = this.#view;
     const { height, picture } = this.#options.size();
     const u = this.#unit * z;
+    const [right, up] = this.#off;
     const tall = this.#unit * CASE_HEIGHT;
-    this.#place.style.transform = z === 1 && !this.#frame ? '' : `translate(${(picture / 2 - x * u).toFixed(2)}px, ${(tall - height / 2 - y * u).toFixed(2)}px) scale(${z.toFixed(3)})`;
+    this.#place.style.transform = z === 1 && !this.#frame ? '' : `translate(${(picture / 2 - right - x * u).toFixed(2)}px, ${(tall + up - height / 2 - y * u).toFixed(2)}px) scale(${z.toFixed(3)})`;
   }
   #glide = () => {
     let far = 0;
@@ -159,7 +171,7 @@ export class Closer {
       const wider = this.#gap ? this.#apart() - this.#gap : 0;
       if (wider > PINCH && !this.zoomed) {
         const [a, b] = [...this.#fingers.values()].map((finger) => this.spot(finger));
-        this.#look((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, TIMES);
+        this.#look((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, this.#times);
         this.#gap = 0;
       } else if (wider < -PINCH && this.zoomed) {
         this.back();
@@ -185,7 +197,7 @@ export class Closer {
     if (tap && last && tap.at - last.at < 320 && Math.hypot(tap.x - last.x, tap.y - last.y) < 30) {
       this.#lastTap = undefined;
       if (this.zoomed) this.back();
-      else this.#look(...this.spot(tap), TIMES);
+      else this.#look(...this.spot(tap), this.#times);
     } else this.#lastTap = tap;
   };
   /** Without a drag of its own, the mouse can be let go somewhere else */

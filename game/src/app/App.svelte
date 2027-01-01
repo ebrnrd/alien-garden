@@ -203,7 +203,7 @@
         {:else if here === 'diary'}
           <Diary bind:where={page} onseeds={seeds} onplayer={player} oncatalogue={find} onplace={browse} onname={(species) => (named = species)} />
         {:else if here === 'garden'}
-          <Garden to={spot} onseeds={seeds} onplayer={player} oncatalogue={find} onplace={browse} onname={(species) => (named = species)} />
+          <Garden to={spot} onseeds={seeds} onplayer={player} onplants={() => go('plants')} ondiary={read} oncatalogue={find} onplace={browse} onname={(species) => (named = species)} />
         {/if}
       </div>
     {/each}

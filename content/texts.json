@@ -562,7 +562,7 @@
     "text": "Catalogue"
   },
   "catalogue.open": {
-    "where": "Button that leads here from the diary and the garden",
+    "where": "Button that leads here from the diary",
     "text": "Open in the catalogue"
   },
   "catalogue.openSearch": {
@@ -887,7 +887,11 @@
   },
   "garden.empty": {
     "where": "An empty garden",
-    "text": "No plants yet"
+    "text": "Nothing grows here yet. Plants you complete can move in."
+  },
+  "garden.toPlants": {
+    "where": "Button in an empty garden, leads to the cases",
+    "text": "Go to your plants"
   },
   "garden.plants": {
     "where": "How many plants from a star",

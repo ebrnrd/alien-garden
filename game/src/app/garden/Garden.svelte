@@ -1,6 +1,7 @@
 <!-- The garden: all completed plants side by side on one long path, in the order in which they were placed: the newest at the right end. The player walks past them; the plants stand still.
      They are pictures. Only the one in the middle comes alive, once the player stays with it, and can then be touched.
      A double tap or two fingers look closer (closer.svelte.ts): then the path gets larger around that plant, and its neighbours dissolve until the player looks at the whole again.
+     They are smaller than in their cases, so several are seen at once. On a computer the path ends soon after its last plants: those stand beside the middle, and the words below follow the chosen one.
      to: where to go. Another object walks there, without a plant to the newest. -->
 <script lang="ts">
   import { GROUND, type View } from 'virtual:engine';
@@ -8,12 +9,14 @@
   import { on } from 'svelte/events';
   import { SvelteSet } from 'svelte/reactivity';
   import Button from '../../components/Button.svelte';
+  import Icon from '../../components/Icon.svelte';
   import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
   import SquareButton from '../../components/SquareButton.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { hold } from '../../design/hold.ts';
+  import { size } from '../../design/measure.ts';
   import { dissolve, isCalm } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, reach as reachOf, ROOM } from '../../engine/pictures.ts';
   import { game } from '../../game/game.svelte.ts';
@@ -22,9 +25,10 @@
   import { isOpen } from '../../game/names.svelte.ts';
   import { speciesOf } from '../../game/planets.ts';
   import { desktop } from '../../design/desktop.ts';
-  import { Closer, TIMES } from '../closer.svelte.ts';
+  import { Closer } from '../closer.svelte.ts';
   import HomeOf from '../HomeOf.svelte';
   import LivePlant from '../LivePlant.svelte';
+  import PlantMenu from '../PlantMenu.svelte';
   import Finder from './Finder.svelte';
   import { plan, type Land } from './plan.ts';
   import Soil from './Soil.svelte';
@@ -34,6 +38,10 @@
     to: { plant?: number };
     onseeds: () => void;
     onplayer: () => void;
+    /** Shows the cases, from an empty garden */
+    onplants: () => void;
+    /** Opens the plant's page in the diary */
+    ondiary: (plant: number) => void;
     /** Shows a species' own page in the catalogue */
     oncatalogue: (species: string) => void;
     /** Shows a star in the catalogue, or one of its planets */
@@ -41,24 +49,31 @@
     /** Opens the vote on a name */
     onname: (species: string) => void;
   }
-  let { to, onseeds, onplayer, oncatalogue, onplace, onname }: Props = $props();
+  let { to, onseeds, onplayer, onplants, ondiary, oncatalogue, onplace, onname }: Props = $props();
 
   const all = $derived(standing());
   // Pages look twice a second whether something changed. The path only changes with its plants
   const order = $derived(all.map((x) => x.id).join());
   let width = $state(0);
   let height = $state(0);
-  const path = $derived.by(() => plan(order ? order.split(',').length : 0, width, height));
+  const path = $derived.by(() => plan(order ? order.split(',').length : 0, width, height, desktop.current));
+  const lift = $derived(path.lift * path.size);
 
-  /** The plant in the middle */
+  /** The chosen plant: the one in the middle, or beside it near the ends of a short path */
   let at = $state(0);
-  const one = $derived(all[at]);
+  const one = $derived(all[Math.min(at, all.length - 1)]); // another game may have fewer plants
   const id = $derived(one?.id);
-  const reach = $derived(Math.ceil(width / path.size / path.across) + 1);
+  const reach = $derived(Math.ceil(width / path.size / path.step) + 1);
   const isNear = (from: number, to: number) => {
     const middle = path.middles[at] ?? 0;
     return to * path.size > middle * path.size - 1.5 * width && from * path.size < middle * path.size + 1.5 * width;
   };
+
+  const end = $derived(Math.max(0, path.length * path.size - width));
+  /** Where the path is scrolled to for a plant */
+  const placeOf = (i: number) => Math.max(0, Math.min(end, (path.middles[i] ?? 0) * path.size - width / 2));
+  /** How far right of the middle the chosen plant then stands */
+  const aside = $derived((path.middles[at] ?? 0) * path.size - width / 2 - placeOf(at));
 
   // ---- looking closer at the plant in the middle. The view moves as far as its branches can reach, or to where the path ends
   const picture = $derived(path.across * path.size);
@@ -71,6 +86,8 @@
     size: () => ({ width, height, picture }),
     isOff: () => !walk || !one || Math.abs(walk.scrollLeft - placeOf(at)) > 4,
     beside,
+    times: () => path.times,
+    off: () => [aside, lift],
   });
   $effect(() => {
     void [id, path];
@@ -79,7 +96,7 @@
   /** The part of the path that can be seen meanwhile */
   const seen = $derived.by(() => {
     const middle = path.middles[at] ?? 0;
-    const far = Math.ceil(Math.max(((CASE_WIDTH / 2 + ROOM) * path.across) / CASE_WIDTH, width / path.size / TIMES / 2));
+    const far = Math.ceil(Math.max(((CASE_WIDTH / 2 + ROOM) * path.across) / CASE_WIDTH, width / path.size / path.times / 2));
     return { from: Math.max(0, middle - far), to: Math.min(path.length, middle + far) };
   });
   // The soil and the plant are drawn again with finer dots. Each takes the place of the usual one when it is ready
@@ -105,15 +122,20 @@
   // ---- walking. The browser scrolls the path, so it feels like any other page
   let walk: HTMLElement | undefined = $state();
   let goal = 0;
-  const placeOf = (i: number) => (path.middles[i] ?? 0) * path.size - width / 2;
   const nearest = (x: number) => path.middles.reduce((best, middle, i) => (Math.abs(middle * path.size - x) < Math.abs(path.middles[best] * path.size - x) ? i : best), 0);
   function go(i: number, atOnce = false) {
     if (zoom.away) zoom.reset();
     goal = Math.max(0, Math.min(all.length - 1, i));
+    look(); // at an end of the path nothing may move
     walk?.scrollTo({ left: placeOf(goal), behavior: atOnce || isCalm() ? 'instant' : 'smooth' });
   }
   function look() {
-    if (walk && path.middles.length) at = nearest(walk.scrollLeft + width / 2);
+    if (walk && path.middles.length) at = chosen();
+  }
+  /** The plant in the middle. Several share the place at an end of a short path: there it is the one the player went to */
+  function chosen() {
+    const isHere = Math.abs(walk!.scrollLeft - placeOf(goal)) < 2;
+    return isHere ? goal : nearest(walk!.scrollLeft + width / 2);
   }
   /** The newest one if it isn't there */
   const indexOf = (plant?: number) => {
@@ -127,7 +149,7 @@
     if (!walk || !width) return;
     untrack(() => {
       go(indexOf(stood ?? to.plant), true);
-      look();
+      at = goal;
       stood = all[at]?.id;
     });
   });
@@ -160,8 +182,8 @@
     const box = walk.getBoundingClientRect();
     const middle = path.middles[at] * path.size - walk.scrollLeft;
     const tall = path.rows * path.size;
-    const y = clientY - (box.bottom - tall);
-    return Math.abs(middle - width / 2) < 4 && Math.abs(clientX - box.left - middle) < (path.across * path.size) / 3 && y > 0 && y < (tall * GROUND) / CASE_HEIGHT;
+    const y = clientY - (box.bottom - lift - tall);
+    return Math.abs(walk.scrollLeft - placeOf(at)) < 4 && Math.abs(clientX - box.left - middle) < (path.across * path.size) / 3 && y > 0 && y < (tall * GROUND) / CASE_HEIGHT;
   }
 
   // ---- mouse: passing over the plant brushes it, dragging walks
@@ -203,7 +225,8 @@
     const last = drag.at;
     drag = undefined;
     if (!dragging) return;
-    go(nearest(walk!.scrollLeft + width / 2 - (performance.now() - last < 80 ? speed * 260 : 0)));
+    const flung = performance.now() - last < 80 ? speed * 260 : 0;
+    go(Math.abs(flung) < 1 ? chosen() : nearest(walk!.scrollLeft + width / 2 - flung));
     clearTimeout(settled);
     settled = setTimeout(() => (dragging = false), 800); // until then the browser must not snap to a plant by itself
   }
@@ -237,6 +260,18 @@
     end: letGo,
   });
 
+  // ---- the plant's menu. It closes when another plant is chosen
+  let menu = $state(false);
+  $effect(() => {
+    void id;
+    menu = false;
+  });
+  /** On a wide page the words stand below the plant, as far as there is room */
+  const shift = $derived.by(() => {
+    const free = Math.max(0, (width - size('tray')) / 2 - size('space-16'));
+    return Math.max(-free, Math.min(free, aside));
+  });
+
   // ---- finding
   let searching = $state(false);
   let words = $state('');
@@ -249,7 +284,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && !document.querySelector('dialog') && (searching ? found() : zoom.zoomed && zoom.back())} />
+<svelte:window onkeydown={(event) => event.key === 'Escape' && !document.querySelector('dialog') && !menu && (searching ? found() : zoom.zoomed && zoom.back())} />
 
 <div class="page">
   <!-- On a computer the seeds and the player are in the bar above; the search keeps its row -->
@@ -259,11 +294,11 @@
     </div>
   </TopBar>
   <div class="body">
-    <div class="view" inert={searching} bind:clientWidth={width} bind:clientHeight={height}>
+    <div class="view" inert={searching || menu} style:--lift="{lift}px" bind:clientWidth={width} bind:clientHeight={height}>
       {#if one && width}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
         <div
-          class={['walk', { dragging, closer: zoom.away }]}
+          class={['walk', { dragging, closer: zoom.away, end: Math.abs(aside) > 1 }]}
           tabindex="0"
           role="region"
           aria-label={say('garden.title')}
@@ -282,7 +317,8 @@
           onkeydown={key}
           oncontextmenu={(event) => event.preventDefault()}
         >
-          <div class="path" {@attach zoom.place} style:width="{path.length * path.size}px" style:transform-origin="{((path.middles[at] ?? 0) - path.across / 2) * path.size}px {height - (picture * CASE_HEIGHT) / CASE_WIDTH}px">
+          <div class="path" {@attach zoom.place} style:width="{path.length * path.size}px" style:transform-origin="{((path.middles[at] ?? 0) - path.across / 2) * path.size}px {height - lift - (picture * CASE_HEIGHT) / CASE_WIDTH}px">
+            <div class="deep"></div>
             {#each path.middles as middle (middle)}<div class="stop" style:left="{middle * path.size}px"></div>{/each}
             {#each path.lands as land (land.from)}
               {#if isNear(land.from, land.to)}
@@ -293,12 +329,12 @@
                   {const { from, length } = $derived(part(land))}
                   <div class={{ hidden: !sharp.has(`soil ${land.from}`) }}>
                     <Soil
-                      plants={standingOn(land, from, TIMES)}
-                      length={TIMES * length}
-                      before={TIMES * from}
-                      rows={TIMES * path.rows}
-                      across={TIMES * path.across}
-                      size={path.size / TIMES}
+                      plants={standingOn(land, from, path.times)}
+                      length={path.times * length}
+                      before={path.times * from}
+                      rows={path.times * path.rows}
+                      across={path.times * path.across}
+                      size={path.size / path.times}
                       keep={false}
                       onready={() => sharp.add(`soil ${land.from}`)}
                     />
@@ -317,7 +353,7 @@
                   {/if}
                   {#if id === awake}<div class={['picture', { hidden: sharp.has('plant') }]}><LivePlant {look} width={picture} bare resting={sharp.has('plant')} onready={(made) => (view = made)} /></div>{/if}
                   {#if zoom.fine && i === at}
-                    <div class={['picture', { hidden: !sharp.has('plant') }]}><PlantPicture {...look} bare times={TIMES} onready={() => sharp.add('plant')} /></div>
+                    <div class={['picture', { hidden: !sharp.has('plant') }]}><PlantPicture {...look} bare times={path.times} onready={() => sharp.add('plant')} /></div>
                   {/if}
                 </div>
               {/if}
@@ -328,24 +364,33 @@
           <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
         {/if}
       {:else if width}
-        <p>{say('garden.empty')}</p>
+        <div class="deep"></div>
+        <div class="empty" style:bottom="{lift + (path.rows * path.size) / 3}px">
+          <p>{say('garden.empty')}</p>
+          <Button size="large" onclick={onplants}>{say('garden.toPlants')}</Button>
+        </div>
         <Soil plants={[]} length={path.length} before={0} rows={path.rows} across={path.across} size={path.size} />
       {/if}
     </div>
     {#if one}
       {const { code } = $derived(speciesOf(one.species))}
-      <section class="on-black" inert={searching}>
-        <div class="words">
+      <section class="on-black" inert={searching || menu}>
+        <div class="words" style:translate="{shift}px"><div class="text">
           <div class="line" aria-live="polite">
             <div class="name"><h1>{one.name}</h1>{#if isOpen(one.species)}<Pencil onclick={() => onname(one.species)} />{/if}</div>
             <span>{code}</span>
           </div>
           <HomeOf species={one.species} {onplace} />
+          </div>
+          <button type="button" class="more" aria-label={say('case.more')} aria-haspopup="dialog" onclick={() => (menu = true)}><Icon name="more" /></button>
         </div>
       </section>
-      <footer class="on-black" inert={searching}>
-        <div><Button size="large" wide onclick={() => oncatalogue(one.species)}>{say('catalogue.open')}</Button></div>
-      </footer>
+      {#if menu}
+        <PlantMenu name={one.name} shift={desktop.current ? shift : undefined} onclose={() => (menu = false)}>
+          <Button size="large" wide onclick={() => ondiary(one.id)}>{say('case.toDiary')}</Button>
+          <Button size="large" wide onclick={() => oncatalogue(one.species)}>{say('case.toCatalogue')}</Button>
+        </PlantMenu>
+      {/if}
     {/if}
     {#if searching}<Finder {all} {words} onfind={found} onback={() => found()} />{/if}
   </div>
@@ -399,6 +444,10 @@
     scroll-snap-type: none;
     cursor: grabbing;
   }
+  /* A plant beside the middle is chosen: the browser would go to the nearest one that can stand in it */
+  .end {
+    scroll-snap-type: none;
+  }
   /* The view is moved instead of the path */
   .closer {
     overflow: hidden;
@@ -423,9 +472,16 @@
     translate: -50% 0;
     scroll-snap-align: center;
   }
+  /* The black goes on below the soil, and a little under it, so no gap can show */
+  .deep {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--lift) + var(--line));
+    background: var(--black);
+  }
   .plant {
     position: absolute;
-    bottom: 0;
+    bottom: var(--lift);
     pointer-events: none;
   }
   .whole,
@@ -438,22 +494,48 @@
   .hidden {
     visibility: hidden;
   }
-  p {
-    padding: var(--space-24) var(--space-16);
-    color: var(--quiet);
-    font: var(--text-14);
+  /* In the middle of the sky */
+  .empty {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-24);
+    padding: var(--space-16);
+  }
+  .empty p {
+    max-width: var(--side);
+    font: var(--text-16);
     text-align: center;
+    text-wrap: balance;
   }
   section {
-    padding: var(--space-8) var(--space-16);
+    padding: var(--space-8) var(--space-4) var(--space-16) var(--space-16);
   }
   .words {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    max-width: var(--tray);
+    margin: 0 auto;
+    transition: translate var(--time-move) var(--pace-glide);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-4);
-    max-width: var(--tray);
-    margin: 0 auto;
+  }
+  .more {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--touch);
+    height: var(--touch);
   }
   .line {
     display: flex;
@@ -470,12 +552,5 @@
   }
   h1 {
     font: var(--text-20);
-  }
-  footer {
-    padding: var(--space-12) var(--space-16) var(--space-16);
-  }
-  footer div {
-    max-width: var(--tray);
-    margin: 0 auto;
   }
 </style>

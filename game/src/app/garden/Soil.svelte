@@ -51,7 +51,7 @@
 <style>
   canvas {
     position: absolute;
-    bottom: 0;
+    bottom: var(--lift, 0);
     image-rendering: pixelated;
   }
   .waiting {
