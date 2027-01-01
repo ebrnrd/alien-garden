@@ -80,7 +80,9 @@
   let opened = $state(0);
   /** Name and words beside the plant instead of the words under the ground */
   const wide = $derived(width >= WIDE && width > tallest.height);
-  const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
+  /** On trial (2027-01-01): the ground in front of the roots, and lower. Seen with ?ground=front */
+  const front = new URLSearchParams(location.search).get('ground') === 'front';
+  const LAND = $derived(front ? (wide ? 0.9 : 0.62) : wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
   const NEAR = 24; // between the name and the words under it
   const both = $derived(title + NEAR + opened);
   /** On a very low page the form would stand in the soil: then the page is made higher and scrolls */
@@ -123,7 +125,7 @@
     <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     {#if look && picture}
-      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy /></div>
+      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy buried={front} /></div>
     {/if}
     {#if !wide}
       <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
