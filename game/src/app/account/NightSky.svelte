@@ -1,4 +1,4 @@
-<!-- A starry sky behind the title, turning slowly around one point as in a film of a whole night. Every star is a dot or a few, in the colour of the text.
+<!-- A starry sky behind the title, turning slowly around one point as in a film of a whole night. Every star is a dot or a few, in the text colour of its box.
      x, y: that point, in parts of the box. It may lie outside. Fills its box. Stands still for whoever wants less motion. -->
 <script lang="ts">
   import { isCalm } from '../../design/motion.ts';

@@ -117,15 +117,15 @@
 
 <div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="stage" style:height="{high}px">
-    {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
+    {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     {#if look && picture}
       <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy /></div>
     {/if}
     {#if !wide}
       <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
     {/if}
-    <div class={['below', { 'on-black': !wide }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={wide && step === 'start' ? `${opened}px` : undefined}>
+    <div class={['below', { 'on-black': !wide, roomy: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={wide && step === 'start' ? `${opened}px` : undefined}>
       <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
         <div class="step" in:dissolve>
@@ -168,12 +168,18 @@
   }
   .stage {
     position: relative;
+    isolation: isolate;
+    background: var(--paper); /* the stars invert it */
     overflow: hidden;
     container-type: inline-size;
   }
+  /* Over the name, and inverting what is under it: black stars on the grey, grey ones on the black letters */
   .sky {
     position: absolute;
     inset: 0 0 auto;
+    color: var(--paper);
+    mix-blend-mode: difference;
+    pointer-events: none;
   }
   h1 {
     position: absolute;
@@ -189,6 +195,10 @@
     position: absolute;
     inset: auto 0 0;
     padding: var(--space-16) var(--space-16) var(--space-12);
+  }
+  /* The form is higher and needs that room itself, or it would hide the plant */
+  .roomy {
+    padding-block: calc(2 * var(--space-16) + var(--space-8)) calc(2 * var(--space-16));
   }
   .black {
     position: absolute;
