@@ -1,4 +1,4 @@
-<!-- "New Discovery!": the first thing after completing a plant nobody knew. The plant grows from its seed and fills the screen. Once it is grown, the words come up above it,
+<!-- "New Discovery!": the first thing after completing a plant nobody knew. The plant grows from its seed and fills the screen. Once it is grown, the words come up above it, their letters floating,
      confetti flies from both sides, and the button appears. A tap skips the growing. Goes into Screen.
      onend: the plant's place on the screen and what it showed there, so it can glide on from it. -->
 <script lang="ts">
@@ -24,7 +24,7 @@
   let { look, length, width, height, onend }: Props = $props();
 
   // The plant is as wide as the screen, or as high as the room the words leave
-  const SKY = 96; // free above it, where the words are
+  const SKY = 120; // free above it, where the words are
   const room = $derived(height - size('button-large') - 3 * size('space-16'));
   const picture = $derived(Math.round(Math.max(0, Math.min(width, ((room - SKY) * CASE_WIDTH) / CASE_HEIGHT))));
   const tall = $derived(Math.floor((picture * CASE_HEIGHT) / CASE_WIDTH)); // no gap below the soil
@@ -51,6 +51,7 @@
     };
   });
 
+  const moment = say('naming.moment');
   let plant: HTMLElement | undefined = $state();
   function next() {
     const place = plant?.getBoundingClientRect();
@@ -60,7 +61,7 @@
 
 <div class="discovery on-grey" in:dissolve|global out:dissolve|global>
   <div class="above" style:height="{room}px">
-    {#if part === 'grown'}<h1 in:lift={{ time: 'moment' }}>{say('naming.moment')}</h1>{/if}
+    {#if part === 'grown'}<h1 in:lift={{ time: 'moment' }} aria-label={moment}>{#each moment as letter, i (i)}<span aria-hidden="true" style:--turn={i}>{letter}</span>{/each}</h1>{/if}
     <div class="plant" bind:this={plant} style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} side={(width - picture) / 2} day={life.day} onready={begin} /></div>
     {#if part === 'grown'}<Confetti {width} height={room} />{/if}
   </div>
@@ -92,10 +93,25 @@
   }
   h1 {
     position: absolute;
-    inset: calc(2 * var(--space-16)) var(--space-16) auto;
+    inset: calc(2 * var(--space-16) + var(--space-24)) var(--space-16) auto;
     font: var(--text-moment);
     text-align: center;
+    white-space: pre;
     pointer-events: none;
+  }
+  /* Each letter floats a little later than the one before */
+  h1 span {
+    display: inline-block;
+    animation: float var(--time-float) ease-in-out infinite alternate;
+    animation-delay: calc(var(--turn) * var(--time-float) / -5);
+  }
+  @keyframes float {
+    from {
+      translate: 0 calc(-1 * var(--space-2));
+    }
+    to {
+      translate: 0 var(--space-2);
+    }
   }
   footer {
     position: relative; /* over the soil that hangs out of the picture */
