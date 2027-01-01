@@ -45,8 +45,8 @@ const LeafPlan = (() => {
 
   // where a place is on the drawn stem
   function spot(p, ps, l) {
-    const i = l.seg, s = p.segs[i], a = ps.abs[i]; if (l.t === undefined) return [ps.ex[i], ps.ey[i]]; const ca = Math.cos(a), sa = Math.sin(a), sd = l.f >= 0 ? 1 : -1;
-    if (s.shape) { const L = s.len * ps.g[i], w = s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i], off = blobBend(s, l.t, L) + sd * blobHalf(s, l.t, sd, w) * Math.abs(l.f), al = blobAlong(s, l.t, L); return [ps.ax[i] + ca * al - sa * off, ps.ay[i] + sa * al + ca * off]; }
+    const i = l.seg, s = p.segs[i], a = ps.abs[i]; if (l.t === undefined) return [ps.ex[i], ps.ey[i]]; const ca = Math.cos(a), sa = Math.sin(a);
+    if (s.shape) return blobSpot(s, ps, i, l.t, l.f);
     const off = l.f * ps.w[i] * 0.46; return [ps.ax[i] + (ps.ex[i] - ps.ax[i]) * l.t - sa * off, ps.ay[i] + (ps.ey[i] - ps.ay[i]) * l.t + ca * off];
   }
   // share of L × L a leaf really covers: a needle covers little, so the plant can carry more of them

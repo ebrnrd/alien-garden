@@ -48,7 +48,8 @@ const Coat = (() => {
   function find(p, ps, PX, z) {
     const s = p.segs[z.seg], i = z.seg, a = at.a = ps.abs[i], ca = Math.cos(a), sa = Math.sin(a), len = s.len * ps.g[i] * PX, side = z.f < 0 ? -1 : 1; let q, b = 0;
     if (s.shape) { const w = s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i], t = z.tip === undefined ? z.t : 0.96; q = blobHalf(s, t, side, w) * PX; b = blobBend(s, t, s.len * ps.g[i]) * PX; } else q = ps.w[i] * PX / 2;
-    at.q = q; at.x = ps.ax[i] * PX + ca * len * z.t - sa * b; at.y = ps.ay[i] * PX + sa * len * z.t + ca * b;
+    const cut = s.shape && notched(s), al = len * (cut ? Math.min(z.t, NOTCH_END) - blobNotch(s, z.t, z.tip === undefined ? z.f ?? Math.sin(z.phi || 0) : Math.sin(z.tip) * 0.8) : z.t);      // a notched tip is drawn back in the middle
+    at.q = q; at.x = ps.ax[i] * PX + ca * al - sa * b; at.y = ps.ay[i] * PX + sa * al + ca * b;
     if (z.tip === undefined) { at.nx = -sa * side; at.ny = ca * side; } else if (s.shape) { const v = Math.sin(z.tip); at.x += -sa * v * q * 0.8 - ca * len * 0.03; at.y += ca * v * q * 0.8 - sa * len * 0.03; at.nx = ca; at.ny = sa; at.q = 1; } else { at.nx = Math.cos(a + z.tip); at.ny = Math.sin(a + z.tip); } return at;
   }
 

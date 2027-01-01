@@ -38,14 +38,17 @@ const FlowerPlan = (() => {
     return PlantGen.chance('flowers', clamp(p, 0.02, 0.4), { none: 1 }, 'yes');
   }
 
+  // the very end of a stem, where it is drawn: a pad or globe can have a notched or hooked tip
+  const end = (p, ps, i) => p.segs[i].shape ? blobSpot(p.segs[i], ps, i, 1) : [ps.ex[i], ps.ey[i]];
+
   // every place a flower could sit, by kind. A place: { seg, x, y (at rest), a: the way it points, birth, w: how much it wants a flower }
   function places(plant) {
     const { segs, buds, P } = plant, ps = pose(plant, 1, false), kids = new Set(segs.map(s => s.parent)), out = { tip: [], armpit: [], stalk: [], wood: [], soil: [] };
     const up = y => clamp((GROUND - y) / 90, 0.1, 1), free = s => !s.runner && !s.anchored && !s.stub, loose = s => s.pinned ? 0.3 : 1;      // a climber's pinned main stem can flower, but its loose branches more likely
     let top = GROUND; segs.forEach((s, i) => { top = Math.min(top, ps.ey[i]); });
     const high = y => 0.25 + 0.75 * clamp((GROUND - y) / Math.max(10, GROUND - top));      // nearer the top of the plant is more likely
-    for (const b of buds) { const p = { seg: b.seg, x: ps.ex[b.seg], y: ps.ey[b.seg], a: ps.abs[b.seg], birth: b.birth }; (b.grey ? out.tip : out.stalk).push({ ...p, w: b.grey ? 1 : 3 }); }
-    segs.forEach((s, i) => { if (!kids.has(i) && free(s) && ps.ey[i] < GROUND - 4 && !buds.some(b => b.seg === i)) out.tip.push({ seg: i, x: ps.ex[i], y: ps.ey[i], a: ps.abs[i], birth: s.birth + (s.dur || 0.1), w: high(ps.ey[i]) * loose(s) }); });
+    for (const b of buds) { const [x, y] = end(plant, ps, b.seg), p = { seg: b.seg, x, y, a: ps.abs[b.seg], birth: b.birth }; (b.grey ? out.tip : out.stalk).push({ ...p, w: b.grey ? 1 : 3 }); }
+    segs.forEach((s, i) => { if (!kids.has(i) && free(s) && ps.ey[i] < GROUND - 4 && !buds.some(b => b.seg === i)) { const [x, y] = end(plant, ps, i); out.tip.push({ seg: i, x, y, a: ps.abs[i], birth: s.birth + (s.dur || 0.1), w: high(y) * loose(s) }); } });
     // armpits: a node with a drawn leaf; the flower leans between the stem and the leaf
     const seen = new Set();
     for (const l of (plant.plan && plant.plan.leaves) || []) {
@@ -212,7 +215,7 @@ const FlowerPlan = (() => {
       const i = g.seg, d = ps.abs[i] - rest.abs[i];
       if (g.sp === 'armpit') { const [x, y] = LeafPlan.spot(p, ps, { seg: i, t: g.t, f: g.f }); return [x, y, d]; }
       if (g.sp === 'wood') { const a = ps.abs[i], w = ps.w[i] * 0.5, x = ps.ax[i] + (ps.ex[i] - ps.ax[i]) * g.t - Math.sin(a) * w * g.side, y = ps.ay[i] + (ps.ey[i] - ps.ay[i]) * g.t + Math.cos(a) * w * g.side; return [x, y, d]; }
-      return [ps.ex[i], ps.ey[i], d];
+      return [...end(p, ps, i), d];
     };
     const disc = (px, W, H, x, y, r, c) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r && i >= 0 && j >= 0 && i < W && j < H) px[j * W + i] = c; };
     const line = (px, W, H, x0, y0, x1, y1, r, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) disc(px, W, H, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, c); };

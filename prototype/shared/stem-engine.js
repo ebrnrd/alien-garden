@@ -892,11 +892,12 @@ function pose(plant, t, physics) {
     const pa = s.parent < 0 ? UP : abs[s.parent];
     abs[i] = pa + s.rel + (th ? th[i] : 0) + (plant.droop ? plant.droop[i] : 0) + (hook ? hook[i] : 0);      // droop: bent by the fruit it carries (FruitMove.bend)
     if (s.parent < 0) { ax[i] = s.bx; ay[i] = s.by; }
-    else if (segs[s.parent].shape === 'caudex') { ax[i] = ex[s.parent]; ay[i] = ey[s.parent] + w[s.parent] * 0.08; }
+    else if (segs[s.parent].shape === 'caudex') { const p = segs[s.parent]; if (notched(p) || p.gene && p.gene.hook) [ax[i], ay[i]] = blobSpot(p, { ax, ay, abs, g, w }, s.parent, 0.93); else { ax[i] = ex[s.parent]; ay[i] = ey[s.parent] + w[s.parent] * 0.08; } }
     else if (s.att) {   // attached on the parent's body (pads sprout from the rim), scaled with the parent's growth
       const p = segs[s.parent], pa2 = abs[s.parent], pl = p.len * g[s.parent], sg = Math.sign(s.att.f) || 1;
       const lat = (s.att.f != null ? Math.abs(s.att.f) * blobHalf(p, s.att.t, sg, w[s.parent]) * sg : s.att.lat * w[s.parent]) + blobBend(p, s.att.t, pl);
-      ax[i] = ax[s.parent] + Math.cos(pa2) * pl * s.att.t - Math.sin(pa2) * lat; ay[i] = ay[s.parent] + Math.sin(pa2) * pl * s.att.t + Math.cos(pa2) * lat;
+      const al = pl * (s.att.t - blobNotch(p, s.att.t, s.att.f ?? s.att.lat * 2));
+      ax[i] = ax[s.parent] + Math.cos(pa2) * al - Math.sin(pa2) * lat; ay[i] = ay[s.parent] + Math.sin(pa2) * al + Math.cos(pa2) * lat;
     }
     else { const o = s.offW ? w[s.parent] * s.offW : 0; ax[i] = ex[s.parent] + Math.cos(abs[i]) * o; ay[i] = ey[s.parent] + Math.sin(abs[i]) * o; }
     const L = s.len * g[i];
@@ -1060,6 +1061,19 @@ function blobBend(s, t, L) {
 function blobAlong(s, t, L) {
   const g = s.gene;
   return L * t - (g && g.tip === 'notch' ? 0.16 * L * Math.max(0, (t - 0.8) / 0.2) ** 2 : 0);
+}
+// How far a notched tip is drawn back at t, as a share of the length: most in the middle (f 0), nothing at the edges (f -1 and 1).
+// A notched body is drawn only up to NOTCH_END. StemRender draws with this, and everything that sits on the body is placed with it.
+const NOTCH_END = 0.95, notched = s => !!s.gene && s.gene.tip === 'notch';
+function blobNotch(s, t, f = 0) {
+  return notched(s) ? 0.17 * Math.max(0, (Math.min(t, NOTCH_END) - 0.7) / 0.25) ** 2 * (1 - Math.min(1, Math.abs(f))) : 0;
+}
+// A place on the body of segment i as it is drawn: t along it (0 base, 1 the very tip), f across it (-1 one edge, 0 middle, 1 the other)
+function blobSpot(s, ps, i, t, f = 0) {
+  if (notched(s)) t = Math.min(t, NOTCH_END);
+  const a = ps.abs[i], ca = Math.cos(a), sa = Math.sin(a), L = s.len * ps.g[i], W = s.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i];
+  const off = blobBend(s, t, L) + f * blobHalf(s, t, f >= 0 ? 1 : -1, W), al = L * (t - blobNotch(s, t, f));
+  return [ps.ax[i] + ca * al - sa * off, ps.ay[i] + sa * al + ca * off];
 }
 function blobPath(s, ps, i) {
   const x0 = ps.ax[i], y0 = ps.ay[i], a = ps.abs[i], L = s.len * ps.g[i];

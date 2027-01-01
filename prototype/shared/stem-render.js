@@ -169,10 +169,10 @@ const StemRender = (() => {
   // pads, globes and swollen bases: one lumpy body
   function blob(plant, ps, i, l, s, px) {
     const z = plant.segs[i], a = ps.abs[i], L = z.len * ps.g[i], W = z.shape === 'caudex' ? ps.w[i] * ps.g[i] : ps.w[i]; if (L < 0.3) return null;
-    const S = strip(), ca = Math.cos(a), sa = Math.sin(a), K = Math.max(8, Math.ceil(L * px / 1.6)), notch = z.gene && z.gene.tip === 'notch', T = notch ? 0.95 : 1; S.nodes = [0, L * px]; S.R = 1;
+    const S = strip(), ca = Math.cos(a), sa = Math.sin(a), K = Math.max(8, Math.ceil(L * px / 1.6)), notch = notched(z), T = notch ? NOTCH_END : 1; S.nodes = [0, L * px]; S.R = 1;
     for (let k = 0; k <= K; k++) {
       const t = k / K * T, b = blobBend(z, t, L), u = L * px * t, m = Math.min(1, Math.min(t, 1 - t) * 6), v = 2 * t - 1, H = [1, -1].map(sd => { const h = blobHalf(z, t, sd, W) * px * (t > 0.92 && !notch ? 1 - 0.45 * ((t - 0.92) / 0.08) ** 2 : 1); S.R = Math.max(S.R, h); return Math.max(0, h + (edgeAt(l, s, sd, u, 99, 0, h) * 0.6 + roughAt(l, s, sd, u, h)) * m); });
-      cut(S, (ps.ax[i] + ca * L * t - sa * b) * px, (ps.ay[i] + sa * L * t + ca * b) * px, a, H[0], H[1], u, v * Math.pow(Math.abs(v), 0.9) * 0.98, 0.5, z.ang ?? a, notch ? L * px * 0.17 * Math.max(0, (t - 0.7) / 0.25) ** 2 : 0);
+      cut(S, (ps.ax[i] + ca * L * t - sa * b) * px, (ps.ay[i] + sa * L * t + ca * b) * px, a, H[0], H[1], u, v * Math.pow(Math.abs(v), 0.9) * 0.98, 0.5, z.ang ?? a, L * px * blobNotch(z, t));
     }
     S.len = L * px; S.w0 = S.R; S.blob = true; return S;
   }
