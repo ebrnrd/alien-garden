@@ -80,29 +80,21 @@
   let opened = $state(0);
   /** Name and words beside the plant instead of the words under the ground */
   const wide = $derived(width >= WIDE && width > tallest.height);
-  /** On trial (2027-01-01): on a computer the name in one line across the whole page, at the top. Seen with ?title=wide */
-  const trial = new URLSearchParams(location.search).get('title');
-  const line = trial === 'wide';
-  /** Also on trial: in two lines across the whole page, standing on the ground, and the words in the ground. Seen with ?title=two */
-  const two = $derived(wide && trial === 'two');
-  const STRIP = 140; // the least height of the ground then: the form just fits
   const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
   const NEAR = 24; // between the name and the words under it
   const both = $derived(title + NEAR + opened);
   /** On a very low page the form would stand in the soil: then the page is made higher and scrolls */
-  const high = $derived(Math.max(tallest.height, wide && !two ? Math.ceil((both + 2 * NEAR + Math.max(0, words - opened)) / LAND) : 0));
-  const ground = $derived(Math.round(two ? Math.min(high - STRIP, Math.max(0.66 * high, 12 + 0.927 * title)) : high * LAND));
+  const high = $derived(Math.max(tallest.height, wide ? Math.ceil((both + 2 * NEAR + Math.max(0, words - opened)) / LAND) : 0));
+  const ground = $derived(Math.round(high * LAND));
   /** On a computer the name and the opened form stand together in the middle of the sky. With only the two buttons the name is already there, so it never moves */
-  const top = $derived(two ? Math.round(16 - 0.031 * title) : line ? 8 : Math.round((ground - both) / 2));
-  /** Where the words begin: under the name, or in the middle between it and the ground */
-  const under = $derived(two ? ground : top + title + (line ? Math.round((ground - top - title - opened) / 2) : NEAR));
+  const top = $derived(Math.round((ground - both) / 2));
   /** Where the plant stands: at the right of a computer, beside the words */
   const middle = $derived(wide ? 0.73 : 0.5);
   /** How wide its case is. The plant reaches the second line of the title, unless it is so wide that it would leave the page */
   const picture = $derived.by(() => {
     if (!plant || !high) return 0;
     const { left, right, top } = plant.size;
-    const tall = (ground - (two ? 0.25 : 0.45) * title) / (GROUND - top);
+    const tall = (ground - 0.45 * title) / (GROUND - top);
     const broad = ((wide ? 0.6 : 1.3) * width) / (right - left);
     return Math.round(CASE_WIDTH * Math.min(tall, broad));
   });
@@ -113,7 +105,7 @@
   let below = $state(0);
   const ROOM = 56; // above and below the two buttons, at least
   const least = $derived(step === 'start' ? words + 2 * ROOM : below);
-  const black = $derived(Math.floor(Math.min(two ? high : high - least, picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : ground + (two ? 1 : EDGE))) - 1);
+  const black = $derived(Math.floor(Math.min(high - least, picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : ground + EDGE)) - 1);
 </script>
 
 {#snippet test()}<p class="test">{say('signIn.test')}</p>{/snippet}
@@ -126,17 +118,17 @@
   <div class="other"><Button look="text" onclick={() => show('start')}>{say('signIn.back')}</Button></div>
 {/snippet}
 
-<div class={['page', 'on-grey', { wide, line: wide && line, two }]} bind:clientWidth={width} bind:clientHeight={height}>
+<div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="stage" style:height="{high}px">
-    <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}{#if wide && line}&nbsp;{:else}<br />{/if}{say('title.second')}</h1>
+    <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     {#if look && picture}
       <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy black /></div>
     {/if}
-    {#if !wide || two}
+    {#if !wide}
       <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
     {/if}
-    <div class={['below', { 'on-black': !wide || two, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${under}px` : undefined} style:width={wide && !line && !two ? `${titleWidth}px` : undefined} style:height={two ? `${high - ground}px` : step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
+    <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
       <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
         <div class="step" in:dissolve>
@@ -167,8 +159,8 @@
       {#if !wide && step === 'start'}{@render test()}{/if}
     </div>
     <!-- Never seen: how high the form is once it is open -->
-    {#if wide}<div class="step measure" bind:clientHeight={opened} style:width={line ? undefined : `${titleWidth}px`} aria-hidden="true" inert>{@render emailForm()}</div>{/if}
-    {#if wide && (!two || step === 'start')}<p class="test on-black">{say('signIn.test')}</p>{/if}
+    {#if wide}<div class="step measure" bind:clientHeight={opened} style:width="{titleWidth}px" aria-hidden="true" inert>{@render emailForm()}</div>{/if}
+    {#if wide}<p class="test on-black">{say('signIn.test')}</p>{/if}
   </div>
 </div>
 
@@ -277,16 +269,6 @@
   .wide h1 {
     font: var(--text-title-half);
   }
-  .line h1 {
-    font: var(--text-title-line);
-  }
-  .line .below,
-  .line .measure {
-    width: min(var(--tray), 42cqw);
-  }
-  .two h1 {
-    font: var(--text-title-two);
-  }
   /* Under the name and as wide. The two buttons stand in the middle of the room that the open form takes */
   .wide .below {
     inset: 0 auto auto var(--space-16);
@@ -297,33 +279,6 @@
   .wide .form {
     width: 100%;
     max-width: none;
-  }
-  /* In the ground: everything in one or two low rows */
-  .two .below {
-    width: min(calc(1.4 * var(--tray)), 46cqw);
-    background: none;
-  }
-  .two .alone {
-    padding-bottom: var(--space-24);
-  }
-  .two .form {
-    background: var(--paper);
-  }
-  .two .step {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: var(--space-4) var(--space-16);
-  }
-  .two .step form {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr 40%;
-    align-items: center;
-    gap: var(--space-16);
-  }
-  .two .other {
-    grid-area: 1 / 2;
   }
   /* At the bottom of the page, on the soil, so it doesn't push the rest out of the middle */
   .wide .test {
