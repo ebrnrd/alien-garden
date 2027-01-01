@@ -64,14 +64,16 @@
   <nav aria-label="Recipes">
     <button onclick={add} data-tip="Adds an empty recipe. It starts switched off, so the game doesn't get it before it is finished.">New recipe</button>
     <input aria-label="Search the recipes" placeholder="Search" bind:value={search} />
-    {#each groups as [label, list] (label)}
-      <h2>{label ? nameOf(label) : 'Without a label'}</h2>
-      {#each list as r (r.id)}
-        <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{r.shared !== undefined ? ', shared' : ''}{!r.on ? ' (off)' : problem(r) ? ' (!)' : ''}</button>
+    <div class="list">
+      {#each groups as [label, list] (label)}
+        <h2>{label ? nameOf(label) : 'Without a label'}</h2>
+        {#each list as r (r.id)}
+          <button class="item" aria-current={r === recipe} onclick={() => (chosen = r.id)}>{r.name || 'Without a name'}{r.shared !== undefined ? ', shared' : ''}{!r.on ? ' (off)' : problem(r) ? ' (!)' : ''}</button>
+        {/each}
+      {:else}
+        <p class="note">Nothing found</p>
       {/each}
-    {:else}
-      <p class="note">Nothing found</p>
-    {/each}
+    </div>
   </nav>
   {#if recipe}
     {#key recipe.id}<Editor {recipe} {copy} {remove} />{/key}
@@ -102,8 +104,10 @@
   .share { flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
   .share strong { min-width: 235px; }
   .share input { width: 240px; }
-  nav { display: flex; flex-direction: column; gap: 4px; }
-  nav h2 { margin: 10px 0 0; }
+  /* The list scrolls by itself. Its height leaves room for the header and the share above it, so its end is in sight without scrolling the page */
+  nav { position: sticky; top: 68px; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 150px); }
+  .list { display: flex; flex-direction: column; gap: 4px; min-height: 0; margin: 0 -4px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
+  .list h2 { margin: 10px 0 0; }
   .item { text-align: left; border-color: transparent; }
   .item[aria-current='true'] { background: #111; color: #fff; }
   .top { display: flex; gap: 12px; align-items: center; }
