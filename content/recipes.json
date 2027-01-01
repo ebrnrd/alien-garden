@@ -5757,6 +5757,1682 @@
       "on": true,
       "id": "aceba475",
       "shared": 1
+    },
+    {
+      "name": "Crouch",
+      "idea": "Everything here weighs far too much, so it grows in width instead of height: a swollen trunk that is mostly foot, with a few short branches",
+      "labels": [
+        "heavy"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "cross": {
+          "mode": "always",
+          "values": [
+            "storage trunk"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "taper": {
+          "mode": "always",
+          "values": [
+            "thick base"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2"
+          ]
+        },
+        "angle": {
+          "mode": "always",
+          "values": [
+            "flat",
+            "spreading"
+          ]
+        },
+        "place": {
+          "mode": "always",
+          "values": [
+            "even"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "buttress"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a40001"
+    },
+    {
+      "name": "Lying Down",
+      "idea": "It gave up standing long ago: its heavy trunk lies on the ground, and only the leaves still bother to rise",
+      "labels": [
+        "heavy"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "creeping"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "up"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "leaves"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "cracks",
+            "peel"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a40002"
+    },
+    {
+      "name": "Pile Driver",
+      "idea": "It lets gravity do the sowing: its few huge fruits fall so hard that they bury their own seeds",
+      "labels": [
+        "heavy"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "arching"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0",
+            "1"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "tip"
+          ]
+        },
+        "fruits": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "usize": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "ulook": {
+          "mode": "always",
+          "values": [
+            "pear",
+            "spindle",
+            "egg",
+            "round"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a40003"
+    },
+    {
+      "name": "High Water",
+      "idea": "The moon pulls its water up and it never quite sinks back, so its stems are thin at the foot and swollen at the top",
+      "labels": [
+        "pull"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "column",
+            "candelabra"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "taper": {
+          "mode": "always",
+          "values": [
+            "club"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "some",
+            "many"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "tip"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a50001"
+    },
+    {
+      "name": "Half Out",
+      "idea": "Every time the moon passes, it is pulled a little further out of the soil, and it holds on with every root it has",
+      "labels": [
+        "pull"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "lantern"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "rwide": {
+          "mode": "always",
+          "values": [
+            "wide"
+          ]
+        },
+        "rdense": {
+          "mode": "always",
+          "values": [
+            "dense"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a50002"
+    },
+    {
+      "name": "Candles",
+      "idea": "It gives in to the moon: every branch and every leaf has grown straight up toward it, on stems that would be too thin without its help",
+      "labels": [
+        "pull"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2"
+          ]
+        },
+        "angle": {
+          "mode": "always",
+          "values": [
+            "steep"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "up"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "both"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "rdeep": {
+          "mode": "always",
+          "values": [
+            "deep"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a50003"
+    },
+    {
+      "name": "Boulder",
+      "idea": "It is so big and so full of water that the day is over before it gets hot, and the night before it gets cold",
+      "labels": [
+        "swing"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "globe"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "contour",
+            "shell",
+            "cracks",
+            "scales"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": false,
+      "id": "d2a60001"
+    },
+    {
+      "name": "Old Clothes",
+      "idea": "It never lets go of its old leaves: they hang down around its stems like a thick coat, against the heat and against the frost",
+      "labels": [
+        "swing"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "ribbon",
+            "lance"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "drooping"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "even"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "stalk": {
+          "mode": "always",
+          "values": [
+            "none",
+            "short"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "down"
+          ]
+        },
+        "turnwhat": {
+          "mode": "always",
+          "values": [
+            "leaves"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60002"
+    },
+    {
+      "name": "Fist",
+      "idea": "It opens only in the few mild minutes at dawn and dusk; the rest of the time it is a hairy, closed fist",
+      "labels": [
+        "swing"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "stout"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0",
+            "1"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "curled"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "hairs"
+          ]
+        },
+        "coatmuch": {
+          "mode": "always",
+          "values": [
+            "heavy"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "even"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60003"
+    },
+    {
+      "name": "Now or Never",
+      "idea": "After forty years of waiting nothing is held back: it flowers all over its bare branches, and leaves can wait",
+      "labels": [
+        "winters"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "2",
+            "3"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "tiny"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "wood",
+            "tip"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60004"
+    },
+    {
+      "name": "Packed",
+      "idea": "Every summer it grows a little, and every autumn it packs itself up again: stems pressed together, wrapped in wool",
+      "labels": [
+        "winters"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub",
+            "upright"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "stout"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "together"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "wool"
+          ]
+        },
+        "coatmuch": {
+          "mode": "always",
+          "values": [
+            "heavy"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "langle": {
+          "mode": "always",
+          "values": [
+            "upright"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60005"
+    },
+    {
+      "name": "Savings",
+      "idea": "It lives through the winter as a thick stem lying in the soil, full of food, and is the first one up when the ice melts",
+      "labels": [
+        "winters"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "rhizome"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "medium",
+            "large"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "normal"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "few",
+            "some"
+          ]
+        },
+        "fsize": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60006"
+    },
+    {
+      "name": "Dizzy",
+      "idea": "It tries to follow the sun, but the sun comes round every hour, so it has wound itself up like a screw",
+      "labels": [
+        "hours"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "column",
+            "candelabra"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "spiral",
+            "coil"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "spiral"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60007"
+    },
+    {
+      "name": "Calendar",
+      "idea": "It grows one ring a day, and the days are short: nobody has ever finished counting them",
+      "labels": [
+        "hours"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "candelabra"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large",
+            "huge"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender",
+            "medium"
+          ]
+        },
+        "taper": {
+          "mode": "always",
+          "values": [
+            "segmented"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "bands",
+            "rings"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "ringed"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "arm": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60008"
+    },
+    {
+      "name": "Wheels",
+      "idea": "Turning toward such a fast sun is pointless, so its leaves are wheels that catch the light from every side",
+      "labels": [
+        "hours"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "upright",
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "0"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "wheel"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "stalk": {
+          "mode": "always",
+          "values": [
+            "long"
+          ]
+        },
+        "turned": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "shut": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60009"
+    },
+    {
+      "name": "Phoenix",
+      "idea": "Everything above the ground burns every year, except the grey, cracked lump that it grows back from, brighter than before",
+      "labels": [
+        "wildfire"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "caudex"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "surface": {
+          "mode": "always",
+          "values": [
+            "cracks"
+          ]
+        },
+        "sedge": {
+          "mode": "always",
+          "values": [
+            "rough",
+            "warts"
+          ]
+        },
+        "shue": {
+          "mode": "always",
+          "values": [
+            "grey"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "cstrength": {
+          "mode": "always",
+          "values": [
+            "vivid"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "always",
+          "values": [
+            "tap",
+            "heart"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60010"
+    },
+    {
+      "name": "Arsonist",
+      "idea": "It is dry, full of oil and burns better than anything else: it wants the fire, because its neighbours mind it more",
+      "labels": [
+        "wildfire"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "shrub"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "1",
+            "2"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "slender",
+            "medium"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single",
+            "feather"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "needle"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "many"
+          ]
+        },
+        "chue": {
+          "mode": "always",
+          "values": [
+            "red",
+            "orange",
+            "yellow"
+          ]
+        },
+        "cstrength": {
+          "mode": "always",
+          "values": [
+            "vivid"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60011"
+    },
+    {
+      "name": "Waiting Room",
+      "idea": "Its hard fruits sit on the trunk for years and never open by themselves: only the fire can do that",
+      "labels": [
+        "wildfire"
+      ],
+      "with": [],
+      "without": [],
+      "when": {},
+      "rules": {
+        "body": {
+          "mode": "always",
+          "values": [
+            "tree"
+          ]
+        },
+        "size": {
+          "mode": "always",
+          "values": [
+            "large"
+          ]
+        },
+        "stout": {
+          "mode": "always",
+          "values": [
+            "stout"
+          ]
+        },
+        "depth": {
+          "mode": "always",
+          "values": [
+            "1",
+            "2"
+          ]
+        },
+        "curve": {
+          "mode": "always",
+          "values": [
+            "straight",
+            "lean",
+            "kinked"
+          ]
+        },
+        "leaf": {
+          "mode": "always",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        "str": {
+          "mode": "always",
+          "values": [
+            "single"
+          ]
+        },
+        "outline": {
+          "mode": "always",
+          "values": [
+            "needle"
+          ]
+        },
+        "lflesh": {
+          "mode": "always",
+          "values": [
+            "flat"
+          ]
+        },
+        "amount": {
+          "mode": "always",
+          "values": [
+            "few"
+          ]
+        },
+        "habit": {
+          "mode": "always",
+          "values": [
+            "crown",
+            "ends"
+          ]
+        },
+        "flowers": {
+          "mode": "always",
+          "values": [
+            "some"
+          ]
+        },
+        "fspot": {
+          "mode": "always",
+          "values": [
+            "wood"
+          ]
+        },
+        "fruits": {
+          "mode": "always",
+          "values": [
+            "some"
+          ]
+        },
+        "usize": {
+          "mode": "always",
+          "values": [
+            "huge"
+          ]
+        },
+        "ulook": {
+          "mode": "always",
+          "values": [
+            "egg",
+            "round",
+            "pear",
+            "spindle"
+          ]
+        },
+        "uskin": {
+          "mode": "always",
+          "values": [
+            "scales",
+            "cobble"
+          ]
+        },
+        "uopen": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "coat": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "hanging": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "floats": {
+          "mode": "always",
+          "values": [
+            "none"
+          ]
+        },
+        "roots": {
+          "mode": "never",
+          "values": [
+            "breathing",
+            "buttress"
+          ]
+        }
+      },
+      "on": true,
+      "id": "d2a60012"
     }
   ]
 }
