@@ -1,6 +1,7 @@
 <!-- The star whose plants are shown, in a row of its own. A tap opens the list of stars below it. -->
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
+  import { desktop } from '../../design/desktop.ts';
   import { isTravelling, starHere } from '../../game/journey.ts';
   import { starOf } from '../../game/planets.ts';
   import { say } from '../../texts.ts';
@@ -9,7 +10,7 @@
 </script>
 
 <button type="button" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>
-  <Icon name="system" size="lines" />
+  <span class={{ column: desktop.current }}><Icon name="system" /></span>
   <span class="words"><span class="name">{starOf(star).name}</span><span class="small">{star === starHere() && !isTravelling() ? say('catalogue.current') : say('catalogue.departed')}</span></span>
   <span class={['arrow', { choosing }]}><Icon name="down" /></span>
 </button>
@@ -26,6 +27,12 @@
   }
   button:focus-visible {
     outline-offset: calc(-3 * var(--line));
+  }
+  /* In line with the pictures of the planets below it */
+  .column {
+    display: grid;
+    place-items: center;
+    width: var(--planet-small);
   }
   .words {
     flex: 1;

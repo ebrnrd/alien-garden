@@ -206,7 +206,7 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | Catalogue | The list: all plants of a star in a grid, or one planet's plants in rows |
 | PlanetChoice | The planets side by side, in the bar that opens |
 | PlanetColumn | On a computer: the star and its planets, in the column at the left |
-| StarChoice | The star's name in a row of its own, beside an icon as high as the name and the line below it (user; on a phone the planet has the same), which opens the StarList. On a phone below the top bar (user, 2027-01-01), on a computer at the top of the column |
+| StarChoice | The star's name in a row of its own, with its icon at the left, at the normal size (user; on a phone the planet has the same), which opens the StarList. On a phone below the top bar (user, 2027-01-01), on a computer at the top of the column |
 | StarList | Choosing a star: the current one and all that were left |
 | Finder | On a phone: the plants found while something is typed |
 | PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |

@@ -168,7 +168,7 @@
         {#if !desktop.current}<Fold bind:open>
           {#snippet summary()}
             <span class="about">
-              <Icon name="planet" size="lines" />
+              <Icon name="planet" />
               <span class="words">
                 <span class="title">{planet?.name ?? say('catalogue.allPlanets')}</span>
                 <span class="count">{say('catalogue.found', { found, all })}</span>

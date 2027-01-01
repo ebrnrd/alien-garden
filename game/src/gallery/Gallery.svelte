@@ -92,7 +92,7 @@
 
     <Example name="Icon" about="From Figma, in the colour of the text around it. Three sizes." both>
       <div class="line">{#each ICON_NAMES as name}<Icon {name} label={name} />{/each}</div>
-      <div class="line"><Icon name="water" size="small" /><Icon name="water" /><Icon name="water" size="large" /><Icon name="water" size="lines" /></div>
+      <div class="line"><Icon name="water" size="small" /><Icon name="water" /><Icon name="water" size="large" /></div>
     </Example>
 
     <Example name="Button" about="The dashed shadow means: this can be pressed. Pressed, it goes down onto it." both>
