@@ -913,6 +913,8 @@ const mouse = { x: -99, y: -99, vx: 0, vy: 0, over: false };
 // How each kind of stem moves. give: how far a push bends it; spring: how hard and fast it springs back; keep: how much swing
 // is left after each 60th of a second; max: the most one segment bends; thin: the width at which a stem gives half as much.
 // Wood hardly gives: thin twigs shiver and stop, a trunk stands still. Soft stems sway. Fleshy ones yield slowly and don't swing.
+// FIRM: a stem that gives less than this stands quite still, because nobody would see it move (fleshy: from about 40 plant pixels wide, soft 28, wood 11). A plant of such stems is drawn much faster (PlantView)
+const FIRM = 0.03;
 const MOVES = {
   woody:      { give: 0.75, spring: 0.075, keep: 0.82, max: 0.05, thin: 2 },
   herbaceous: { give: 1.0, spring: 0.017, keep: 0.915, max: 0.11, thin: 5 },
@@ -922,8 +924,8 @@ const MOVES = {
 function step(plant, ps, t, dt = 1) {
   const { segs, leaves, state } = plant, n = segs.length, loose = plant.loose ?? 1;
   const { th, om, lth, lom } = state;
-  const touchR = 3, still = j => (segs[j].pinned || segs[j].anchored) && ps.g[j] >= 1;      // pinned climbers, anchored arches and roots
   const soft = j => { const M = MOVES[segs[j].kind], q = ps.w[j] / M.thin; return loose / (1 + q * q); };      // thick stems give less
+  const touchR = 3, still = j => (segs[j].pinned || segs[j].anchored) && ps.g[j] >= 1 || soft(j) < FIRM;      // pinned climbers, anchored arches and roots, and very thick stems
   if (mouse.over && (mouse.vx || mouse.vy)) {
     // the whole way the cursor went, so a fast brush misses nothing and pushes as much on a slow screen as on a fast one
     const far = Math.hypot(mouse.vx, mouse.vy), parts = Math.min(24, Math.ceil(far / 3)), slow = Math.min(1, 14 * dt / far), vx = mouse.vx / parts * slow, vy = mouse.vy / parts * slow;

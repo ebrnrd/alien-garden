@@ -1743,6 +1743,8 @@ All in the stem's dark colour, starting inside the body so they always meet the 
 ### Speed
 On 400 random plants the stems took about 1 ms per frame, under 5 ms on 95% of them, and 13 ms on the worst. Leaves come on top, and the budget is 16 ms. The skin is worked out once per point and kept with the stem; only the dither is redone each frame.
 
+**Stems that stand still are not drawn again** (2027-01-01, asked for by the user): while only leaves, flowers, fruit or wool move, `PlantView` uses the last picture of the stems. Very thick stems don't react to touch at all (`FIRM` in `stem-engine.js`: fleshy ones from about 40 plant pixels wide, soft 28, wood 11, thinner under a crust), because they moved about a pixel at most. A touched bare boulder went from 9–19 ms per frame to about 1, one in heavy wool from 14–25 to 6–7. As soon as any stem of the plant moves, all of them are drawn again.
+
 ## Growth and rendering
 Vector geometry, not sprites: stems must bend when touched and grow smoothly.
 

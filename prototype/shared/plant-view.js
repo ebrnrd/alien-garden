@@ -4,7 +4,7 @@
 //   paint:  draws it at its moment of growth (C.t); feel / unfeel: lets the cursor brush it, or not; wake: redraws it on the next frame
 //   pick:   which leaf or flower is seen at a place on the canvas
 // Roots (RootPlan), soil (Ground) and coats (Coat, for a plant with p.coat) are used if the page loads them.
-// At rest nothing is worked out or redrawn. Classic script; needs all the leaf and stem files.
+// At rest nothing is worked out or redrawn, and stems that stand still are not drawn again while the rest moves. Classic script; needs all the leaf and stem files.
 'use strict';
 const PlantView = (() => {
   const LR = LeafRender, LS = LeafShape, LP = LeafPlan, SR = StemRender, LG = typeof LeafGrow !== 'undefined' ? LeafGrow : null, WHITE = 0xffffffff, BLACK = 0xff000000, RED = 0xff2e3be2, POSE = {}, smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
@@ -106,6 +106,15 @@ const PlantView = (() => {
     const K = C.p.care; const M = K && K.on && l.care || FINE; if (M === FINE && !C.hang && !l.dry) return m; const dry = l.dry || 0, more = ((C.signs ? 0 : 0.5 * M.limp) + 0.75 * Math.max(C.hang, dry * 0.9)) * Math.min(1, l.st ? l.st.open : 1) * (l.slack ?? 0) * Math.cos(l.a); m.blade += more; m.tint += M.pale; m.narrow *= M.narrow * (1 - 0.35 * dry); l.now ??= { map: null, scale: Math.max(0.04, l.k), stalk: 0, blade: 0 }; l.now.blade += more; return m;
   }
   function paint(C) { const { im, px } = image(C.W, C.H); compose(C, px); if (C.clear && C.ground) Ground.open(px, C.ground); C.x.putImageData(im, 0, 0); C.map = null; }      // clear: the air is see-through, for a page with something behind the plant
+  // The stems, drawn into px. While the plant moves but its stems don't (only leaves, flowers, fruit or wool), the last picture of the stems is used again: on a wide body they take nearly all the time.
+  // Everything a stem's look depends on is in its pose, except what now() lists. Not a picture that moves: the dots of the dither stay fixed to the screen, as everywhere
+  const POSE_OF = ['ax', 'ay', 'ex', 'ey', 'abs', 'w', 'g'];
+  function bareStems(C, px) {
+    const { p, ps, PX, W, H, SOIL, t } = C, to = q => SR.draw(q, W, H, p, ps, p.look, t, PX, SOIL); if (!C.moving) return to(px);
+    const now = [t, p.look, p.life ? p.life.life.s : 1, p.care ? p.care.d.v : 0], old = C.still, same = old && old.now.every((x, i) => x === now[i]) && POSE_OF.every(k => { const a = old.ps[k], b = ps[k]; if (a !== b) for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; });
+    if (!same) { C.still = { now, ps, px: null }; return to(px); }      // they moved: only worth keeping once they stand still for two frames
+    if (!old.px) to(old.px = new Uint32Array(W * H)); const q = old.px; for (let o = 0; o < q.length; o++) if (q[o]) px[o] = q[o];
+  }
   // the soil under this plant, worked out once per canvas
   function soil(C) {
     if (typeof Ground === 'undefined') return null; const { p } = C, dim = C.dim ?? Ground.dim, wet = C.wet == null ? null : Math.round(C.wet * 40) / 40, key = dim + ':' + wet; if (C.ground && C.groundKey === key && C.groundOf === p.roots) return C.ground;
@@ -122,7 +131,7 @@ const PlantView = (() => {
     (p.rootsAt.length ? p.rootsAt : [{ x: p.cx, birth: 0 }]).forEach((r, i) => { const k = i ? smooth((t - r.birth) / 0.12) * 18 * Z : first; if (k > 0.5) for (const a of i ? [-0.5, 0.05, 0.55] : [0.03]) line(r.x * PX, SOIL + 2, r.x * PX + Math.sin(a) * k, SOIL + Math.cos(a) * k, i ? 0.8 : 1.3, WHITE); }); }
     const leaves = front => { if (C.leaves) for (const l of C.all) if (l.front === front) { place(C, l); if (l.k <= 0) continue; const m0 = LeafMove.pose(l.mv, POSE), young = LG && (l.st.young > 0 || l.st.open < 1 || l.out > 0), m = cared(C, l, young ? youngLeaf(C, l, m0) : (l.now = undefined, m0)), map0 = young && l.fold ? l.fold.map : l.map, own = sg ? sg.leaf(l, m, map0, D, L) : null, map = own ? own.map : map0, Dk = own ? own.D : D, Lt = own ? own.L : L, id = ids && ids.push({ kind: 'leaf', l, c: p.lg.c }); LR.drawBent(px, W, H, map, l.X, l.Y, l.A + m.turn, m, id || (l.dry > 0 ? Life.dry(Dk, l.dry, true) : Dk), id || (l.dry > 0 ? Life.dry(Lt, l.dry, false) : Lt), true, Math.max(LG ? 0.04 : 0.1, l.k), clampTo(l.coat + m.tint, 0.75)); if (sg && !id) sg.onLeaf(px, l, m, map); } };
     // a page that draws real flowers gets two layers: 'back' over the stems but under the front leaves, 'front' over everything
-    leaves(false); if (g) Ground.mark(px, g); const bare = to => SR.draw(to, W, H, p, C.ps, p.look, t, PX, SOIL), trunk = C.coat ? to => { bare(to); Coat.draw(to, C, bare); } : bare; if (sg) sg.stems(px, trunk); else trunk(px); if (p.roots) RootPlan.paint(px, C); if (g) Ground.cover(px, g); if (C.bloom) C.bloom(px, W, H, C, 'back', ids); leaves(true);
+    leaves(false); if (g) Ground.mark(px, g); const bare = to => bareStems(C, to), trunk = C.coat ? to => { bare(to); Coat.draw(to, C, bare); } : bare; if (sg) sg.stems(px, trunk); else trunk(px); if (p.roots) RootPlan.paint(px, C); if (g) Ground.cover(px, g); if (C.bloom) C.bloom(px, W, H, C, 'back', ids); leaves(true);
     if (C.bloom) C.bloom(px, W, H, C, 'front', ids);
     else for (const b of p.buds) { const k = smooth((t - b.birth) / 0.05) * Z; if (k <= 0 || b.grey) continue; const X = ps.ex[b.seg] * PX, Y = ps.ey[b.seg] * PX; disc(X, Y, 6.5 * k, LR.ink(p.look[p.P.kind].c.dark)); disc(X, Y, 5.3 * k, WHITE); }      // placeholder flowers
     if (sg && !ids) sg.over(px, g);
@@ -163,7 +172,7 @@ const PlantView = (() => {
     if (p.roots && RootPlan.step(C, dt)) busy = true;
     if (C.fallen.length && falling(C, dt)) busy = true;
     const goal = hangs(C), gap = goal - C.hang; if (Math.abs(gap) > 0.004) { C.hang += gap * (1 - Math.exp(-dt * 2.5)); busy = true; } else C.hang = goal;      // it wilts and recovers within a second or two
-    paint(C); return busy;
+    C.moving = true; paint(C); C.moving = false; return busy;
   }
   function frame(T) {
     requestAnimationFrame(frame); const dt = Math.min(0.033, Math.max(0.004, (T - last) / 1000)); last = T; if (api.onframe) api.onframe(dt); if (!awake.size) return; const t0 = performance.now();
