@@ -5,7 +5,7 @@
 
   interface Props {
     name: IconName;
-    size?: 'small' | 'normal' | 'large';
+    size?: 'small' | 'normal' | 'large' | 'lines';
     label?: string;
   }
   let { name, size = 'normal', label }: Props = $props();
@@ -34,5 +34,9 @@
   .large {
     width: var(--icon-large);
     height: var(--icon-large);
+  }
+  .lines {
+    width: var(--icon-lines);
+    height: var(--icon-lines);
   }
 </style>

@@ -62,6 +62,7 @@
       0 0 var(--space-4) var(--paper);
   }
   h3 {
+    margin-bottom: var(--space-4);
     text-wrap: balance;
   }
   .pencil {

@@ -36,6 +36,7 @@
   import { discovered, discoveredAll, starHere } from '../../game/journey.ts';
   import { distanceOf, rangeOf, speciesOf, starOf } from '../../game/planets.ts';
   import FlyingSeed from '../FlyingSeed.svelte';
+  import HomeOf from '../HomeOf.svelte';
   import Finder from './Finder.svelte';
   import PlanetColumn from './PlanetColumn.svelte';
   import PlanetChoice from './PlanetChoice.svelte';
@@ -139,11 +140,11 @@
 <svelte:window onkeydown={(event) => event.key === 'Escape' && !document.querySelector('dialog') && (where.plant ? back() : where.words ? stop() : (choosing = false))} />
 
 {#snippet row(key: string, everywhere: boolean)}
-  {const { n, p, code, star, planet: home } = $derived(speciesOf(key))}
+  {const { n, p, code, planet: home } = $derived(speciesOf(key))}
   <PlantRow name={nameOf({ key, unknown: false })} {...best(key).look} size="half" onclick={(event) => show(key, event)} onname={nameable(key) ? () => onname(key) : undefined}>
     <p class="code">{code}</p>
-    {#if everywhere}<button type="button" class="home" onclick={() => choose(n)}><Icon name="system" size="small" /><span>{star.name}</span></button>{/if}
-    {#if everywhere || !planet}<button type="button" class="home" onclick={() => choose(n, p)}><Icon name="planet" size="small" /><span>{home.name}</span></button>{/if}
+    {#if everywhere}<HomeOf species={key} onplace={choose} />
+    {:else if !planet}<button type="button" class="home" onclick={() => choose(n, p)}><Icon name="planet" size="small" /><span>{home.name}</span></button>{/if}
     <p><span class="quiet">{say('people.discoveredBy')}</span><br />{discoveredBy(key)}</p>
     <p><span class="quiet">{say('people.grownBy')}</span><br />{grownBy(key)}</p>
   </PlantRow>
@@ -166,9 +167,14 @@
       <div class="rest">
         {#if !desktop.current}<Fold bind:open>
           {#snippet summary()}
-            <span class="title">{planet?.name ?? say('catalogue.allPlanets')}</span>
-            <span class="count">{say('catalogue.found', { found, all })}</span>
-            <ProgressBar value={found} max={all} label={planet ? say('other.discoveredOn', { name: planet.name }) : say('other.discoveredAll')} />
+            <span class="about">
+              <Icon name="planet" size="lines" />
+              <span class="words">
+                <span class="title">{planet?.name ?? say('catalogue.allPlanets')}</span>
+                <span class="count">{say('catalogue.found', { found, all })}</span>
+                <ProgressBar value={found} max={all} label={planet ? say('other.discoveredOn', { name: planet.name }) : say('other.discoveredAll')} />
+              </span>
+            </span>
             {#if planet}
               <span class="tags">
                 <Tag filled>{rangeOf(planet)}</Tag>
@@ -276,6 +282,15 @@
     gap: var(--space-4);
     text-decoration: underline;
     text-underline-offset: var(--space-2);
+  }
+  .about {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  .words {
+    flex: 1;
+    min-width: 0;
   }
   .title,
   .count {

@@ -49,6 +49,7 @@
   --icon-small: 16px;
   --icon: 24px;
   --icon-large: 32px;
+  --icon-lines: 44px; /* beside a name with a second line below it, as high as both */
   --square-button: 34px;
   --button-medium: 40px;
   --button-large: 45px;

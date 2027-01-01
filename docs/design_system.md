@@ -206,14 +206,14 @@ In `game/src/app/catalogue/`. What everybody knows about a plant comes from `gam
 | Catalogue | The list: all plants of a star in a grid, or one planet's plants in rows |
 | PlanetChoice | The planets side by side, in the bar that opens |
 | PlanetColumn | On a computer: the star and its planets, in the column at the left |
-| StarChoice | The star's name in a row of its own, which opens the StarList. On a phone below the top bar (user, 2027-01-01), on a computer at the top of the column |
+| StarChoice | The star's name in a row of its own, beside an icon as high as the name and the line below it (user; on a phone the planet has the same), which opens the StarList. On a phone below the top bar (user, 2027-01-01), on a computer at the top of the column |
 | StarList | Choosing a star: the current one and all that were left |
 | Finder | On a phone: the plants found while something is typed |
 | PlantPage | One species: the best plant anybody has grown, who discovered it, everybody's plants of it, its seed |
 | HomeOf (in `app/`) | A plant's star › planet below its name, each with its icon and leading to its own page in the catalogue. The arrow says that the planet belongs to the star; it is quiet and never underlined, because it is no button. The same in the garden and the diary (user, 2026-12-30) |
 | LivePlant (in `app/`) | A finished plant, large and alive. The diary uses it too, at any moment of its life. On a plant's page in both it can be looked at from closer |
 
-**Searching** goes through the discovered plants of all stars, by the start of any word in a name, or by code, such as "1-B-2". On a phone the field is always in the top bar (user, 2027-01-01), on a computer at the bottom of the column, like the diary's (user, 2026-12-29). What is found links to its star and its planet (user, 2027-01-01). A plant opened from what was found leads back to it.
+**Searching** goes through the discovered plants of all stars, by the start of any word in a name, or by code, such as "1-B-2". On a phone the field is always in the top bar (user, 2027-01-01), on a computer at the bottom of the column, like the diary's (user, 2026-12-29). What is found shows its star › planet, as links (user, 2027-01-01). A plant opened from what was found leads back to it.
 
 **Whose plant is seen large** stands in the bottom right corner of its picture: "Grown by …" (user, 2026-12-29). A tap on one of the small pictures shows that plant large instead; its name then stands on black, the others on warm grey, all with a 2 px outline around the whole card (user). Whoever opens the page again sees the best one first (user). The player's own plants work the same way, and "you" in the corner leads to the plant's page in the diary (**suggested**; before, the small picture led there). The credit goes while the plant is looked at from closer.
 
