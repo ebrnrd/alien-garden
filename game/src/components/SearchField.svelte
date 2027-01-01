@@ -7,7 +7,7 @@
 <label>
   <Icon name="search" />
   <span class="unseen">{label}</span>
-  <input type="search" bind:value placeholder={label} autocomplete="off" />
+  <input type="search" bind:value placeholder={label} autocomplete="off" spellcheck="false" />
 </label>
 
 <style>

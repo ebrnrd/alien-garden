@@ -94,6 +94,7 @@
     outline-offset: calc(-3 * var(--line));
   }
   /* whatever can be pressed in the row lies above the row's own button */
+  .words :global(> button),
   .words :global(> :not(h3) button),
   .side :global(button) {
     position: relative;

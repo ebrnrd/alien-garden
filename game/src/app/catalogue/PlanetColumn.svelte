@@ -1,14 +1,14 @@
 <!-- The column at the left of the catalogue on a computer: the star, and below it all its planets with what is known about them. The chosen one is black.
      The star's name opens the list of stars in their place. The search is at the bottom, as in the diary. -->
 <script lang="ts">
-  import Icon from '../../components/Icon.svelte';
   import PlanetPicture from '../../components/PlanetPicture.svelte';
   import ProgressBar from '../../components/ProgressBar.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import Tag from '../../components/Tag.svelte';
   import { dissolve } from '../../design/motion.ts';
-  import { discovered, discoveredAll, isTravelling, starHere } from '../../game/journey.ts';
+  import { discovered, discoveredAll } from '../../game/journey.ts';
   import { distanceOf, rangeOf, starOf } from '../../game/planets.ts';
+  import StarChoice from './StarChoice.svelte';
   import StarList from './StarList.svelte';
   import { say } from '../../texts.ts';
 
@@ -24,7 +24,7 @@
     onchoose: (star: number, planet?: number) => void;
   }
   let { star, planet, choosing = $bindable(), words, onsearch, onchoose }: Props = $props();
-  const { name, planets } = $derived(starOf(star));
+  const { planets } = $derived(starOf(star));
   const searching = $derived(!!words.trim());
   const PICTURE = 52; // with the room for clouds and moons around the planet, which reaches over its place
 </script>
@@ -38,10 +38,7 @@
 {/snippet}
 
 <div class="column">
-  <button type="button" class="star" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>
-    <span><span class="name">{name}</span><span class="small">{star === starHere() && !isTravelling() ? say('catalogue.current') : say('catalogue.departed')}</span></span>
-    <span class={['arrow', { choosing }]}><Icon name="down" /></span>
-  </button>
+  <StarChoice {star} bind:choosing />
   {#if choosing}
     <div class="stars" in:dissolve={{ time: 'quick' }}><StarList {star} onchoose={(star) => onchoose(star)} /></div>
   {:else}
@@ -81,29 +78,6 @@
   }
   button:focus-visible {
     outline-offset: calc(-3 * var(--line));
-  }
-  .star {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-12) var(--space-16);
-    border-bottom: var(--line) solid var(--ink);
-  }
-  .name,
-  .small {
-    display: block;
-  }
-  .name {
-    margin-top: calc(-1 * var(--space-4));
-    font: var(--text-20);
-  }
-  .small {
-    margin: calc(-1 * var(--space-2)) 0;
-    font: var(--text-12);
-  }
-  .arrow.choosing {
-    rotate: 180deg;
   }
   .search {
     padding: var(--space-8) var(--space-12) var(--space-12);

@@ -1,6 +1,6 @@
 <!-- The catalogue: all discovered plants of one star, in a grid; or those of one of its planets, in rows with more about each.
      On a computer always in rows, with the star and its planets in a column at the left.
-     The search goes through all stars. On a phone it starts at the star's name, which also leads to the other stars; on a computer it is in the column.
+     The search goes through all stars. On a phone it is in the bar at the top, with the star in a row below it; on a computer both are in the column.
      where: what is open. It is kept by the game's frame, so other pages can open it at a plant or planet. -->
 <script lang="ts" module>
   import { say } from '../../texts.ts';
@@ -12,7 +12,7 @@
     plant?: string;
     /** How far the list is scrolled */
     top: number;
-    /** What is being searched for. On a phone the search is open as soon as there is something here, even without a letter */
+    /** What is being searched for */
     words?: string;
   }
 </script>
@@ -29,16 +29,18 @@
   import Tag from '../../components/Tag.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { desktop } from '../../design/desktop.ts';
-  import { isCalm, uncover } from '../../design/motion.ts';
+  import { dissolve, isCalm, uncover } from '../../design/motion.ts';
   import { best, discoveredBy, grownBy, isYours, missingOf, plantsOf, search } from '../../game/catalogue.svelte.ts';
   import { isOpen } from '../../game/names.svelte.ts';
   import { game, nameOf } from '../../game/game.svelte.ts';
-  import { discovered, discoveredAll, isTravelling, starHere } from '../../game/journey.ts';
+  import { discovered, discoveredAll, starHere } from '../../game/journey.ts';
   import { distanceOf, rangeOf, speciesOf, starOf } from '../../game/planets.ts';
   import FlyingSeed from '../FlyingSeed.svelte';
   import Finder from './Finder.svelte';
   import PlanetColumn from './PlanetColumn.svelte';
   import PlanetChoice from './PlanetChoice.svelte';
+  import StarChoice from './StarChoice.svelte';
+  import StarList from './StarList.svelte';
   import PlantPage from './PlantPage.svelte';
 
   interface Props {
@@ -103,7 +105,9 @@
   }
   function look(words: string) {
     where.words = words;
-    where.top = 0;
+    where.plant = undefined;
+    // On a phone the list keeps its place below what was found
+    if (desktop.current) where.top = 0;
   }
   function stop() {
     where.words = undefined;
@@ -132,14 +136,14 @@
   }
 </script>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && !document.querySelector('dialog') && (where.plant ? back() : where.words !== undefined && stop())} />
+<svelte:window onkeydown={(event) => event.key === 'Escape' && !document.querySelector('dialog') && (where.plant ? back() : where.words ? stop() : (choosing = false))} />
 
 {#snippet row(key: string, everywhere: boolean)}
   {const { n, p, code, star, planet: home } = $derived(speciesOf(key))}
   <PlantRow name={nameOf({ key, unknown: false })} {...best(key).look} size="half" onclick={(event) => show(key, event)} onname={nameable(key) ? () => onname(key) : undefined}>
     <p class="code">{code}</p>
-    {#if everywhere}<p>{star.name}</p>{/if}
-    {#if everywhere || !planet}<button type="button" class="planet" onclick={() => choose(n, p)}><Icon name="planet" size="small" /><span>{home.name}</span></button>{/if}
+    {#if everywhere}<button type="button" class="home" onclick={() => choose(n)}><Icon name="system" size="small" /><span>{star.name}</span></button>{/if}
+    {#if everywhere || !planet}<button type="button" class="home" onclick={() => choose(n, p)}><Icon name="planet" size="small" /><span>{home.name}</span></button>{/if}
     <p><span class="quiet">{say('people.discoveredBy')}</span><br />{discoveredBy(key)}</p>
     <p><span class="quiet">{say('people.grownBy')}</span><br />{grownBy(key)}</p>
   </PlantRow>
@@ -151,68 +155,68 @@
 
 <div class="page" tabindex="-1" bind:this={page}>
   {#if !desktop.current}<TopBar seeds={visitor ? undefined : game.seeds.length} {onseeds} {onplayer}>
-    {#if where.words !== undefined}
-      <!-- Whoever searches again wants to see the list -->
-      <div class="search" onfocusin={() => (where.plant = undefined)}><SearchField label={say('catalogue.search')} bind:value={() => where.words ?? '', look} /></div>
-    {:else}<button type="button" class="star" aria-label={say('catalogue.openSearch', { name: star.name })} onclick={() => ((open = false), (where.plant = undefined), (where.words = ''))}>
-      <Icon name="search" />
-      <span class="words"><span class="name">{star.name}</span><span class="small">{where.star === starHere() && !isTravelling() ? say('catalogue.current') : say('catalogue.departed')}</span></span>
-    </button>{/if}
+    <!-- Whoever searches again wants to see what was found -->
+    <div class="search" onfocusin={() => searching && (where.plant = undefined)}><SearchField label={say('catalogue.search')} bind:value={() => where.words ?? '', look} /></div>
   </TopBar>{/if}
   <div class="body" bind:clientWidth={width} bind:clientHeight={height}>
-    <div class={['under', { beside: desktop.current }]} inert={!!where.plant || (where.words !== undefined && !desktop.current)}>
+    <div class={['under', { beside: desktop.current }]} inert={!!where.plant || (searching && !desktop.current)}>
       {#if desktop.current}<PlanetColumn star={where.star} planet={where.planet} bind:choosing words={where.words ?? ''} onsearch={look} onchoose={choose} />
-      {:else}<Fold bind:open>
-        {#snippet summary()}
-          <span class="title">{planet?.name ?? say('catalogue.allPlanets')}</span>
-          <span class="count">{say('catalogue.found', { found, all })}</span>
-          <ProgressBar value={found} max={all} label={planet ? say('other.discoveredOn', { name: planet.name }) : say('other.discoveredAll')} />
-          {#if planet}
-            <span class="tags">
-              <Tag filled>{rangeOf(planet)}</Tag>
-              <Tag filled>{distanceOf(planet)}</Tag>
-              {#each planet.labels as label}<Tag>{label}</Tag>{/each}
-            </span>
-          {/if}
-        {/snippet}
-        <PlanetChoice star={where.star} planet={where.planet} onchoose={(planet) => choose(where.star, planet)} />
-      </Fold>{/if}
-      <div class="view">
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="list" tabindex="0" role="region" aria-label={say('catalogue.plants')} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
-          {#if searching && desktop.current}{@render matches()}
-          {:else if planet || desktop.current}
-            <Grid size={desktop.current ? 'half' : 'large'}>
-              {#each plants as key (key)}{@render row(key, false)}{/each}
-            </Grid>
-          {:else}
-            <Grid>
-              {#each plants as key (key)}
-                {const { p, planet } = $derived(speciesOf(key))}
-                <PlantCell
-                  name={nameOf({ key, unknown: false })}
-                  {...best(key).look}
-                  planetName={planet.name}
-                  mine={isYours(key)}
-                  onclick={(event) => show(key, event)}
-                  onplanet={() => choose(where.star, p)}
-                  onname={nameable(key) ? () => onname(key) : undefined}
-                />
-              {/each}
-            </Grid>
-          {/if}
-          {#if !searching || !desktop.current}<p class={['end', { line: plants.length }]}>{found === all ? say('catalogue.end') : say('catalogue.left', { count: all - found })}</p>{/if}
-          {#if missing.length && !(searching && desktop.current)}
-            <ul>
-              {#each missing as code (code)}<li>{code}</li>{/each}
-            </ul>
-          {/if}
+      {:else}<StarChoice star={where.star} bind:choosing />
+      {/if}
+      <div class="rest">
+        {#if !desktop.current}<Fold bind:open>
+          {#snippet summary()}
+            <span class="title">{planet?.name ?? say('catalogue.allPlanets')}</span>
+            <span class="count">{say('catalogue.found', { found, all })}</span>
+            <ProgressBar value={found} max={all} label={planet ? say('other.discoveredOn', { name: planet.name }) : say('other.discoveredAll')} />
+            {#if planet}
+              <span class="tags">
+                <Tag filled>{rangeOf(planet)}</Tag>
+                <Tag filled>{distanceOf(planet)}</Tag>
+                {#each planet.labels as label}<Tag>{label}</Tag>{/each}
+              </span>
+            {/if}
+          {/snippet}
+          <PlanetChoice star={where.star} planet={where.planet} onchoose={(planet) => choose(where.star, planet)} />
+        </Fold>{/if}
+        <div class="view">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <div class="list" tabindex="0" role="region" aria-label={say('catalogue.plants')} bind:this={list} onscroll={() => (where.top = list.scrollTop)}>
+            {#if searching && desktop.current}{@render matches()}
+            {:else if planet || desktop.current}
+              <Grid size={desktop.current ? 'half' : 'large'}>
+                {#each plants as key (key)}{@render row(key, false)}{/each}
+              </Grid>
+            {:else}
+              <Grid>
+                {#each plants as key (key)}
+                  {const { p, planet } = $derived(speciesOf(key))}
+                  <PlantCell
+                    name={nameOf({ key, unknown: false })}
+                    {...best(key).look}
+                    planetName={planet.name}
+                    mine={isYours(key)}
+                    onclick={(event) => show(key, event)}
+                    onplanet={() => choose(where.star, p)}
+                    onname={nameable(key) ? () => onname(key) : undefined}
+                  />
+                {/each}
+              </Grid>
+            {/if}
+            {#if !searching || !desktop.current}<p class={['end', { line: plants.length }]}>{found === all ? say('catalogue.end') : say('catalogue.left', { count: all - found })}</p>{/if}
+            {#if missing.length && !(searching && desktop.current)}
+              <ul>
+                {#each missing as code (code)}<li>{code}</li>{/each}
+              </ul>
+            {/if}
+          </div>
+          <div class="cover" bind:this={cover}></div>
         </div>
-        <div class="cover" bind:this={cover}></div>
+        {#if choosing && !desktop.current}<div class="stars on-grey" transition:dissolve={{ time: 'quick' }}><StarList star={where.star} onchoose={(star) => choose(star)} /></div>{/if}
       </div>
     </div>
-    {#if where.words !== undefined && !desktop.current}
-      <Finder star={where.star} inert={!!where.plant} onchoose={(star) => choose(star)} onback={stop} children={searching ? matches : undefined} />
+    {#if searching && !desktop.current}
+      <Finder inert={!!where.plant} onback={stop} children={matches} />
     {/if}
     {#if where.plant && width}
       <PlantPage species={where.plant} {visitor} {width} {height} {from} onback={back} onplace={choose} ontake={take} {ondiary} onname={nameable(where.plant) ? () => onname(where.plant!) : undefined} />
@@ -229,26 +233,29 @@
     height: 100%;
     outline: none;
   }
-  .star {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    height: var(--top-bar);
-  }
   .search {
     width: 100%;
-    max-width: calc(1.2 * var(--column));
+    max-width: var(--tray);
   }
-  .words {
+  /* All below the star's row, where the list of stars opens */
+  .rest {
+    position: relative;
+    flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    min-width: 0;
+    min-height: 0;
   }
-  .name {
-    font: var(--text-20);
+  .stars {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
   }
-  .small {
-    font: var(--text-10);
+  .stars :global(button) {
+    padding-inline: var(--space-16);
+    border-bottom: var(--line) solid var(--ink);
   }
   .body {
     position: relative;
@@ -263,7 +270,7 @@
   .beside {
     flex-direction: row;
   }
-  .planet {
+  .home {
     display: flex;
     align-items: center;
     gap: var(--space-4);

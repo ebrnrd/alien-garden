@@ -524,7 +524,7 @@
   },
   "catalogue.search": {
     "where": "In the search field",
-    "text": "Search all plants"
+    "text": "Search the catalogue"
   },
   "catalogue.nothing": {
     "where": "When a search finds nothing",
@@ -581,13 +581,6 @@
     "where": "Button that leads here from the diary",
     "text": "Open in the catalogue"
   },
-  "catalogue.openSearch": {
-    "where": "Not seen, only read aloud by screen readers: the button for the search",
-    "text": "{name}, search the catalogue",
-    "with": [
-      "name"
-    ]
-  },
   "catalogue.planets": {
     "where": "Not seen, only read aloud by screen readers: the choice of planets",
     "text": "Planets"
@@ -599,6 +592,10 @@
   "people.grownBy": {
     "where": "Before the name of a player",
     "text": "Grown by"
+  },
+  "people.best": {
+    "where": "Not seen, only read aloud by screen readers: the icon at the best plant anybody has grown",
+    "text": "Best grown"
   },
   "people.you": {
     "where": "Instead of the player's own name",

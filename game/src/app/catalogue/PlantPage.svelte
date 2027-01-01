@@ -5,6 +5,7 @@
 <script lang="ts">
   import Button from '../../components/Button.svelte';
   import Grid from '../../components/Grid.svelte';
+  import Icon from '../../components/Icon.svelte';
   import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
   import Tray from '../../components/Tray.svelte';
@@ -45,6 +46,8 @@
   let chosen: { species: string; id: string } | undefined = $state();
   const idOf = ({ who, look }: ReturnType<typeof best>) => `${who}/${look.sibling}`;
   const { who, look } = $derived((chosen?.species === species && all.find((x) => idOf(x) === chosen!.id)) || best(species));
+  /** It has an icon wherever it is shown, so it is quick to find among the others */
+  const top = $derived(idOf(best(species)));
   let scroll: HTMLElement;
   function choose(id: string) {
     chosen = { species, id };
@@ -55,9 +58,11 @@
   const full = $derived(game.seeds.length >= MOST_SEEDS);
   let people = $state(false);
 
-  // ---- the picture is as large as fits, with the name still in view below. On a wide page the words stand beside it
+  // ---- the picture is as large as fits, with the name still in view below, and the first of everybody's plants cut off, so it is clear that the page goes on.
+  // On a wide page the words stand beside it
   const WIDE = 720;
-  const WORDS = 130;
+  const WORDS = 236;
+  const LEAST = 0.5; // of the page, on a low screen
   const FOOTER = size('button-large') + size('space-12') + size('space-16') + size('line');
   const FOOT = size('button-large') + 3 * size('space-16'); // see the styles of the footer
   const offered = $derived(!visitor && isOffered(species));
@@ -68,7 +73,7 @@
   const room = $derived(height - (offered && !wide ? FOOTER : 0));
   let words = $state(0);
   const column = $derived(wide ? width / 2 : width);
-  const picture = $derived(Math.round(Math.max(120, Math.min(column, ((room - (wide ? 0 : WORDS)) * CASE_WIDTH) / CASE_HEIGHT))));
+  const picture = $derived(Math.round(Math.max(120, Math.min(column, ((wide ? room : Math.max(room - WORDS, LEAST * room)) * CASE_WIDTH) / CASE_HEIGHT))));
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
   let cover: HTMLElement | undefined = $state();
 
@@ -79,7 +84,7 @@
 
 {#snippet credit()}
   <!-- The player's own plant leads to its page in the diary -->
-  <p class="credit on-black">{say('people.grownBy')} {#if who === 'You'}<button type="button" onclick={() => ondiary(+look.sibling)}>{say('people.youInside')}</button>{:else}{who}{/if}</p>
+  <p class="credit on-black"><span>{say('people.grownBy')}</span>{#if who === 'You'}<button type="button" onclick={() => ondiary(+look.sibling)}>{say('people.youInside')}</button>{:else}{who}{/if}{#if idOf({ who, look }) === top}<Icon name="best" size="small" label={say('people.best')} />{/if}</p>
 {/snippet}
 
 <div class="page">
@@ -111,7 +116,7 @@
             {const seen = $derived(x.look === look)}
             <figure>
               <PlantPicture {...x.look} />
-              <figcaption class={seen ? 'on-black' : 'on-grey'}><button type="button" aria-pressed={seen} aria-label="{say('people.grownBy')} {written(x.who, true)}" onclick={() => choose(idOf(x))}>{written(x.who)}</button></figcaption>
+              <figcaption class={seen ? 'on-black' : 'on-grey'}><button type="button" aria-pressed={seen} aria-label="{say('people.grownBy')} {written(x.who, true)}" onclick={() => choose(idOf(x))}>{written(x.who)}</button>{#if idOf(x) === top}<Icon name="best" size="small" label={say('people.best')} />{/if}</figcaption>
             </figure>
           {/each}
         </Grid></div>
@@ -228,6 +233,9 @@
     inset: calc(-1 * var(--space-12)) 0;
   }
   .credit {
+    display: flex;
+    align-items: center;
+    gap: 0.6ch;
     padding: var(--space-4) var(--space-8);
     font: var(--text-12);
   }
@@ -266,6 +274,11 @@
     font: var(--text-14);
   }
   /* the whole picture can be pressed */
+  figcaption button {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   figcaption button:focus-visible {
     outline: 0;
   }
@@ -285,9 +298,10 @@
     min-width: 0;
   }
   figcaption {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
     padding: var(--space-4) var(--space-8);
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     font: var(--text-12);
     user-select: none;
