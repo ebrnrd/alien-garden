@@ -79,6 +79,8 @@
     flex: none;
     overflow: hidden;
     background: var(--black);
+    user-select: none; /* it is swiped */
+    -webkit-user-select: none;
   }
   /* A warm grey sky would melt into the warm grey page */
   section::after {
@@ -123,10 +125,6 @@
   }
   .start > :global(*) {
     pointer-events: auto;
-  }
-  .base {
-    user-select: none;
-    -webkit-user-select: none;
   }
   .seed {
     position: absolute;

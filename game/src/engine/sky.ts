@@ -26,6 +26,7 @@ export function paintSky(canvas: HTMLCanvasElement, width: number, height: numbe
   const { size } = dots(width);
   const W = Math.round(width / size);
   const H = Math.ceil(height / size);
+  if (W < 1 || H < 1) return; // a window too low for any glass
   if (canvas.width !== W || canvas.height !== H) {
     canvas.width = W;
     canvas.height = H;
