@@ -359,7 +359,7 @@
     {#if one}
       {const { code } = $derived(speciesOf(one.species))}
       {#if !zoom.zoomed}
-        <section bind:this={title} inert={searching || menu} transition:dissolve={{ time: 'quick' }}>
+        <section class={{ narrow: desktop.current }} bind:this={title} inert={searching || menu} transition:dissolve={{ time: 'quick' }}>
           <div class="words" aria-live="polite">
             <h1>{one.name}{#if isOpen(one.species)}<span class="pencil"><Pencil onclick={() => onname(one.species)} /></span>{/if}</h1>
             <div class="home"><HomeOf species={one.species} {onplace} /><span>{code}</span></div>
@@ -491,8 +491,12 @@
     align-items: flex-start;
     max-width: var(--tray);
     margin: 0 auto;
-    padding: 0 var(--space-4) 0 calc(var(--touch) + var(--space-4)); /* as much as the dots take on the other side */
+    padding: 0 var(--space-4) 0 var(--space-16);
     pointer-events: none;
+  }
+  /* On a computer a narrow column in the middle, right above the plant */
+  section.narrow {
+    max-width: var(--side);
   }
   section :global(button) {
     pointer-events: auto;
@@ -502,12 +506,11 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-8);
   }
   h1 {
     font: var(--text-32);
-    text-align: center;
     text-wrap: balance;
   }
   .pencil {
@@ -518,7 +521,6 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: var(--space-4) var(--space-12);
     font: var(--text-12);
   }
