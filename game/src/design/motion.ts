@@ -9,6 +9,7 @@
 //   appear(node): the same for a picture that is finished later than the page
 //   uncover(node): the opposite, for a cover over something new
 //   grow: a picture grows out of a smaller one on the page, and back into it
+//   lift: appears dot by dot while it moves up a little, for what a moment leads to
 //   rise: a tray comes up from the bottom edge
 //   slide: a sidebar comes in from its edge
 //   push(): how something moves that a rising panel pushes up, for element.animate()
@@ -16,6 +17,7 @@
 //   time('move'): a time from tokens.css in milliseconds, for motion that is worked out in code. 0 when less motion is wanted
 
 import { tick } from 'svelte';
+import { size } from './measure.ts';
 
 export type Time = 'press' | 'quick' | 'move' | 'moment';
 
@@ -25,7 +27,7 @@ export function time(name: Time): number {
 }
 
 // The order in which the dots of a 4 x 4 field appear (Bayer), the same as in the plants
-const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const masks: string[] = [];
 
 /** A mask that lets through this many of 16 dots */
@@ -123,6 +125,12 @@ export function grow(node: HTMLElement, { from }: { from: () => Small | undefine
 }
 
 export const rise = (_: HTMLElement) => ({ duration: time('move'), easing: glide, css: (t: number) => `translate: 0 ${(1 - t) * 100}%` });
+
+/** Dot by dot, and from a little further down */
+export const lift = (node: HTMLElement, options: { time?: Time; delay?: number } = {}) => {
+  const way = size('space-24');
+  return { ...dither(node, options), css: (t: number) => `translate: 0 ${Math.round((1 - glide(t)) * way)}px` };
+};
 
 export const slide = (_: HTMLElement, { side }: { side: 'left' | 'right' }) => ({ duration: time('move'), easing: glide, css: (t: number) => `translate: ${(side === 'left' ? -1 : 1) * (1 - t) * 100}% 0` });
 

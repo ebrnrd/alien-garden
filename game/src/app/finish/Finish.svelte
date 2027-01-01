@@ -91,7 +91,7 @@
   <div class="page" bind:clientWidth={width} bind:clientHeight={height}>
     {#if !width}<!-- not measured yet -->
     {:else if step === 'discovery'}
-      <Discovery species={plant.key} look={one.look} {width} {height} onend={(from, image) => ((before = { from, image }), (step = isOpen(plant.key) ? 'naming' : 'life'))} />
+      <Discovery look={one.look} length={one.length} {width} {height} onend={(from, image) => ((before = { from, image }), (step = isOpen(plant.key) ? 'naming' : 'life'))} />
     {:else if step === 'naming'}
       <Naming species={plant.key} look={one.look} discovery from={before.from} image={before.image} {width} {height} onend={() => (step = 'life')} />
     {:else}

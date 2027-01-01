@@ -1,5 +1,5 @@
 // Playing a plant's life: day moves on by itself, or is moved by hand. Used by its page in the diary and when it is completed.
-const PACE = 1100; // milliseconds a day lasts
+export const PACE = 1100; // milliseconds a day lasts
 
 export class Playback {
   /** The moment that is shown, in days. Infinity: the end */
@@ -7,8 +7,10 @@ export class Playback {
   playing = $state(false);
   #frame = 0;
   #length: () => number;
-  constructor(length: () => number) {
+  #pace: number;
+  constructor(length: () => number, pace = PACE) {
     this.#length = length;
+    this.#pace = pace;
   }
 
   stop = () => {
@@ -25,7 +27,7 @@ export class Playback {
     let x = this.day >= this.#length() - 0.01 ? 0 : this.day;
     let last = 0;
     const step = (time: number) => {
-      if (last) x += (time - last) / PACE;
+      if (last) x += (time - last) / this.#pace;
       last = time;
       if (x >= this.#length()) {
         this.set(Infinity);

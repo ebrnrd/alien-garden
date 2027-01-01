@@ -84,7 +84,6 @@
   --time-quick: 120ms; /* small changes: a panel, a row */
   --time-move: 280ms; /* from one place to the next */
   --time-moment: 900ms; /* a discovery, the jump to a new star */
-  --time-float: 1.4s; /* a letter of "New Discovery!" from its lowest to its highest place */
   --time-orbit: 3s; /* in which the dashes of the innermost orbit move on by one */
   --pace-steps: steps(4, end); /* small things move in a few steps */
   --pace-glide: cubic-bezier(0.2, 0.7, 0.2, 1); /* large things that follow a finger glide to their place */
@@ -111,7 +110,6 @@
     --time-quick: 0ms;
     --time-move: 0ms;
     --time-moment: 0ms;
-    --time-float: 0ms;
     --time-orbit: 0ms;
   }
 }

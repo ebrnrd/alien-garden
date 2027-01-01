@@ -1,24 +1,27 @@
-<!-- "New Discovery!": the first thing after completing a plant nobody knew. The plant fills the screen, the words float behind it, as the game's name does on the title screen.
-     The button says what comes next: proposing a name, or voting if somebody has proposed one already. If its name is final, it only goes on. Goes into Screen.
+<!-- "New Discovery!": the first thing after completing a plant nobody knew. The plant grows from its seed and fills the screen. Once it is grown, the words come up behind it,
+     confetti flies from both sides, and the button appears. A tap skips the growing. Goes into Screen.
      onend: the plant's place on the screen and what it showed there, so it can glide on from it. -->
 <script lang="ts">
+  import { onMount, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import { size } from '../../design/measure.ts';
-  import { dissolve, type Small } from '../../design/motion.ts';
+  import { dissolve, isCalm, lift, type Small } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, snapshot } from '../../engine/pictures.ts';
   import type { Look } from '../../game/catalogue.svelte.ts';
-  import { isOpen, proposals } from '../../game/names.svelte.ts';
+  import { PACE, Playback } from '../diary/playback.svelte.ts';
   import LivePlant from '../LivePlant.svelte';
   import { say } from '../../texts.ts';
+  import Confetti from './Confetti.svelte';
 
   interface Props {
-    species: string;
     look: Look;
+    /** How many days it took to grow */
+    length: number;
     width: number;
     height: number;
     onend: (from?: Small, image?: HTMLCanvasElement) => void;
   }
-  let { species, look, width, height, onend }: Props = $props();
+  let { look, length, width, height, onend }: Props = $props();
 
   // The plant is as wide as the screen, or as high as the room the words leave
   const SKY = 96; // free above it, so it only covers a part of the words
@@ -26,11 +29,27 @@
   const picture = $derived(Math.round(Math.max(0, Math.min(width, ((room - SKY) * CASE_WIDTH) / CASE_HEIGHT))));
   const tall = $derived(Math.floor((picture * CASE_HEIGHT) / CASE_WIDTH)); // no gap below the soil
 
-  const call = $derived(!isOpen(species) ? say('naming.continue') : proposals(species).length ? say('naming.vote') : say('naming.give'));
-
-  const moment = say('naming.moment');
-  // Each letter floats a little later than the one before it, over the gap between the words too
-  const words = moment.split(' ').map((word, i, all) => ({ letters: [...word], start: all.slice(0, i).join(' ').length + (i ? 1 : 0) }));
+  // ---- it grows, faster than in the diary: its life plays again later, with its rings
+  const LONGEST = 4000;
+  const life = untrack(() => new Playback(() => length, Math.min(PACE, LONGEST / length)));
+  let part = $state<'before' | 'grows' | 'grown'>(isCalm() ? 'grown' : 'before');
+  if (!isCalm()) life.day = 0.03; // a seed
+  function begin() {
+    if (part !== 'before') return;
+    part = 'grows';
+    life.play(() => (part = 'grown'));
+  }
+  function skip() {
+    life.set(Infinity);
+    part = 'grown';
+  }
+  onMount(() => {
+    const late = setTimeout(begin, 5000); // should the plant never come alive
+    return () => {
+      clearTimeout(late);
+      life.stop();
+    };
+  });
 
   let plant: HTMLElement | undefined = $state();
   function next() {
@@ -39,16 +58,16 @@
   }
 </script>
 
-<div class="discovery on-grey" in:dissolve|global={{ time: 'moment' }} out:dissolve|global>
+<div class="discovery on-grey" in:dissolve|global out:dissolve|global>
   <div class="above" style:height="{room}px">
-    <h1 aria-label={moment}>
-      {#each words as { letters, start }, w (w)}
-        <span class="word" aria-hidden="true">{#each letters as letter, i (i)}<span class="letter" style:--turn={start + i}>{letter}</span>{/each}</span>
-      {/each}
-    </h1>
-    <div class="plant" bind:this={plant} style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} side={(width - picture) / 2} /></div>
+    {#if part === 'grown'}<h1 in:lift={{ time: 'moment' }}>{say('naming.moment')}</h1>{/if}
+    <div class="plant" bind:this={plant} style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} side={(width - picture) / 2} day={life.day} onready={begin} /></div>
+    {#if part === 'grown'}<Confetti {width} height={room} />{/if}
   </div>
-  <footer class="on-black"><div><Button size="large" wide onclick={next}>{call}</Button></div></footer>
+  <footer class="on-black">
+    {#if part === 'grown'}<div in:lift><Button size="large" wide onclick={next}>{say('naming.continue')}</Button></div>{/if}
+  </footer>
+  {#if part !== 'grown'}<button type="button" class="skip" aria-label={say('finish.skip')} onclick={skip}></button>{/if}
 </div>
 
 <style>
@@ -74,26 +93,11 @@
   h1 {
     position: absolute;
     inset: var(--space-16) var(--space-16) auto;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    column-gap: 0.5ch;
     font: var(--text-moment);
-    white-space: nowrap;
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
     pointer-events: none;
-  }
-  .letter {
-    display: inline-block;
-    animation: float var(--time-float) ease-in-out infinite alternate;
-    animation-delay: calc(var(--turn) * var(--time-float) / -5);
-  }
-  @keyframes float {
-    from {
-      translate: 0 calc(-1 * var(--space-4));
-    }
-    to {
-      translate: 0 var(--space-4);
-    }
   }
   footer {
     position: relative; /* over the soil that hangs out of the picture */
@@ -104,5 +108,13 @@
   footer div {
     max-width: var(--tray);
     margin: 0 auto;
+  }
+  .skip {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .skip:focus-visible {
+    outline-offset: calc(-3 * var(--line));
   }
 </style>

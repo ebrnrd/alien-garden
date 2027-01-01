@@ -3,6 +3,7 @@
   import Button from '../components/Button.svelte';
   import Tray from '../components/Tray.svelte';
   import { clock, game, HOUR, MOST_SEEDS, skip, startAgain, takeSeed } from '../game/game.svelte.ts';
+  import { canDiscover, discover } from '../game/testing.ts';
   import { arrivesAt, isTravelling, leavesAt } from '../game/journey.ts';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -20,6 +21,7 @@
     <Button onclick={() => skip(24)}>A day later</Button>
     <Button onclick={next}>{isTravelling() ? 'To the arrival' : 'To the departure'}</Button>
     <Button disabled={game.seeds.length >= MOST_SEEDS} onclick={() => takeSeed()}>Get an unknown seed</Button>
+    <Button disabled={!canDiscover()} onclick={() => (discover(), onclose())}>Grow a plant with proposed names</Button>
     <Button onclick={() => (startAgain(), onclose())}>Start again</Button>
     <Button onclick={() => (startAgain({ others: true }), onclose())}>Start again with other stars</Button>
   </div>
