@@ -20,7 +20,7 @@ Nothing else matters as much: it is the core in the pillars ([[game_design]]).
 ## 2. The pages of the game
 Open `game/` and go through them once on the phone and once on the computer. Details: [[design_system]], everything marked **suggested**.
 
-- [ ] **Completing and naming a plant** (not drawn by you): look, motion, voting
+- [ ] **Completing and naming a plant** (not drawn by you): look, motion, voting. Since 2027-01-01 the discovery comes first and fills the screen
 - [ ] **The garden** (not drawn by you), also looking closer, where the neighbours dissolve
 - [ ] **The system page:** travelling, the welcome, the wide layout
 - [ ] **The catalogue:** a plant's own page, the choice of a star, the search, other players' plants seen large

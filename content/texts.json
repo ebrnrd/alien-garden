@@ -661,11 +661,15 @@
     "text": "Skip to the end"
   },
   "naming.moment": {
-    "where": "Above a new plant",
+    "where": "Large, behind a new plant",
     "text": "New Discovery!"
   },
+  "naming.give": {
+    "where": "Button below a new plant, before anybody has proposed a name",
+    "text": "Name this plant"
+  },
   "naming.vote": {
-    "where": "Heading",
+    "where": "Heading, and the button below a new plant that has proposals already",
     "text": "Vote for its name"
   },
   "naming.choose": {
@@ -674,7 +678,7 @@
   },
   "naming.needed": {
     "where": "Instead of a name, before anybody has proposed one",
-    "text": "This plant needs a name"
+    "text": "Propose a name for it"
   },
   "naming.proposals": {
     "where": "Button back to the names of others",
@@ -705,7 +709,7 @@
     "text": "Decide later"
   },
   "naming.continue": {
-    "where": "Button after a discovery",
+    "where": "Button, right after a discovery",
     "text": "Continue"
   },
   "naming.done": {

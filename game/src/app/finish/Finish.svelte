@@ -1,20 +1,21 @@
-<!-- A plant is completed: its whole life plays, one ring after the other, until its letter appears. A tap skips that.
-     Then the buttons slide in, and the player chooses whether it goes into the garden, and for a discovery its name follows (Naming.svelte), unless that is final already.
+<!-- A plant is completed. A discovery comes first (Discovery.svelte), then its name (Naming.svelte), unless that is final already.
+     Then, for every plant, its whole life plays, one ring after the other, until its letter appears. A tap skips that.
+     At the end the buttons slide in, and the player chooses whether it goes into the garden.
      onend: whether it goes into the garden. -->
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Screen from '../../components/Screen.svelte';
   import { desktop } from '../../design/desktop.ts';
   import { size } from '../../design/measure.ts';
   import { dissolve, isCalm, push, rise, time, type Small } from '../../design/motion.ts';
-  import { snapshot } from '../../engine/pictures.ts';
   import { own } from '../../game/catalogue.svelte.ts';
   import type { Entry } from '../../game/diary.svelte.ts';
   import { game, keepOut, nameOf } from '../../game/game.svelte.ts';
   import { isOpen } from '../../game/names.svelte.ts';
   import { Playback } from '../diary/playback.svelte.ts';
   import TryPage from '../diary/TryPage.svelte';
+  import Discovery from './Discovery.svelte';
   import Naming from './Naming.svelte';
   import { say } from '../../texts.ts';
 
@@ -24,6 +25,10 @@
   const plant = untrack(() => game.past.find((x) => x.id === id)!);
   const one = { plant, state: 'grown' as const, here: false, length: plant.days.length, look: own(plant) };
   const entry: Entry = $derived({ id: plant.key, species: plant.key, name: nameOf({ key: plant.key, unknown: false }), tries: [one] });
+
+  let step = $state<'discovery' | 'naming' | 'life'>(untrack(() => (plant.first ? 'discovery' : 'life')));
+  /** Where the plant was on the screen before, to glide on from there */
+  let before: { from?: Small; image?: HTMLCanvasElement } = $state.raw({});
 
   /** Before its life begins to play, while it plays, and when it may be looked at */
   let part = $state<'before' | 'plays' | 'over'>(isCalm() ? 'over' : 'before');
@@ -64,7 +69,8 @@
     if (part === 'over' || life.playing) life.toggle();
     else if (part === 'plays') life.play(finish);
   }
-  onMount(() => {
+  $effect(() => {
+    if (step !== 'life') return;
     // Should the plant never come alive, its result must not be lost
     const late = setTimeout(begin, 5000);
     return () => {
@@ -73,22 +79,23 @@
     };
   });
 
-  // ---- garden or diary, then the name
-  let cover: HTMLElement | undefined = $state();
-  let naming: { from?: Small; image?: HTMLCanvasElement; garden: boolean } | undefined = $state.raw();
+  // ---- garden or diary
   function choose(out: boolean) {
     life.stop();
     keepOut(plant.id, out);
-    if (!plant.first || !isOpen(plant.key)) return onend(!out);
-    const place = cover?.querySelector('canvas:not(.still)')?.getBoundingClientRect();
-    naming = { from: place && { getBoundingClientRect: () => place }, image: place && snapshot(cover!, place), garden: !out };
+    onend(!out);
   }
 </script>
 
-<Screen label={say('finish.title')} oncancel={() => part !== 'over' && finish()}>
+<Screen label={say('finish.title')} oncancel={() => step === 'life' && finish()}>
   <div class="page" bind:clientWidth={width} bind:clientHeight={height}>
-    {#if width && !naming}
-      <div class="life" bind:this={cover}>
+    {#if !width}<!-- not measured yet -->
+    {:else if step === 'discovery'}
+      <Discovery species={plant.key} look={one.look} {width} {height} onend={(from, image) => ((before = { from, image }), (step = isOpen(plant.key) ? 'naming' : 'life'))} />
+    {:else if step === 'naming'}
+      <Naming species={plant.key} look={one.look} discovery from={before.from} image={before.image} {width} {height} onend={() => (step = 'life')} />
+    {:else}
+      <div class="life">
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class={['scroll', { wide }]} bind:this={scroll} tabindex="0" role="region" aria-label={entry.name} style:height="{room}px">
           <TryPage {entry} {one} number={1} {width} {wide} height={room} least={80} {end} day={life.day} playing={life.playing} active from={() => undefined} foot={beside ? FOOTER : 0} {played} onready={begin} onday={move} onplay={toggle} />
@@ -103,8 +110,6 @@
         {/if}
         {#if part !== 'over'}<button type="button" class="skip" aria-label={say('finish.skip')} onclick={finish}></button>{/if}
       </div>
-    {:else if naming}
-      <Naming species={plant.key} look={one.look} discovery from={naming.from} image={naming.image} {width} {height} onend={() => onend(naming!.garden)} />
     {/if}
   </div>
 </Screen>

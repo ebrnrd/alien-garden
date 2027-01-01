@@ -257,11 +257,14 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 # Completing a plant and naming it
 In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/names.svelte.ts`. Nothing of it is drawn: all looks and motion are **suggested**, except what is marked as the user's; the behaviour is the wireframe's.
 
+**The order** (user, 2027-01-01): discovery, name, life, garden. Before, the life and the choice of the garden came first, so the player chose before knowing that it was a discovery.
+
 | Part | What it does |
 |---|---|
-| Finish | The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`) |
-| Naming | "New Discovery!" for a plant nobody knew. The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once. Left out when the name is final already (user, 2026-12-29) |
-| NamingScreen | The same without "New Discovery!", opened by the pencil |
+| Discovery | "New Discovery!" for a plant nobody knew. The plant fills the screen, the words stand behind it, as large as the game's name on the title screen, and each letter floats up and down (user). The button says what comes next: "Name this plant", "Vote for its name" if there are proposals, or "Continue" if the name is final already (**suggested**) |
+| Finish | Holds all of it together. The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`). A plant that is no discovery starts here |
+| Naming | The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once. Left out when the name is final already (user, 2026-12-29) |
+| NamingScreen | The same, opened by the pencil |
 
 **The day and the line to move through the life** are there from the start and can be used at once (user). A tap anywhere else skips to the end.
 
@@ -275,9 +278,10 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 | Moment | Motion |
 |---|---|
-| Complete | The page appears dot by dot over the laboratory, with the seed in the soil (user: nothing more than that). Then the plant lives its life, about a second for each day |
+| Complete | The page appears dot by dot over the laboratory: the discovery, or for other plants the seed in the soil (user: nothing more than that). Then the plant lives its life, about a second for each day |
 | The end, or a tap | The letter appears dot by dot inside the rings, and the two buttons slide in from the bottom edge, pushing the page up at the same pace (`rise` and `push` in `design/motion.ts`). Until then nothing shows that they will come (user) |
-| A discovery | The plant glides to its place under "New Discovery!", the rest appears dot by dot (0.9 s) |
+| A discovery | It appears dot by dot (0.9 s). Its letters float 4 px up and down, each a little later than the one before (`--time-float`) |
+| From the discovery to its name | The plant glides to its smaller place, the rest appears dot by dot |
 | Less motion wanted | The end is there at once |
 
 # The garden

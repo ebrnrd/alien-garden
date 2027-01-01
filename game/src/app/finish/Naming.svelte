@@ -1,13 +1,12 @@
 <!-- The name of a plant, for everybody who discovered it. Names that are proposed already come first: one tap votes, another tap changes the vote.
      Building one from two words is the last row, for those who like none of them. If nobody has proposed one yet, the words are there at once.
-     discovery: right after completing the plant. Goes into Screen. from: a picture its own grows out of. -->
+     discovery: right after "New Discovery!", before its life plays (Finish.svelte). Goes into Screen. from: a picture its own grows out of. -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Icon from '../../components/Icon.svelte';
   import Proposal from '../../components/Proposal.svelte';
   import WordList from '../../components/WordList.svelte';
-  import { size } from '../../design/measure.ts';
   import { dissolve, grow, type Small } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { discoveredBy, written, type Look } from '../../game/catalogue.svelte.ts';
@@ -70,9 +69,8 @@
   // ---- the plant is there, but the names need the room. On a wide page they stand beside it
   const WIDE = 720;
   const wide = $derived(width >= WIDE);
-  const HEAD = size('space-24') + 31;
   const column = $derived(wide ? width / 2 : width);
-  const room = $derived(wide ? Math.min(height - (discovery ? HEAD : 0), (column * CASE_HEIGHT) / CASE_WIDTH) : Math.max(110, Math.min(0.32 * height, height - 440 - (discovery ? HEAD : 0))) + (order.length ? 4 : 20));
+  const room = $derived(wide ? Math.min(height, (column * CASE_HEIGHT) / CASE_WIDTH) : Math.max(110, Math.min(0.32 * height, height - 440)) + (order.length ? 4 : 20));
   // Without the line about its discoverers the plant gets 16 px more. It keeps that size, also once a name is proposed
   const picture = $derived(Math.round((room * CASE_WIDTH) / CASE_HEIGHT));
   const tall = $derived(Math.floor((picture * CASE_HEIGHT) / CASE_WIDTH)); // no gap below the soil
@@ -80,7 +78,6 @@
 
 <div class={['naming', { wide }]}>
   <div class="cover on-grey" in:dissolve|global={{ time: 'moment' }} out:dissolve|global>
-    {#if discovery}<p class="moment">{say('naming.moment')}</p>{/if}
     <div class="plant" style:height="{tall}px">
       <div style:width="{picture}px" in:grow|global={{ from: () => from }}><LivePlant {look} width={picture} side={(column - picture) / 2} first={image} /></div>
     </div>
@@ -140,11 +137,6 @@
     flex-direction: column;
     justify-content: flex-end;
     overflow: hidden;
-  }
-  .moment {
-    padding: var(--space-16) var(--space-16) var(--space-8);
-    font: var(--text-24);
-    text-align: center;
   }
   .plant {
     display: flex;
