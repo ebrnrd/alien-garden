@@ -103,9 +103,12 @@
   const side = $derived(Math.max(0, from, width - from - picture));
   /** Under the ground all is black from where the words begin, or from where the soil of a small plant ends */
   let below = $state(0);
-  const black = $derived(Math.floor(Math.min(high - below, picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : ground + EDGE)) - 1);
+  const ROOM = 56; // above and below the two buttons, at least
+  const least = $derived(step === 'start' ? words + 2 * ROOM : below);
+  const black = $derived(Math.floor(Math.min(high - least, picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : ground + EDGE)) - 1);
 </script>
 
+{#snippet test()}<p class="test">{say('signIn.test')}</p>{/snippet}
 {#snippet emailForm(wrong?: string)}
   <h2>{say('signIn.title')}</h2>
   <form novalidate onsubmit={send}>
@@ -125,7 +128,7 @@
     {#if !wide}
       <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
     {/if}
-    <div class={['below', { 'on-black': !wide, roomy: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={wide && step === 'start' ? `${opened}px` : undefined}>
+    <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
       <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
         <div class="step" in:dissolve>
@@ -151,8 +154,9 @@
           {/if}
         </div>
       {/key}
-      {#if !wide}<p class="test">{say('signIn.test')}</p>{/if}
+      {#if !wide && step !== 'start'}{@render test()}{/if}
       </div>
+      {#if !wide && step === 'start'}{@render test()}{/if}
     </div>
     <!-- Never seen: how high the form is once it is open -->
     {#if wide}<div class="step measure" bind:clientHeight={opened} style:width="{titleWidth}px" aria-hidden="true" inert>{@render emailForm()}</div>{/if}
@@ -196,9 +200,18 @@
     inset: auto 0 0;
     padding: var(--space-16) var(--space-16) var(--space-12);
   }
-  /* The form is higher and needs that room itself, or it would hide the plant */
-  .roomy {
-    padding-block: calc(2 * var(--space-16) + var(--space-8)) calc(2 * var(--space-16));
+  /* The two buttons stand in the middle of the black, a little higher because the black begins with dots */
+  .alone {
+    display: grid;
+    align-content: center;
+    padding-block: 0 var(--space-16);
+  }
+  .alone > .form {
+    width: 100%;
+  }
+  .alone > .test {
+    position: absolute;
+    inset: auto var(--space-16) var(--space-12);
   }
   .black {
     position: absolute;
