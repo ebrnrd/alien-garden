@@ -1,5 +1,6 @@
 <!-- What the player needs to choose a planet: how much is discovered, its numbers and its labels. large: up close, with everything spelled out. -->
 <script lang="ts">
+  import Level from '../../components/Level.svelte';
   import ProgressBar from '../../components/ProgressBar.svelte';
   import Tag from '../../components/Tag.svelte';
   import { distanceOf, rangeOf, type Planet } from '../../game/planets.ts';
@@ -20,10 +21,10 @@
     <span>{large ? say('system.found', { found, all }) : `${found}/${all}`}</span>
   </div>
   <div class="bar"><ProgressBar value={found} max={all} label={say('other.discoveredOn', { name: planet.name })} /></div>
+  {#if large}<Level name={say('system.difficulty')} value={planet.hard} max={5} label={say('system.difficultyOf', { level: planet.hard })} />{/if}
   <div class="tags">
     <Tag filled size={large ? 'large' : 'normal'}>{large ? say('system.temperature', { range: rangeOf(planet) }) : rangeOf(planet)}</Tag>
     <Tag filled size={large ? 'large' : 'normal'}>{large ? say('system.away', { distance: distanceOf(planet) }) : distanceOf(planet)}</Tag>
-    {#if large}<Tag filled size="large">{say('system.difficulty', { level: planet.hard })}</Tag>{/if}
   </div>
   <div class="tags">
     {#each planet.labels as label}<Tag wrap size={large ? 'large' : 'normal'}>{label}</Tag>{/each}

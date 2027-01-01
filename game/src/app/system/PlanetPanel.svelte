@@ -26,7 +26,7 @@
   <PlanetSummary {planet} {found} {all} large />
   <div class="buttons">
     <Button size="large" wide disabled={!!why} onclick={ontake}>{why || say('system.unknownSeed')}</Button>
-    <Button size="large" look="text" wide onclick={onchoose}>{say('system.knownSeed')}</Button>
+    <Button size="large" look="text" wide disabled={!found} onclick={onchoose}>{say(found ? 'system.knownSeed' : 'system.noneFound')}</Button>
   </div>
 </section>
 

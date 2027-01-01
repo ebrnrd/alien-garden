@@ -9,7 +9,9 @@ export const DISC = 0.345;
 /** How much lower the star reaches on the welcome */
 export const LOWER = 94;
 const SIZES = [162, 200, 181]; // of the planets' pictures
-const FOUR = 0.78; // on a phone four planets are this much smaller, so they fit without scrolling
+const AIR = 0.45; // of its picture: from a planet's middle to the end of its soft edge, which must not touch the next one
+const CLEAR = 8; // between two of these edges
+const LEAST = 0.85; // on a phone planets get at most this much smaller to keep apart. If that is not enough, the page scrolls
 const MIDDLE = 0.541; // of the way from the star down to the bar: around it the planets stand on a phone
 const STEP = 0.271; // from one to the next
 const TWO = 0.34; // when there are only two
@@ -33,8 +35,11 @@ export function planOf(width: number, height: number, count: number, facts: numb
   const [first, step] = count > 3 ? [0.27, 0.63 * between] : count === 2 ? [MIDDLE - TWO / 2, TWO] : [MIDDLE - (STEP * (count - 1)) / 2, STEP];
   const column = Math.min(width, 440);
   const left = (width - column) / 2;
+  const full = (i: number) => SIZES[i % SIZES.length] * (wide ? 1.1 : 1) * mix(0.8, 1, room);
+  const pairs = Array.from({ length: wide ? 0 : Math.max(0, count - 1) }, (_, i) => (free * step - CLEAR) / (AIR * (full(i) + full(i + 1))));
+  const less = limit(Math.min(1, ...pairs), LEAST);
   const planets = Array.from({ length: count }, (_, i) => {
-    const size = Math.round(SIZES[i % SIZES.length] * (wide ? 1.1 : count > 3 ? FOUR : 1) * mix(0.8, 1, room));
+    const size = Math.floor(full(i) * less);
     if (wide) {
       const x = width / 2 + (i - (count - 1) / 2) * Math.min(width / count, 400);
       const y = edge + free * (0.25 + 0.24 * i * between);
@@ -52,7 +57,8 @@ export function planOf(width: number, height: number, count: number, facts: numb
   function makeRoom() {
     if (wide) return Math.max(0, ...planets.map(({ info }, i) => info.y + (facts[i] ?? 0) + BELOW));
     const half = planets.map(({ size }, i) => Math.max(size * DISC, (facts[i] ?? 0) / 2));
-    const apart = (i: number) => half[i - 1] + GAP + half[i]; // from the middle of one to the middle of the next
+    // From the middle of one to the middle of the next: neither the facts nor the planets may touch
+    const apart = (i: number) => Math.max(((facts[i - 1] ?? 0) + (facts[i] ?? 0)) / 2 + GAP, AIR * (planets[i - 1].size + planets[i].size) + CLEAR);
     const set = (i: number, y: number) => (planets[i].y = planets[i].info.y = y);
     // From the last one up they make room below, then from the first one down again. The first stays clear of the star
     for (let i = count - 1; i >= 0; i--) set(i, Math.min(planets[i].y, i === count - 1 ? height - BELOW - half[i] : planets[i + 1].y - apart(i + 1)));
@@ -63,7 +69,7 @@ export function planOf(width: number, height: number, count: number, facts: numb
     return end();
   }
 
-  return { width, height, length, wide, edge, unit, radius, planets, middle, orbits, near: mix(74, 87, room), apart: Math.min(0.6 * width, 380) };
+  return { width, height, length, wide, edge, unit, radius, planets, middle, orbits, near: mix(74, 87, room), apart: Math.min(0.6 * width, width >= COMPUTER ? 440 : 380) };
 }
 export type Plan = ReturnType<typeof planOf>;
 
@@ -79,6 +85,7 @@ export function starIn({ width, edge, radius, unit }: Plan) {
 /** One planet up close: as large as fits between the star and its panel, which starts at top. FULL is the DISC of the planets that fill their picture most */
 const FULL = 0.42;
 export function closeUp({ width, near }: Plan, top: number) {
-  const size = Math.round(limit((top - near - 40) / (2 * FULL), 120, Math.min(width - 2, 400)));
+  const computer = width >= COMPUTER;
+  const size = Math.round(limit((top - near - (computer ? 12 : 40)) / (2 * FULL), 120, Math.min(width - 2, computer ? 530 : 400)));
   return { size, y: (near + top) / 2 + 6 };
 }

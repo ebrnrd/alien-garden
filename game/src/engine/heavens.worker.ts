@@ -1,12 +1,12 @@
-// Draws stars or planets away from the page, and keeps them moving. It runs twice, once for each (heavens.ts). All planets share one clock, so one looks the same in every size.
+// Draws stars or planets away from the page, and keeps them moving. It runs once for each, and once more for stills (heavens.ts). All planets share one clock, so one looks the same in every size.
 import { Planet, PlanetRules, Star, type Moving } from 'virtual:heavens';
-import type { HeavenJob, HeavenMessage } from './heavens.ts';
+import type { HeavenAnswer, HeavenJob, HeavenMessage } from './heavens.ts';
 
 const EVERY = 1000 / 14; // the small dots of the dither look calmer at a few pictures per second
 const STILL = 20; // the moment that is shown when less motion is wanted
 const KEPT = 16; // finished ones that are remembered: for coming back to the page, and those prepared for it
 
-const scope = self as unknown as { onmessage: (event: MessageEvent<HeavenMessage>) => void; postMessage(message: number): void };
+const scope = self as unknown as { onmessage: (event: MessageEvent<HeavenMessage>) => void; postMessage(message: HeavenAnswer, moved?: Transferable[]): void };
 interface Body {
   id: number;
   job: HeavenJob;
@@ -63,7 +63,7 @@ function work() {
   if (next) {
     next.view = make(next.job);
     draw({ ...next, covered: 0 }, time); // the first one whole, so there is something at the top when it comes into sight
-    scope.postMessage(next.id);
+    scope.postMessage({ id: next.id });
   }
   else if (early.length) make(early.shift()!).draw(time); // the first drawing takes the longest
   if (next || early.length || (!calm && !hidden && bodies.size)) timer = setTimeout(work, next || early.length ? 0 : Math.max(0, EVERY - (performance.now() - from)));
@@ -72,7 +72,15 @@ function work() {
 scope.onmessage = ({ data }) => {
   if (data.do === 'add') bodies.set(data.id, { id: data.id, job: data.job, canvas: data.canvas });
   else if (data.do === 'prepare') early = data.jobs;
-  else if (data.do === 'cover') {
+  else if (data.do === 'still') {
+    // Drawn once and given away. The view behind it is large, so it isn't kept
+    const { id, job } = data;
+    if (job.what !== 'star') return;
+    const view = Star.view({ ...job.look }, job.width, job.height, job.x, job.y, job.radius, job.unit);
+    view.draw(performance.now() / 1000);
+    const image = (view.canvas as unknown as OffscreenCanvas).transferToImageBitmap();
+    return scope.postMessage({ id, image }, [image]);
+  } else if (data.do === 'cover') {
     const body = bodies.get(data.id);
     if (body) body.covered = data.rows;
   } else if (data.do === 'remove') bodies.delete(data.id);

@@ -11,6 +11,7 @@
   import Message from '../components/Message.svelte';
   import Pencil from '../components/Pencil.svelte';
   import PlantCell from '../components/PlantCell.svelte';
+  import Level from '../components/Level.svelte';
   import PlanetPicture from '../components/PlanetPicture.svelte';
   import PlantRow from '../components/PlantRow.svelte';
   import ProgressBar from '../components/ProgressBar.svelte';
@@ -124,6 +125,10 @@
       {#each [0, 5, 12, 15] as value}
         <div class="stretch"><ProgressBar {value} max={15} label="Plants discovered" /></div>
       {/each}
+    </Example>
+
+    <Example name="Level" about="So many of the squares are filled. For a planet's difficulty." both>
+      {#each [1, 3, 5] as value}<Level name="Difficulty" {value} max={5} label="Difficulty {value} of 5" />{/each}
     </Example>
 
     <Example name="Slider" about="Follows the finger. The game hears about it once, when the finger lets go." both>

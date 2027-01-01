@@ -9,6 +9,7 @@
   import TopBar from '../../components/TopBar.svelte';
   import { desktop } from '../../design/desktop.ts';
   import { dissolve, isCalm, time } from '../../design/motion.ts';
+  import { steps } from '../../design/wheel.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
   import { planetJob, prepare } from '../../engine/heavens.ts';
   import { clock, game, save, takeSeed } from '../../game/game.svelte.ts';
@@ -16,6 +17,7 @@
   import { starOf } from '../../game/planets.ts';
   import FlyingSeed from '../FlyingSeed.svelte';
   import Countdown from './Countdown.svelte';
+  import { away, prepareFlight } from './flight.ts';
   import Journey from './Journey.svelte';
   import { closeUp, DISC, LOWER, planOf, starIn } from './plan.ts';
   import PlanetPanel from './PlanetPanel.svelte';
@@ -69,6 +71,8 @@
   $effect(() => {
     if (!journey) bright = true;
   });
+  /** The flight to or from a star draws it itself */
+  let flying = $state(false);
   const journey = $derived(scene === 'leave' || scene === 'travel' || scene === 'arrive');
 
   // ---- where everything stands
@@ -157,14 +161,27 @@
     if (document.activeElement === document.body) page.focus({ preventScroll: true });
   });
 
+  // With a mouse wheel too
+  const wheel = steps((by) => focus !== undefined && star.planets[focus + by] && (focus += by));
+
+  // The pictures for the departure are made a little before it
+  const SOON = 90_000;
+  const leaving = $derived(scene === 'map' && width > 0 && leavesAt() - clock.now < SOON);
+  $effect(() => {
+    if (leaving) prepareFlight(away(plan), star.look);
+  });
+  let sky: HTMLElement | undefined = $state();
+
   // ---- a seed flies from the planet into the player's hand
-  let flying: { x: number; y: number } | undefined = $state();
+  let seed: { x: number; y: number } | undefined = $state();
   function take() {
-    if (focus === undefined || flying || !takeSeed(focus)) return;
+    if (focus === undefined || seed || !takeSeed(focus)) return;
     if (isCalm()) return ontaken();
-    flying = { x: width / 2, y: close[focus].y };
+    seed = { x: width / 2, y: close[focus].y };
   }
 </script>
+
+{#snippet back()}<Button look="outline" icon="back" onclick={() => (focus = undefined)}>{say('system.back')}</Button>{/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
@@ -179,6 +196,7 @@
   onpointerup={swipe.release}
   onpointercancel={swipe.release}
   onclickcapture={swipe.click}
+  onwheel={wheel}
 >
   {#if width}
     <!-- Star over planets when they can be scrolled, planets over star when one comes close -->
@@ -204,7 +222,7 @@
         {#each star.planets as planet, i (planet.name)}
           {const { x, y, scale } = $derived(placeOf(i))}
           {const { size } = $derived(plan.planets[i])}
-          <div class={['planet', { gliding: !swipe.dragging && settled, foremost: i === foremost }]} style:width="{size}px" style:height="{size}px" style:transform="translate({x - size / 2}px, {y - size / 2}px) scale({scale})">
+          <div class={['planet', { gliding: !swipe.dragging && settled, foremost: i === foremost }]} style:width="{size}px" style:height="{size}px" style:transform="translate({x - size / 2}px, {y - size / 2}px) scale({scale})" out:dissolve|global>
             <PlanetPicture star={shown} planet={i} kind={planet.kind} {size} onready={() => ready++} />
             {#if fine === i && focus !== undefined}<div class="fine" out:dissolve={{ time: 'quick' }}><PlanetPicture star={shown} planet={i} kind={planet.kind} size={close[i].size} /></div>{/if}
           </div>
@@ -230,13 +248,15 @@
       {/if}
     </div>
     <!-- During the short moments of the journey it already waits underneath -->
-    {#if scene !== 'travel'}<div class="star" style:left="{(width - starPicture.width) / 2}px" style:transform="translateY({starPlace}px)">
+    {#if scene !== 'travel'}<div class={['star', { flying: flying || scene === 'arrive' }]} bind:this={sky} style:left="{(width - starPicture.width) / 2}px" style:transform="translateY({starPlace}px)">
       <StarPicture look={starOf(edgeOf).look} {...starPicture} covered={-starPlace} />
     </div>{/if}
     {#if scene === 'map'}
       {#if focus !== undefined}
         {const here = $derived(close[focus])}
         {const disc = $derived(here.size * DISC)}
+        <!-- The star leads back to all planets, like the button -->
+        <button type="button" class="hit" tabindex="-1" aria-hidden="true" style:left="0" style:top="0" style:width="100%" style:height="{plan.near}px" onclick={() => (focus = undefined)}></button>
         {#each [-1, 1] as by}
           {#if star.planets[focus + by]}
             <button type="button" class="hit" aria-label={star.planets[focus + by].name} style:left="{by < 0 ? 0 : width / 2 + disc}px" style:top="{here.y - disc}px" style:width="{width / 2 - disc}px" style:height="{2 * disc}px" onclick={() => (focus! += by)}></button>
@@ -252,16 +272,17 @@
           bind:clientHeight={panels[i]}
           style:transform="translateX(calc(-50% + {(focus === undefined ? 0 : i - at) * width}px))"
         >
+          {#if desktop.current}<div class="beside">{@render back()}</div>{/if}
           <PlanetPanel star={shown} index={i} ontake={take} onchoose={() => onplants(i)} />
         </div>
       {/each}
-      {#if focus !== undefined}
-        <div class={['back', { beside: desktop.current, sliding }]} style:top={desktop.current ? `${height - (panels[focus] ?? 0)}px` : undefined} in:dissolve out:dissolve={{ time: 'quick' }}><Button look="outline" icon="back" onclick={() => (focus = undefined)}>{say('system.back')}</Button></div>
+      {#if focus !== undefined && !desktop.current}
+        <div class="back" in:dissolve out:dissolve={{ time: 'quick' }}>{@render back()}</div>
       {/if}
     {:else if scene === 'welcome'}
       <div class="welcome" style:top="{plan.edge + LOWER}px" in:dissolve out:dissolve={{ time: 'quick' }}><Welcome star={shown} onenter={see} /></div>
     {:else}
-      <Journey from={shown} moment={scene} {plan} onend={ended} bind:bright />
+      <Journey from={shown} moment={scene} {plan} {sky} onend={ended} bind:bright bind:flying />
     {/if}
   {/if}
 
@@ -277,8 +298,8 @@
       </div>
     {/if}
   </div>
-  {#if flying}
-    <FlyingSeed from={flying} onend={() => ((flying = undefined), ontaken())} />
+  {#if seed}
+    <FlyingSeed from={seed} onend={() => ((seed = undefined), ontaken())} />
   {/if}
 </div>
 
@@ -391,13 +412,14 @@
     left: var(--space-8);
     top: calc(var(--top-bar) + var(--space-16));
   }
-  /* On a computer it stands at the left of the planet's name */
-  .back.beside {
-    left: auto;
-    right: calc(50% + var(--tray) / 2 + var(--space-8));
+  /* On a computer each planet's panel has its own, at the left of the name, and takes it along */
+  .beside {
+    position: absolute;
+    right: calc(100% + var(--space-8));
+    top: 0;
   }
-  .back.sliding {
-    transition: top calc(2 * var(--time-move)) var(--pace-glide);
+  .star.flying {
+    opacity: 0;
   }
   .welcome {
     left: 50%;

@@ -167,27 +167,33 @@ In `game/src/app/system/`.
 | PlanetPanel | Below a planet up close: the summary and the two ways to get a seed |
 | Welcome | The facts about a new star, before its system is seen |
 | Journey | The hour between two stars, with the two short moments around it |
+| flight.ts | A star coming closer or going away: drawn in several sizes that dissolve into each other, so none is ever a small picture made large |
+| space.ts | The stars the ship flies through, also as lines during the jump |
 | Countdown | The time until departure or arrival |
 
 **Scenes.** Map, planet up close, travelling, welcome. Drawn in Figma: the map and the planet up close. The rest is **suggested**, in the same look, and behaves as in the wireframe.
 
 **Planets and stars.** They come from the generator in `prototype/planet-style`: a planet's look follows its climate and labels, a star's colour its kind. Star 3 is the star from the drawing. Which look belongs to which planet is **suggested**.
 
-**Buttons say why.** If there is no seed to get, the button says so instead: all discovered, three seeds in hand, or none left to take.
+**Buttons say why.** If there is no seed to get, the button says so instead: all discovered, three seeds in hand, or none left to take. The one for known plants says "None discovered yet" (user, 2027-01-01; the words are **suggested**).
+
+**Difficulty** is five small squares, as many filled as the level, in a row of its own before the labels (user, 2027-01-01).
+
+**Back to all planets:** the button, or a tap on the star (user, 2027-01-01). On a computer each planet's facts have their own button, which moves along with them.
 
 **Made in advance** (user). The star and its planets are drawn in the background soon after the game opens, for exactly the size they will have, and the finer pictures of planets up close once the map is there (`prepare` in `engine/heavens.ts`). The next star is prepared during the journey.
 
-**Fitting the screen.** On a low screen all moves closer together. Between one planet with its facts and the next there are always at least 24 px; if they don't fit, the planets can be scrolled and pass behind the star. Two planets stand closer together, around the middle (user, 2026-12-30). From 720 px on, the planets stand side by side with their facts below (**suggested**).
+**Fitting the screen.** On a low screen all moves closer together. Between one planet with its facts and the next there are always at least 24 px; if they don't fit, the planets can be scrolled and pass behind the star. Two planets stand closer together, around the middle (user, 2026-12-30). On a phone planets never touch: they get up to 15 % smaller, and if that isn't enough the page scrolls (user, 2027-01-01). On a computer a planet up close is up to 30 % larger than before, where the window is high enough (user, 2027-01-01). From 720 px on, the planets stand side by side with their facts below (**suggested**).
 
 | Moment | Motion (all **suggested**) |
 |---|---|
 | Always | Planets turn and stars glow, slowly, about 14 pictures per second. The dashed orbits turn slowly too (user), the outer ones slower (**suggested**) |
 | Tapping a planet | It grows and comes to the middle, the star moves up, the others go to the edges |
-| Next planet | Planets and their facts follow the finger, then glide |
+| Next planet | Planets and their facts follow the finger, then glide. A mouse wheel or trackpad goes on by one planet at a time (user) |
 | Getting a seed | It flies from the planet into the seed button. Whoever came from an empty case then returns there, with the seed ready |
-| Departure, if somebody watches | The star shrinks into the distance (2.4 s) |
-| Travelling | The old star gets smaller and the new one larger during the whole hour |
-| Arrival, if somebody watches | The stars around stretch into lines, a moment of darkness, and the new star is there, shaking for a moment |
+| Departure, if somebody watches | The star shrinks into the distance (2.6 s), each size dissolving into the next (user) |
+| Travelling | The ship flies through an endless field of stars that come towards it and pass by (user). The next star is at the top, the words in the middle, the old star at the bottom (user, to be tried). The old one gets smaller and the new one larger during the whole hour |
+| Arrival, if somebody watches | The ship gets faster, the new star comes to the middle and the stars stretch into lines from there (user). Then it rises to its place, without darkness or shaking |
 | Entering the system | The star moves up, the planets appear dot by dot |
 
 With less motion, planets and stars stand still and the two short moments are left out.

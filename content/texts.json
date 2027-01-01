@@ -472,7 +472,11 @@
     ]
   },
   "system.difficulty": {
-    "where": "On a planet from close by",
+    "where": "On a planet from close by, before five small squares",
+    "text": "Difficulty"
+  },
+  "system.difficultyOf": {
+    "where": "Not seen, only read aloud by screen readers: the five small squares",
     "text": "Difficulty {level} of 5",
     "with": [
       "level"
@@ -489,6 +493,10 @@
   "system.allFound": {
     "where": "Instead of the button",
     "text": "All discovered"
+  },
+  "system.noneFound": {
+    "where": "Instead of the button for a seed of a known plant",
+    "text": "None discovered yet"
   },
   "system.noneLeft": {
     "where": "Instead of the button: others have all that are left",
