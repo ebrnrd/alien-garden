@@ -77,15 +77,16 @@
   let title = $state(0);
   let titleWidth = $state(0);
   let words = $state(0);
+  let opened = $state(0);
   /** Name and words beside the plant instead of the words under the ground */
   const wide = $derived(width >= WIDE && width > tallest.height);
   const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
   const NEAR = 24; // between the name and the words under it
-  const both = $derived(title + NEAR + words);
+  const both = $derived(title + NEAR + opened);
   /** On a very low page the form would stand in the soil: then the page is made higher and scrolls */
-  const high = $derived(Math.max(tallest.height, wide ? Math.ceil((both + 2 * NEAR) / LAND) : 0));
+  const high = $derived(Math.max(tallest.height, wide ? Math.ceil((both + 2 * NEAR + Math.max(0, words - opened)) / LAND) : 0));
   const ground = $derived(Math.round(high * LAND));
-  /** On a computer the name and the words stand together in the middle of the sky */
+  /** On a computer the name and the opened form stand together in the middle of the sky. With only the two buttons the name is already there, so it never moves */
   const top = $derived(Math.round((ground - both) / 2));
   /** Where the plant stands: at the right of a computer, beside the words */
   const middle = $derived(wide ? 0.73 : 0.5);
@@ -105,6 +106,15 @@
   const black = $derived(Math.floor(Math.min(high - below, picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : ground + EDGE)) - 1);
 </script>
 
+{#snippet emailForm(wrong?: string)}
+  <h2>{say('signIn.title')}</h2>
+  <form novalidate onsubmit={send}>
+    <TextField label={say('signIn.email')} type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" hint={say('signIn.emailHint')} problem={wrong} bind:value={email} oninput={() => (problem = undefined)} />
+    <Button type="submit" size="large" wide>{say('signIn.send')}</Button>
+  </form>
+  <div class="other"><Button look="text" onclick={() => show('start')}>{say('signIn.back')}</Button></div>
+{/snippet}
+
 <div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="stage" style:height="{high}px">
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
@@ -123,12 +133,7 @@
             <Button size="large" wide onclick={() => show('email')}>{say('signIn.enter')}</Button>
             <Button look="text" size="medium" wide onclick={onvisit}>{say('signIn.visit')}</Button>
           {:else if step === 'email'}
-            <h2>{say('signIn.title')}</h2>
-            <form novalidate onsubmit={send}>
-              <TextField label={say('signIn.email')} type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" hint={say('signIn.emailHint')} {problem} bind:value={email} oninput={() => (problem = undefined)} />
-              <Button type="submit" size="large" wide>{say('signIn.send')}</Button>
-            </form>
-            <div class="other"><Button look="text" onclick={() => show('start')}>{say('signIn.back')}</Button></div>
+            {@render emailForm(problem)}
           {:else if step === 'sent'}
             <h2 tabindex="-1">{say('signIn.check')}</h2>
             <p class="sent">{say('signIn.sentTo')} <strong>{email.trim()}</strong></p>
@@ -149,6 +154,8 @@
       {#if !wide}<p class="test">{say('signIn.test')}</p>{/if}
       </div>
     </div>
+    <!-- Never seen: how high the form is once it is open -->
+    {#if wide}<div class="step measure" bind:clientHeight={opened} style:width="{titleWidth}px" aria-hidden="true" inert>{@render emailForm()}</div>{/if}
     {#if wide}<p class="test on-black">{say('signIn.test')}</p>{/if}
   </div>
 </div>
@@ -203,6 +210,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-16);
+  }
+  .measure {
+    position: absolute;
+    visibility: hidden;
   }
   form {
     display: flex;
