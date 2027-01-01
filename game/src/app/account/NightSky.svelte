@@ -1,13 +1,12 @@
-<!-- The night sky behind the title, turning slowly around one point as in a film of a whole night: every star draws a short arc behind it, in single dots that thin out.
-     x, y: that point, in parts of the box. Takes the colour of its surface, held back so that it stays behind everything. Fills its box. Stands still for whoever wants less motion. -->
+<!-- A starry sky behind the title, turning slowly around one point as in a film of a whole night. Every star is a dot or a few, in the colour of the text.
+     x, y: that point, in parts of the box. It may lie outside. Fills its box. Stands still for whoever wants less motion. -->
 <script lang="ts">
-  import { isCalm, ORDER } from '../../design/motion.ts';
+  import { isCalm } from '../../design/motion.ts';
 
   let { x, y }: { x: number; y: number } = $props();
-  const ROOM = 3400; // dots of sky for each star
+  const ROOM = 2600; // dots of sky for each star
   const TURN = (1.1 * Math.PI) / 180; // in a second
-  const TRAIL = (13 * Math.PI) / 180; // the longest arc
-  const EACH = 1000 / 15; // milliseconds between two pictures. It turns slowly, and the plant needs the time more
+  const EACH = 1000 / 30; // milliseconds between two pictures
 
   let canvas: HTMLCanvasElement;
   let width = $state(0);
@@ -19,36 +18,26 @@
     const [W, H] = [Math.round(width / size), Math.round(height / size)];
     [canvas.width, canvas.height] = [W, H];
     const context = canvas.getContext('2d')!;
+    context.fillStyle = getComputedStyle(canvas).color;
     const [cx, cy] = [x * W, y * H];
     const far = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
     // Evenly over the whole circle that passes through the picture
-    const stars = Array.from({ length: Math.round((Math.PI * far * far) / ROOM) }, () => ({
-      away: far * Math.sqrt(Math.random()),
-      at: 2 * Math.PI * Math.random(),
-      bright: 0.25 + 0.6 * Math.random() ** 3,
-      large: Math.random() < 0.07,
-    }));
-    context.fillStyle = getComputedStyle(canvas).color;
-    context.fillRect(0, 0, 1, 1);
-    const [colour] = new Uint32Array(context.getImageData(0, 0, 1, 1).data.buffer);
-    const image = context.createImageData(W, H);
-    const dots = new Uint32Array(image.data.buffer);
-    const put = (u: number, v: number) => {
-      if (u >= 0 && v >= 0 && u < W && v < H) dots[v * W + u] = colour;
-    };
+    const stars = Array.from({ length: Math.round((Math.PI * far * far) / ROOM) }, () => {
+      const luck = Math.random();
+      return { away: far * Math.sqrt(Math.random()), at: 2 * Math.PI * Math.random(), dots: luck < 0.45 ? 1 : luck < 0.84 ? 2 : luck < 0.96 ? 3 : 4 };
+    });
     function draw(turned: number) {
-      dots.fill(0);
-      for (const { away, at, bright, large } of stars) {
-        const head = at + turned;
-        const steps = Math.max(1, Math.round(away * TRAIL));
-        for (let i = 0; i < steps; i++) {
-          const angle = head - i / Math.max(1, away);
-          const [u, v] = [Math.round(cx + away * Math.cos(angle)), Math.round(cy + away * Math.sin(angle))];
-          if (!i || bright * (1 - i / steps) * 16 > ORDER[(v & 3) * 4 + (u & 3)] + 0.5) put(u, v);
-          if (!i && large) [[1, 0], [0, 1], [1, 1]].forEach(([du, dv]) => put(u + du, v + dv));
+      context.clearRect(0, 0, W, H);
+      for (const { away, at, dots } of stars) {
+        const [u, v] = [Math.round(cx + away * Math.cos(at + turned)), Math.round(cy + away * Math.sin(at + turned))];
+        if (u < -4 || v < -4 || u > W || v > H) continue;
+        // The larger ones are round: without their corners
+        if (dots < 3) context.fillRect(u, v, dots, dots);
+        else {
+          context.fillRect(u, v + 1, dots, dots - 2);
+          context.fillRect(u + 1, v, dots - 2, dots);
         }
       }
-      context.putImageData(image, 0, 0);
     }
     draw(0);
     if (isCalm()) return;
@@ -77,7 +66,6 @@
     display: block;
     width: 100%;
     height: 100%;
-    color: var(--quiet);
     image-rendering: pixelated;
   }
 </style>

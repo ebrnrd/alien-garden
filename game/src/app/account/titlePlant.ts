@@ -1,7 +1,7 @@
 // The plant on the title screen: another one each time the page is opened, out of everything that was discovered.
-// It has to be big and have leaves. Most of them are in flower, as plants are. Never with fruit: it is shown at the moment before that begins.
+// It has to be big and have leaves, but not cover the game's name. Most of them are in flower, as plants are. Never with fruit: it is shown at the moment before that begins.
 // Looking at a plant takes a moment, so what was found is remembered in this browser, and the next visit finds one at once.
-import type { Made } from 'virtual:engine';
+import { GROUND, type Made } from 'virtual:engine';
 import type { PlantLife } from '../../engine/pictures.ts';
 
 /** The fruit only begins on the last of these days */
@@ -14,6 +14,8 @@ export interface Size {
   right: number;
   top: number;
   filled: number;
+  /** The part of that in its upper third, which stands before the game's name */
+  crown: number;
   leaves: number;
   glows: boolean;
   stems: number;
@@ -24,15 +26,18 @@ export interface Candidate {
 }
 export type Chosen = Candidate & { size: Size };
 
-const LOW = 54; // its top has to be above this row: at least 90 plant pixels high, of the 144 there are
-const THIN = 2400; // plant pixels it has to fill
+const LOW = 64; // its top has to be above this row: at least 80 plant pixels high, of the 144 there are. On the page all of them are equally high
+const THIN = 1100; // plant pixels it has to fill
 const FEW = 8; // leaves
 const ENOUGH = 5; // so many to choose from, or the best of the others join in
 const MANY = 400; // stems: with more it can't follow the hand quickly
-const suits = ({ top, filled, leaves, glows, stems }: Size) => top <= LOW && filled >= THIN && leaves >= FEW && !glows && stems <= MANY;
-const worth = ({ top, filled, leaves, glows }: Size) => (glows || leaves < 3 ? 0 : (144 - top) * Math.sqrt(filled));
+const DENSE = 0.15; // how much of the name it may cover, or nobody could read it
+/** It is always drawn about as high as the page is wide, so its height says how large the name behind it is */
+const covers = ({ top, crown }: Size) => crown / ((GROUND - top) ** 2 / 3);
+const suits = (size: Size) => size.top <= LOW && size.filled >= THIN && size.leaves >= FEW && !size.glows && size.stems <= MANY && covers(size) <= DENSE;
+const worth = (size: Size) => (size.glows || size.leaves < 3 ? 0 : ((GROUND - size.top) * Math.sqrt(size.filled)) / Math.max(DENSE, covers(size)));
 
-const SAVE = 'cosmic-garden-title-plants';
+const SAVE = 'cosmic-garden-title-sizes';
 /** The same plant as before? Its stars may be others in a new game */
 const nameOf = ({ key, art }: Candidate) => `${key}/${typeof art === 'object' ? art.seed : art}`;
 function read(): Record<string, Size> {

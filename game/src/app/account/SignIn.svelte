@@ -6,7 +6,7 @@
   import Button from '../../components/Button.svelte';
   import TextField from '../../components/TextField.svelte';
   import { dissolve, ORDER } from '../../design/motion.ts';
-  import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
+  import { CASE_HEIGHT, CASE_WIDTH, reach } from '../../engine/pictures.ts';
   import { account, enter, isEmail, LONGEST, openLink, problemWith, sendLink, SHORTEST } from '../../game/account.svelte.ts';
   import { plantsOf, type Look } from '../../game/catalogue.svelte.ts';
   import { starHere } from '../../game/journey.ts';
@@ -78,8 +78,8 @@
   /** Words beside the plant instead of under the ground */
   const wide = $derived(width >= WIDE && width > high);
   const ground = $derived(Math.round(high * (wide ? 0.82 : 0.56)));
-  /** The point the sky turns around is behind the plant */
-  const middle = $derived(wide ? 0.27 : 0.5);
+  /** Where the plant stands: at the right of a computer, beside the words */
+  const middle = $derived(wide ? 0.73 : 0.5);
   let title = $state(0);
   /** How wide its case is. The plant reaches the second line of the title, unless it is so wide that it would leave the page */
   const picture = $derived.by(() => {
@@ -92,16 +92,22 @@
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
   const from = $derived(Math.round(middle * width - picture / 2));
   const side = $derived(Math.max(0, from, width - from - picture));
+  /** So many dots can still follow the hand quickly. A larger plant gets dots twice as large */
+  const MOST = 800_000;
+  const coarse = $derived.by(() => {
+    const { all, px } = reach(picture);
+    return all * CASE_HEIGHT * px > MOST;
+  });
 </script>
 
-<div class={['page', 'on-black', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
+<div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="stage" style:height="{high}px">
-    <div class="sky" style:height="{ground}px"><NightSky x={middle} y={0.62} /></div>
+    {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     <h1 bind:clientHeight={title}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if look && picture}
-      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy /></div>
+      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} {coarse} handy /></div>
     {/if}
-    <div class="below" style:height={wide ? `${ground}px` : undefined}>
+    <div class={['below', { 'on-black': !wide }]} style:top={wide ? `${title}px` : undefined}>
       {#if !wide}<div class="edge" style:height="{EDGE}px" style:background-image={edge}></div>{/if}
       <div class="form" bind:this={form}>
       {#key step}
@@ -169,9 +175,6 @@
     inset: auto 0 0;
     padding: var(--space-16) var(--space-16) var(--space-12);
   }
-  .page:not(.wide) .below {
-    background: var(--paper);
-  }
   .edge {
     position: absolute;
     inset: auto 0 100%;
@@ -219,16 +222,14 @@
   .wide h1 {
     font: var(--text-title-half);
   }
-  /* In the sky beside the plant. Only the form itself takes the mouse, the rest is the plant's */
+  /* In the sky under the name. Only the form itself takes the mouse, the rest is the plant's */
   .wide .below {
-    inset: 0 0 auto 50%;
-    display: grid;
-    align-content: center;
-    padding: var(--space-24);
+    inset: 0 auto auto;
+    padding: var(--space-24) var(--space-16);
     pointer-events: none;
   }
   .wide .form {
-    width: 100%;
+    width: min(var(--tray), 40cqw);
     pointer-events: auto;
   }
 </style>

@@ -2,6 +2,7 @@
      First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
      day: shows it at that moment of its life instead of at the end.
      handy: comes alive at once, and a finger touches it right away, without holding first. Where nothing has to scroll.
+     coarse: drawn with dots twice as large, for a plant so big that it would move slowly otherwise.
      zoomable: a double tap or two fingers look closer (closer.svelte.ts).
      corner: something in the bottom right corner, such as whose plant it is. It goes while the plant is looked at from closer.
      bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
@@ -31,6 +32,7 @@
     resting?: boolean;
     bare?: boolean;
     handy?: boolean;
+    coarse?: boolean;
     zoomable?: boolean;
     /** How high the plant is seen when it is zoomed. More than its own height: there is sky above it */
     high?: number;
@@ -38,11 +40,11 @@
     /** It is alive now */
     onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, handy = false, zoomable = false, high, corner, onready }: Props = $props();
+  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, handy = false, coarse = false, zoomable = false, high, corner, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
-  const { size, across, px, before: room, all, more: fill } = $derived(reach(width));
+  const { size, across, px, before: room, all, more: fill } = $derived(reach(width, coarse));
   const repeat = LeafRender.SCREENS.dither.n; // whole repeats of the dither, so it goes on without a seam
   const beside = $derived(fill(side, repeat));
   const rows = $derived(Math.round(CASE_HEIGHT * px));

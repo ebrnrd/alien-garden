@@ -17,6 +17,8 @@ scope.onmessage = ({ data: { key, art } }) => {
     filled++;
     [left, right, top] = [Math.min(left, x), Math.max(right, x + 1), Math.min(top, Math.floor(i / CW))];
   }
+  let crown = 0;
+  for (let i = top * CW; i < Math.round(top + (GROUND - top) / 3) * CW; i++) if (data[4 * i + 3]) crown++;
   // The light of a glowing flower would be cut off at the sides of its picture
-  scope.postMessage({ left, right, top, filled, leaves: shape.plan.leaves.length, glows: !!shape.glow, stems: shape.segs.length });
+  scope.postMessage({ left, right, top, filled, crown, leaves: shape.plan.leaves.length, glows: !!shape.glow, stems: shape.segs.length });
 };

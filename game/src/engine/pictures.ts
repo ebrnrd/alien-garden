@@ -52,10 +52,10 @@ export interface SoilJob {
   at: number;
 }
 
-/** One dot has to stay visible: it is about one CSS pixel, but always a whole number of screen pixels */
-export function dots(width: number) {
+/** One dot has to stay visible: it is about one CSS pixel, but always a whole number of screen pixels. coarse: twice as large, so there are only a quarter as many to draw */
+export function dots(width: number, coarse = false) {
   const perPixel = window.devicePixelRatio || 1;
-  const size = Math.max(1, Math.round(perPixel)) / perPixel;
+  const size = ((coarse ? 2 : 1) * Math.max(1, Math.round(perPixel))) / perPixel;
   return { size, across: Math.max(16, Math.round(width / size)) };
 }
 
@@ -64,8 +64,8 @@ export const room = (across: number) => Math.round((ROOM * across) / CASE_WIDTH)
 
 /** The whole canvas of a plant whose case is that wide: how many dots it has, how many of them come before the case, and where that is in pixels.
     more(side): how many dots of soil it still needs on each side to fill side pixels beside the case. Whole repeats of the dither, so it goes on without a seam */
-export function reach(width: number) {
-  const { size, across } = dots(width);
+export function reach(width: number, coarse = false) {
+  const { size, across } = dots(width, coarse);
   const px = across / CASE_WIDTH;
   const before = room(across);
   const all = Math.round(CW * px);
