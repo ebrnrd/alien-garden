@@ -906,6 +906,10 @@ On the same leaf sheet (`prototype/shared/leaf-color.js`). Every plant rolls one
 - **Main hue:** green is the most common (about 44% of plants have some green), every other hue can appear. A few plants ignore the usual hues completely.
 - **Strength:** calm (64%), medium (26%) or vivid (10%). Vivid leaves are a rare find.
 - **Always far enough apart:** a pair whose colours are too close in brightness is pushed apart, so patterns, veins and shading always show.
+- **Softer on light leaves and stems** (user, 2027-01-01): where the light colour covers most, a near-black one made the details look cluttered. There the dark colour is at most 0.4 darker in brightness (0 to 1). A darker one is lifted and gets a little colour so that it doesn't turn grey. About 40% of light leaf pairs change, mostly the near-black ones.
+  - Mainly dark leaves and stems keep their near-black. Fleshy leaves count as light, as most of their surface is. Wood never needs it: its two colours are always close.
+  - It only changes how a plant is drawn (`LeafColor.soften`, used by `PlantView.create`). The odds stay the same, and flowers, roots and recipe rules still count from the colours as rolled.
+  - Compared on `prototype/contrast`.
 - Which of the two covers most of the leaf is the separate dark leaf or light leaf roll.
 - All leaves of a plant use the same pair; the coat makes single leaves darker or lighter.
 

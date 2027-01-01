@@ -18,10 +18,17 @@ const PlantView = (() => {
     const p = build(gen.P, seed); p.gen = gen; p.numb = numb; p.lg = lg; p.look = SR.roll(LS.keyed(numb + 7), gen.P.kind, lg.c, lg.s.ground); if (typeof Rhythm !== 'undefined') p.beat = Rhythm.roll(p, opts.rhythm); if (typeof RootPlan !== 'undefined') p.roots = RootPlan.roll(p, opts.roots); return p;
   }
 
+  // The colours a plant is drawn with. The leaves and each kind of stem are softened apart: they can share a pair and use it the other way round.
+  // Only here, for drawing: rules about colours, and the flowers and roots that follow them, count from the pair as it was rolled. Fleshy leaves are mostly light on both grounds.
+  function soften(p) {
+    const { lg, look } = p; if (lg && (lg.s.ground === 'light' || lg.flesh)) p.lg = { ...lg, c: LeafColor.soften(lg.c) }; if (!look) return;
+    p.look = { ...look }; for (const k of ['woody', 'herbaceous', 'fleshy']) if (look[k] && look[k].ground === 'light') p.look[k] = { ...look[k], c: LeafColor.soften(look[k].c) };
+  }
+
   const images = new Map(), image = (w, h) => { const k = w + 'x' + h; if (!images.has(k)) { const im = new ImageData(w, h); images.set(k, { im, px: new Uint32Array(im.data.buffer) }); } return images.get(k); };
   // q: the leaf plan (LeafPlan.plan). opts: { px: screen pixels in a plant pixel, rows: height in plant pixels, t: growth 0..1, care: a diary (Care), life: its strength (Life), tol: other tolerances than its own }
   function create(canvas, p, q, opts = {}) {
-    const own = Object.create(p), zero = n => new Float32Array(n), PX = opts.px || 3; own.state = { th: zero(p.segs.length), om: zero(p.segs.length), lth: zero(p.leaves.length), lom: zero(p.leaves.length), prevAbs: null }; own.leafPos = null; own.stemMem = null; if (opts.care) { own.segs0 = p.segs; own.segs = p.segs.map(s => ({ ...s })); own.care = Care.bind(own, q, p, opts.care, opts.tol || p.gen?.tol); if (opts.life) Life.bind(own, q, opts.life); }
+    const own = Object.create(p), zero = n => new Float32Array(n), PX = opts.px || 3; soften(own); own.state = { th: zero(p.segs.length), om: zero(p.segs.length), lth: zero(p.leaves.length), lom: zero(p.leaves.length), prevAbs: null }; own.leafPos = null; own.stemMem = null; if (opts.care) { own.segs0 = p.segs; own.segs = p.segs.map(s => ({ ...s })); own.care = Care.bind(own, q, p, opts.care, opts.tol || p.gen?.tol); if (opts.life) Life.bind(own, q, opts.life); }
     const W = canvas.width = Math.round(CW * PX), H = canvas.height = Math.round((opts.rows || 160) * PX), C = { canvas, p: own, PX, W, H, SOIL: Math.round(GROUND * PX), base: p, t: opts.t ?? 1, leaves: true, nodes: false, loose: 1, x: canvas.getContext('2d') };
     const made = new Map(), list = [...q.leaves].sort((a, b) => a.front - b.front).map(l => ({ ...l }));      // leaves almost alike share one map
     for (const l of list) {
