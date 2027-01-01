@@ -1,9 +1,8 @@
 // A life that is over, or the life so far: how a plant looked at any moment. Used by the page and by the worker that makes the pictures (painter.js), so nothing here touches the page.
 // rec: { care, days: [{ c, m }], len, end, full }, as kept by grow.js. care: its diary of care (Case.pack). m: how it was when that day ended: { t, f, s, g signs, l what it lost }
 //      Without care the life is invented from c, how well each day went (0..1): the example history and the plants of the other players, who only have a result.
-//   open(rec, p): → { care, at(x) }, x in days;  mark(q): m;  player(canvas, p, rec, px, glass, over): a plant to look at at any moment → { v, show(x) }
+//   open(rec, p): → { care, at(x) }, x in days;  mark(q): m;  player(canvas, p, rec, px, glass): a plant to look at at any moment → { v, show(x) }
 //   glass: the soil itself is see-through, only the plant with its roots is drawn. The soil is a picture of its own behind it, so it can go on past the plant, or lie under many:
-//   over: the soil lies in front of the stems and roots, so nothing of them is seen below its surface
 //   ground(canvas, parts, W, H, px, seed, at): that soil, W dots wide; at: how many dots of it come before, so the next piece goes on where the last one ended. parts: { surface, from }: under a plant whose left edge is at from (dots), the soil has the shape that plant needs
 const Past = (() => {
   const FRUIT = .2, AT = 2 / 7, EDGE = .35, hash = s => (h32('past:' + s) % 9973) / 9973, lerp = (a, b, k) => a + (b - a) * k, short = x => Math.round(x * 1000) / 1000;
@@ -30,7 +29,7 @@ const Past = (() => {
     } };
   }
   const GLASS = 0xff030201, open_ = Ground.open; Ground.open = (d, g) => { open_(d, g); if (g.glass) for (let o = g.first * g.W; o < d.length; o++) if (d[o] === GLASS) d[o] = 0; }; // a colour no plant has
-  function settle(v, glass, over) { const s = Ground.shape(v.base), g = Ground.make(v.W, v.H, v.PX, { ground: GROUND, surface: s, dim: Ground.dim, wet: .5 }); for (let o = 0; o < g.back.length; o++) if (g.back[o]) { if (glass) g.back[o] = GLASS; if (over) g.veil[o] = 1; } g.glass = glass; Object.assign(v, { surface: s, ground: g, groundKey: Ground.dim + ':0.5', groundOf: v.p.roots }); } // as PlantView would keep it
+  function clear(v) { const s = Ground.shape(v.base), g = Ground.make(v.W, v.H, v.PX, { ground: GROUND, surface: s, dim: Ground.dim, wet: .5 }); for (let o = 0; o < g.back.length; o++) if (g.back[o]) g.back[o] = GLASS; g.glass = true; Object.assign(v, { surface: s, ground: g, groundKey: Ground.dim + ':0.5', groundOf: v.p.roots }); } // as PlantView would keep it
   function ground(canvas, parts, W, H, px, seed, at = 0, wet = .5) {
     const rise = new Float32Array(Math.ceil(W / px) + 3), many = parts.length > 1, [full, none] = many ? [30, 51] : [CW / 2, CW / 2 + 12], wild = i => Ground.wild(i + at / px, seed);
     for (let i = 0; i < rise.length; i++) {
@@ -41,9 +40,9 @@ const Past = (() => {
   }
   // the soil of one plant, going on for side dots to the left and right
   const around = (canvas, v, side) => ground(canvas, [{ surface: v.surface, from: side }], v.W + 2 * side, v.H, v.PX, v.surface.seed, 0, v.wet_);
-  function player(canvas, p, rec, px, glass, over) {
+  function player(canvas, p, rec, px, glass) {
     const o = open(rec, p), q = { t: 0, f: 0, care: o.care, life: Life.make(), signs: {} }, v = Kinds.draw(canvas, p, q, px), life = v.p.life.life; v.clear = true; v.wet = .5;
-    if (glass || over) settle(v, glass, over);
+    if (glass) clear(v);
     return { v, len: o.len, show(x) {
       const m = o.at(x), l = m.lost || { low: {}, cap: {}, fallen: [] }; Object.assign(life, { dead: m.dead, low: { ...l.low }, cap: { ...l.cap }, fallen: new Set(l.fallen), s: m.low }); v.t = m.t; v.fruit = m.f;
       // the leaves it had lost by then, also when it recovered since
@@ -54,7 +53,7 @@ const Past = (() => {
   // a finished picture; job: { key, art, v, rec, x, px, side }: one plant, with side: over soil that goes on to both sides, side 'none': without soil; or { soil: [{ key, art, v, from }], W, H, px }: only the soil under many plants
   function picture(canvas, job) {
     if (job.soil) return ground(canvas, job.soil.map(s => ({ from: s.from, surface: Ground.shape(Kinds.sibling(s.key, s.art, s.v)) })), job.W, job.H, job.px, 7, job.at);
-    const wide = job.side > 0, c = wide ? new OffscreenCanvas(1, 1) : canvas, q = player(c, Kinds.sibling(job.key, job.art, job.v), job.rec, job.px, job.side !== undefined, job.over); q.v.signs.S.still = true; q.show(job.x ?? q.len); PlantView.awake.delete(q.v);
+    const wide = job.side > 0, c = wide ? new OffscreenCanvas(1, 1) : canvas, q = player(c, Kinds.sibling(job.key, job.art, job.v), job.rec, job.px, job.side !== undefined); q.v.signs.S.still = true; q.show(job.x ?? q.len); PlantView.awake.delete(q.v);
     if (wide) { around(canvas, q.v, job.side); canvas.getContext('2d').drawImage(c, job.side, 0); }
   }
   return { mark, open, player, around, picture };

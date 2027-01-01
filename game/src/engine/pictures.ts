@@ -40,8 +40,6 @@ export interface PictureJob {
   x?: number;
   /** So many dots of soil go on to each side. none: no soil at all, only the plant with its roots */
   side?: number | 'none';
-  /** The soil lies in front of the stems and roots and hides them */
-  over?: boolean;
   /** Only the case itself, so many dots wide, without the room beside it */
   cut?: number;
 }
