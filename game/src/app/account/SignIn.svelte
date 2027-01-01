@@ -80,6 +80,8 @@
   let opened = $state(0);
   /** Name and words beside the plant instead of the words under the ground */
   const wide = $derived(width >= WIDE && width > tallest.height);
+  /** On trial (2027-01-01): on a computer the name in one line across the whole page, at the top. Seen with ?title=wide */
+  const line = new URLSearchParams(location.search).get('title') === 'wide';
   const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
   const NEAR = 24; // between the name and the words under it
   const both = $derived(title + NEAR + opened);
@@ -87,7 +89,9 @@
   const high = $derived(Math.max(tallest.height, wide ? Math.ceil((both + 2 * NEAR + Math.max(0, words - opened)) / LAND) : 0));
   const ground = $derived(Math.round(high * LAND));
   /** On a computer the name and the opened form stand together in the middle of the sky. With only the two buttons the name is already there, so it never moves */
-  const top = $derived(Math.round((ground - both) / 2));
+  const top = $derived(line ? 8 : Math.round((ground - both) / 2));
+  /** Where the words begin: under the name, or in the middle between it and the ground */
+  const under = $derived(top + title + (line ? Math.round((ground - top - title - opened) / 2) : NEAR));
   /** Where the plant stands: at the right of a computer, beside the words */
   const middle = $derived(wide ? 0.73 : 0.5);
   /** How wide its case is. The plant reaches the second line of the title, unless it is so wide that it would leave the page */
@@ -118,9 +122,9 @@
   <div class="other"><Button look="text" onclick={() => show('start')}>{say('signIn.back')}</Button></div>
 {/snippet}
 
-<div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
+<div class={['page', 'on-grey', { wide, line: wide && line }]} bind:clientWidth={width} bind:clientHeight={height}>
   <div class="stage" style:height="{high}px">
-    <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
+    <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}{#if wide && line}&nbsp;{:else}<br />{/if}{say('title.second')}</h1>
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     {#if look && picture}
       <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy black /></div>
@@ -128,7 +132,7 @@
     {#if !wide}
       <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
     {/if}
-    <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
+    <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${under}px` : undefined} style:width={wide && !line ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
       <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
         <div class="step" in:dissolve>
@@ -159,7 +163,7 @@
       {#if !wide && step === 'start'}{@render test()}{/if}
     </div>
     <!-- Never seen: how high the form is once it is open -->
-    {#if wide}<div class="step measure" bind:clientHeight={opened} style:width="{titleWidth}px" aria-hidden="true" inert>{@render emailForm()}</div>{/if}
+    {#if wide}<div class="step measure" bind:clientHeight={opened} style:width={line ? undefined : `${titleWidth}px`} aria-hidden="true" inert>{@render emailForm()}</div>{/if}
     {#if wide}<p class="test on-black">{say('signIn.test')}</p>{/if}
   </div>
 </div>
@@ -268,6 +272,13 @@
   }
   .wide h1 {
     font: var(--text-title-half);
+  }
+  .line h1 {
+    font: var(--text-title-line);
+  }
+  .line .below,
+  .line .measure {
+    width: min(var(--tray), 42cqw);
   }
   /* Under the name and as wide. The two buttons stand in the middle of the room that the open form takes */
   .wide .below {

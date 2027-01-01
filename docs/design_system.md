@@ -345,6 +345,8 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 
 **On a computer** the words stand right under the name and are as wide as it; with the form open the two together are in the middle between the top of the page and the ground. The name never moves: with only the two buttons it already stands there, and they are in the middle of the room that the open form takes (user, 2027-01-01). The plant stands at the right. On a very low page everything is made higher and scrolls. **On a phone and an upright tablet** the plant is in the middle, before the name, and the words stand under the ground, where the soil turns black dot by dot: where the words begin, or earlier, where the soil of a small plant ends. The two buttons stand in the middle of the black, however high that is, with at least 48 px above them; the note of the test version is at the very bottom and doesn't count (user, 2027-01-01). The form is higher and has less room around it, or it would hide the plant. When the keyboard of a phone makes the page lower, everything stays as it is and the page scrolls. The look **awaits the user's verdict**.
 
+**On trial** (2027-01-01), on a computer, seen with `?title=wide` in the address: the name in one line across the whole page, at the top, and the words in the middle between it and the ground. Once the user has chosen, the other version goes.
+
 **TextField** (in `components/`): label, line, hint. What is wrong takes the place of the hint, with a mark in front and a thicker line, never only a colour.
 
 | Moment | Motion |
