@@ -239,6 +239,7 @@
   }
   .measure {
     position: absolute;
+    max-width: var(--tray);
     visibility: hidden;
   }
   form {
@@ -272,7 +273,7 @@
   .wide h1 {
     font: var(--text-title-half);
   }
-  /* Under the name and as wide. The two buttons stand in the middle of the room that the open form takes */
+  /* Under the name, in the middle of its width. The two buttons stand in the middle of the room that the open form takes */
   .wide .below {
     inset: 0 auto auto var(--space-16);
     display: grid;
@@ -281,7 +282,6 @@
   }
   .wide .form {
     width: 100%;
-    max-width: none;
   }
   /* At the bottom of the page, on the soil, so it doesn't push the rest out of the middle */
   .wide .test {
