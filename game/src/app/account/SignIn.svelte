@@ -6,7 +6,7 @@
   import Button from '../../components/Button.svelte';
   import TextField from '../../components/TextField.svelte';
   import { dissolve, ORDER } from '../../design/motion.ts';
-  import { CASE_HEIGHT, CASE_WIDTH, reach } from '../../engine/pictures.ts';
+  import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { account, enter, isEmail, LONGEST, openLink, problemWith, sendLink, SHORTEST } from '../../game/account.svelte.ts';
   import { plantsOf, type Look } from '../../game/catalogue.svelte.ts';
   import { starHere } from '../../game/journey.ts';
@@ -92,12 +92,6 @@
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
   const from = $derived(Math.round(middle * width - picture / 2));
   const side = $derived(Math.max(0, from, width - from - picture));
-  /** So many dots can still follow the hand quickly. A larger plant gets dots twice as large */
-  const MOST = 800_000;
-  const coarse = $derived.by(() => {
-    const { all, px } = reach(picture);
-    return all * CASE_HEIGHT * px > MOST;
-  });
 </script>
 
 <div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
@@ -105,9 +99,9 @@
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     <h1 bind:clientHeight={title}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if look && picture}
-      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} {coarse} handy /></div>
+      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy /></div>
     {/if}
-    <div class={['below', { 'on-black': !wide }]} style:top={wide ? `${title}px` : undefined}>
+    <div class={['below', { 'on-black': !wide }]} style:top={wide ? `${title}px` : undefined} style:height={wide ? `${ground - title}px` : undefined}>
       {#if !wide}<div class="edge" style:height="{EDGE}px" style:background-image={edge}></div>{/if}
       <div class="form" bind:this={form}>
       {#key step}
@@ -139,9 +133,10 @@
           {/if}
         </div>
       {/key}
-      <p class="test">{say('signIn.test')}</p>
+      {#if !wide}<p class="test">{say('signIn.test')}</p>{/if}
+      </div>
     </div>
-    </div>
+    {#if wide}<p class="test on-black">{say('signIn.test')}</p>{/if}
   </div>
 </div>
 
@@ -222,14 +217,23 @@
   .wide h1 {
     font: var(--text-title-half);
   }
-  /* In the sky under the name. Only the form itself takes the mouse, the rest is the plant's */
+  /* In the middle of the sky between the name and the ground. Only the form itself takes the mouse, the rest is the plant's */
   .wide .below {
     inset: 0 auto auto;
-    padding: var(--space-24) var(--space-16);
+    display: grid;
+    align-content: center;
+    padding: 0 var(--space-16);
     pointer-events: none;
   }
   .wide .form {
     width: min(var(--tray), 40cqw);
     pointer-events: auto;
+  }
+  /* At the bottom of the page, on the soil, so it doesn't push the rest out of the middle */
+  .wide .test {
+    position: absolute;
+    left: var(--space-16);
+    bottom: var(--space-16);
+    padding: var(--space-4) var(--space-8);
   }
 </style>
