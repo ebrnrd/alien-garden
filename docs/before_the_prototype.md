@@ -27,7 +27,7 @@ Open `game/` and go through them once on the phone and once on the computer. Det
 - [x] **The diary:** a plant's page and its days: approved 2027-01-02
 - [x] **The laboratory:** motion, and the planet's name smaller than the plant's: approved 2027-01-02
 - [x] **Signing in**, which is also the title screen (not drawn by you): approved 2027-01-01
-- [ ] **The player's menu**
+- [ ] **The player's menu:** set aside for later by the user, 2027-01-02. Suggested, not decided: "Sign out" as a normal row; the order reminder, privacy, sign out, delete account; the small way back at the top left, as in the diary; "On" and "Off" equally wide; a choice for larger text, before strangers play
 - [ ] **The guide's look**
 - [ ] **The computer layout** you drew: does it match? Not drawn: the diary's search, the system, the garden, a visitor's bar
 - [ ] **Motion in general:** pages dissolve dot by dot, nothing fades. Best seen in the gallery
