@@ -125,7 +125,7 @@
     {#if !wide}
       <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
     {/if}
-    <div class={['below', { 'on-black': !wide }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined}>
+    <div class={['below', { 'on-black': !wide }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={wide && step === 'start' ? `${opened}px` : undefined}>
       <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
         <div class="step" in:dissolve>
@@ -246,12 +246,15 @@
   .wide h1 {
     font: var(--text-title-half);
   }
-  /* Under the name and as wide */
+  /* Under the name and as wide. The two buttons stand in the middle of the room that the open form takes */
   .wide .below {
     inset: 0 auto auto var(--space-16);
+    display: grid;
+    align-content: center;
     padding: 0;
   }
   .wide .form {
+    width: 100%;
     max-width: none;
   }
   /* At the bottom of the page, on the soil, so it doesn't push the rest out of the middle */
