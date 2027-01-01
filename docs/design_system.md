@@ -330,15 +330,18 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 
 | Step | What it does |
 |---|---|
-| Sign in | An email address, no password. Below: looking around without an account |
+| Title screen | Two buttons: into the garden, or looking around without an account. Whoever comes from the catalogue to sign in skips it |
+| Sign in | An email address, no password |
 | Check your email | Another address, or send it again |
 | Choose a username | Only the first time. 3 to 14 letters a to z, numbers, dots, underscores; not one that is taken. A word filter comes with the server |
 
 **A visitor has only the catalogue:** no bar with places, no seeds, no pencil; one button at the bottom leads to signing in. Whoever signs in from a plant's page is still there afterwards. A visitor never reads "You".
 
-**It is also the title screen** (user, 2026-12-29): the game's name is huge, from edge to edge in two lines (`--text-title`), and stands behind the plant, which covers a part of it, more or less depending on the plant. On low screens the name gets smaller with the page.
+**It is also the title screen** (user, 2026-12-29, 2027-01-01): the game's name is huge, in two lines at the left: from edge to edge on a phone, over the left half of a computer. It stands behind one plant, which covers a part of it.
 
-**The look** follows the garden: a living plant above, everything under the ground black. The plant is the one that fills its case best among the eight newest discoveries. When the keyboard of a phone makes the page lower, the plant keeps its size and the page scrolls. On a wide page plant and words stand side by side.
+**The plant** (`titlePlant.ts`) is another one each time the page is opened, out of everything discovered: big, with leaves, mostly in flower, never with fruit. Plants that glow (their light would be cut off) or have hundreds of stems (too slow) are left out. Sizes are worked out away from the page and remembered in the browser (`cosmic-garden-title-plants`), so the next visit has one at once. It answers the mouse and a finger **at once**, without holding first (`handy` in `LivePlant`), and only the patches where its stems moved are drawn again (`quick` in the engine).
+
+**Behind it a night sky** (`NightSky`) turns slowly around a point behind the plant, as in a film of a whole night: short arcs of single dots, held back in colour. Still for less motion. The ground runs across the whole page. On a computer the words stand in the sky at the right; on a phone and an upright tablet they stand under the ground, where the soil turns black dot by dot. When the keyboard of a phone makes the page lower, everything stays as it is and the page scrolls. The look **awaits the user's verdict**.
 
 **TextField** (in `components/`): label, line, hint. What is wrong takes the place of the hint, with a mark in front and a thicker line, never only a colour.
 
@@ -351,8 +354,6 @@ In `game/src/app/account/`. Who is playing is kept in `game/src/game/account.sve
 **The player's menu** (`PlayerTray`) opens with the player button: username, email, the one reminder (off by default), privacy, deleting the account, signing out. Contents agreed, look and texts **suggested**. Its three parts are equally high, so nothing jumps. Deleting asks once more, with keeping the account as the main button; a new game then begins. The reminder is only remembered so far, no email is sent. "For testing" opens the buttons for testing and goes away with the test version.
 
 **Open, for the server:** what happens to the discoveries, names and catalogue plants of somebody who deletes their account; whether a username can be changed.
-
-**Being redesigned** (2027-01-01): no form at first, two buttons instead; big plants with leaves and flowers, no fruit; the ground across the whole page; a short, vague line. Versions to compare on `title.html` (`game/tools/title/`, only while developing): one plant or a row, by day or at night (white as in the user's Figma drawing 368:31, in colours, or white with the colours arriving). Nothing is chosen yet.
 
 # The care guide
 In `game/src/app/guide/`, opened by the button in the laboratory. What it says comes from `game/src/game/guide.ts`. Not drawn; the behaviour is the one agreed for the wireframe (`docs/user_flow.md`), the look is **suggested**.

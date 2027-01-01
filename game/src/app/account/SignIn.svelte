@@ -1,21 +1,25 @@
 <!-- The first page and title screen: the game's name, as large as fits, behind a living plant. Signing in with a link sent by email, then once a username. Without an account there is the catalogue to look at.
      Above the ground a plant that somebody has grown, everything below is black, as in the garden. -->
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { GROUND } from 'virtual:engine';
+  import { tick, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import TextField from '../../components/TextField.svelte';
-  import { dissolve } from '../../design/motion.ts';
-  import { CASE_HEIGHT, CASE_WIDTH, fullest } from '../../engine/pictures.ts';
+  import { dissolve, ORDER } from '../../design/motion.ts';
+  import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { account, enter, isEmail, LONGEST, openLink, problemWith, sendLink, SHORTEST } from '../../game/account.svelte.ts';
-  import { best, plantsOf, type Look } from '../../game/catalogue.svelte.ts';
+  import { plantsOf, type Look } from '../../game/catalogue.svelte.ts';
   import { starHere } from '../../game/journey.ts';
+  import { speciesOf } from '../../game/planets.ts';
   import LivePlant from '../LivePlant.svelte';
+  import NightSky from './NightSky.svelte';
+  import { choosePlant, LIFE, MOMENT, type Chosen } from './titlePlant.ts';
   import { say } from '../../texts.ts';
 
-  /** onvisit: looking around without an account. onsent: the email was sent once more */
-  let { onvisit, onsent }: { onvisit: () => void; onsent: () => void } = $props();
+  /** asked: the form at once. onvisit: looking around without an account. onsent: the email was sent once more */
+  let { asked = false, onvisit, onsent }: { asked?: boolean; onvisit: () => void; onsent: () => void } = $props();
 
-  let step: 'email' | 'sent' | 'name' = $state('email');
+  let step: 'start' | 'email' | 'sent' | 'name' = $state(untrack(() => asked) ? 'email' : 'start');
   let email = $state(account.email);
   let username = $state('');
   let problem: string | undefined = $state();
@@ -42,48 +46,76 @@
     if (!problem) enter(email, username.trim());
   }
 
-  // ---- the plant: the one that fills the page best among the newest discoveries. It stays the same as long as the page is open
-  const NEWEST = 8;
-  let look: Look | undefined = $state.raw();
-  const looks = [...plantsOf(starHere()), ...plantsOf(starHere() - 1)].slice(0, NEWEST).map((species) => best(species).look);
-  const jobs = looks.map(({ species, planet, sibling, life }) => ({ key: species, art: planet, v: sibling, rec: life ?? { days: [{ c: 1 }] }, px: 1 }));
-  if (jobs.length) fullest(jobs).then((i) => (look = looks[i]), (error) => console.error('No plant for the first page:', error));
+  // ---- under the ground the soil turns black behind the words, dot by dot, or nobody could read them over the roots
+  const EDGE = 40;
+  const edge = (() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [4, EDGE];
+    const context = canvas.getContext('2d')!;
+    for (let y = 0; y < EDGE; y++) for (let x = 0; x < 4; x++) if (((y + 0.5) / EDGE) * 16 > ORDER[(y & 3) * 4 + x]) context.fillRect(x, y, 1, 1);
+    return `url(${canvas.toDataURL()})`;
+  })();
 
-  // ---- the plant takes the room the words leave. The keyboard of a phone may make the page lower: the plant then stays as it is, and the page scrolls
+  // ---- the plant: a big one, another each time the page is opened
+  let plant: Chosen | undefined = $state.raw();
+  $effect(() => {
+    const search = new AbortController();
+    const all = untrack(() => Array.from({ length: starHere() }, (_, i) => plantsOf(i + 1)).flat());
+    choosePlant(all.map((key) => ({ key, art: speciesOf(key).made })), search.signal, (x) => (plant = x));
+    return () => search.abort();
+  });
+  const look: Look | undefined = $derived(plant && { species: plant.key, planet: plant.art, sibling: 0, life: LIFE });
+
+  // ---- where everything stands. The keyboard of a phone may make the page lower: everything then stays as it is, and the page scrolls
   const WIDE = 720;
-  const SKY = 72; // free above the plant, so it only covers a part of the name
   let width = $state(0);
   let height = $state(0);
-  let words = $state(0);
   let tallest = $state({ width: 0, height: 0 });
   $effect(() => {
     if (width !== tallest.width || height > tallest.height) tallest = { width, height };
   });
-  const wide = $derived(width >= WIDE);
-  const column = $derived(wide ? width / 2 : width);
-  const room = $derived(tallest.height - (wide ? 0 : words));
-  const picture = $derived(Math.round(Math.max(0, Math.min(column, ((room - SKY) * CASE_WIDTH) / CASE_HEIGHT))));
+  const high = $derived(tallest.height);
+  /** Words beside the plant instead of under the ground */
+  const wide = $derived(width >= WIDE && width > high);
+  const ground = $derived(Math.round(high * (wide ? 0.82 : 0.56)));
+  /** The point the sky turns around is behind the plant */
+  const middle = $derived(wide ? 0.27 : 0.5);
+  let title = $state(0);
+  /** How wide its case is. The plant reaches the second line of the title, unless it is so wide that it would leave the page */
+  const picture = $derived.by(() => {
+    if (!plant || !high) return 0;
+    const { left, right, top } = plant.size;
+    const tall = (ground - 0.45 * title) / (GROUND - top);
+    const broad = ((wide ? 0.6 : 1.3) * width) / (right - left);
+    return Math.round(CASE_WIDTH * Math.min(tall, broad));
+  });
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
+  const from = $derived(Math.round(middle * width - picture / 2));
+  const side = $derived(Math.max(0, from, width - from - picture));
 </script>
 
-<div class={['page', 'on-grey', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
-  <div class="above" style:height="{Math.max(room, SKY)}px">
-    <h1>{say('title.first')}<br />{say('title.second')}</h1>
-    {#if look && picture > 100}
-      <div class="plant" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} side={(column - picture) / 2} /></div>
+<div class={['page', 'on-black', { wide }]} bind:clientWidth={width} bind:clientHeight={height}>
+  <div class="stage" style:height="{high}px">
+    <div class="sky" style:height="{ground}px"><NightSky x={middle} y={0.62} /></div>
+    <h1 bind:clientHeight={title}>{say('title.first')}<br />{say('title.second')}</h1>
+    {#if look && picture}
+      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy /></div>
     {/if}
-  </div>
-  <div class="below on-black" bind:clientHeight={words}>
-    <div class="form" bind:this={form}>
+    <div class="below" style:height={wide ? `${ground}px` : undefined}>
+      {#if !wide}<div class="edge" style:height="{EDGE}px" style:background-image={edge}></div>{/if}
+      <div class="form" bind:this={form}>
       {#key step}
         <div class="step" in:dissolve>
-          {#if step === 'email'}
+          {#if step === 'start'}
+            <Button size="large" wide onclick={() => show('email')}>{say('signIn.enter')}</Button>
+            <Button look="text" size="medium" wide onclick={onvisit}>{say('signIn.visit')}</Button>
+          {:else if step === 'email'}
             <h2>{say('signIn.title')}</h2>
             <form novalidate onsubmit={send}>
               <TextField label={say('signIn.email')} type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" hint={say('signIn.emailHint')} {problem} bind:value={email} oninput={() => (problem = undefined)} />
               <Button type="submit" size="large" wide>{say('signIn.send')}</Button>
             </form>
-            <div class="other"><Button look="text" onclick={onvisit}>{say('signIn.visit')}</Button></div>
+            <div class="other"><Button look="text" onclick={() => show('start')}>{say('signIn.back')}</Button></div>
           {:else if step === 'sent'}
             <h2 tabindex="-1">{say('signIn.check')}</h2>
             <p class="sent">{say('signIn.sentTo')} <strong>{email.trim()}</strong></p>
@@ -103,6 +135,7 @@
       {/key}
       <p class="test">{say('signIn.test')}</p>
     </div>
+    </div>
   </div>
 </div>
 
@@ -112,40 +145,48 @@
     inset: 0;
     overflow: hidden auto;
   }
-  .above {
-    container-type: size;
+  .stage {
     position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
     overflow: hidden;
+    container-type: inline-size;
   }
-  .plant {
-    position: relative;
-    z-index: 1; /* before the name. Its sky is empty */
-    flex: none;
+  .sky {
+    position: absolute;
+    inset: 0 0 auto;
   }
   h1 {
     position: absolute;
-    inset: var(--space-8) var(--space-16) auto; /* with the room above its letters, as much as at the sides */
+    left: var(--space-16);
+    top: var(--space-8); /* with the room above its letters, as much as at the sides */
     font: var(--text-title);
     white-space: nowrap;
-    pointer-events: none;
+  }
+  .plant {
+    position: absolute; /* before the name. Its sky is empty */
   }
   .below {
-    position: relative; /* over the soil that hangs out of the picture */
+    position: absolute;
+    inset: auto 0 0;
     padding: var(--space-16) var(--space-16) var(--space-12);
   }
+  .page:not(.wide) .below {
+    background: var(--paper);
+  }
+  .edge {
+    position: absolute;
+    inset: auto 0 100%;
+    pointer-events: none;
+    image-rendering: pixelated;
+  }
   .form {
+    position: relative;
     max-width: var(--tray);
     margin: 0 auto;
   }
-  /* The steps are equally high, so the plant doesn't move between them */
   .step {
     display: flex;
     flex-direction: column;
     gap: var(--space-16);
-    min-height: calc(4 * var(--touch) + 3 * var(--space-24));
   }
   form {
     display: flex;
@@ -175,17 +216,19 @@
     font: var(--text-10);
     color: var(--quiet);
   }
-  .wide {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .wide h1 {
+    font: var(--text-title-half);
   }
+  /* In the sky beside the plant. Only the form itself takes the mouse, the rest is the plant's */
   .wide .below {
+    inset: 0 0 auto 50%;
     display: grid;
     align-content: center;
-    min-height: 100%;
     padding: var(--space-24);
+    pointer-events: none;
   }
   .wide .form {
     width: 100%;
+    pointer-events: auto;
   }
 </style>

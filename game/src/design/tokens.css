@@ -25,8 +25,9 @@
   --text-20: 500 calc(20px / var(--text-zoom)) / calc(26px / var(--text-zoom)) var(--font); /* titles */
   --text-24: 500 calc(24px / var(--text-zoom)) / calc(31px / var(--text-zoom)) var(--font); /* the star's name, letters */
   --text-32: 500 calc(32px / var(--text-zoom)) / calc(41px / var(--text-zoom)) var(--font); /* the letter in the large rings of a computer, a plant's name in the garden */
-  /* The game's name on its title screen: two lines of six letters from edge to edge, or as high as the page allows. Its box is a container */
-  --text-title: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 3.58), 31cqh) / var(--text-zoom)) / 0.92 var(--font);
+  /* The game's name on its title screen: two lines of six letters from edge to edge, or over the left half of a computer. Its box is a container */
+  --text-title: 500 calc(calc((100cqw - 2 * var(--space-16)) / 3.58) / var(--text-zoom)) / 0.92 var(--font);
+  --text-title-half: 500 calc(min(calc((50cqw - 2 * var(--space-16)) / 3.58), 24vh) / var(--text-zoom)) / 0.92 var(--font);
   /* "New Discovery!", in one line. Its box is a container too */
   --text-moment: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 12.4), 7cqh) / var(--text-zoom)) / 1 var(--font);
 

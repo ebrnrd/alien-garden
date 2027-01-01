@@ -49,7 +49,7 @@ const Ground = (() => {
     for (const x of g.cols) { let root = false; for (let y = line + 1; y < line + 4; y++) if (px[y * W + x] !== was[y * W + x]) root = true; if (!root) for (let y = Math.max(0, top[x]); y <= line; y++) px[y * W + x] = back[y * W + x]; }
     for (let o = g.first * g.W, n = g.W * g.H; o < n; o++) if (veil[o] && px[o] !== was[o]) px[o] = back[o];
   }
-  function open(px, g) { const { W, top } = g; for (let x = 0; x < W; x++) for (let y = 0, o = x; y < top[x]; y++, o += W) if (px[o] === 0xffffffff) px[o] = 0; }
+  function open(px, g) { const { W, top } = g; let low = 0; for (let x = 0; x < W; x++) low = Math.max(low, top[x]); for (let y = 0, o = 0; y < low; y++) for (let x = 0; x < W; x++, o++) if (px[o] === 0xffffffff && y < top[x]) px[o] = 0; }      // row by row: much quicker than column by column
   const api = { shape, wild, make, lay, mark, cover, open, dim: 0.75 };      // dim: what pages use when they don't say
   return api;
 })();

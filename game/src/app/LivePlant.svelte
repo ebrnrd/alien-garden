@@ -1,6 +1,7 @@
 <!-- A plant whose life is over, large and alive: a finger that holds it touches it (design/hold.ts), a mouse by passing over it.
      First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
      day: shows it at that moment of its life instead of at the end.
+     handy: comes alive at once, and a finger touches it right away, without holding first. Where nothing has to scroll.
      zoomable: a double tap or two fingers look closer (closer.svelte.ts).
      corner: something in the bottom right corner, such as whose plant it is. It goes while the plant is looked at from closer.
      bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
@@ -29,6 +30,7 @@
     /** Not seen yet: it is made, but doesn't move */
     resting?: boolean;
     bare?: boolean;
+    handy?: boolean;
     zoomable?: boolean;
     /** How high the plant is seen when it is zoomed. More than its own height: there is sky above it */
     high?: number;
@@ -36,7 +38,7 @@
     /** It is alive now */
     onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, zoomable = false, high, corner, onready }: Props = $props();
+  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, handy = false, zoomable = false, high, corner, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -94,6 +96,7 @@
         made.show(Math.min(untrack(() => day) ?? made.len, made.len));
         own = made.v;
         own.live = !isCalm();
+        own.quick = handy;
         if (more) Past.around(still, { surface: own.surface, W: own.W, H: own.H, PX: own.PX, wet_: 0.5 }, more);
         else still.getContext('2d')!.clearRect(0, 0, still.width, still.height);
         still.style.visibility = 'visible';
@@ -102,7 +105,7 @@
         onready?.(made.v);
       }, 20);
     };
-    if (playable || !isCalm()) timer = setTimeout(wake, 2 * time('move') + later);
+    if (playable || !isCalm()) timer = setTimeout(wake, handy ? 0 : 2 * time('move') + later);
     return () => {
       current = false;
       clearTimeout(timer);
@@ -171,25 +174,33 @@
   // ---- touch
   const isFree = () => !!view && !isCalm() && !bare && !zoom.zoomed;
   const touch = hold({
-    isOn: isFree,
+    isOn: () => isFree() && !handy,
     start: (point) => view && nudge(view, point),
     move: (point) => view && brush(view, point),
     end: letGo,
   });
   const pass = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse' && isFree()) brush(view!, event);
+    if ((event.pointerType === 'mouse' || handy) && isFree()) brush(view!, event);
     zoom.move(event);
+  };
+  const press = (event: PointerEvent) => {
+    if (handy && event.pointerType !== 'mouse' && isFree()) nudge(view!, event);
+    zoom.press(event);
+  };
+  const lift = (event: PointerEvent) => {
+    if (handy && event.pointerType !== 'mouse') letGo();
+    zoom.lift(event);
   };
 </script>
 
 <div
-  class={['plant', { bare, zoomed: zoom.zoomed }]}
+  class={['plant', { bare, handy, zoomed: zoom.zoomed }]}
   role="presentation"
   {@attach touch}
-  onpointerdown={zoom.press}
+  onpointerdown={press}
   onpointermove={pass}
-  onpointerup={zoom.lift}
-  onpointercancel={zoom.lift}
+  onpointerup={lift}
+  onpointercancel={lift}
   onpointerleave={zoom.leave}
 >
   <div class="window" {@attach zoom.window} style:left="{-side}px" style:width="{width + 2 * side}px" style:height="{high ?? tall}px">
@@ -215,6 +226,7 @@
     user-select: none;
     -webkit-user-select: none;
   }
+  .handy,
   .zoomed {
     touch-action: none;
   }

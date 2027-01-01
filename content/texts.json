@@ -7,6 +7,14 @@
     "where": "The game's name on the first page, second line",
     "text": "Garden"
   },
+  "signIn.enter": {
+    "where": "First page: button that leads to signing in",
+    "text": "Enter your garden"
+  },
+  "signIn.back": {
+    "where": "Button from the form back to the first page",
+    "text": "Back"
+  },
   "signIn.title": {
     "where": "Heading",
     "text": "Sign in"
@@ -25,7 +33,7 @@
   },
   "signIn.visit": {
     "where": "Button for visitors",
-    "text": "Look around without an account"
+    "text": "Look around"
   },
   "signIn.noEmail": {
     "where": "When something else was typed",

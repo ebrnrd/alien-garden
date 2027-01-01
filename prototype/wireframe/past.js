@@ -28,7 +28,7 @@ const Past = (() => {
       return { t: lerp(a.t, b.t, k), f: lerp(a.f, b.f, k), s, low, dead: s <= 0, signs: g, lost: k < 1 && a.l || (k < 1 ? null : b.l) };
     } };
   }
-  const GLASS = 0xff030201, open_ = Ground.open; Ground.open = (d, g) => { open_(d, g); if (g.glass) for (let o = 0; o < d.length; o++) if (d[o] === GLASS) d[o] = 0; }; // a colour no plant has
+  const GLASS = 0xff030201, open_ = Ground.open; Ground.open = (d, g) => { open_(d, g); if (g.glass) for (let o = g.first * g.W; o < d.length; o++) if (d[o] === GLASS) d[o] = 0; }; // a colour no plant has
   function clear(v) { const s = Ground.shape(v.base), g = Ground.make(v.W, v.H, v.PX, { ground: GROUND, surface: s, dim: Ground.dim, wet: .5 }); for (let o = 0; o < g.back.length; o++) if (g.back[o]) g.back[o] = GLASS; g.glass = true; Object.assign(v, { surface: s, ground: g, groundKey: Ground.dim + ':0.5', groundOf: v.p.roots }); } // as PlantView would keep it
   function ground(canvas, parts, W, H, px, seed, at = 0, wet = .5) {
     const rise = new Float32Array(Math.ceil(W / px) + 3), many = parts.length > 1, [full, none] = many ? [30, 51] : [CW / 2, CW / 2 + 12], wild = i => Ground.wild(i + at / px, seed);

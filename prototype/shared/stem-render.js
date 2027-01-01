@@ -87,9 +87,11 @@ const StemRender = (() => {
   // ---------------------------------------------------------------- canvas-sized scratch
   // tone: darkness 0..16 of every stem pixel (255: no stem); bare: the same without the edge line; owner: which stem drew it
   let size = 0, stamp, U, C, Q, SI, tone, bare, owner, kindOf, list, cur = 0;
-  function room(n) {
+  // part: only this part of the canvas is worked out, with a few pixels around it for the edges: { x0, y0, x1, y1 }, all of them inside
+  let part = null; const SEAM = 4;
+  function room(n, W) {
     if (size !== n) { size = n; stamp = new Int32Array(n); U = new Float32Array(n); C = new Float32Array(n); Q = new Float32Array(n); SI = new Uint16Array(n); tone = new Uint8Array(n); bare = new Float32Array(n); owner = new Int16Array(n); kindOf = new Uint8Array(n); list = new Int32Array(n); cur = 0; }
-    tone.fill(255); owner.fill(-1);
+    if (part) for (let y = part.Y0; y <= part.Y1; y++) { tone.fill(255, y * W + part.X0, y * W + part.X1 + 1); owner.fill(-1, y * W + part.X0, y * W + part.X1 + 1); } else { tone.fill(255); owner.fill(-1); }
   }
 
   // A strip: cross-sections with a middle point, two edges, and what the shading needs.
@@ -103,11 +105,17 @@ const StemRender = (() => {
   // fills one triangle, carrying u, c and q to every pixel
   function tri(W, H, k, x0, y0, u0, c0, q0, x1, y1, u1, c1, q1, x2, y2, u2, c2, q2, n) {
     const D = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if (Math.abs(D) < 1e-4) return n; const d = 1 / D, e = -0.002;
-    const X0 = Math.max(0, Math.ceil(Math.min(x0, x1, x2) - 0.5)), X1 = Math.min(W - 1, Math.floor(Math.max(x0, x1, x2) - 0.5)), Y0 = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - 0.5)), Y1 = Math.min(H - 1, Math.floor(Math.max(y0, y1, y2) - 0.5));
-    for (let Y = Y0; Y <= Y1; Y++) for (let X = X0; X <= X1; X++) {
-      const px = X + 0.5 - x0, py = Y + 0.5 - y0, b = (px * (y2 - y0) - (x2 - x0) * py) * d; if (b < e) continue; const g = ((x1 - x0) * py - px * (y1 - y0)) * d; if (g < e || b + g > 1 - e) continue;
+    const X0 = Math.max(part ? part.X0 : 0, Math.ceil(Math.min(x0, x1, x2) - 0.5)), X1 = Math.min(part ? part.X1 : W - 1, Math.floor(Math.max(x0, x1, x2) - 0.5)), Y0 = Math.max(part ? part.Y0 : 0, Math.ceil(Math.min(y0, y1, y2) - 0.5)), Y1 = Math.min(part ? part.Y1 : H - 1, Math.floor(Math.max(y0, y1, y2) - 0.5));
+    // Most triangles are long, thin and slanted: in each row only the few pixels between its sides are looked at, one more on each side for rounding
+    const bx = (y2 - y0) * d, gx = (y0 - y1) * d, hx = -bx - gx;
+    for (let Y = Y0; Y <= Y1; Y++) { const py = Y + 0.5 - y0, sx = 0.5 - x0, b0 = (sx * (y2 - y0) - (x2 - x0) * py) * d, g0 = ((x1 - x0) * py - sx * (y1 - y0)) * d, h0 = 1 - b0 - g0; let A = X0, B = X1;
+      if (bx > 1e-9) A = Math.max(A, Math.floor((e - b0) / bx) - 1); else if (bx < -1e-9) B = Math.min(B, Math.ceil((e - b0) / bx) + 1);
+      if (gx > 1e-9) A = Math.max(A, Math.floor((e - g0) / gx) - 1); else if (gx < -1e-9) B = Math.min(B, Math.ceil((e - g0) / gx) + 1);
+      if (hx > 1e-9) A = Math.max(A, Math.floor((e - h0) / hx) - 1); else if (hx < -1e-9) B = Math.min(B, Math.ceil((e - h0) / hx) + 1);
+      for (let X = A; X <= B; X++) {
+      const px = X + 0.5 - x0, b = (px * (y2 - y0) - (x2 - x0) * py) * d; if (b < e) continue; const g = ((x1 - x0) * py - px * (y1 - y0)) * d; if (g < e || b + g > 1 - e) continue;
       const o = Y * W + X, a = 1 - b - g; if (stamp[o] !== cur) { stamp[o] = cur; list[n++] = o; } U[o] = a * u0 + b * u1 + g * u2; C[o] = a * c0 + b * c1 + g * c2; Q[o] = a * q0 + b * q1 + g * q2; SI[o] = k;
-    }
+    } }
     return n;
   }
   function raster(S, W, H) {      // gives how many pixels it covers; they are in list
@@ -189,39 +197,40 @@ const StemRender = (() => {
     // the skin is worked out once per point and kept: it belongs to the stem, not to the screen
     let tex = null, tw = 0, th = 0;
     if (f) { const c = o.cache, w = Math.ceil((S.full || S.len + S.R * 2) * SS) + 4, h = Math.ceil(R * PI / 2 * SS) + 2; if (!c.tex || c.w < w || c.h < h) { c.w = Math.max(w, c.w || 0); if (!(c.h >= h)) c.h = Math.ceil(h * 1.2); c.tex = new Uint8Array(c.w * c.h * 2); } tex = c.tex; tw = c.w; th = c.h; }
-    const melt = (x, y) => { let g = 1; for (const [a, b, r] of fuse) g = Math.min(g, ease((Math.hypot(x - a, y - b) / r - 0.45) / 0.55)); return g; };
+    const melt = (x, y) => { let g = 1; for (let i = 0; i < fuse.length; i++) { const f = fuse[i], dx = x - f[0], dy = y - f[1]; if (dx * dx + dy * dy < f[2] * f[2] * 1.01) g = Math.min(g, ease((Math.hypot(dx, dy) / f[2] - 0.45) / 0.55)); } return g; };      // further away nothing melts
     if (soil) for (let k = 0; k < n; k++) if (list[k] >= soil * W) stamp[list[k]] = 0;
+    const { hw: HW, lt: LT, ln: LN, blob: blob_ } = S, { form, turn, amt: amount, where } = l;      // the same for every pixel
     for (let k = 0; k < n; k++) {
-      const O = list[k]; if (stamp[O] !== cur) continue; const y = O / W | 0, x = O - y * W, i = SI[O], hw = S.hw[i], u = U[O], c = C[O], q = Q[O], c2 = c * Math.sqrt(1 - q * q), nz = Math.sqrt(Math.max(0, 1 - q * q - c2 * c2)), phi = ASIN[(c + 1) * 256 | 0];
+      const O = list[k]; if (stamp[O] !== cur) continue; const y = O / W | 0, x = O - y * W, i = SI[O], hw = HW[i], u = U[O], c = C[O], q = Q[O], c2 = c * Math.sqrt(1 - q * q), nz = Math.sqrt(Math.max(0, 1 - q * q - c2 * c2)), phi = ASIN[(c + 1) * 256 | 0];
       // ---- shading: 0 shadow .. 1 light
-      let lum = null; const lit = 0.1 + 0.62 * (q * S.lt[i] + c2 * S.ln[i]) + 0.52 * nz;
+      let lum = null; const lit = 0.1 + 0.62 * (q * LT[i] + c2 * LN[i]) + 0.52 * nz;
       if (hw >= 1.9) {
-        if (l.form === 'side') lum = clamp(lit);
-        else if (l.form === 'round') lum = Math.pow(clamp((nz - 0.18) * 1.3), 1.2);
-        else if (l.form === 'facets') { const a = (Math.floor((phi + l.turn) / facet) + 0.5) * facet - l.turn; lum = clamp(0.42 + 0.62 * (q * S.lt[i] + Math.sin(a) * S.ln[i]) + 0.12 * Math.cos(a)); }
-        else if (l.form === 'twist') lum = clamp(0.5 + 0.55 * Math.sin(phi * 2 + u / pitch * 2 * PI)) * (0.35 + 0.65 * nz);
-        else if (l.form === 'steps') lum = clamp(lit) * (0.25 + 0.75 * S.f[i]);
-        else if (l.form === 'core') lum = clamp(1.05 - nz);
+        if (form === 'side') lum = clamp(lit);
+        else if (form === 'round') lum = Math.pow(clamp((nz - 0.18) * 1.3), 1.2);
+        else if (form === 'facets') { const a = (Math.floor((phi + turn) / facet) + 0.5) * facet - turn; lum = clamp(0.42 + 0.62 * (q * LT[i] + Math.sin(a) * LN[i]) + 0.12 * Math.cos(a)); }
+        else if (form === 'twist') lum = clamp(0.5 + 0.55 * Math.sin(phi * 2 + u / pitch * 2 * PI)) * (0.35 + 0.65 * nz);
+        else if (form === 'steps') lum = clamp(lit) * (0.25 + 0.75 * S.f[i]);
+        else if (form === 'core') lum = clamp(1.05 - nz);
       }
-      const amt = l.amt * (dark ? Math.min(0.92, clamp((hw - 1.4) / 4)) : clamp((hw - 0.8) / 3.5)) * (skin !== 'none' && hw > 5 ? 0.75 : 1);
+      const amt = amount * (dark ? Math.min(0.92, clamp((hw - 1.4) / 4)) : clamp((hw - 0.8) / 3.5)) * (skin !== 'none' && hw > 5 ? 0.75 : 1);
       let d = hw < 1.5 ? 1 : lum === null ? (dark ? 1 : 0) : dark ? 1 - lum * amt : (1 - lum) * amt;
       // ---- skin: only where the stem is wide enough to hold it; it thins out toward the twigs
       if (skin !== 'none' && skin !== 'half' && hw > 3.2) {
         let z = 9;
         if (tex) { const a = clamp(u * SS | 0, 0, tw - 1), b = clamp(phi * hw * SS + th | 0, 0, th * 2 - 1), t = b * tw + a; let v = tex[t]; if (!v) v = tex[t] = clamp(Math.round(f(a / SS / G + ox, (b - th) / SS / G + oy, p, l, s) * G * 24) + 128, 1, 255); z = (v - 128) / 24; }
-        else if (skin === 'ribs') { if (Math.abs(phi) < 1.25) z = Math.abs(fr((phi + l.turn + 0.1 * Math.sin(u / 40 + s)) / rib) - 0.5) * rib * hw * Math.cos(phi) - mix(0.5, 0.8, l.cover); }
-        else if (S.blob) { cell(u / 20 / G + ox, phi * hw / 20 / G + oy, s, 0.6); z = (Math.abs(V.a * 20 - 5) - 0.7) * G; }
+        else if (skin === 'ribs') { if (Math.abs(phi) < 1.25) z = Math.abs(fr((phi + turn + 0.1 * Math.sin(u / 40 + s)) / rib) - 0.5) * rib * hw * Math.cos(phi) - mix(0.5, 0.8, l.cover); }
+        else if (blob_) { cell(u / 20 / G + ox, phi * hw / 20 / G + oy, s, 0.6); z = (Math.abs(V.a * 20 - 5) - 0.7) * G; }
         else {      // marks at the nodes
           let j = 0, D = 1e9; for (let m = 0; m < nodes.length; m++) { const e = Math.abs(nodes[m] - u); if (e < D) { D = e; j = m; } }
           if (skin === 'bands') z = Math.abs(u - nodes[j] - hw * 0.16 * c * c) - mix(0.7, 2.6, l.cover);
           else { const r = Math.min(9, hw * mix(0.3, 0.5, l.k)), e = Math.hypot((u - nodes[j]) * 1.5, (phi - (hash(j, 9, s) - 0.5) * 1.9) * hw); z = Math.min(Math.abs(e - r) - 0.7, e - r * 0.3); }
         }
         z += Math.max(0, 6.5 - hw) * 0.32;
-        if (l.where === 'old') z += Math.max(0, u / S.len * 1.5 - 0.55 + o.order * 0.3) * p * G * 0.35; else if (l.where === 'patches') z += Math.max(0, 0.52 - noise(u / 26 / Math.sqrt(G) + ox, phi * 1.3 + 9, s + 4)) * p * G * 2.2;
+        if (where === 'old') z += Math.max(0, u / S.len * 1.5 - 0.55 + o.order * 0.3) * p * G * 0.35; else if (where === 'patches') z += Math.max(0, 0.52 - noise(u / 26 / Math.sqrt(G) + ox, phi * 1.3 + 9, s + 4)) * p * G * 2.2;
         if (z <= 0) d = other; else if (z < 0.9) d = other ? Math.min(d, 0.06) : Math.max(d, 0.94);
       }
       // ---- coat, and on some plants young parts lighter than old ones
-      let co = coat + (l.age && !S.blob ? l.age * (0.35 - 0.7 * clamp(u / S.len * 0.7 + o.order * 0.25)) : 0); if (S.pale) co += S.pale[clamp(u / 4 | 0, 0, S.pale.length - 1)]; co = clamp(hw < 1.9 ? Math.max(0, co) : co, -0.5, 0.5); d = clamp(co < 0 ? d * (1 + co) : d + (1 - d) * co);
+      let co = coat + (l.age && !blob_ ? l.age * (0.35 - 0.7 * clamp(u / S.len * 0.7 + o.order * 0.25)) : 0); if (S.pale) co += S.pale[clamp(u / 4 | 0, 0, S.pale.length - 1)]; co = clamp(hw < 1.9 ? Math.max(0, co) : co, -0.5, 0.5); d = clamp(co < 0 ? d * (1 + co) : d + (1 - d) * co);
       // ---- the base melts into what it grows from; everywhere else a thin dark edge
       const g = tone[O] === 255 ? 1 : melt(x, y); if (g < 1) d = mix(bare[O], d, g);
       const line = g >= 0.8 && ((x > 0 && stamp[O - 1] !== cur) || (x < W - 1 && stamp[O + 1] !== cur) || (y > 0 && stamp[O - W] !== cur) || (y < H - 1 && stamp[O + W] !== cur && !(soil && y + 1 >= soil)));
@@ -237,10 +246,13 @@ const StemRender = (() => {
   // ---------------------------------------------------------------- thorns: small tapering strips, always in the dark colour
   // a spine is one pixel wide: a plain line, because there can be hundreds
   function spine(W, H, x, y, a, len, soil, id, kn) {
+    if (outside(x, y, Math.abs(len) + 2)) return;
     const dx = Math.cos(a), dy = Math.sin(a), m = Math.max(Math.abs(dx), Math.abs(dy)), n = Math.ceil(len * m);
     for (let k = 0; k <= n; k++) { const X = Math.floor(x + dx / m * k), Y = Math.floor(y + dy / m * k); if (X < 0 || Y < 0 || X >= W || Y >= (soil || H)) continue; const O = Y * W + X; tone[O] = LEVELS; bare[O] = 1; owner[O] = id; kindOf[O] = kn; }
   }
+  const outside = (x, y, far) => part && (x + far < part.X0 || x - far > part.X1 || y + far < part.Y0 || y - far > part.Y1);
   function thorn(W, H, x, y, a, len, w, bend, soil, id, kn) {
+    if (outside(x, y, Math.abs(len) * 1.3 + w + 2)) return;
     const S = strip(), K = Math.max(4, Math.ceil(len / 1.2)); let A = a; for (let k = 0; k <= K; k++) { const t = k / K, h = Math.max(0.55, w * Math.pow(1 - t, 1.25)); cut(S, x, y, A, h, h, 0, 0, 0); A += bend / K; x += Math.cos(A) * len / K; y += Math.sin(A) * len / K; }
     const n = raster(S, W, H); for (let k = 0; k < n; k++) { const O = list[k]; if (soil && O >= soil * W) continue; tone[O] = LEVELS; bare[O] = 1; owner[O] = id; kindOf[O] = kn; }
   }
@@ -275,13 +287,25 @@ const StemRender = (() => {
     for (const i of ids) { if (ps.g[i] <= 0) break; const next = of(i), L = Math.max(0.01, segs[i].len * ps.g[i] * px), u0 = u; u += L; for (; k < out.length && k * 4 < u; k++) out[k] = mix(last, next, clamp((k * 4 - u0) / Math.min(L, 24))); last = next; } out.fill(last, k); return out;
   }
   // out: Uint32Array of W × H pixels; px: screen pixels in a plant pixel; soilRow: main stems are cut there
-  function draw(out, W, H, plant, ps, look, t, px, soilRow) {
+  // The box around one stem with its thorns, in pixels. With room to spare: nothing of it may lie outside
+  function boxOf(plant, ps, ids, px, box = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }) {
+    for (const i of ids) { const e = (ps.w[i] * 1.6 + (plant.segs[i].shape ? plant.segs[i].len : 0) + 9) * px; box.x0 = Math.min(box.x0, ps.ax[i] * px - e, ps.ex[i] * px - e); box.x1 = Math.max(box.x1, ps.ax[i] * px + e, ps.ex[i] * px + e); box.y0 = Math.min(box.y0, ps.ay[i] * px - e, ps.ey[i] * px - e); box.y1 = Math.max(box.y1, ps.ay[i] * px + e, ps.ey[i] * px + e); } return box;
+  }
+  const apartFrom = (a, b) => a.x1 < b.X0 || a.x0 > b.X1 || a.y1 < b.Y0 || a.y0 > b.Y1;
+  // only: just this part of the picture, the rest of out stays as it is
+  function draw(out, W, H, plant, ps, look, t, px, soilRow, only) {
+    if (!only) return drawAll(out, W, H, plant, ps, look, t, px, soilRow);
+    part = { ...only, X0: Math.max(0, only.x0 - SEAM), Y0: Math.max(0, only.y0 - SEAM), X1: Math.min(W - 1, only.x1 + SEAM), Y1: Math.min(H - 1, only.y1 + SEAM) };
+    try { drawAll(out, W, H, plant, ps, look, t, px, soilRow); } finally { part = null; }
+  }
+  function drawAll(out, W, H, plant, ps, look, t, px, soilRow) {
     if (plant.beat) t = Rhythm.at(plant, 'stem', t);
-    room(W * H); const { segs } = plant, mem = plant.stemMem && plant.stemMem.look === look ? plant.stemMem : prepare(plant, look);
+    room(W * H, W); const { segs } = plant, mem = plant.stemMem && plant.stemMem.look === look ? plant.stemMem : prepare(plant, look);
     // how thick each stem is once grown: it sets the scale of its skin and light, so the pattern doesn't jump as the stem thickens
     if (mem.px !== px) { mem.px = px; mem.R = new Map(); const end = pose({ ...plant, care: null, life: null, segs: plant.segs0 || segs, P: plant.P, droop: null, maxW: plant.maxW, wTip: plant.wTip }, 1, false); for (const a of mem.order) { const ids = mem.groups.get(a), s = segs[ids[0]], l = look[s.kind], q = (s.shape ? blob(plant, end, ids[0], l, look.seed + a * 131, px) : chain(plant, end, ids, l, look.seed + a * 131, px)); mem.R.set(a, q ? q.R : 0); } }
     for (const a of mem.order) {
-      const ids = mem.groups.get(a), i0 = ids[0], s0 = segs[i0], l = look[s0.kind], seed = look.seed + a * 131, rooted = s0.parent < 0, soil = rooted ? soilRow : 0;
+      const ids = mem.groups.get(a); if (part && apartFrom(boxOf(plant, ps, ids, px), part)) continue;
+      const i0 = ids[0], s0 = segs[i0], l = look[s0.kind], seed = look.seed + a * 131, rooted = s0.parent < 0, soil = rooted ? soilRow : 0;
       for (const ar of mem.arms.get(a) || []) arm(plant, ps, ar, t, W, H, px, soil, a);
       const S = s0.shape ? blob(plant, ps, i0, l, seed, px) : chain(plant, ps, ids, l, seed, px); if (!S) continue;
       const care = plant.care && plant.care.on ? plant.care : null; if (care) S.pale = paleness(care, segs, ps, ids, S, t, px); if (plant.life) S.dry = Life.along(plant, ps, ids, S, px);
@@ -304,7 +328,7 @@ const StemRender = (() => {
   // tones to pixels, on the screen-fixed grid
   function print(out, W, H, look, s) {      // s: how strong the plant is (Life)
     const { n, t: lut } = look[look.main].skin === 'half' ? LR.SCREENS.half : LR.SCREENS.dither, nn = n * n, ink = KINDS.flatMap(k => [LR.ink(look[k].c.light), LR.ink(look[k].c.dark)]); if (s != null) { const dry = ink.map((c, i) => Life.dry(c, 1, i % 2)); if (s < 1) ink.forEach((c, i) => { ink[i] = Life.dull(c, s); }); ink.push(...dry); }
-    for (let y = 0, o = 0; y < H; y++) { const r = y % n * n; for (let x = 0; x < W; x++, o++) { const q = tone[o]; if (q !== 255) out[o] = ink[kindOf[o] * 2 + lut[q * nn + r + x % n]]; } }
+    const { x0, y0, x1, y1 } = part || { x0: 0, y0: 0, x1: W - 1, y1: H - 1 }; for (let y = y0; y <= y1; y++) { const r = y % n * n; for (let x = x0, o = y * W + x0; x <= x1; x++, o++) { const q = tone[o]; if (q !== 255) out[o] = ink[kindOf[o] * 2 + lut[q * nn + r + x % n]]; } }
   }
   // a loose piece of stem for the sample sheet: from (x, y) up, len long, w thick, in pixels
   function sample(out, W, H, x, y, len, w, bend, look, seed) {
@@ -312,7 +336,7 @@ const StemRender = (() => {
     for (let i = 0; i < K; i++) { a += bend / K; const L = len / K; segs.push({ id: i, parent: -1, kind, len: L, axis: 0, order: 0, ang: a }); ps.g.push(1); ps.w.push(w * mix(1, kind === 'fleshy' ? 0.85 : 0.62, i / (K - 1))); ps.ax.push(x); ps.ay.push(y); x += Math.cos(a) * L; y += Math.sin(a) * L; ps.ex.push(x); ps.ey.push(y); ps.abs.push(a); }
     room(W * H); const S = chain({ segs, P: { taper: 'even' } }, ps, segs.map(s => s.id), l, seed, 1); paint(S, W, H, raster(S, W, H), { l, seed, coat: 0, id: 0, order: 0, cache: {}, soil: Math.round(y0), fuse: [] }); print(out, W, H, look);
   }
-  return { SKINS: names(SKINS), FORMS: names(FORMS), EDGES: names(EDGES), PAIRS, roll, describe, draw, sample,
+  return { SKINS: names(SKINS), FORMS: names(FORMS), EDGES: names(EDGES), PAIRS, roll, describe, draw, boxOf, sample,
     // the strip tools, for other round things (roots): get() gives the scratch arrays of the last raster
     mesh: { room, strip, cut, raster, paint, print, PAINT, get: () => ({ U, C, Q, SI, stamp, list, cur, tone }) } };
 })();

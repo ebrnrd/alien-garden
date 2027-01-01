@@ -65,6 +65,8 @@ declare module 'virtual:engine' {
     dark?: number;
     hang: number;
     clear: boolean;
+    /** Its stems are only drawn again once they have moved by about a dot. For a large plant that has to follow the hand at once */
+    quick?: boolean;
     live: boolean;
     ps: unknown;
     surface: Surface;

@@ -114,6 +114,15 @@
 
   // ---- without an account there is only the catalogue to look at. Whoever signs in from there stays at the plant they were looking at
   const outside = $derived(!account.signedIn && !account.visiting);
+  /** Somebody who looked around wants to sign in: the form at once, without the title screen's two buttons */
+  let asked = $state(false);
+  function signIn() {
+    asked = true;
+    account.visiting = false;
+  }
+  $effect(() => {
+    if (account.signedIn) asked = false;
+  });
   function visit() {
     place = 'catalogue';
     where = { star: starHere(), top: 0 };
@@ -189,7 +198,7 @@
 <div class={['app', { desktop: desktop.current }]} inert={outside}>
   {#if desktop.current}
     {#if account.signedIn || outside}<DesktopBar current={place} {news} seeds={game.seeds.length} open={{ seeds: hand, player: !!tray }} ongo={go} onseeds={() => (hand = !hand)} onplayer={() => (tray = tray ? undefined : 'player')} />
-    {:else}<DesktopBar current={place}><Button size="medium" onclick={() => (account.visiting = false)}>{say('signIn.toGrow')}</Button></DesktopBar>{/if}
+    {:else}<DesktopBar current={place}><Button size="medium" onclick={signIn}>{say('signIn.toGrow')}</Button></DesktopBar>{/if}
   {/if}
   <main bind:clientWidth={width} bind:clientHeight={height}>
     {#each [place] as here (here)}
@@ -210,11 +219,11 @@
   </main>
   {#if desktop.current}<!-- its bar is at the top -->
   {:else if account.signedIn || outside}<BottomBar current={place} {news} ongo={go} />
-  {:else}<footer class="on-grey"><Button size="large" wide onclick={() => (account.visiting = false)}>{say('signIn.toGrow')}</Button></footer>{/if}
+  {:else}<footer class="on-grey"><Button size="large" wide onclick={signIn}>{say('signIn.toGrow')}</Button></footer>{/if}
 </div>
 
 {#if outside && game.cases.length}
-  <div class="door" in:dither={{ time: left ? 'move' : 'press' }} out:dither={{ time: 'moment' }}><SignIn onvisit={visit} onsent={() => (message = say('signIn.sentAgain'))} /></div>
+  <div class="door" in:dither={{ time: left ? 'move' : 'press' }} out:dither={{ time: 'moment' }}><SignIn {asked} onvisit={visit} onsent={() => (message = say('signIn.sentAgain'))} /></div>
 {/if}
 
 {#if hand}<SeedTray onclose={() => (hand = false)} onlaid={() => (close(), open('plants'))} onget={get} />{/if}

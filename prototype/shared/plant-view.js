@@ -109,9 +109,27 @@ const PlantView = (() => {
   // The stems, drawn into px. While the plant moves but its stems don't (only leaves, flowers, fruit or wool), the last picture of the stems is used again: on a wide body they take nearly all the time.
   // Everything a stem's look depends on is in its pose, except what now() lists. Not a picture that moves: the dots of the dither stay fixed to the screen, as everywhere
   const POSE_OF = ['ax', 'ay', 'ex', 'ey', 'abs', 'w', 'g'];
+  // C.quick, for a large plant that has to follow the hand at once: the last picture is kept, and only the patches where a stem has moved by about a dot are drawn again.
+  // old.ps: the pose that is in the picture. A stem that moved by less keeps its place there, so the patches fit in without a seam
+  const ENDS = ['ax', 'ay', 'ex', 'ey'], ALMOST = 0.7, MANY = 0.6;      // MANY: patches as large as this part of the canvas aren't worth it
+  function quickStems(C, px, draw, now, old) {
+    const { p, ps, PX, W, H, SOIL, t } = C, all = () => { const q = old && old.px || new Uint32Array(W * H); q.fill(0); C.stemPicture = { now, ps, px: q }; draw(q); }, patches = old && old.px && old.now.every((x, i) => x === now[i]) ? patchesOf(C, old) : null;
+    if (!patches) all(); else if (patches.length) { for (const b of patches) { for (let y = b.y0; y <= b.y1; y++) old.px.fill(0, y * W + b.x0, y * W + b.x1 + 1); SR.draw(old.px, W, H, p, old.ps, p.look, t, PX, SOIL, b); } }
+    const q = C.stemPicture.px; for (let o = 0; o < q.length; o++) if (q[o]) px[o] = q[o];
+  }
+  // where stems have moved: boxes that don't touch each other. null: all of it has to be drawn. Puts the new places into old.ps
+  function patchesOf(C, old) {
+    const { p, ps, PX, W, H } = C, mem = p.stemMem, was = old.ps, far = i => ENDS.some(k => Math.abs(was[k][i] - ps[k][i]) * PX > ALMOST) || was.g[i] !== ps.g[i]; if (!mem) return null;
+    const moved = new Set(), sets = []; for (const a of mem.order) { const ids = mem.groups.get(a); if (!ids.some(far)) continue; if (p.segs[ids[0]].parent < 0 && p.fins) return null; sets.push(ids); ids.forEach(i => moved.add(i)); }
+    for (const i of mem.stubs) if (far(i) || moved.has(p.segs[i].parent)) { sets.push([i]); moved.add(i); } for (const k of p.links || []) if (moved.has(k.a) || moved.has(k.b)) sets.push([k.a, k.b]); if (!sets.length) return [];
+    const next = {}; for (const k in was) { const a = was[k], b = ps[k]; next[k] = a && a.length === p.segs.length ? a.slice() : b; if (next[k] !== b) for (const i of moved) next[k][i] = b[i]; } old.ps = next;
+    let boxes = []; for (const ids of sets) { const b = SR.boxOf(p, next, ids, PX, SR.boxOf(p, was, ids, PX)); let n = { x0: Math.max(0, Math.floor(b.x0)), y0: Math.max(0, Math.floor(b.y0)), x1: Math.min(W - 1, Math.ceil(b.x1)), y1: Math.min(H - 1, Math.ceil(b.y1)) }; if (n.x0 > n.x1 || n.y0 > n.y1) continue;
+      for (let i = 0; i < boxes.length; i++) { const o = boxes[i]; if (o.x1 < n.x0 || o.x0 > n.x1 || o.y1 < n.y0 || o.y0 > n.y1) continue; n = { x0: Math.min(o.x0, n.x0), y0: Math.min(o.y0, n.y0), x1: Math.max(o.x1, n.x1), y1: Math.max(o.y1, n.y1) }; boxes.splice(i, 1); i = -1; } boxes.push(n); }
+    return boxes.reduce((sum, b) => sum + (b.x1 - b.x0) * (b.y1 - b.y0), 0) > MANY * W * H ? null : boxes;
+  }
   function bareStems(C, px) {
     const { p, ps, PX, W, H, SOIL, t } = C, to = q => SR.draw(q, W, H, p, ps, p.look, t, PX, SOIL); if (!C.moving) return to(px);
-    const now = [t, p.look, p.life ? p.life.life.s : 1, p.care ? p.care.d.v : 0], old = C.stemPicture, same = old && old.now.every((x, i) => x === now[i]) && POSE_OF.every(k => { const a = old.ps[k], b = ps[k]; if (a !== b) for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; });
+    const now = [t, p.look, p.life ? p.life.life.s : 1, p.care ? p.care.d.v : 0], old = C.stemPicture; if (C.quick) return quickStems(C, px, to, now, old); const same = old && old.now.every((x, i) => x === now[i]) && POSE_OF.every(k => { const a = old.ps[k], b = ps[k]; if (a !== b) for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; });
     if (!same) { C.stemPicture = { now, ps, px: null }; return to(px); }      // they moved: only worth keeping once they stand still for two frames
     if (!old.px) to(old.px = new Uint32Array(W * H)); const q = old.px; for (let o = 0; o < q.length; o++) if (q[o]) px[o] = q[o];
   }
