@@ -75,6 +75,7 @@
     if (width !== tallest.width || height > tallest.height) tallest = { width, height };
   });
   let title = $state(0);
+  let line = $state(0); // the line under the name, on a computer
   let titleWidth = $state(0);
   let words = $state(0);
   let opened = $state(0);
@@ -85,7 +86,7 @@
   const broad = $derived(wide && width >= BROAD);
   const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
   const NEAR = 24; // between the name and the words under it
-  const both = $derived(title + NEAR + opened);
+  const both = $derived(title + (wide ? line : 0) + NEAR + opened);
   /** The name is always half as wide as the page, so on a low page it all needs more height: first the ground begins lower, then the page is made higher and scrolls */
   const LEAST = 60; // of the ground on a computer
   const need = $derived(wide ? both + NEAR + Math.max(0, words - opened) : 0);
@@ -110,12 +111,13 @@
   const side = $derived(Math.max(0, from, width - from - picture));
   /** Under the ground all is black from where the words begin, or from where the soil of a small plant ends */
   let below = $state(0);
-  const ROOM = 56; // above and below the two buttons, at least
-  const least = $derived(step === 'start' ? words + 2 * ROOM : below);
+  const ROOM = 56; // above and below the two buttons, at least. On a very low phone less, or the black would hide the ground
+  const least = $derived(step === 'start' ? words + Math.max(ROOM, Math.min(2 * ROOM, high - ground - EDGE - words)) : below);
   const ends = $derived(picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : wide ? high + EDGE : ground + EDGE);
   const black = $derived(Math.floor(wide ? ends : Math.min(high - least, ends)) - 1);
 </script>
 
+{#snippet about()}<div class="about"><p class="one-line" style:--letters={say('title.about').length}>{say('title.about')}</p></div>{/snippet}
 {#snippet test()}<p class="test">{say('signIn.test')}</p>{/snippet}
 {#snippet emailForm(wrong?: string)}
   <h2>{say('signIn.title')}</h2>
@@ -130,15 +132,17 @@
   <div class="stage" style:height="{high}px">
     <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
+    {#if wide}<div class="under" bind:clientHeight={line} style:top="{top + title}px" style:width="{titleWidth}px">{@render about()}</div>{/if}
     {#if look && picture}
       <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy black /></div>
     {/if}
     <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
-    <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
+    <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + line + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
       <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
         <div class="step" in:dissolve>
           {#if step === 'start'}
+            {#if !wide}{@render about()}{/if}
             <Button size="large" wide onclick={() => show('email')}>{say('signIn.enter')}</Button>
             <Button look="text" size="medium" wide onclick={onvisit}>{say('signIn.visit')}</Button>
           {:else if step === 'email'}
@@ -198,6 +202,20 @@
     top: var(--space-8); /* with the room above its letters, as much as at the sides */
     font: var(--text-title);
     white-space: nowrap;
+  }
+  /* On a phone over the two buttons, because the plant would cover it under the name */
+  .about {
+    container-type: inline-size;
+  }
+  .one-line {
+    font: var(--text-line);
+    white-space: nowrap;
+  }
+  /* On a computer under the name, and over the stars, which would look like dots and commas between its letters */
+  .under {
+    position: absolute;
+    left: var(--space-16);
+    padding-top: var(--space-8);
   }
   .plant {
     position: absolute; /* before the name. Its sky is empty */
@@ -275,6 +293,14 @@
   }
   .wide h1 {
     font: var(--text-title-half);
+  }
+  /* Further from the buttons, which stay where they are */
+  .step > .about {
+    position: relative;
+    bottom: calc(var(--space-16) + var(--space-4));
+  }
+  .under .about {
+    background: var(--paper);
   }
   /* The button ends on the line of the field, above the room for its hint */
   .broad form {

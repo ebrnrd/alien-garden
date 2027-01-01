@@ -15,7 +15,7 @@
   --dust-far: #a3906f;
   --dust-dark: #3f3220; /* before a dark sky */
 
-  /* ---- text: size and line height. One font, one weight */
+  /* ---- text: size and line height. One font, one weight, except for --text-line */
   --text-zoom: 1; /* how much the phone enlarges text. Set by design/text.ts, so that text keeps these sizes */
   --font: 'DM Mono', ui-monospace, Consolas, monospace;
   --text-10: 500 calc(10px / var(--text-zoom)) / calc(13px / var(--text-zoom)) var(--font); /* tags in lists, small notes */
@@ -140,4 +140,9 @@
   --faint: color-mix(in srgb, var(--ink) 40%, var(--paper)); /* the empty part of a slider. Never for text */
   background-color: var(--paper);
   color: var(--ink);
+}
+
+/* One line of text, exactly as wide as the container around it, in the light weight. --letters: how many it has, each 0.6 of the size wide */
+.one-line {
+  --text-line: 300 calc(calc(100cqw / (0.6 * var(--letters))) / var(--text-zoom)) / 1.2 var(--font);
 }

@@ -7,6 +7,10 @@
     "where": "The game's name on the first page, second line",
     "text": "Garden"
   },
+  "title.about": {
+    "where": "Under the game's name on the first page: what the game is about",
+    "text": "A shared botanical journey"
+  },
   "signIn.enter": {
     "where": "First page: button that leads to signing in",
     "text": "Enter your garden"

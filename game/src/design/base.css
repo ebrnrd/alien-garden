@@ -1,4 +1,5 @@
 /* What every page starts from. Only general rules: how a part looks belongs into its component. */
+@import '@fontsource/dm-mono/300.css'; /* only for the line under the game's name */
 @import '@fontsource/dm-mono/500.css';
 @import './tokens.css';
 
