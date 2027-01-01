@@ -1,14 +1,15 @@
 <!-- The menu behind a plant's three dots, in the laboratory and the garden. Like a Tray, but inside the box it stands in: it lies over everything in it.
      Closed by its cross, by a press anywhere beside it or with Escape. Show it with {#if}. children: its buttons.
-     shift: on a wide page it is only as wide as a tray, and so many pixels right of the middle. -->
+     top: it hangs from the top, where the dots are in the garden, and is only as wide as a tray. -->
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import { dissolve, rise } from '../design/motion.ts';
   import { say } from '../texts.ts';
 
-  let { name, shift, onclose, children }: { name: string; shift?: number; onclose: () => void; children: Snippet } = $props();
+  let { name, top = false, onclose, children }: { name: string; top?: boolean; onclose: () => void; children: Snippet } = $props();
   const id = $props.id();
+  const come = untrack(() => top) ? (node: HTMLElement) => dissolve(node, { time: 'quick' }) : rise;
 
   // The keyboard goes on in here, and afterwards where it was
   const before = document.activeElement as HTMLElement | null;
@@ -23,9 +24,9 @@
 
 <svelte:window onpointerdowncapture={elsewhere} onkeydown={(event) => event.key === 'Escape' && onclose()} />
 
-<div class="menu">
+<div class={['menu', { top }]}>
   <div class="veil" transition:dissolve|global={{ time: 'quick' }}></div>
-  <div class={['panel on-grey', { narrow: shift !== undefined }]} style:left="{shift ?? 0}px" role="dialog" aria-labelledby={id} tabindex="-1" {@attach open} transition:rise|global>
+  <div class="panel on-grey" role="dialog" aria-labelledby={id} tabindex="-1" {@attach open} transition:come|global>
     <header>
       <h2 {id}>{name}</h2>
       <button type="button" aria-label={say('other.close')} onclick={onclose}><Icon name="close" /></button>
@@ -56,11 +57,14 @@
     background: var(--paper);
     color: var(--ink);
   }
-  .narrow {
+  .top {
+    align-items: flex-start;
+  }
+  .top .panel {
     max-width: var(--tray);
     margin: 0 auto;
     border: solid var(--ink);
-    border-width: var(--line) var(--line) 0;
+    border-width: 0 var(--line) var(--line);
   }
   .panel:focus {
     outline: 0;

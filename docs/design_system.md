@@ -295,13 +295,15 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 | Soil | One piece of soil under up to 40 plants. The next piece goes on without a step |
 | Finder | Behind "Search the garden" at the top: the stars, each opens and shows its plants from the garden, or plants by name or star while something is typed. The first tap already opens the keyboard (user, 2026-12-30) |
 
-**The plants stand still, the player walks** (user). Only the chosen plant can be touched, usually the one in the middle, and its name stands below, with its star and its planet under it, each with its icon and leading to its own page in the catalogue (user, 2026-12-30). Nothing marks where a plant comes from on the path (user, 2026-12-30; before, a dashed line stood between stars). Everything under the ground is black down to the bottom bar, so the button is warm grey (user).
+**The plants stand still, the player walks** (user). Only the plant in the middle can be touched, and its name stands above, with its star and its planet under it, each with its icon and leading to its own page in the catalogue (user, 2026-12-30). Nothing marks where a plant comes from on the path (user, 2026-12-30; before, a dashed line stood between stars).
 
-**Several plants at once** (user, 2027-01-01): they are smaller than in their cases, half as large on a phone and two thirds on a wide page, with black going on below the soil. Looking closer still ends at the same size as before, so it enlarges four or three times (`times` in plan.ts).
+**Several plants at once** (user, 2027-01-01): they are two thirds as large as the page allows. Half as large was too small (user). Looking closer still shows a plant twice as large as the page allows, so it enlarges three times (`CLOSER` in plan.ts).
 
-**On a computer the path ends soon after its first and last plant** (user, 2027-01-01), so the page is full when it opens at the newest one. Plants near an end are chosen where they stand, beside the middle, and the words and the menu follow below them. A few plants that don't fill the page stand in its middle. On a phone every plant still comes to the middle, because a swipe has to reach it.
+**The chosen plant always stands in the middle,** on a computer too, although half the page is then empty beside the newest one. A path that ended there, with plants chosen beside the middle, was tried and didn't work (user, 2027-01-01).
 
-**Three dots** beside the name open the same menu as in the laboratory (`app/PlantMenu.svelte`), with the diary and the catalogue (user, 2027-01-01; before, a large button led to the catalogue).
+**The name is a title in the sky** (user, 2027-01-01, being tried): large and black, with star, planet and code below it and the three dots at the right. No black block under the plants: the ground goes down to the edge of the page. This fills the empty sky and makes the garden look unlike the other pages with plants. Plants stand in front of the words, as on the title screen (user), so the path passes taps on to the buttons behind it. The words go while looking closer.
+
+**The three dots** open the same menu as in the laboratory (`app/PlantMenu.svelte`), with the diary and the catalogue (user, 2027-01-01; before, a large button led to the catalogue). Here it hangs from the top, where the dots are.
 
 **An empty garden** says so in the middle of its sky, with a button to the cases (user, 2027-01-01; the words are suggested).
 

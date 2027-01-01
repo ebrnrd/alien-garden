@@ -18,9 +18,7 @@ interface Options {
   size: () => { width: number; height: number; picture: number };
   isOff?: () => boolean;
   /** How many times larger it gets. Usually TIMES */
-  times?: () => number;
-  /** How far the plant's picture stands right of the window's middle, and above its bottom, in pixels. Usually 0 */
-  off?: () => [right: number, up: number];
+  times?: number;
   /** How far the view may go to the left and right of the plant's case, in plant pixels. Usually as far as the window reaches */
   beside?: () => [left: number, right: number];
 }
@@ -67,24 +65,19 @@ export class Closer {
   get #unit() {
     return this.#options.size().picture / CASE_WIDTH;
   }
-  get #off() {
-    return this.#options.off?.() ?? [0, 0];
-  }
   get #times() {
-    return this.#options.times?.() ?? TIMES;
+    return this.#options.times ?? TIMES;
   }
   #home(): [number, number, number] {
-    const [right, up] = this.#off;
-    return [CASE_WIDTH / 2 - right / this.#unit, CASE_HEIGHT + (up - this.#options.size().height / 2) / this.#unit, 1];
+    return [CASE_WIDTH / 2, CASE_HEIGHT - this.#options.size().height / 2 / this.#unit, 1];
   }
   #show() {
     if (!this.#place) return;
     const [x, y, z] = this.#view;
     const { height, picture } = this.#options.size();
     const u = this.#unit * z;
-    const [right, up] = this.#off;
     const tall = this.#unit * CASE_HEIGHT;
-    this.#place.style.transform = z === 1 && !this.#frame ? '' : `translate(${(picture / 2 - right - x * u).toFixed(2)}px, ${(tall + up - height / 2 - y * u).toFixed(2)}px) scale(${z.toFixed(3)})`;
+    this.#place.style.transform = z === 1 && !this.#frame ? '' : `translate(${(picture / 2 - x * u).toFixed(2)}px, ${(tall - height / 2 - y * u).toFixed(2)}px) scale(${z.toFixed(3)})`;
   }
   #glide = () => {
     let far = 0;
