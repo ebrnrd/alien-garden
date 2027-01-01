@@ -27,8 +27,8 @@
   --text-32: 500 calc(32px / var(--text-zoom)) / calc(41px / var(--text-zoom)) var(--font); /* the letter in the large rings of a computer */
   /* The game's name on its title screen: two lines of six letters from edge to edge, or as high as the page allows. Its box is a container */
   --text-title: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 3.58), 31cqh) / var(--text-zoom)) / 0.92 var(--font);
-  /* "New Discovery!": lines of up to ten letters from edge to edge, or one line where there is room. Its box is a container too */
-  --text-moment: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 6.2), 14cqh) / var(--text-zoom)) / 1 var(--font);
+  /* "New Discovery!", in one line. Its box is a container too */
+  --text-moment: 500 calc(min(calc((100cqw - 2 * var(--space-16)) / 12.4), 7cqh) / var(--text-zoom)) / 1 var(--font);
 
   /* ---- space, between things and inside them */
   --space-2: 2px;

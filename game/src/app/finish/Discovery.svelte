@@ -1,4 +1,4 @@
-<!-- "New Discovery!": the first thing after completing a plant nobody knew. The plant grows from its seed and fills the screen. Once it is grown, the words come up behind it,
+<!-- "New Discovery!": the first thing after completing a plant nobody knew. The plant grows from its seed and fills the screen. Once it is grown, the words come up above it,
      confetti flies from both sides, and the button appears. A tap skips the growing. Goes into Screen.
      onend: the plant's place on the screen and what it showed there, so it can glide on from it. -->
 <script lang="ts">
@@ -24,7 +24,7 @@
   let { look, length, width, height, onend }: Props = $props();
 
   // The plant is as wide as the screen, or as high as the room the words leave
-  const SKY = 96; // free above it, so it only covers a part of the words
+  const SKY = 96; // free above it, where the words are
   const room = $derived(height - size('button-large') - 3 * size('space-16'));
   const picture = $derived(Math.round(Math.max(0, Math.min(width, ((room - SKY) * CASE_WIDTH) / CASE_HEIGHT))));
   const tall = $derived(Math.floor((picture * CASE_HEIGHT) / CASE_WIDTH)); // no gap below the soil
@@ -87,16 +87,14 @@
   }
   .plant {
     position: relative;
-    z-index: 1; /* before the words. Its sky is empty */
+    z-index: 1; /* before the words, should a branch reach them. Its sky is empty */
     flex: none;
   }
   h1 {
     position: absolute;
-    inset: var(--space-16) var(--space-16) auto;
+    inset: calc(2 * var(--space-16)) var(--space-16) auto;
     font: var(--text-moment);
     text-align: center;
-    white-space: normal;
-    text-wrap: balance;
     pointer-events: none;
   }
   footer {

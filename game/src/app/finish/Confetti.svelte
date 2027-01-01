@@ -9,7 +9,7 @@
 
   const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-  // ---- a square with so many of 16 dots filled. The dots belong to the square, so it doesn't flicker on its way
+  // ---- a square with so many of 16 dots filled. The dots belong to the square, so it doesn't flicker on its way. With fewer and fewer it vanishes
   const made = new Map<string, HTMLCanvasElement>();
   function square(side: number, level: number) {
     const name = `${side} ${level}`;
@@ -25,7 +25,8 @@
     return canvas;
   }
 
-  const DRAG = 1.8; // how soon a piece stops flying sideways
+  // Light as paper: the air stops a piece soon after the shot, then it only sinks slowly. As soon as it does, it goes dot by dot
+  const AIR = 3.6;
   function shoot(canvas: HTMLCanvasElement) {
     if (isCalm()) return;
     const { size } = dots(width);
@@ -37,22 +38,21 @@
     let pieces = Array.from({ length: count }, (_, i) => {
       const side = Math.round(between(4, 15) / size);
       const left = i % 2 === 0;
-      const from = between(0.5, 0.66) * H;
-      const top = between(0.02, 0.42) * H;
-      const up = between(0.5, 0.85); // seconds until it is at its highest
-      const pull = (2 * (from - top)) / up ** 2;
       return {
-        image: square(side, [3, 5, 8, 11, 16][Math.floor(Math.random() * 5)]),
-        wait: between(0, 0.3),
+        side,
+        level: [3, 5, 8, 11, 16][Math.floor(Math.random() * 5)],
+        wait: between(0, 0.2),
         x: left ? -side : W,
-        y: from,
-        vx: (left ? 1 : -1) * between(0.08, 0.8) * W * DRAG,
-        vy: -pull * up,
-        pull,
-        fall: between(0.22, 0.42) * H, // paper doesn't fall faster than that
-        sway: between(0.01, 0.03) * H,
+        y: between(0.45, 0.6) * H,
+        // In still air a shot goes as far as its speed divided by AIR
+        vx: (left ? 1 : -1) * between(0.05, 0.75) * W * AIR,
+        vy: -between(0.08, 0.6) * H * AIR,
+        sink: between(0.05, 0.1) * H,
+        sway: between(0.01, 0.025) * H,
         turn: between(0, 6),
-        pace: between(3, 6),
+        pace: between(2, 4),
+        left: 1, // how much of it is still there
+        life: between(0.5, 1), // seconds it takes to go
       };
     });
     let last = 0;
@@ -60,17 +60,20 @@
       const passed = last ? Math.min(0.04, (time - last) / 1000) : 0;
       last = time;
       context.clearRect(0, 0, W, H);
+      const slower = Math.exp(-AIR * passed);
       for (const p of pieces) {
         if ((p.wait -= passed) > 0) continue;
-        p.vy = Math.min(p.fall, p.vy + p.pull * passed);
-        p.vx *= Math.exp(-DRAG * passed);
-        p.x += p.vx * passed;
-        p.y += p.vy * passed;
+        p.vx *= slower;
+        p.vy = p.sink + (p.vy - p.sink) * slower;
         p.turn += p.pace * passed;
-        const sway = p.vy > 0 ? Math.sin(p.turn) * p.sway * (p.vy / p.fall) : 0;
-        context.drawImage(p.image, Math.round(p.x + sway), Math.round(p.y));
+        // It sways more the slower it flies
+        p.x += (p.vx + Math.cos(p.turn) * p.sway * p.pace * Math.exp(-Math.hypot(p.vx, p.vy) / (0.2 * H))) * passed;
+        p.y += p.vy * passed;
+        if (p.vy > 0) p.left -= passed / p.life;
+        const level = Math.ceil(p.level * p.left);
+        if (level > 0) context.drawImage(square(p.side, level), Math.round(p.x), Math.round(p.y));
       }
-      pieces = pieces.filter((p) => p.y < H);
+      pieces = pieces.filter((p) => p.left > 0);
       if (pieces.length) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);

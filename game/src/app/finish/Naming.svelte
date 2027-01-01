@@ -59,8 +59,11 @@
   let list: HTMLElement | undefined = $state();
   async function send() {
     if (!built || other) return;
+    const alone = !rows.length;
     // If somebody was faster, the words stay and the note says which plant has the name now
     if (!(same ? vote(species, built) : propose(species, built))) return;
+    // The first name is the plant's name at once, so there is nothing to compare. Beside others the list shows where it stands
+    if (alone) return onend();
     building = false;
     await tick();
     list?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });

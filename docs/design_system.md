@@ -261,10 +261,10 @@ In `game/src/app/finish/`. The rules of names and votes are in `game/src/game/na
 
 | Part | What it does |
 |---|---|
-| Discovery | For a plant nobody knew. It grows from its seed in about four seconds and fills the screen; a tap skips that. Once it is grown, "New Discovery!" comes up behind it, as large as the game's name on the title screen, confetti flies from both sides, and "Continue" appears (all user, 2027-01-01) |
-| Confetti | Once, from both sides: black squares of different sizes and dither, which fall in front of the plant and vanish in the dark soil (user). None with less motion |
+| Discovery | For a plant nobody knew. It grows from its seed in about four seconds and fills the screen; a tap skips that. Once it is grown, "New Discovery!" comes up above it in one line, confetti flies from both sides, and "Continue" appears (all user, 2027-01-01) |
+| Confetti | Once, from both sides: black squares of different sizes and dither. Light as paper: the air stops them soon, and as soon as they sink they vanish dot by dot; all are gone after about two seconds (user). None with less motion |
 | Finish | Holds all of it together. The plant's life plays, its rings are drawn day by day, then its letter appears. A tap skips to the end. Then: garden, or only the diary. The same page as in the diary (`TryPage`). A plant that is no discovery starts here |
-| Naming | The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once. Left out when the name is final already (user, 2026-12-29) |
+| Naming | The proposals, a tap votes, another tap changes the vote. The last row opens two lists of words to propose another name; without any proposal they are open at once. Left out when the name is final already (user, 2026-12-29) Whoever proposes the first name goes straight on: there is nothing to vote on yet, and the pencil leads back (user, 2027-01-01) |
 | NamingScreen | The same, opened by the pencil |
 
 **The day and the line to move through the life** are there from the start and can be used at once (user). A tap anywhere else skips to the end.
