@@ -222,6 +222,23 @@
     padding: var(--space-8) var(--space-12) var(--space-12);
     border-top: var(--line) solid var(--ink);
   }
+  /* A plant that shows its tries gets longer, the ones beside it keep their height. So each has a line on all its sides; those at the edge are cut off by the grid */
+  .desktop .rows :global(.grid) {
+    align-items: start;
+  }
+  .desktop .entry {
+    position: relative;
+  }
+  .desktop .entry::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--line));
+    border: var(--line) solid var(--ink);
+    pointer-events: none;
+  }
+  .desktop .entry.here::after {
+    border-color: var(--paper);
+  }
   /* The grid draws the line below an entry */
   .entry > :global(article:last-child),
   .tries > :last-child > :global(article) {

@@ -807,7 +807,7 @@
   },
   "diary.try": {
     "where": "One of them",
-    "text": "Try {number}",
+    "text": "#{number}",
     "with": [
       "number"
     ]
@@ -865,6 +865,21 @@
       "number",
       "all"
     ]
+  },
+  "diary.tryNumber": {
+    "where": "Not seen, only read aloud by screen readers: the button that opens one try",
+    "text": "Try {number}",
+    "with": [
+      "number"
+    ]
+  },
+  "diary.earlier": {
+    "where": "Not seen, only read aloud by screen readers: the arrow to the try before",
+    "text": "Previous try"
+  },
+  "diary.later": {
+    "where": "Not seen, only read aloud by screen readers: the arrow to the try after",
+    "text": "Next try"
   },
   "diary.tryWord": {
     "where": "Not seen, only read aloud by screen readers: before the number of a try",

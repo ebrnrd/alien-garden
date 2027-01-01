@@ -134,6 +134,7 @@
     <Example name="Slider" about="Follows the finger. The game hears about it once, when the finger lets go." both>
       <div class="stretch"><Slider label="Light" bind:value={light} text="{light}%" onsettle={(value) => (settled = value)} /></div>
       <span>{light}%, settled at {settled}%</span>
+      <div class="stretch"><Slider label="With marks" value={40} marks={[20, 60, 80]} /></div>
     </Example>
 
     <Example name="Switch" about="On or off. Filled and at the right: on." both><div class="stretch"><Switch {on} onchange={(x) => (on = x)}>What it switches</Switch></div></Example>

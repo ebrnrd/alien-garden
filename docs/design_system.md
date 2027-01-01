@@ -244,6 +244,7 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 |---|---|
 | Diary | The list: plants in their cases first, then star by star. A plant with several tries unfolds them. The search finds the start of any word in a name, or a star |
 | DiaryPage | One plant: swiping sideways brings its other tries |
+| Tries | Which try is open, at the top right of the picture. On a phone small squares; on a wide page one with its number for each try, to press, and an arrow at both ends |
 | TryPage | One try: the plant, the line to move through its life, its rings, the settings of the day |
 | DaySettings | The settings of one day. One that was changed opens and lists when |
 | Rings (in `components/`) | One ring for each day, thicker the better it went. Drawn as in the wireframe, uneven like a tree |
@@ -252,7 +253,11 @@ In `game/src/app/diary/`. Which plants there are, and their tries, comes from `g
 
 **While a plant is in its case nothing tells how it is doing:** its rings are all alike, and there is no letter, also when it is fully grown or dead. That comes when it leaves the case.
 
-**Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. The small squares at the top right show how many there are. Next to the name stands which one it is, "#2", as large as the name, on a light ground (user, 2026-12-29); a plant with one try has no number. On a wide page the button moves along with its try when swiping (user).
+**Its page** always leads back to the list, with the last try in view. Starting a search closes it too. All tries show the same day, so they can be compared. They go from the first at the left to the newest at the right, like their numbers; the list has the newest first (user, 2027-01-02). The small squares at the top right show how many there are. Next to the name stands which one it is, "#2", as large as the name, on a light ground (user, 2026-12-29); the list calls it the same (user, 2027-01-02); a plant with one try has no number. On a wide page the button moves along with its try when swiping (user).
+
+**Days on which a setting was changed** have a small square on the line (user, 2027-01-02).
+
+**On a computer, a plant that shows its tries** leaves the ones beside it as high as they were, each with its own line below; under them is only free space (user, 2027-01-02).
 
 **Ways in:** the bar, "View in your diary" behind the three dots in the laboratory, and "Grown by you" on a species' page in the catalogue. **Ways out:** the names of the star and the planet, and "Open in the catalogue".
 

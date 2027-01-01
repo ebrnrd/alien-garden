@@ -59,6 +59,8 @@
   const about = $derived(describe(one));
   const at = $derived(Math.min(day, one.length));
   const index = $derived(Math.min(one.plant.days.length, Math.max(1, Math.ceil(at - 1e-6))) - 1);
+  /** The middle of every day on which a setting was changed */
+  const changed = $derived(one.plant.days.flatMap((day, i) => (Object.values(day.edits).some((x) => x.length) ? [(i + Math.min(i + 1, one.length)) / 2] : [])));
   const large = $derived(wide && desktop.current);
 
   // ---- the picture is as large as fits above the rest. On a wide page the words stand beside it
@@ -101,7 +103,7 @@
       </div>
       <HomeOf species={entry.species} {large} {onplace} />
       <div class="time">
-        <Slider label={say('diary.day', { day: index + 1 })} min={0.03} max={one.length} step={0.01} text={say('diary.day', { day: index + 1 })} note={about} bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
+        <Slider label={say('diary.day', { day: index + 1 })} min={0.03} max={one.length} step={0.01} text={say('diary.day', { day: index + 1 })} note={about} marks={changed} bind:value={() => at, (value) => onday(value >= one.length - 0.02 ? Infinity : value)} />
         <button type="button" class="play" aria-label={playing ? say('diary.pause') : say('diary.play')} onclick={onplay}><Icon name={playing ? 'pause' : 'play'} size={large ? 'large' : 'normal'} /></button>
       </div>
     </section>

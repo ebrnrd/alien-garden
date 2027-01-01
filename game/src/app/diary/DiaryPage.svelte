@@ -1,13 +1,14 @@
 <!-- The diary of one plant: its whole life, to look at at any moment. Swiping sideways brings its other tries, at the same day, so they can be compared.
      Lies over the list. from: the small picture of the open try in the list, which the plant grows out of. -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import { size } from '../../design/measure.ts';
   import { dissolve } from '../../design/motion.ts';
   import { Swipe } from '../../design/swipe.svelte.ts';
   import { isKnown, type Entry } from '../../game/diary.svelte.ts';
   import { Playback } from './playback.svelte.ts';
+  import Tries from './Tries.svelte';
   import TryPage from './TryPage.svelte';
   import { say } from '../../texts.ts';
 
@@ -28,8 +29,10 @@
   }
   let { entry, plant, width, height, from, onback, ontry, onplace, oncatalogue, onname }: Props = $props();
 
-  const at = $derived(Math.max(0, entry.tries.findIndex((x) => x.plant.id === plant)));
-  const one = $derived(entry.tries[at]);
+  /** From the first to the newest, like their numbers. The list has the newest first */
+  const tries = $derived([...entry.tries].reverse());
+  const at = $derived(Math.max(0, tries.findIndex((x) => x.plant.id === plant)));
+  const one = $derived(tries[at]);
 
   const WIDE = 720;
   const wide = $derived(width >= WIDE);
@@ -47,14 +50,20 @@
   let gliding = $state(false);
   const swipe = new Swipe({
     step: () => width,
-    has: (by) => !!entry.tries[at + by],
+    has: (by) => !!tries[at + by],
     ongo: go,
-    isOff: () => entry.tries.length < 2,
+    isOff: () => tries.length < 2,
   });
-  function go(by: -1 | 0 | 1) {
+  /** The one that was left stays until it is out of view, also when others are between the two */
+  let left: number | undefined = $state();
+  let jumping = false; // to a try that wasn't there yet: it must not grow out of the list
+  function go(by: number) {
     gliding = true;
-    const next = entry.tries[at + by];
+    const next = tries[at + by];
     if (!by || !next) return;
+    left = at;
+    jumping = Math.abs(by) > 1;
+    void tick().then(() => (jumping = false));
     life.stop();
     ontry(next.plant.id);
   }
@@ -68,7 +77,7 @@
   $effect.pre(() => {
     open = plant;
   });
-  const small = (id: number) => (id === open ? from() : undefined);
+  const small = (id: number) => (id === open && !jumping ? from() : undefined);
 </script>
 
 {#snippet button()}<Button size="large" wide onclick={oncatalogue}>{say('catalogue.open')}</Button>{/snippet}
@@ -80,7 +89,7 @@
     class="scroll"
     tabindex="0"
     role="region"
-    aria-label={entry.tries.length > 1 ? say('diary.tryOf', { name: entry.name, number: entry.tries.length - at, all: entry.tries.length }) : entry.name}
+    aria-label={tries.length > 1 ? say('diary.tryOf', { name: entry.name, number: at + 1, all: tries.length }) : entry.name}
     onkeydown={key}
     onpointerdown={swipe.press}
     onpointermove={swipe.move}
@@ -88,11 +97,11 @@
     onpointercancel={swipe.release}
     onclickcapture={swipe.click}
   >
-    <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
-      {#each entry.tries as x, i (x.plant.id)}
-        {#if Math.abs(i - at) < 2}
-          <TryPage {entry} one={x} number={entry.tries.length - i} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} {foot} footer={known ? button : undefined} zoomable from={small} onday={life.set} onplay={life.toggle} {onplace} onname={x.here ? undefined : onname} />
-        {:else}<div style:flex="none" style:width="{width}px"></div>{/if}
+    <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && ((gliding = false), (left = undefined))}>
+      {#each tries as x, i (x.plant.id)}
+        <div class="slot" style:width="{width}px">{#if Math.abs(i - at) < 2 || i === left}
+          <TryPage {entry} one={x} number={i + 1} {width} {wide} height={room} day={life.day} playing={life.playing} active={i === at} {foot} footer={known ? button : undefined} zoomable from={small} onday={life.set} onplay={life.toggle} {onplace} onname={x.here ? undefined : onname} />
+        {/if}</div>
       {/each}
     </div>
   </div>
@@ -102,7 +111,7 @@
   </footer>
   <div class={['return', { wide }]} transition:dissolve>
     <Button look="outline" icon="back" onclick={onback}>{say('diary.back')}</Button>
-    {#if entry.tries.length > 1}<div class="tries" aria-hidden="true">{#each entry.tries as x, i (x.plant.id)}<span class={{ now: i === at }}></span>{/each}</div>{/if}
+    {#if tries.length > 1}<Tries count={tries.length} {at} {wide} ongo={(to) => go(to - at)} />{/if}
   </div>
 </div>
 
@@ -136,6 +145,10 @@
     user-select: none;
     -webkit-user-select: none;
   }
+  /* It keeps its width while a try fades out of it */
+  .slot {
+    flex: none;
+  }
   .gliding {
     transition: transform var(--time-move) var(--pace-glide);
   }
@@ -161,19 +174,5 @@
   }
   .return > :global(button) {
     pointer-events: auto;
-  }
-  .tries {
-    display: flex;
-    gap: var(--space-4);
-    padding: var(--space-4);
-    background: var(--paper);
-  }
-  .tries span {
-    width: var(--space-8);
-    height: var(--space-8);
-    border: var(--line-thin) solid var(--ink);
-  }
-  .tries .now {
-    background: var(--ink);
   }
 </style>
