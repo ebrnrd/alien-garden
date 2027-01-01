@@ -288,10 +288,10 @@ declare module 'virtual:engine' {
   export const Past: {
     mark(life: Life): Mark;
     picture(canvas: OffscreenCanvas | HTMLCanvasElement, job: import('./pictures.ts').PictureJob | import('./pictures.ts').SoilJob): void;
-    /** A plant with its whole life, to look at at any moment, in days. glass: without soil, which then lies behind it (around) */
-    player(canvas: HTMLCanvasElement, shape: Shape, life: import('./pictures.ts').PlantLife, px: number, glass: boolean): { v: View; len: number; show(day: number): void };
+    /** A plant with its whole life, to look at at any moment, in days. glass: without soil, which then lies behind it (around). black: soil without any grey */
+    player(canvas: HTMLCanvasElement, shape: Shape, life: import('./pictures.ts').PlantLife, px: number, glass: boolean, black?: boolean): { v: View; len: number; show(day: number): void };
     /** The soil of one plant, going on to both sides */
-    around(canvas: HTMLCanvasElement, soil: { surface: Surface; W: number; H: number; PX: number; wet_: number }, side: number): void;
+    around(canvas: HTMLCanvasElement, soil: { surface: Surface; W: number; H: number; PX: number; wet_: number; black?: boolean }, side: number): void;
   };
   export const LeafRender: {
     SCREENS: { dither: { n: number; t: ArrayLike<number>[] } };

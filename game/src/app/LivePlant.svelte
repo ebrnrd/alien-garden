@@ -2,6 +2,7 @@
      First its picture is shown, until the plant itself is ready. The soil goes on for side pixels to the left and right. Fills its box, which has the shape of a case.
      day: shows it at that moment of its life instead of at the end.
      handy: comes alive at once, and a finger touches it right away, without holding first. Where nothing has to scroll.
+     black: the soil is all black, without grey.
      zoomable: a double tap or two fingers look closer (closer.svelte.ts).
      corner: something in the bottom right corner, such as whose plant it is. It goes while the plant is looked at from closer.
      bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
@@ -31,6 +32,7 @@
     resting?: boolean;
     bare?: boolean;
     handy?: boolean;
+    black?: boolean;
     zoomable?: boolean;
     /** How high the plant is seen when it is zoomed. More than its own height: there is sky above it */
     high?: number;
@@ -38,7 +40,7 @@
     /** It is alive now */
     onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, handy = false, zoomable = false, high, corner, onready }: Props = $props();
+  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, handy = false, black = false, zoomable = false, high, corner, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -76,7 +78,7 @@
     }
     let timer: ReturnType<typeof setTimeout>;
     let own: View | undefined;
-    if (!bare) picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
+    if (!bare) picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(black ? { black } : {}), ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
       (image) => {
         if (!current || own) return;
         if (drawn) leave();
@@ -92,12 +94,12 @@
       const shape = Kinds.sibling(species, planet, sibling);
       timer = setTimeout(() => {
         const canvas = document.createElement('canvas');
-        const made = Past.player(canvas, shape, life, scale, bare || more > 0);
+        const made = Past.player(canvas, shape, life, scale, bare || more > 0, black);
         made.show(Math.min(untrack(() => day) ?? made.len, made.len));
         own = made.v;
         own.live = !isCalm();
         own.quick = handy;
-        if (more) Past.around(still, { surface: own.surface, W: own.W, H: own.H, PX: own.PX, wet_: 0.5 }, more);
+        if (more) Past.around(still, { surface: own.surface, W: own.W, H: own.H, PX: own.PX, wet_: 0.5, black }, more);
         else still.getContext('2d')!.clearRect(0, 0, still.width, still.height);
         still.style.visibility = 'visible';
         place.append(canvas);
@@ -142,11 +144,11 @@
     const { species, planet, sibling, life = PERFECT } = untrack(() => what);
     const [scale, more] = untrack(() => [TIMES * px, TIMES * beside]);
     const canvas = document.createElement('canvas');
-    finer = Past.player(canvas, Kinds.sibling(species, planet, sibling), life, scale, more > 0);
+    finer = Past.player(canvas, Kinds.sibling(species, planet, sibling), life, scale, more > 0, black);
     finer.v.signs.S.still = true;
     if (more) {
       const soil = document.createElement('canvas');
-      Past.around(soil, { surface: finer.v.surface, W: finer.v.W, H: finer.v.H, PX: finer.v.PX, wet_: 0.5 }, more);
+      Past.around(soil, { surface: finer.v.surface, W: finer.v.W, H: finer.v.H, PX: finer.v.PX, wet_: 0.5, black }, more);
       soil.style.cssText = still.style.cssText;
       soil.style.visibility = 'inherit';
       node.append(soil);
