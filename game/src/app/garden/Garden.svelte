@@ -360,7 +360,7 @@
     {#if one}
       {const { code } = $derived(speciesOf(one.species))}
       {#if !zoom.zoomed}
-        <section class={{ narrow: desktop.current }} bind:this={title} inert={searching || menu} transition:dissolve={{ time: 'quick' }}>
+        <section bind:this={title} inert={searching || menu} transition:dissolve={{ time: 'quick' }}>
           <div class="words" aria-live="polite">
             <h1>{one.name}{#if isOpen(one.species)}<span class="pencil"><Pencil onclick={() => onname(one.species)} /></span>{/if}</h1>
             <div class="home"><HomeOf species={one.species} {onplace} /><span>{code}</span></div>
@@ -490,14 +490,10 @@
     inset: var(--space-16) 0 auto;
     display: flex;
     align-items: flex-start;
-    max-width: var(--tray);
+    max-width: var(--tray); /* on a wide page a column in the middle, right above the plant */
     margin: 0 auto;
     padding: 0 var(--space-4) 0 var(--space-16);
     pointer-events: none;
-  }
-  /* On a computer a narrow column in the middle, right above the plant */
-  section.narrow {
-    max-width: var(--side);
   }
   section :global(button) {
     pointer-events: auto;
