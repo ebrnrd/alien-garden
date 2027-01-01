@@ -8,6 +8,7 @@
 //   dither: the same for a whole page, and turnPage(): opens one
 //   appear(node): the same for a picture that is finished later than the page
 //   uncover(node): the opposite, for a cover over something new
+//   thin: a part of the dots goes and the rest stays, for what steps back a little: {@attach thin(6)}, and thin(16) for all of them again
 //   grow: a picture grows out of a smaller one on the page, and back into it
 //   lift: appears dot by dot while it moves up a little, for what a moment leads to
 //   rise: a tray comes up from the bottom edge
@@ -96,6 +97,25 @@ export function uncover(node: HTMLElement, { time: name = 'move' }: { time?: Tim
   node.style.visibility = 'visible';
   step();
 }
+
+const levels = new WeakMap<Element, number>();
+/** Shows so many of 16 dots from now on, and gets there dot by dot */
+export const thin = (goal: number) => (node: HTMLElement) => {
+  const start = levels.get(node) ?? 16;
+  if (start === goal) return;
+  const { duration, tick } = dither(node);
+  const from = performance.now();
+  let frame = 0;
+  const step = () => {
+    const t = duration ? Math.min(1, (performance.now() - from) / duration) : 1;
+    const level = Math.round(start + (goal - start) * t);
+    levels.set(node, level);
+    tick(level / 16);
+    if (t < 1) frame = requestAnimationFrame(step);
+  };
+  step();
+  return () => cancelAnimationFrame(frame);
+};
 
 /** Something opens at its place and pushes what stands above it. Its element may have no padding of its own: that can't shrink, and would jump */
 export const unfold = (node: HTMLElement, { time: name = 'move' }: { time?: Time } = {}) => {

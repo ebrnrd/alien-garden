@@ -16,7 +16,7 @@
   import SearchField from '../../components/SearchField.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { hold } from '../../design/hold.ts';
-  import { dissolve, isCalm } from '../../design/motion.ts';
+  import { dissolve, isCalm, thin } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, reach as reachOf, ROOM } from '../../engine/pictures.ts';
   import { game } from '../../game/game.svelte.ts';
   import { standing } from '../../game/garden.svelte.ts';
@@ -187,10 +187,18 @@
     if (zoom.away || event.pointerType !== 'mouse' || event.button || !walk) return;
     drag = { x: event.clientX, left: walk.scrollLeft, last: event.clientX, at: performance.now(), speed: 0 };
   }
+  /** On a computer the other plants step back while the mouse is over the words. Those lie behind the path, so it is found out here */
+  let over = $state(false);
+  const FAINT = 5; // of 16 dots
+  function isOverWords({ clientX: x, clientY: y }: MouseEvent) {
+    const box = title?.getBoundingClientRect();
+    return !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+  }
   function move(event: PointerEvent) {
     zoom.move(event);
     if (zoom.away || event.pointerType !== 'mouse') return;
     if (!drag) {
+      over = isOverWords(event);
       walk!.style.cursor = buttonAt(event) ? 'pointer' : '';
       if (view && isOnPlant(event)) brush(view, event);
       else letGo();
@@ -262,6 +270,8 @@
   // ---- finding
   let searching = $state(false);
   let words = $state('');
+  /** The other plants step back */
+  const alone = $derived(over && desktop.current && !zoom.away && !menu && !searching);
   async function found(plant?: number) {
     searching = false;
     words = '';
@@ -298,7 +308,7 @@
           onpointermove={move}
           onpointerup={release}
           onpointercancel={release}
-          onpointerleave={(event) => (drag || letGo(), zoom.leave(event))}
+          onpointerleave={(event) => ((over = false), drag || letGo(), zoom.leave(event))}
           onclick={tap}
           onwheel={wheel}
           onkeydown={key}
@@ -334,7 +344,7 @@
                   {#if i === at || !zoom.zoomed}
                     <!-- As wide as its branches can reach: what lies outside of it would be cut off while it dissolves -->
                     <div class={['whole', { hidden: (i === at && sharp.has('plant')) || (view && id === awake) }]} transition:dissolve style:left="{whole.left}px" style:width="{whole.width}px">
-                      <div class="picture" style:left="{-whole.left}px" style:width="{picture}px"><PlantPicture {...look} bare /></div>
+                      <div class="all" {@attach thin(alone && i !== at ? FAINT : 16)}><div class="picture" style:left="{-whole.left}px" style:width="{picture}px"><PlantPicture {...look} bare /></div></div>
                     </div>
                   {/if}
                   {#if id === awake}<div class={['picture', { hidden: sharp.has('plant') }]}><LivePlant {look} width={picture} bare resting={sharp.has('plant')} onready={(made) => (view = made)} /></div>{/if}
@@ -456,6 +466,9 @@
     position: absolute;
     bottom: 0;
     pointer-events: none;
+  }
+  .all {
+    height: 100%;
   }
   .whole,
   .picture {

@@ -319,6 +319,7 @@ In `game/src/app/garden/`. Which plants stand in it comes from `game/src/game/ga
 |---|---|
 | Walking | The browser's own scrolling, which stops at a plant |
 | Choosing a plant | The path moves there |
+| Mouse over the words, only on a computer | The other plants thin out to 5 of 16 dots, and come back when it leaves (user, 2027-01-01; `thin` in motion.ts) |
 | Looking closer | Glides closer around the finger, while the neighbours dissolve |
 | After completing a plant | The garden is already behind the screen when that dissolves, with the plant in the middle |
 
