@@ -111,8 +111,8 @@ const PlantView = (() => {
   const POSE_OF = ['ax', 'ay', 'ex', 'ey', 'abs', 'w', 'g'];
   function bareStems(C, px) {
     const { p, ps, PX, W, H, SOIL, t } = C, to = q => SR.draw(q, W, H, p, ps, p.look, t, PX, SOIL); if (!C.moving) return to(px);
-    const now = [t, p.look, p.life ? p.life.life.s : 1, p.care ? p.care.d.v : 0], old = C.still, same = old && old.now.every((x, i) => x === now[i]) && POSE_OF.every(k => { const a = old.ps[k], b = ps[k]; if (a !== b) for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; });
-    if (!same) { C.still = { now, ps, px: null }; return to(px); }      // they moved: only worth keeping once they stand still for two frames
+    const now = [t, p.look, p.life ? p.life.life.s : 1, p.care ? p.care.d.v : 0], old = C.stemPicture, same = old && old.now.every((x, i) => x === now[i]) && POSE_OF.every(k => { const a = old.ps[k], b = ps[k]; if (a !== b) for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; });
+    if (!same) { C.stemPicture = { now, ps, px: null }; return to(px); }      // they moved: only worth keeping once they stand still for two frames
     if (!old.px) to(old.px = new Uint32Array(W * H)); const q = old.px; for (let o = 0; o < q.length; o++) if (q[o]) px[o] = q[o];
   }
   // the soil under this plant, worked out once per canvas
