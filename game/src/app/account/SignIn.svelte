@@ -6,7 +6,7 @@
   import Button from '../../components/Button.svelte';
   import TextField from '../../components/TextField.svelte';
   import { dissolve, ORDER } from '../../design/motion.ts';
-  import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
+  import { CASE_HEIGHT, CASE_WIDTH, ROOM as BESIDE } from '../../engine/pictures.ts';
   import { account, enter, isEmail, LONGEST, openLink, problemWith, sendLink, SHORTEST } from '../../game/account.svelte.ts';
   import { plantsOf, type Look } from '../../game/catalogue.svelte.ts';
   import { starHere } from '../../game/journey.ts';
@@ -83,29 +83,34 @@
   const LAND = $derived(wide ? 0.82 : 0.56); // where the ground begins, in parts of the page
   const NEAR = 24; // between the name and the words under it
   const both = $derived(title + NEAR + opened);
-  /** On a very low page the form would stand in the soil: then the page is made higher and scrolls */
-  const high = $derived(Math.max(tallest.height, wide ? Math.ceil((both + 2 * NEAR + Math.max(0, words - opened)) / LAND) : 0));
-  const ground = $derived(Math.round(high * LAND));
+  /** The name is always half as wide as the page, so on a low page it all needs more height: first the ground begins lower, then the page is made higher and scrolls */
+  const LEAST = 60; // of the ground on a computer
+  const need = $derived(wide ? both + NEAR + Math.max(0, words - opened) : 0);
+  const high = $derived(Math.max(tallest.height, wide ? need + LEAST : 0));
+  const ground = $derived(Math.round(Math.max(high * LAND, need)));
   /** On a computer the name and the opened form stand together in the middle of the sky. With only the two buttons the name is already there, so it never moves */
   const top = $derived(Math.round((ground - both) / 2));
   /** Where the plant stands: at the right of a computer, beside the words */
-  const middle = $derived(wide ? 0.73 : 0.5);
+  const middle = $derived(wide ? 0.75 : 0.5);
   /** How wide its case is. The plant reaches the second line of the title, unless it is so wide that it would leave the page */
   const picture = $derived.by(() => {
     if (!plant || !high) return 0;
     const { left, right, top } = plant.size;
     const tall = (ground - 0.45 * title) / (GROUND - top);
-    const broad = ((wide ? 0.6 : 1.3) * width) / (right - left);
+    const broad = ((wide ? 0.48 : 1.3) * width) / (right - left);
     return Math.round(CASE_WIDTH * Math.min(tall, broad));
   });
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
-  const from = $derived(Math.round(middle * width - picture / 2));
+  /** On a computer it stays in its own half: then the middle of the whole plant counts, not that of its foot */
+  const aside = $derived(wide && plant ? ((plant.size.left + plant.size.right) / 2 - BESIDE - CASE_WIDTH / 2) * (picture / CASE_WIDTH) : 0);
+  const from = $derived(Math.round(middle * width - picture / 2 - aside));
   const side = $derived(Math.max(0, from, width - from - picture));
   /** Under the ground all is black from where the words begin, or from where the soil of a small plant ends */
   let below = $state(0);
   const ROOM = 56; // above and below the two buttons, at least
   const least = $derived(step === 'start' ? words + 2 * ROOM : below);
-  const black = $derived(Math.floor(Math.min(high - least, picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : ground + EDGE)) - 1);
+  const ends = $derived(picture ? ground + tall - (picture * GROUND) / CASE_WIDTH : wide ? high + EDGE : ground + EDGE);
+  const black = $derived(Math.floor(wide ? ends : Math.min(high - least, ends)) - 1);
 </script>
 
 {#snippet test()}<p class="test">{say('signIn.test')}</p>{/snippet}
@@ -125,9 +130,7 @@
     {#if look && picture}
       <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy black /></div>
     {/if}
-    {#if !wide}
-      <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
-    {/if}
+    <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
     <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
       <div class="form" bind:this={form} bind:clientHeight={words}>
       {#key step}
