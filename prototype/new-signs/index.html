@@ -26,6 +26,7 @@
 <div class="top">
   <div class="row"><h1>New signs</h1>
     <label>Beside it <select id="beside"></select></label>
+    <label><input type="checkbox" id="fruit"> With fruit</label>
     <label>Size <select id="size"><option value="1.5">Small</option><option value="2">Medium</option><option value="3">Full</option></select></label></div>
   <div class="row" id="signs" role="group" aria-label="New signs"></div>
   <div class="row"><label>How bad <input type="range" id="much" min="0" max="100" value="100"><output id="muchOut" for="much"></output></label><button id="bPlay">Let it get worse</button></div>
@@ -67,7 +68,7 @@
 <script src="../shared/fruit-plan.js"></script>
 <script src="../shared/case.js"></script>
 <script src="new-signs.js"></script>
-<script>const PICKS = { broad: ["new17", "new15", "new13", "sign335", "sign272", "sign458"], thin: ["new20", "new6", "new22", "new34", "sign304", "sign380"], woody: ["new4", "new50", "new31", "new21", "sign155", "sign98"], cactus: ["new60", "new44", "new3", "new2", "sign199", "sign8"] };</script>
+<script>const PICKS = { broad: ["new14", "new17", "new15", "new13", "sign335", "sign272", "sign458"], thin: ["new20", "new6", "new22", "new34", "sign304", "sign380"], woody: ["new4", "new50", "new31", "new21", "sign155", "sign98"], cactus: ["new3", "new60", "new44", "new2", "sign199", "sign8"] };</script>
 <script>
 'use strict';
 // Five new signs on real plants, each beside the same plant when healthy, or with a sign it could be mistaken for. Causes: content/signs.json, Balancing v1.
@@ -80,8 +81,8 @@ const ROWS = 216; let key = 'veins', much = 1, playing = 0, views = []; const at
 const plant = s => { if (!made.has(s)) made.set(s, Case.plant(s)); return made.get(s); };
 $('size').value = innerWidth >= 1980 ? '2' : '1.5';
 function view(seed, set) {
-  const p = plant(seed), c = el('canvas'), v = PlantView.create(c, p, p.plan, { rows: ROWS, px: +$('size').value, t: 1, care: Care.make() }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); c.setAttribute('role', 'img');
-  Signs.attach(v); NewSigns.attach(v); const o = { v, set }; v.signs.S.still = true; set(v); PlantView.paint(v); v.signs.S.still = false; views.push(o); PlantView.feel(v); return o;
+  const p = plant(seed), c = el('canvas'), v = PlantView.create(c, p, p.plan, { rows: ROWS, px: +$('size').value, t: 1, care: Care.make() }); v.fruit = $('fruit').checked ? 1 : 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); c.setAttribute('role', 'img');
+  Signs.attach(v); NewSigns.attach(v); const o = { v, set }; v.signs.S.still = true; set(v); PlantView.paint(v); v.signs.S.still = false; v.live = true; views.push(o); PlantView.feel(v); return o;
 }
 const fresh = k => v => NewSigns.show(v, { [k]: much }), other = v => { const b = $('beside').value; if (b in OLD) Signs.alone(v, { [b]: 1 }); else NewSigns.show(v, b ? { [b]: 1 } : {}); };
 function build() {
@@ -95,7 +96,7 @@ function show() {
 }
 $('beside').append(new Option('Healthy', '')); for (const [name, list] of [['New signs', NewSigns.NAMES], ['Signs in the game', OLD]]) { const g = el('optgroup'); g.label = name; for (const k in list) g.append(new Option(list[k], k)); $('beside').append(g); }
 for (const k of NewSigns.KEYS) { const b = el('button', '', NewSigns.NAMES[k]); b.dataset.k = k; b.onclick = () => { key = k; playing = 0; build(); }; $('signs').append(b); }
-$('beside').onchange = $('size').onchange = build; $('much').oninput = e => { playing = 0; much = e.target.value / 100; show(); }; $('bPlay').onclick = () => { playing = playing ? 0 : performance.now(); if (playing) much = 0; show(); };
+$('beside').onchange = $('size').onchange = $('fruit').onchange = build; $('much').oninput = e => { playing = 0; much = e.target.value / 100; show(); }; $('bPlay').onclick = () => { playing = playing ? 0 : performance.now(); if (playing) much = 0; show(); };
 PlantView.onframe = () => { if (playing) { much = Math.min(1, (performance.now() - playing) / 7000); if (much >= 1) playing = 0; show(); } for (const { v } of views) if (Signs.restless(v)) PlantView.wake(v); };
 build(); window.page = { views: () => views, PLANTS, view, plant };      // for testing from the console
 })();
