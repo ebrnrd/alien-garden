@@ -315,7 +315,7 @@ export class Climate {
     const rime = new Float32Array(W * H);
     const lines = new Float32Array(W * H).fill(9);
     const deep = CASE_WIDTH * 0.15;
-    // The rime is soft: worked out for every second dot when there are twice as many
+    // The rime is soft: worked out only once for all the dots that one becomes
     for (let y = 0; y < H; y += times)
       for (let x = 0; x < W; x += times) {
         const [X, Y] = [x / u, y / u];

@@ -47,7 +47,7 @@ All **suggested**; motion is best judged in the gallery.
 - **One page dissolves into the next** in 0.28 s (user). The old one waits below, and meanwhile nothing on either page moves by itself (`turnPage` and `dither` in `design/motion.ts`). The bottom bar changes at once.
 - What follows a finger follows it at once.
 - **Touching a plant: tap and hold** (user), everywhere a plant can be touched: laboratory, garden, diary, catalogue. After 0.3 s the phone buzzes briefly and what lies under the finger shivers; from then on the finger touches the plant until it is lifted. Everything quicker is a swipe, a scroll or a tap, also on the plant (`design/hold.ts`). iPhones can't buzz from a web page, so there only the shiver shows it. A mouse touches by passing over the plant.
-- **Looking closer** (laboratory, and since 2026-12-29 a plant's page in the catalogue and diary, and the garden, user): a double tap or two fingers moving apart show the plant twice as large, drawn again with twice as many dots. A drag moves the view; the button in the corner, another double tap or two fingers coming together lead back. Meanwhile the plant can't be touched and nothing is swiped (`app/closer.svelte.ts`). In the diary the days can still be played; the finer picture comes back when the plant stands still.
+- **Looking closer** (laboratory, and since 2026-12-29 a plant's page in the catalogue and diary, and the garden, user): a double tap or two fingers moving apart show the plant twice as large, drawn again with twice as many dots. Since 2027-01-02 the same again shows it four times as large (user; three times was tried first). A drag moves the view. Two fingers coming together lead one step back; a double tap at four times leads to the whole plant. In the corner stand three buttons (user, icons from Figma, node 438:2): x4, x2, and the one back to the whole plant; the level it is at is filled, warm grey on black with a warm grey outline (`app/CloserButtons.svelte`). Until the finer picture is ready, a label says "Loading...", black with a warm grey outline, at the bottom in the middle, level with the last button; it comes and goes dot by dot (user; the middle of the view was too invasive). Meanwhile the plant can't be touched and nothing is swiped (`app/closer.svelte.ts`). In the diary the days can still be played; the finer picture comes back when the plant stands still.
 - Whoever asks their device for less motion gets none: all times become 0 and everything still works.
 
 # On a computer
@@ -80,7 +80,7 @@ A plant used to be grown inside a case of 160 plant pixels, and branches that re
 |---|---|---|
 | Icon | An icon in the colour of the text, three sizes | yes; since 2026-12-29 also the cross that closes things, the flower and the skull |
 | Button | Solid with its shadow, outline (2 px, like all lines around buttons), or text; normal, medium (on a computer) or large | yes; the disabled look is suggested |
-| SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user). `plain`: without its outline, for the cross that closes the guide (user). `solid`: filled, for the guide on a low screen (user) |
+| SquareButton | An icon in a square, with a number if needed | yes; no shadow, as it is only an icon (user). `plain`: without its outline, for the cross that closes the guide (user). `solid`: filled, for the guide on a low screen (user). `chosen`: filled with a light outline, for the active zoom level (user) |
 | Rings | A plant's life, a ring for each day | the list yes; at one of its days suggested |
 | Shadow | The dashed shadow, only used inside buttons | yes |
 | Tag | Filled: a measured number. Outlined: a property in words | yes |
@@ -122,7 +122,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 
 **Fitting the screen.** On a low screen (360 × 640) the small cases move into the top bar and the guide's button becomes a black square, as large as the ones beside it; the small cases stay in the middle of the screen (user). Their outlines are 2 px, solid for the one in front and dashed for the others (user). On a computer all three cases stand side by side, see "On a computer".
 
-**The corners of the glass** (user, 2026-12-29). The day stands at the top right, black on warm grey, so it can be read in any light. "Fully grown" or "Dead" stands at the top left, warm grey on black, with a flower or a skull before it (icons from Figma, node 438:2). Its own 2 px outline lies on the one of the case, so the words have as much black on all sides (user). The small case of such a plant at the top of a phone is all black, with only that icon in the middle (user). Both are attached to the outline, without space between (user).
+**The corners of the glass** (user, 2026-12-29). The day stands at the top right, black on warm grey, so it can be read in any light, with a black outline (user, 2027-01-02). "Fully grown" or "Dead" stands at the top left, warm grey on black, with a flower or a skull before it (icons from Figma, node 438:2). The 2 px outlines of both lie on the one of the case, so the words have as much black on all sides (user). The small case of such a plant at the top of a phone is all black, with only that icon in the middle (user). Both are attached to the outline, without space between (user).
 
 **The planet's facts** can be hidden, because they are mostly needed at the start (user, 2026-12-29). How was suggested, then changed by the user: pressing the planet's name, with an arrow beside it, opens all of them (temperature, star, distance, labels) below it. In a case it no longer leads to the catalogue (user). It is 14, smaller than the plant's name with 16 (**suggested**). The name moves up over the soil, while the case and its settings keep their size and place. They are open from the moment a seed lies in a case until the plant's first day is over, then closed. Once the player has opened or closed them, they stay like that for this plant (`showsFacts` in `game/game.svelte.ts`).
 
@@ -152,7 +152,7 @@ In `game/src/app/laboratory/`. Its parts are only used there, so they are not in
 | Changing the water | The soil darkens or gets paler with the slider |
 | Planting | The seed falls from the button into the soil, the button dissolves |
 | Completing, clearing, removing | The plant dissolves and leaves bare soil |
-| Looking closer | Glides to twice the size around the finger |
+| Looking closer | Glides to twice, then four times the size around the finger |
 | Opening the planet's facts | The name slides up in 0.28 s and uncovers them, they stay still (`unfold`) |
 | Trays | Come up from the bottom, the page behind gets covered with dots |
 

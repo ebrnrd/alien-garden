@@ -186,11 +186,11 @@ export function show(cases: PlantCase[]) {
     PlantView.wake(picture.view);
   }
 }
-/** The same plant with twice as many dots, for looking closer. It stands still */
-export function closer(c: PlantCase): View | undefined {
+/** The same plant with so many times more dots, for looking closer. It stands still */
+export function closer(c: PlantCase, times: number): View | undefined {
   const picture = c.plant && living.get(c.plant.id);
   if (!picture) return;
-  const view = Kinds.draw(document.createElement('canvas'), picture.shape, lifeOf(c, c.plant!).plant, picture.px * 2);
+  const view = Kinds.draw(document.createElement('canvas'), picture.shape, lifeOf(c, c.plant!).plant, picture.px * times);
   view.clear = true;
   view.signs.S.still = true;
   const { plant: q } = lifeOf(c, c.plant!);

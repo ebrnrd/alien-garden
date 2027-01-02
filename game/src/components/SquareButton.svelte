@@ -1,6 +1,6 @@
 <!-- A button that is only an icon in a square, such as seeds and player in the top bar. badge: a number at its corner.
      Only an icon, so no dashed shadow. 
-     outline: the normal one. solid: filled, for the one that stands out. plain: without its outline, such as the cross that closes a page. -->
+     outline: the normal one. solid: filled, for the one that stands out. chosen: filled, with a light outline so it shows on dark soil too, for the one of a group that is active. plain: without its outline, such as the cross that closes a page. -->
 <script lang="ts">
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import type { IconName } from '../design/icons.ts';
@@ -11,7 +11,7 @@
     /** What it does, for screen readers */
     label: string;
     badge?: number;
-    look?: 'outline' | 'solid' | 'plain';
+    look?: 'outline' | 'solid' | 'chosen' | 'plain';
   }
   let { icon, label, badge, look = 'outline', ...rest }: Props = $props();
 </script>
@@ -40,9 +40,13 @@
   button:active {
     translate: 0 var(--line);
   }
-  .solid {
+  .solid,
+  .chosen {
     background: var(--ink);
     color: var(--paper);
+  }
+  .chosen {
+    border-color: var(--paper);
   }
   .plain {
     border-color: transparent;

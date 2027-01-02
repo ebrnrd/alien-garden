@@ -1,24 +1,27 @@
-// Looking closer at a plant: a double tap, or two fingers moving apart, show it twice as large around that place. Then a drag moves the view.
-// The same again, or two fingers coming together, lead back. While zoomed the plant can't be touched, and nothing can be swiped.
+// Looking closer at a plant: a double tap, or two fingers moving apart, show it twice as large around that place, and the same again four times as large. Then a drag moves the view.
+// Two fingers coming together lead one step back, a double tap at the closest leads to the whole plant. While zoomed the plant can't be touched, and nothing can be swiped.
 //   const zoom = new Closer({ ... });  zoom.window on the element the plant is seen through, zoom.place on the one that holds its picture (at the bottom, in the middle).
 //   Put press, move, lift (also for cancel) and leave on the window or around it.
-//   zoom.zoomed: whether it is;  zoom.away: also on the way back, until everything stands as usual;  zoom.fine: it has arrived, now a picture with more dots is worth it;  zoom.back(): the whole plant
+//   zoom.zoomed: whether it is;  zoom.away: also on the way back, until everything stands as usual;  zoom.level: 0 for the whole plant, then 1 and 2;  zoom.to(level);  zoom.back(): the whole plant
+//   zoom.times: how many times larger it is, or will be once it arrives;  zoom.fine: the same once it has arrived (1: the whole plant), now a picture with so many times more dots is worth it;  zoom.reached: all levels above 1 it was at since the whole plant, so their pictures can be kept
 import { isHeld } from '../design/hold.ts';
 import { isCalm } from '../design/motion.ts';
 import { CASE_HEIGHT, CASE_WIDTH } from '../engine/pictures.ts';
 import { letGo } from '../game/life.svelte.ts';
 
-export const TIMES = 2;
+/** How many times larger each step shows the plant */
+export const LEVELS = [2, 4];
 const MOVED = 8; // pixels, before a touch counts as a drag
 const PINCH = 40; // pixels
 const ARRIVED = 450; // milliseconds
+const AT_ONCE = 50; // without the way there. Long enough for the page to say that it is loading, as drawing can hold it up
 
 interface Options {
   /** Size of the window, and width of the plant's picture in it */
   size: () => { width: number; height: number; picture: number };
   isOff?: () => boolean;
-  /** How many times larger it gets. Usually TIMES */
-  times?: number;
+  /** How many times larger it gets with each step. Usually LEVELS */
+  levels?: number[];
   /** How far the view may go to the left and right of the plant's case, in plant pixels. Usually as far as the window reaches */
   beside?: () => [left: number, right: number];
 }
@@ -28,9 +31,11 @@ interface Place {
 }
 
 export class Closer {
-  zoomed = $state(false);
+  level = $state(0);
+  zoomed = $derived(this.level > 0);
   away = $state(false);
-  fine = $state(false);
+  fine = $state(1);
+  reached: number[] = $state([]);
   #options: Options;
   #window: HTMLElement | undefined;
   #place: HTMLElement | undefined;
@@ -65,9 +70,20 @@ export class Closer {
   get #unit() {
     return this.#options.size().picture / CASE_WIDTH;
   }
-  get #times() {
-    return this.#options.times ?? TIMES;
+  get #levels() {
+    return [1, ...(this.#options.levels ?? LEVELS)];
   }
+  get times() {
+    return this.#levels[this.level];
+  }
+  /** How many times larger the next level from here is, or the one before */
+  #step(way: 1 | -1) {
+    return this.#levels[Math.max(0, Math.min(this.#levels.length - 1, this.level + way))];
+  }
+  #settle = () => {
+    this.fine = this.#goal[2];
+    if (!this.reached.includes(this.fine)) this.reached.push(this.fine);
+  };
   #home(): [number, number, number] {
     return [CASE_WIDTH / 2, CASE_HEIGHT - this.#options.size().height / 2 / this.#unit, 1];
   }
@@ -103,16 +119,17 @@ export class Closer {
     const between = (v: number, from: number, to: number, half: number) => (to - from < 2 * half ? (from + to) / 2 : Math.max(from + half, Math.min(to - half, v)));
     const free = Math.max(0, (width / u - CASE_WIDTH) / 2); // the window may be wider than the picture
     const [left, right] = this.#options.beside?.() ?? [free, free];
+    const other = z !== this.#goal[2];
     this.#goal = z === 1 ? this.#home() : [between(x, -left, CASE_WIDTH + right, width / 2 / u / z), between(y, 0, CASE_HEIGHT, height / 2 / u / z), z];
-    this.zoomed = z > 1;
+    this.level = this.#levels.indexOf(z);
     if (this.zoomed) this.away = true;
     letGo();
-    if (this.zoomed) this.#later ??= setTimeout(() => (this.fine = true), isCalm() ? 0 : ARRIVED);
-    else {
-      clearTimeout(this.#later);
-      this.#later = undefined;
-      this.fine = false;
-    }
+    // Between two levels the picture of the one before stays until it has arrived
+    if (other) clearTimeout(this.#later);
+    if (!this.zoomed) {
+      this.fine = 1;
+      this.reached = [];
+    } else if (other) this.#later = setTimeout(this.#settle, isCalm() ? AT_ONCE : ARRIVED);
     if (atOnce || isCalm()) {
       this.#stop();
       this.#view = [...this.#goal];
@@ -120,6 +137,8 @@ export class Closer {
       this.#arrive();
     } else this.#frame ||= requestAnimationFrame(this.#glide);
   }
+  /** Around the middle of what is seen */
+  to = (level: number) => this.#look(this.#goal[0], this.#goal[1], this.#levels[level]);
   back = (atOnce = false) => this.#look(0, 0, 1, atOnce);
   /** Another plant or another size: the whole view, at once */
   reset() {
@@ -162,12 +181,13 @@ export class Closer {
     if (this.#fingers.has(event.pointerId)) this.#fingers.set(event.pointerId, { x, y });
     if (this.#fingers.size === 2) {
       const wider = this.#gap ? this.#apart() - this.#gap : 0;
-      if (wider > PINCH && !this.zoomed) {
+      // One step each time, however far the fingers go
+      if (wider > PINCH && this.#step(1) !== this.#goal[2]) {
         const [a, b] = [...this.#fingers.values()].map((finger) => this.spot(finger));
-        this.#look((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, this.#times);
+        this.#look((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, this.#step(1));
         this.#gap = 0;
       } else if (wider < -PINCH && this.zoomed) {
-        this.back();
+        this.#look(this.#goal[0], this.#goal[1], this.#step(-1));
         this.#gap = 0;
       }
       return;
@@ -189,8 +209,9 @@ export class Closer {
     this.#down = undefined;
     if (tap && last && tap.at - last.at < 320 && Math.hypot(tap.x - last.x, tap.y - last.y) < 30) {
       this.#lastTap = undefined;
-      if (this.zoomed) this.back();
-      else this.#look(...this.spot(tap), this.#times);
+      const next = this.#step(1);
+      if (next === this.#goal[2]) this.back();
+      else this.#look(...this.spot(tap), next);
     } else this.#lastTap = tap;
   };
   /** Without a drag of its own, the mouse can be let go somewhere else */

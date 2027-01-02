@@ -1193,6 +1193,17 @@
     "where": "Not seen, only read aloud by screen readers: the button after coming close to a plant",
     "text": "See the whole plant"
   },
+  "other.closer": {
+    "where": "Not seen, only read aloud by screen readers: the buttons x2 and x4 while close to a plant",
+    "text": "{times} times as large",
+    "with": [
+      "times"
+    ]
+  },
+  "other.loading": {
+    "where": "Label over a plant that is looked at from closer, until its finer picture is ready",
+    "text": "Loading..."
+  },
   "other.discoveredOn": {
     "where": "Not seen, only read aloud by screen readers: the bar of a planet",
     "text": "Discovered on {name}",

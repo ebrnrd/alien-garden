@@ -5,7 +5,6 @@
   import { GROUND, PlantView, type View } from 'virtual:engine';
   import { untrack } from 'svelte';
   import { Tween } from 'svelte/motion';
-  import SquareButton from '../../components/SquareButton.svelte';
   import { hold } from '../../design/hold.ts';
   import { dissolve, isCalm, stay, time } from '../../design/motion.ts';
   import { Climate } from '../../engine/climate.ts';
@@ -13,9 +12,9 @@
   import { paintSky } from '../../engine/sky.ts';
   import { isHollow, type PlantCase } from '../../game/game.svelte.ts';
   import { brush, closer, letGo, living, nudge, show } from '../../game/life.svelte.ts';
-  import { Closer, TIMES } from '../closer.svelte.ts';
+  import CloserButtons from '../CloserButtons.svelte';
+  import { Closer } from '../closer.svelte.ts';
   import Soil from './Soil.svelte';
-  import { say } from '../../texts.ts';
 
   interface Props {
     box: PlantCase;
@@ -68,13 +67,13 @@
   let fine: View | undefined = $state.raw();
   $effect(() => {
     void alive?.changes;
-    const wanted = zoom.fine;
-    fine = wanted ? untrack(() => closer(box)) : undefined;
+    const times = zoom.fine;
+    fine = times > 1 ? untrack(() => closer(box, times)) : undefined;
   });
 
   // ---- the climate lies in the plant's picture, so it gets larger with it
   const climate = new Climate(untrack(() => index));
-  $effect(() => climate.fit({ width, height, picture, times: zoom.fine ? TIMES : 1 }));
+  $effect(() => climate.fit({ width, height, picture, times: zoom.fine }));
   $effect(() => climate.to({ ...box.settings }));
   $effect(() => climate.show(fine ?? alive?.view));
   $effect(() => climate.run(active));
@@ -107,8 +106,9 @@
       <!-- as wide as the glass, because what dissolves is cut off at its own edges -->
       <div class="alive" style:margin="0 {-side}px" in:dissolve out:dissolve={{ time: 'moment' }}>
         <div class="inside" style:left="{side}px" style:right="{side}px" style:--from="{whole.left}px" style:--wide="{whole.width}px">
-          {#if side}<Soil width={picture} {side} wet={shown.wet} seed={0} living={shown} />{/if}
-          <div class="canvas" {@attach hang(shown.view)}></div>
+          {#if side}<Soil width={picture} {side} wet={shown.wet} seed={0} plant={fine ?? shown.view} />{/if}
+          <!-- hidden behind the finer one: its larger dots would stick out around every leaf -->
+          <div class={['canvas', { hidden: fine }]} {@attach hang(shown.view)}></div>
           {#if fine}<div class="canvas" {@attach hang(fine, true)}></div>{/if}
           <canvas class="lens" width="1" height="1" {@attach climate.lens} aria-hidden="true"></canvas>
         </div>
@@ -117,9 +117,7 @@
     <canvas class="climate" {@attach climate.glass} style:left="{-side}px" aria-hidden="true"></canvas>
     <canvas class="climate" {@attach climate.air} style:left="{-side}px" aria-hidden="true"></canvas>
   </div>
-  {#if zoom.zoomed}
-    <div class="out on-grey" style:--over="{over}px" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
-  {/if}
+  <CloserButtons {zoom} loading={zoom.fine < zoom.times} {over} />
 </div>
 
 <style>
@@ -171,15 +169,13 @@
     pointer-events: none;
     image-rendering: pixelated;
   }
+  .hidden {
+    visibility: hidden;
+  }
   .canvas > :global(canvas) {
     display: block;
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
-  }
-  .out {
-    position: absolute;
-    right: var(--space-12);
-    bottom: calc(var(--space-12) + var(--over)); /* above what is open in the label */
   }
 </style>

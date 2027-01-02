@@ -12,7 +12,6 @@
   import Icon from '../../components/Icon.svelte';
   import Pencil from '../../components/Pencil.svelte';
   import PlantPicture from '../../components/PlantPicture.svelte';
-  import SquareButton from '../../components/SquareButton.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import TopBar from '../../components/TopBar.svelte';
   import { hold } from '../../design/hold.ts';
@@ -25,6 +24,7 @@
   import { speciesOf } from '../../game/planets.ts';
   import { desktop } from '../../design/desktop.ts';
   import { Closer } from '../closer.svelte.ts';
+  import CloserButtons from '../CloserButtons.svelte';
   import HomeOf from '../HomeOf.svelte';
   import LivePlant from '../LivePlant.svelte';
   import PlantMenu from '../PlantMenu.svelte';
@@ -78,7 +78,7 @@
     size: () => ({ width, height, picture }),
     isOff: () => !walk || !one || Math.abs(walk.scrollLeft - placeOf(at)) > 4,
     beside,
-    times: CLOSER,
+    levels: CLOSER,
   });
   $effect(() => {
     void [id, path];
@@ -87,14 +87,17 @@
   /** The part of the path that can be seen meanwhile */
   const seen = $derived.by(() => {
     const middle = path.middles[at] ?? 0;
-    const far = 2 * Math.ceil(0.5 * Math.max(((CASE_WIDTH / 2 + ROOM) * path.across) / CASE_WIDTH, width / path.size / CLOSER / 2));
+    const far = 2 * Math.ceil(0.5 * Math.max(((CASE_WIDTH / 2 + ROOM) * path.across) / CASE_WIDTH, width / path.size / CLOSER[0] / 2));
     return { from: Math.max(0, middle - far), to: Math.min(path.length, middle + far) };
   });
-  // The soil and the plant are drawn again with finer dots. Each takes the place of the usual one when it is ready
+  // The soil and the plant are drawn again with finer dots for each level. Each picture takes the place of the one before when it is ready
   const sharp = new SvelteSet<string>();
   $effect(() => {
-    if (!zoom.fine) sharp.clear();
+    if (zoom.fine === 1) sharp.clear();
   });
+  /** The level whose picture of this is seen: the one the view is at, or until that is ready another finer one. 1: the usual one */
+  const levelOf = (what: string) => [zoom.fine, ...[...zoom.reached].reverse()].find((times) => sharp.has(`${what} ${times}`)) ?? 1;
+  const loading = $derived(['plant', ...path.lands.filter((land) => land.from < seen.to && land.to > seen.from).map((land) => `soil ${land.from}`)].some((what) => levelOf(what) < zoom.times));
   const whole = $derived(reachOf(picture));
   /** The part of a land that is seen. It begins a whole number of plant pixels later, so the ground rises and falls at the same places */
   function part(land: Land) {
@@ -318,23 +321,25 @@
             {#each path.middles as middle (middle)}<div class="stop" style:left="{middle * path.size}px"></div>{/each}
             {#each path.lands as land (land.from)}
               {#if isNear(land.from, land.to)}
-                <div class={{ hidden: sharp.has(`soil ${land.from}`) }}>
+                <div class={{ hidden: levelOf(`soil ${land.from}`) > 1 }}>
                   <Soil plants={standingOn(land, land.from)} length={land.to - land.from} before={land.from} rows={path.rows} across={path.across} size={path.size} />
                 </div>
-                {#if zoom.fine && land.from < seen.to && land.to > seen.from}
+                {#if land.from < seen.to && land.to > seen.from}
                   {const { from, length } = $derived(part(land))}
-                  <div class={{ hidden: !sharp.has(`soil ${land.from}`) }}>
-                    <Soil
-                      plants={standingOn(land, from, CLOSER)}
-                      length={CLOSER * length}
-                      before={CLOSER * from}
-                      rows={CLOSER * path.rows}
-                      across={CLOSER * path.across}
-                      size={path.size / CLOSER}
-                      keep={false}
-                      onready={() => sharp.add(`soil ${land.from}`)}
-                    />
-                  </div>
+                  {#each zoom.reached as times (times)}
+                    <div class={{ hidden: levelOf(`soil ${land.from}`) !== times }}>
+                      <Soil
+                        plants={standingOn(land, from, times)}
+                        length={times * length}
+                        before={times * from}
+                        rows={times * path.rows}
+                        across={times * path.across}
+                        size={path.size / times}
+                        keep={false}
+                        onready={() => sharp.add(`soil ${land.from} ${times}`)}
+                      />
+                    </div>
+                  {/each}
                 {/if}
               {/if}
             {/each}
@@ -343,22 +348,22 @@
                 <div class="plant" style:left="{(path.middles[i] - path.across / 2) * path.size}px" style:width="{picture}px" style:height="{path.rows * path.size}px">
                   {#if i === at || !zoom.zoomed}
                     <!-- As wide as its branches can reach: what lies outside of it would be cut off while it dissolves -->
-                    <div class={['whole', { hidden: (i === at && sharp.has('plant')) || (view && id === awake) }]} transition:dissolve style:left="{whole.left}px" style:width="{whole.width}px">
+                    <div class={['whole', { hidden: (i === at && levelOf('plant') > 1) || (view && id === awake) }]} transition:dissolve style:left="{whole.left}px" style:width="{whole.width}px">
                       <div class="all" {@attach thin(alone && i !== at ? FAINT : 16)}><div class="picture" style:left="{-whole.left}px" style:width="{picture}px"><PlantPicture {...look} bare /></div></div>
                     </div>
                   {/if}
-                  {#if id === awake}<div class={['picture', { hidden: sharp.has('plant') }]}><LivePlant {look} width={picture} bare resting={sharp.has('plant')} onready={(made) => (view = made)} /></div>{/if}
-                  {#if zoom.fine && i === at}
-                    <div class={['picture', { hidden: !sharp.has('plant') }]}><PlantPicture {...look} bare times={CLOSER} onready={() => sharp.add('plant')} /></div>
+                  {#if id === awake}<div class={['picture', { hidden: levelOf('plant') > 1 }]}><LivePlant {look} width={picture} bare resting={levelOf('plant') > 1} onready={(made) => (view = made)} /></div>{/if}
+                  {#if i === at}
+                    {#each zoom.reached as times (times)}
+                      <div class={['picture', { hidden: levelOf('plant') !== times }]}><PlantPicture {...look} bare {times} onready={() => sharp.add(`plant ${times}`)} /></div>
+                    {/each}
                   {/if}
                 </div>
               {/if}
             {/each}
           </div>
         </div>
-        {#if zoom.zoomed}
-          <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
-        {/if}
+        <CloserButtons {zoom} {loading} />
       {:else if width}
         <div class="empty" style:bottom="{(path.rows * path.size) / 3}px">
           <p>{say('garden.empty')}</p>
@@ -443,11 +448,6 @@
     overflow: hidden;
     scroll-snap-type: none;
     touch-action: none;
-  }
-  .out {
-    position: absolute;
-    right: var(--space-12);
-    bottom: var(--space-12);
   }
   .path {
     position: relative;

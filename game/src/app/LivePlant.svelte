@@ -9,14 +9,13 @@
 <script lang="ts">
   import { Kinds, LeafRender, Past, PlantView, type View } from 'virtual:engine';
   import { untrack, type Snippet } from 'svelte';
-  import SquareButton from '../components/SquareButton.svelte';
   import { hold } from '../design/hold.ts';
   import { appear, dissolve, isCalm, time, uncover } from '../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, picture, reach } from '../engine/pictures.ts';
   import type { Look } from '../game/catalogue.svelte.ts';
   import { brush, letGo, nudge } from '../game/life.svelte.ts';
-  import { Closer, TIMES } from './closer.svelte.ts';
-  import { say } from '../texts.ts';
+  import CloserButtons from './CloserButtons.svelte';
+  import { Closer } from './closer.svelte.ts';
 
   interface Props {
     look: Look;
@@ -131,44 +130,55 @@
     else PlantView.wake(view);
   });
 
-  // ---- looking closer. The same plant with twice as many dots lies over this one, as soon as it stands still
+  // ---- looking closer. The same plant with more dots lies over this one, as soon as it stands still. One for each level, kept until the whole plant is seen again
   const tall = $derived((width * CASE_HEIGHT) / CASE_WIDTH);
   const zoom = new Closer({ size: () => ({ width: width + 2 * side, height: high ?? tall, picture: width }), isOff: () => !zoomable });
   $effect(() => {
     void [width, side, high, what, zoomable];
     untrack(() => zoom.reset());
   });
-  let sharp = $state(false);
-  let finer: ReturnType<typeof Past.player> | undefined;
-  const fine = (node: HTMLElement) => {
+  /** The level whose picture is seen. 1: the usual one */
+  let sharp = $state(1);
+  const finer = new Map<number, ReturnType<typeof Past.player>>();
+  const fine = (times: number) => (node: HTMLElement) => {
     const { species, planet, sibling, life = PERFECT } = untrack(() => what);
-    const [scale, more] = untrack(() => [TIMES * px, TIMES * beside]);
+    const [scale, more] = untrack(() => [times * px, times * beside]);
     const canvas = document.createElement('canvas');
-    finer = Past.player(canvas, Kinds.sibling(species, planet, sibling), life, scale, more > 0, black);
-    finer.v.signs.S.still = true;
+    const made = Past.player(canvas, Kinds.sibling(species, planet, sibling), life, scale, more > 0, black);
+    finer.set(times, made);
+    made.v.signs.S.still = true;
     if (more) {
       const soil = document.createElement('canvas');
-      Past.around(soil, { surface: finer.v.surface, W: finer.v.W, H: finer.v.H, PX: finer.v.PX, wet_: 0.5, black }, more);
+      Past.around(soil, { surface: made.v.surface, W: made.v.W, H: made.v.H, PX: made.v.PX, wet_: 0.5, black }, more);
       soil.style.cssText = still.style.cssText;
       soil.style.visibility = 'inherit';
       node.append(soil);
     }
     node.append(canvas);
     return () => {
-      finer = undefined;
-      sharp = false;
+      finer.delete(times);
+      sharp = 1;
     };
   };
   // While its life plays, the usual picture is enough
+  let playing = $state(false);
   $effect(() => {
     void day;
-    if (!zoom.fine) return;
-    sharp = false;
+    sharp = 1;
+    playing = true;
+    const soon = setTimeout(() => (playing = false), 150);
+    return () => clearTimeout(soon);
+  });
+  $effect(() => {
+    void day;
+    const times = zoom.fine;
+    if (times === 1) return;
     const soon = setTimeout(() => {
-      if (!finer) return;
-      finer.show(Math.min(untrack(() => day) ?? finer.len, finer.len));
-      PlantView.awake.delete(finer.v);
-      sharp = true;
+      const made = finer.get(times);
+      if (!made) return;
+      made.show(Math.min(untrack(() => day) ?? made.len, made.len));
+      PlantView.awake.delete(made.v);
+      sharp = times;
     }, 150);
     return () => clearTimeout(soon);
   });
@@ -207,15 +217,13 @@
 >
   <div class="window" {@attach zoom.window} style:left="{-side}px" style:width="{width + 2 * side}px" style:height="{high ?? tall}px">
     <div class="place" {@attach zoom.place} style:left="{side}px" style:width="{width}px" style:height="{tall}px" style:--from="{-room * size}px" style:--wide="{all * size}px">
-      <div class={['usual', { hidden: sharp }]} bind:this={place}>
+      <div class={['usual', { hidden: sharp > 1 }]} bind:this={place}>
         <canvas class="still" bind:this={still} aria-hidden="true" style:left="{-(room + beside) * size}px" style:width="{(all + 2 * beside) * size}px" style:height="{rows * size}px"></canvas>
       </div>
-      {#if zoom.fine}<div class={{ hidden: !sharp }} {@attach fine}></div>{/if}
+      {#each zoom.reached as times (times)}<div class={{ hidden: sharp !== times }} {@attach fine(times)}></div>{/each}
     </div>
     {#if corner && !zoom.zoomed}<div class="corner" transition:dissolve={{ time: 'quick' }}>{@render corner()}</div>{/if}
-    {#if zoom.zoomed}
-      <div class="out on-grey" transition:dissolve={{ time: 'quick' }}><SquareButton icon="out" label={say('other.whole')} onclick={() => zoom.back()} /></div>
-    {/if}
+    <CloserButtons {zoom} loading={!playing && sharp < zoom.times} />
   </div>
 </div>
 
@@ -256,11 +264,6 @@
   }
   .place > .hidden {
     display: none;
-  }
-  .out {
-    position: absolute;
-    right: var(--space-12);
-    bottom: var(--space-12);
   }
   .corner {
     position: absolute;

@@ -90,24 +90,22 @@
     border: var(--line) solid var(--black);
     pointer-events: none;
   }
-  /* Attached to the outline */
+  /* Their own outlines lie on the one of the case, so there is a single line around them, and as much black on all sides of the words of the end */
   .corners {
     position: absolute;
-    inset: var(--line) var(--line) auto;
+    inset: 0 0 auto;
     display: flex;
     align-items: flex-start;
     pointer-events: none;
   }
   .corners p {
     padding: var(--space-4) var(--space-8);
+    border: var(--line) solid var(--black);
     background: var(--paper);
     color: var(--ink);
     font: var(--text-14);
   }
-  /* Its own outline lies on the one of the case, so there is as much black on all sides of the words */
   .end {
-    margin: calc(-1 * var(--line)) 0 0 calc(-1 * var(--line));
-    border: var(--line) solid var(--black);
     display: flex;
     align-items: center;
     gap: var(--space-4);
