@@ -5,15 +5,14 @@
   import { tick, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import TextField from '../../components/TextField.svelte';
-  import { dissolve, ORDER } from '../../design/motion.ts';
+  import { dissolve, isCalm, ORDER } from '../../design/motion.ts';
   import { CASE_HEIGHT, CASE_WIDTH, ROOM as BESIDE } from '../../engine/pictures.ts';
   import { account, enter, isEmail, LONGEST, openLink, problemWith, sendLink, SHORTEST } from '../../game/account.svelte.ts';
-  import { plantsOf, type Look } from '../../game/catalogue.svelte.ts';
-  import { starHere } from '../../game/journey.ts';
-  import { speciesOf } from '../../game/planets.ts';
+  import type { Look } from '../../game/catalogue.svelte.ts';
+  import { Playback } from '../diary/playback.svelte.ts';
   import LivePlant from '../LivePlant.svelte';
   import NightSky from './NightSky.svelte';
-  import { choosePlant, LIFE, MOMENT, type Chosen } from './titlePlant.ts';
+  import { choosePlant, GROWS, lifeOf } from './titlePlant.ts';
   import { say } from '../../texts.ts';
 
   /** asked: the form at once. onvisit: looking around without an account. onsent: the email was sent once more */
@@ -56,15 +55,18 @@
     return `url(${canvas.toDataURL()})`;
   })();
 
-  // ---- the plant: a big one, another each time the page is opened
-  let plant: Chosen | undefined = $state.raw();
-  $effect(() => {
-    const search = new AbortController();
-    const all = untrack(() => Array.from({ length: starHere() }, (_, i) => plantsOf(i + 1)).flat());
-    choosePlant(all.map((key) => ({ key, art: speciesOf(key).made })), search.signal, (x) => (plant = x));
-    return () => search.abort();
-  });
-  const look: Look | undefined = $derived(plant && { species: plant.key, planet: plant.art, sibling: 0, life: LIFE });
+  // ---- the plant: another one each time the page is opened. It grows as soon as it is ready
+  const plant = choosePlant();
+  const life = lifeOf(plant);
+  const look: Look = { species: plant.key, planet: plant.art, sibling: 0, life };
+  const length = life.len ?? life.days.length;
+  const growth = new Playback(() => length, GROWS / length);
+  if (!isCalm()) growth.day = 0;
+  $effect(() => growth.stop);
+  /** Also after the window got another size: then it goes on from where it was, and a grown one stays grown */
+  const grow = () => {
+    if (growth.day < Infinity) growth.play();
+  };
 
   // ---- where everything stands. The keyboard of a phone may make the page lower: everything then stays as it is, and the page scrolls
   const WIDE = 720;
@@ -98,7 +100,7 @@
   const middle = $derived(wide ? 0.75 : 0.5);
   /** How wide its case is. The plant reaches the second line of the title, unless it is so wide that it would leave the page */
   const picture = $derived.by(() => {
-    if (!plant || !high) return 0;
+    if (!high) return 0;
     const { left, right, top } = plant.size;
     const tall = (ground - 0.45 * title) / (GROUND - top);
     const broad = ((wide ? 0.48 : 1.3) * width) / (right - left);
@@ -106,7 +108,7 @@
   });
   const tall = $derived((picture * CASE_HEIGHT) / CASE_WIDTH);
   /** On a computer it stays in its own half: then the middle of the whole plant counts, not that of its foot */
-  const aside = $derived(wide && plant ? ((plant.size.left + plant.size.right) / 2 - BESIDE - CASE_WIDTH / 2) * (picture / CASE_WIDTH) : 0);
+  const aside = $derived(wide ? ((plant.size.left + plant.size.right) / 2 - BESIDE - CASE_WIDTH / 2) * (picture / CASE_WIDTH) : 0);
   const from = $derived(Math.round(middle * width - picture / 2 - aside));
   const side = $derived(Math.max(0, from, width - from - picture));
   /** Under the ground all is black from where the words begin, or from where the soil of a small plant ends */
@@ -133,8 +135,8 @@
     <h1 bind:clientHeight={title} bind:clientWidth={titleWidth} style:top={wide ? `${top}px` : undefined}>{say('title.first')}<br />{say('title.second')}</h1>
     {#if ground}<div class="sky" style:height="{ground}px"><NightSky x={0.5} y={high / ground} /></div>{/if}
     {#if wide}<div class="under" bind:clientHeight={line} style:top="{top + title}px" style:width="{titleWidth}px">{@render about()}</div>{/if}
-    {#if look && picture}
-      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={MOMENT} handy black /></div>
+    {#if picture}
+      <div class="plant" style:left="{from}px" style:top="{ground - (picture * GROUND) / CASE_WIDTH}px" style:width="{picture}px" style:height="{tall}px"><LivePlant {look} width={picture} {side} day={growth.day} handy black onready={grow} /></div>
     {/if}
     <div class="black on-black" style:top="{black}px"><div class="edge" style:height="{EDGE}px" style:background-image={edge}></div></div>
     <div class={['below', { 'on-black': !wide, alone: step === 'start' }]} bind:clientHeight={below} style:top={wide ? `${top + title + line + NEAR}px` : undefined} style:width={wide ? `${titleWidth}px` : undefined} style:height={step === 'start' ? `${wide ? opened : high - black}px` : undefined}>
