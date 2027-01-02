@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cosmic Garden: New signs</title>
+<style>
+  :root { --ink:#111; --mute:#6b6b68; --line:#d9d9d5; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--ink); background:#f4f4f2; }
+  button, select { font:inherit; padding:5px 12px; border:1px solid #aaa; background:#fff; border-radius:4px; cursor:pointer; color:inherit; }
+  button:hover { background:#eee; } button[aria-pressed=true] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .top { position:sticky; top:0; z-index:2; background:#f4f4f2; border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-direction:column; gap:9px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; } h1 { font-size:15px; margin:0 auto 0 0; }
+  .row label { display:flex; gap:6px; align-items:center; } input[type=range] { width:220px; accent-color:#111; } output { min-width:44px; font-variant-numeric:tabular-nums; }
+  #what { margin:0; min-height:1.45em; } #what b { margin-right:6px; }
+  main { padding:14px 16px 30px; display:flex; flex-wrap:wrap; gap:20px; justify-content:center; }
+  section h2 { font-size:14px; margin:0; } .head { display:flex; justify-content:space-between; align-items:center; height:36px; }
+  .pair { display:flex; border:2px solid var(--ink); background:#fff; } figure { margin:0; } figure + figure { border-left:1px solid var(--ink); } figcaption { padding:4px 8px; border-bottom:1px solid var(--line); } canvas { display:block; } .alone { border:2px solid var(--ink); background:#fff; }
+  .tell { margin:8px 0 0; padding:0; list-style:none; min-height:6.2em; } .tell li { color:var(--mute); } .tell li.on { color:var(--ink); font-weight:600; } .tell .like { margin-top:4px; color:var(--ink); }
+  #what span { color:var(--mute); } .no { padding:8px; color:var(--mute); max-width:240px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="row"><h1>New signs</h1>
+    <label>Beside it <select id="beside"></select></label>
+    <label>Size <select id="size"><option value="1.5">Small</option><option value="2">Medium</option><option value="3">Full</option></select></label></div>
+  <div class="row" id="signs" role="group" aria-label="New signs"></div>
+  <div class="row"><label>How bad <input type="range" id="much" min="0" max="100" value="100"><output id="muchOut" for="much"></output></label><button id="bPlay">Let it get worse</button></div>
+  <p id="what"></p>
+</div>
+<main id="plants"></main>
+<script src="../shared/stem-engine.js"></script>
+<script src="../shared/plant-gen.js"></script>
+<script src="../shared/leaf-render.js"></script>
+<script src="../shared/leaf-color.js"></script>
+<script src="../shared/leaf-deco.js"></script>
+<script src="../shared/leaf-shade.js"></script>
+<script src="../shared/leaf-move.js"></script>
+<script src="../shared/leaf-vary.js"></script>
+<script src="../shared/leaf-veins.js"></script>
+<script src="../shared/leaf-shape.js"></script>
+<script src="../shared/stem-render.js"></script>
+<script src="../shared/leaf-lean.js"></script>
+<script src="../shared/leaf-plan.js"></script>
+<script src="../shared/root-gen.js"></script>
+<script src="../shared/root-render.js"></script>
+<script src="../shared/root-plan.js"></script>
+<script src="../shared/ground.js"></script>
+<script src="../shared/leaf-grow.js"></script>
+<script src="../shared/rhythm.js"></script>
+<script src="../shared/care.js"></script>
+<script src="../shared/life.js"></script>
+<script src="../shared/plant-view.js"></script>
+<script src="../shared/signs.js"></script>
+<script src="../shared/flower-render.js"></script>
+<script src="../shared/flower-gen.js"></script>
+<script src="../shared/flower-habitat.js"></script>
+<script src="../shared/flower-move.js"></script>
+<script src="../shared/flower-plan.js"></script>
+<script src="../shared/fruit-render.js"></script>
+<script src="../shared/fruit-gen.js"></script>
+<script src="../shared/fruit-habitat.js"></script>
+<script src="../shared/fruit-move.js"></script>
+<script src="../shared/fruit-plan.js"></script>
+<script src="../shared/case.js"></script>
+<script src="new-signs.js"></script>
+<script>const PICKS = { broad: ["new17", "new15", "new13", "sign335", "sign272", "sign458"], thin: ["new20", "new6", "new22", "new34", "sign304", "sign380"], woody: ["new4", "new50", "new31", "new21", "sign155", "sign98"], cactus: ["new60", "new44", "new3", "new2", "sign199", "sign8"] };</script>
+<script>
+'use strict';
+// Five new signs on real plants, each beside the same plant when healthy, or with a sign it could be mistaken for. Causes: content/signs.json, Balancing v1.
+(() => {
+const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const ABOUT = { veins: 'Too bright, too much water, soil too poor', drops: 'Too bright, air too damp, soil too rich', dieback: 'Too cold, too bright, air too dry', roots: 'Too little water, air too damp, soil too poor', sap: 'Too cold, too hot, soil too rich' };
+const OLD = { droop: 'Leaves hang', edges: 'Cracked leaf edges', tips: 'Dark leaf tips', leafDark: 'Dark patches on leaves', dull: 'Dull, pattern fades', bleach: 'Pale patches', drop: 'Lower leaves fall', stemDark: 'Dark patches on the stem', base: 'Dark at the foot', crack: 'Cracks in the stem', crease: 'Thin and creased', rot: 'Small round spots', mould: 'Grey mould' };
+const PLANTS = [['Broad leaves', PICKS.broad], ['Thin leaves', PICKS.thin], ['Woody', PICKS.woody], ['Cactus', PICKS.cactus]];
+const ROWS = 216; let key = 'veins', much = 1, playing = 0, views = []; const at = PLANTS.map(() => 0), made = new Map();
+const plant = s => { if (!made.has(s)) made.set(s, Case.plant(s)); return made.get(s); };
+$('size').value = innerWidth >= 1980 ? '2' : '1.5';
+function view(seed, set) {
+  const p = plant(seed), c = el('canvas'), v = PlantView.create(c, p, p.plan, { rows: ROWS, px: +$('size').value, t: 1, care: Care.make() }); v.fruit = 0; FlowerPlan.attach(v, p.fplan, p.flower, { fruit: p.uplan }); c.setAttribute('role', 'img');
+  Signs.attach(v); NewSigns.attach(v); const o = { v, set }; v.signs.S.still = true; set(v); PlantView.paint(v); v.signs.S.still = false; views.push(o); PlantView.feel(v); return o;
+}
+const fresh = k => v => NewSigns.show(v, { [k]: much }), other = v => { const b = $('beside').value; if (b in OLD) Signs.alone(v, { [b]: 1 }); else NewSigns.show(v, b ? { [b]: 1 } : {}); };
+function build() {
+  for (const { v } of views) PlantView.unfeel(v); views = []; const box = $('plants'); box.replaceChildren(); const b = $('beside').value;
+  PLANTS.forEach(([name, list], i) => { const s = el('section'), h = el('div', 'head'), pair = el('div', 'pair'), next = el('button', '', 'Another'); next.setAttribute('aria-label', 'Another: ' + name); next.onclick = () => { at[i] = (at[i] + 1) % list.length; build(); }; h.append(el('h2', '', name), next);
+    for (const mine of [false, true]) { const f = el('figure'), o = view(list[at[i]], mine ? fresh(key) : other), text = mine ? NewSigns.NAMES[key] : OLD[b] || NewSigns.NAMES[b] || 'Healthy'; o.v.canvas.setAttribute('aria-label', name + ': ' + text); f.append(el('figcaption', '', text), o.v.canvas); if (mine && !NewSigns.can(o.v)[key]) f.append(el('div', 'no', 'This plant can’t show it.')); pair.append(f); } s.append(h, pair); box.append(s); });
+  show();
+}
+function show() {
+  for (const o of views) o.set(o.v); for (const b of $('signs').children) b.setAttribute('aria-pressed', b.dataset.k === key); const q = Math.round(much * 100); $('much').value = q; $('muchOut').textContent = q + ' %'; $('bPlay').textContent = playing ? 'Stop' : 'Let it get worse'; $('what').replaceChildren(el('b', '', NewSigns.NAMES[key]), el('span', '', 'Could be: ' + ABOUT[key].toLowerCase()));
+}
+$('beside').append(new Option('Healthy', '')); for (const [name, list] of [['New signs', NewSigns.NAMES], ['Signs in the game', OLD]]) { const g = el('optgroup'); g.label = name; for (const k in list) g.append(new Option(list[k], k)); $('beside').append(g); }
+for (const k of NewSigns.KEYS) { const b = el('button', '', NewSigns.NAMES[k]); b.dataset.k = k; b.onclick = () => { key = k; playing = 0; build(); }; $('signs').append(b); }
+$('beside').onchange = $('size').onchange = build; $('much').oninput = e => { playing = 0; much = e.target.value / 100; show(); }; $('bPlay').onclick = () => { playing = playing ? 0 : performance.now(); if (playing) much = 0; show(); };
+PlantView.onframe = () => { if (playing) { much = Math.min(1, (performance.now() - playing) / 7000); if (much >= 1) playing = 0; show(); } for (const { v } of views) if (Signs.restless(v)) PlantView.wake(v); };
+build(); window.page = { views: () => views, PLANTS, view, plant };      // for testing from the console
+})();
+</script>
+</body>
+</html>
