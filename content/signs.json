@@ -1,0 +1,716 @@
+{
+  "drafts": [
+    {
+      "id": "parts",
+      "name": "A sign on every part",
+      "signs": [
+        {
+          "id": "roll",
+          "name": "Leaves rolled up",
+          "part": "leaves",
+          "causes": [
+            "hot",
+            "bright",
+            "dryair"
+          ],
+          "on": [
+            "broad",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "edges",
+          "name": "Cracked leaf edges",
+          "part": "leaves",
+          "causes": [
+            "hot",
+            "dry",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "tips",
+          "name": "Dark leaf tips",
+          "part": "leaves",
+          "causes": [
+            "dryair",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "leafDark",
+          "name": "Dark patches on leaves",
+          "part": "leaves",
+          "causes": [
+            "cold",
+            "bright",
+            "damp"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "drop",
+          "name": "Lower leaves fall",
+          "part": "leaves",
+          "causes": [
+            "dryair",
+            "damp",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "dull",
+          "name": "Dull, pattern fades",
+          "part": "leaves",
+          "causes": [
+            "dark",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "bleach",
+          "name": "Pale patches",
+          "part": "leaves",
+          "causes": [
+            "hot",
+            "bright"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "old",
+          "name": "Oldest parts turn pale",
+          "part": "leaves",
+          "causes": [
+            "dark",
+            "wet",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "mould",
+          "name": "Grey mould",
+          "part": "leaves",
+          "causes": [
+            "dark",
+            "damp"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "stemDark",
+          "name": "Dark patches on the stem",
+          "part": "stem",
+          "causes": [
+            "cold",
+            "hot",
+            "bright"
+          ],
+          "on": [
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "base",
+          "name": "Dark at the foot",
+          "part": "stem",
+          "causes": [
+            "wet",
+            "damp"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "crack",
+          "name": "Cracks in the stem",
+          "part": "stem",
+          "causes": [
+            "bright",
+            "dryair",
+            "rich"
+          ],
+          "on": [
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "crease",
+          "name": "Thin and creased",
+          "part": "stem",
+          "causes": [
+            "hot",
+            "dry",
+            "dryair"
+          ],
+          "on": [
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "rot",
+          "name": "Small round spots",
+          "part": "stem",
+          "causes": [
+            "damp",
+            "rich"
+          ],
+          "on": [
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "new-pale-stem",
+          "name": "Stem turns pale",
+          "part": "stem",
+          "causes": [
+            "dark",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "cactus"
+          ],
+          "note": "With too little light or food, the stem loses its colour."
+        },
+        {
+          "id": "rootDark",
+          "name": "Dark patches on roots",
+          "part": "roots",
+          "causes": [
+            "cold",
+            "wet",
+            "damp"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "rootTips",
+          "name": "Dead root tips",
+          "part": "roots",
+          "causes": [
+            "hot",
+            "dryair",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "rootThin",
+          "name": "Thin, bare roots",
+          "part": "roots",
+          "causes": [
+            "dark",
+            "dry",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "new-upper-roots",
+          "name": "Upper roots wither",
+          "part": "roots",
+          "causes": [
+            "bright",
+            "dry"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": "The top of the soil dries and heats up first."
+        },
+        {
+          "id": "droop",
+          "name": "Hangs",
+          "part": "whole",
+          "causes": [
+            "cold",
+            "dry",
+            "wet",
+            "dryair"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "lean",
+          "name": "Leans to one side",
+          "part": "whole",
+          "causes": [
+            "dark",
+            "wet"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "new-up",
+          "name": "Leaves point upwards",
+          "part": "whole",
+          "causes": [
+            "hot",
+            "bright",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": "In heat and harsh light, plants raise their leaves to catch less sun. Plants short of some nutrients grow stiff and upright."
+        },
+        {
+          "id": "new-sag",
+          "name": "Sags apart",
+          "part": "whole",
+          "causes": [
+            "damp",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": "Too much fertiliser or damp air makes soft, heavy growth that falls open."
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "name": "Balancing v1",
+      "signs": [
+        {
+          "id": "droop",
+          "name": "Leaves hang",
+          "part": "leaves",
+          "causes": [
+            "cold",
+            "dry",
+            "wet"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "edges",
+          "name": "Cracked leaf edges",
+          "part": "leaves",
+          "causes": [
+            "hot",
+            "dry",
+            "dryair"
+          ],
+          "on": [
+            "broad",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "tips",
+          "name": "Dark leaf tips",
+          "part": "leaves",
+          "causes": [
+            "hot",
+            "damp",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "leafDark",
+          "name": "Dark patches on leaves",
+          "part": "leaves",
+          "causes": [
+            "hot",
+            "wet",
+            "damp"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "dull",
+          "name": "Dull, pattern fades",
+          "part": "leaves",
+          "causes": [
+            "dark",
+            "dryair",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "bleach",
+          "name": "Pale patches",
+          "part": "leaves",
+          "causes": [
+            "dark",
+            "bright",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "stemDark",
+          "name": "Dark patches on the stem",
+          "part": "stem",
+          "causes": [
+            "dark",
+            "damp",
+            "poor"
+          ],
+          "on": [
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "base",
+          "name": "Dark at the foot",
+          "part": "stem",
+          "causes": [
+            "cold",
+            "wet",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "crack",
+          "name": "Cracks in the stem",
+          "part": "stem",
+          "causes": [
+            "hot",
+            "bright",
+            "dryair"
+          ],
+          "on": [
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "crease",
+          "name": "Thin and creased",
+          "part": "stem",
+          "causes": [
+            "hot",
+            "dry",
+            "dryair"
+          ],
+          "on": [
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "rot",
+          "name": "Small round spots",
+          "part": "stem",
+          "causes": [
+            "bright",
+            "dry",
+            "rich"
+          ],
+          "on": [
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "rootDark",
+          "name": "Dark patches on roots",
+          "part": "roots",
+          "causes": [
+            "cold",
+            "wet",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "rootTips",
+          "name": "Dead root tips",
+          "part": "roots",
+          "causes": [
+            "hot",
+            "dry",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "rootThin",
+          "name": "Thin, bare roots",
+          "part": "roots",
+          "causes": [
+            "cold",
+            "dry",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "mould",
+          "name": "Grey mould",
+          "part": "stem",
+          "causes": [
+            "dark",
+            "wet",
+            "damp"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": ""
+        },
+        {
+          "id": "new-ed37c658",
+          "name": "Dark Veins",
+          "part": "leaves",
+          "causes": [
+            "bright",
+            "wet",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "new-68e99df6",
+          "name": "Lower leaves fall",
+          "part": "leaves",
+          "causes": [
+            "cold",
+            "dark",
+            "dryair"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "new-e6d033d3",
+          "name": "Drops on leaves",
+          "part": "leaves",
+          "causes": [
+            "bright",
+            "damp",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody"
+          ],
+          "note": ""
+        },
+        {
+          "id": "new-cebb77b7",
+          "name": "Stem tips die back",
+          "part": "stem",
+          "causes": [
+            "cold",
+            "bright",
+            "dryair"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": "The ends of the stems shrivel into thin, dry twigs. The youngest ends are the most delicate, so frost, harsh sun and dry air hit them first."
+        },
+        {
+          "id": "new-c7f2843c",
+          "name": "Roots grow from the stem",
+          "part": "stem",
+          "causes": [
+            "dry",
+            "damp",
+            "poor"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": "Short, pale roots stick out of the stem above the soil, in all directions. Must not look like the roots of climbers or stilts."
+        },
+        {
+          "id": "new-3d084379",
+          "name": "Sap runs down the stem",
+          "part": "stem",
+          "causes": [
+            "cold",
+            "hot",
+            "rich"
+          ],
+          "on": [
+            "broad",
+            "thin",
+            "woody",
+            "cactus"
+          ],
+          "note": "Long dark streaks run down from a small wound. Must not look like drops on leaves or dark patches on the stem."
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,10 @@
-// The recipes, labels, names, rules for stars, choices for single ones, numbers, texts and what was changed in the plant generator, as they are in content/. Every change is saved by itself and can be undone.
+// The recipes, labels, names, rules for stars, choices for single ones, numbers, texts, what was changed in the plant generator and the drafts for signs, as they are in content/. Every change is saved by itself and can be undone.
 import { PlanetRules, type Label } from 'virtual:heavens';
 import type { Names } from '../../src/game/naming.ts';
 import { FIRST_NUMBERS, type Numbers } from '../../src/game/numbers.ts';
 import type { Taste } from 'virtual:engine';
 import type { Text, TextName } from '../../src/texts.ts';
+import type { Drafts } from './signs.ts';
 import type { Coming } from '../../src/game/stars.ts';
 import type { Content, Recipe, StarRules } from '../../src/game/making.ts';
 
@@ -20,9 +21,10 @@ interface All {
   numbers: Numbers;
   generator: Taste;
   texts: Texts;
+  signs: Drafts;
 }
 // What each file holds
-const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels, names: (all: All) => all.names, stars: (all: All) => all.stars, coming: (all: All) => all.coming, numbers: (all: All) => all.numbers, generator: (all: All) => all.generator, texts: (all: All) => all.texts };
+const FILES = { recipes: (all: All) => all.content, labels: (all: All) => all.labels, names: (all: All) => all.names, stars: (all: All) => all.stars, coming: (all: All) => all.coming, numbers: (all: All) => all.numbers, generator: (all: All) => all.generator, texts: (all: All) => all.texts, signs: (all: All) => all.signs };
 type Name = keyof typeof FILES;
 const NAMES = Object.keys(FILES) as Name[];
 const urlOf = (name: Name) => `/content/${name}.json`;
@@ -41,6 +43,7 @@ class Store {
   numbers = $state.raw<Numbers>(structuredClone(FIRST_NUMBERS));
   generator = $state.raw<Taste>({ strange: 0.3, odds: {} });
   texts = $state.raw<Texts>({} as Texts);
+  signs = $state.raw<Drafts>({ drafts: [] });
   state = $state<'loading' | 'saved' | 'saving' | 'failed' | 'elsewhere'>('loading');
   #past = $state.raw<string[]>([]);
   #future = $state.raw<string[]>([]);
@@ -50,7 +53,7 @@ class Store {
     return NAMES.every((name) => this.#files[name]?.version);
   }
   get #all(): All {
-    return { content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, generator: this.generator, texts: this.texts };
+    return { content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, generator: this.generator, texts: this.texts, signs: this.signs };
   }
   #timer: ReturnType<typeof setTimeout> | undefined;
   #busy = false;
@@ -63,7 +66,7 @@ class Store {
   async load() {
     this.state = 'loading';
     try {
-      const [content, labels, names, stars, coming, numbers, generator, texts] = await Promise.all(
+      const [content, labels, names, stars, coming, numbers, generator, texts, signs] = await Promise.all(
         NAMES.map(async (name) => {
           const answer = await fetch(urlOf(name), { cache: 'no-store' });
           if (!answer.ok) throw new Error(String(answer.status));
@@ -80,6 +83,7 @@ class Store {
       this.numbers = numbers as Numbers;
       this.generator = generator as Taste;
       this.texts = texts as Texts;
+      this.signs = signs as Drafts;
       this.#past = this.#future = [];
       this.#last = { what: '', at: 0 };
       this.state = 'saved';
@@ -143,6 +147,14 @@ class Store {
       this.texts = texts;
     });
   }
+  /** Changes the drafts for signs: how gets a copy of them */
+  changeSigns(what: string, how: (signs: Drafts) => void) {
+    this.#do(`signs:${what}`, () => {
+      const signs = structuredClone(this.signs);
+      how(signs);
+      this.signs = signs;
+    });
+  }
   #do(what: string, how: () => void) {
     if (!this.#loaded) return; // nothing was loaded, so nothing may be saved over it
     const now = Date.now();
@@ -181,7 +193,7 @@ class Store {
     const now = JSON.stringify(this.#all);
     if (back) [this.#past, this.#future] = [from.slice(0, -1), [...this.#future, now]];
     else [this.#past, this.#future] = [[...this.#past, now], from.slice(0, -1)];
-    ({ content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, generator: this.generator, texts: this.texts } = JSON.parse(from.at(-1)!) as All);
+    ({ content: this.content, labels: this.labels, names: this.names, stars: this.stars, coming: this.coming, numbers: this.numbers, generator: this.generator, texts: this.texts, signs: this.signs } = JSON.parse(from.at(-1)!) as All);
     this.#last = { what: '', at: 0 };
     this.#later();
   }

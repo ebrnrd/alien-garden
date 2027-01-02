@@ -15,6 +15,7 @@ Nothing else matters as much: it is the core in the pillars ([[game_design]]).
 - [ ] **Difficulty.** Do plants of level 5 feel like a puzzle, and those of level 1 easy? Numbers page of the dashboard
 - [ ] **Single seeds** instead of packets, and that the seed is lost when a plant dies
 - [ ] **The climate on the glass:** frost, heat, drops, dust. Can you tell them apart, and is the plant still easy to read?
+- [ ] **Balance of the signs:** in work since 2027-01-02, on the Signs page of the dashboard. Every problem should have several signs, and every sign several problems
 - [ ] **The guide:** does it help without giving the answer away?
 
 ## 2. The pages of the game
@@ -28,7 +29,7 @@ Open `game/` and go through them once on the phone and once on the computer. Det
 - [x] **The laboratory:** motion, and the planet's name smaller than the plant's: approved 2027-01-02
 - [x] **Signing in**, which is also the title screen (not drawn by you): approved 2027-01-01
 - [ ] **The player's menu:** set aside for later by the user, 2027-01-02. Suggested, not decided: "Sign out" as a normal row; the order reminder, privacy, sign out, delete account; the small way back at the top left, as in the diary; "On" and "Off" equally wide; a choice for larger text, before strangers play
-- [ ] **The guide's look**
+- [ ] **The guide's look:** set aside until the signs are balanced (user, 2027-01-02). Escape and the slow pictures are fixed
 - [ ] **The computer layout** you drew: does it match? Not drawn: the diary's search, the system, the garden, a visitor's bar
 - [ ] **Motion in general:** pages dissolve dot by dot, nothing fades. Best seen in the gallery
 

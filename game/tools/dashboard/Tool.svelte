@@ -11,14 +11,15 @@
   import PlanetsView from './PlanetsView.svelte';
   import { queue, stage } from './plants.svelte.ts';
   import RecipesView from './RecipesView.svelte';
+  import SignsView from './SignsView.svelte';
   import StarsView from './StarsView.svelte';
   import TextsView from './TextsView.svelte';
   import Tips from './Tips.svelte';
   import { store } from './store.svelte.ts';
 
-  // The address remembers the view, the recipe, the planet, the label, the star and the texts, for reloading
-  const [view0, recipe0, planet0, label0, star0, group0] = location.hash.slice(1).split('/');
-  let view = $state(view0 === 'planets' || view0 === 'labels' || view0 === 'names' || view0 === 'stars' || view0 === 'coming' || view0 === 'numbers' || view0 === 'generator' || view0 === 'texts' ? view0 : 'recipes');
+  // The address remembers the view, the recipe, the planet, the label, the star, the texts and the draft for signs, for reloading
+  const [view0, recipe0, planet0, label0, star0, group0, draft0] = location.hash.slice(1).split('/');
+  let view = $state(view0 === 'planets' || view0 === 'labels' || view0 === 'names' || view0 === 'stars' || view0 === 'coming' || view0 === 'numbers' || view0 === 'generator' || view0 === 'texts' || view0 === 'signs' ? view0 : 'recipes');
   let chosen = $state(recipe0 ?? '');
   let number = $state(Math.max(1, Math.floor(Number(planet0)) || 1));
   /** The label that is open. None: all of them in a table */
@@ -26,11 +27,13 @@
   let star = $state(Math.min(500, Math.max(1, Math.floor(Number(star0)) || 1)));
   /** The part of the game whose texts are open */
   let group = $state(group0 ?? 'title');
+  /** The draft for signs that is open. 'game': what the game does now */
+  let draft = $state(draft0 ?? '');
   // Which planets to show: always with these labels (or any), and also with labels that are switched off
   let always = $state<string[]>([]);
   let every = $state(false);
   let large = $state.raw<{ shape: GrownShape; title: string }>();
-  $effect(() => history.replaceState(null, '', `#${view}/${chosen}/${number}/${label}/${star}/${group}`));
+  $effect(() => history.replaceState(null, '', `#${view}/${chosen}/${number}/${label}/${star}/${group}/${draft}`));
   const edit = (id: string) => {
     chosen = id;
     view = 'recipes';
@@ -71,6 +74,7 @@
   <button aria-pressed={view === 'coming'} data-tip="The stars of the game in their order. Here you can change single ones." onclick={() => (view = 'coming')}>Coming up</button>
   <button aria-pressed={view === 'numbers'} data-tip="How the game feels: how long things take, how picky plants are, what the grades ask for." onclick={() => (view = 'numbers')}>Numbers</button>
   <button aria-pressed={view === 'texts'} data-tip="All words players read: buttons, headings, messages and the care guide." onclick={() => (view = 'texts')}>Texts</button>
+  <button aria-pressed={view === 'signs'} data-tip="Which problem shows which signs on a plant. Drafts to try out and balance: nothing here changes the game." onclick={() => (view = 'signs')}>Signs</button>
   <span class="gap"></span>
   {#if view === 'recipes' || view === 'planets' || view === 'coming' || view === 'generator'}
     <span class="stage" role="group" aria-label="Show the plants">
@@ -95,6 +99,7 @@
     {:else if view === 'numbers'}<NumbersView />
     {:else if view === 'generator'}<GeneratorView {open} />
     {:else if view === 'texts'}<TextsView bind:group />
+    {:else if view === 'signs'}<SignsView bind:draft />
     {:else if view === 'stars'}<StarsView />
     {:else if view === 'coming'}<ComingView bind:star {open} {edit} />
     {:else}<PlanetsView bind:number bind:always bind:every {open} {edit} />{/if}

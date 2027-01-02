@@ -24,6 +24,8 @@ const FILES = {
   numbers: { modules: ['\0virtual:content', '\0virtual:engine'], isRight: (x: unknown) => isObject(x) && GROUPS.every((group) => isObject(x[group])) },
   generator: { modules: ['\0virtual:engine'], isRight: (x: unknown) => isObject(x) && typeof x.strange === 'number' && isObject(x.odds) && Object.values(x.odds).every((o) => isObject(o) && Object.values(o).every((n) => typeof n === 'number' && n >= 0)) },
   texts: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && Object.keys(x).length > 0 && Object.values(x).every((t) => isObject(t) && typeof t.text === 'string' && typeof t.where === 'string') },
+  // Drafts for the dashboard only. The game doesn't know them
+  signs: { modules: [], isRight: (x: unknown) => isObject(x) && Array.isArray(x.drafts) && x.drafts.every((d) => isObject(d) && typeof d.name === 'string' && Array.isArray(d.signs)) },
   names: { modules: ['\0virtual:content'], isRight: (x: unknown) => isObject(x) && [x.first, x.second].every((words) => Array.isArray(words) && words.length) && Array.isArray(x.stars) },
 };
 type Name = keyof typeof FILES;
