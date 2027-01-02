@@ -15,7 +15,7 @@ Nothing else matters as much: it is the core in the pillars ([[game_design]]).
 - [ ] **Difficulty.** Do plants of level 5 feel like a puzzle, and those of level 1 easy? Numbers page of the dashboard
 - [ ] **Single seeds** instead of packets, and that the seed is lost when a plant dies
 - [ ] **The climate on the glass:** frost, heat, drops, dust. Can you tell them apart, and is the plant still easy to read?
-- [ ] **Balance of the signs:** in work since 2027-01-02, on the Signs page of the dashboard. Every problem should have several signs, and every sign several problems
+- [ ] **Balance of the signs:** Balancing v1 with five new signs is in the game and the care guide since 2027-01-02, to be judged by playing. Every problem should have several signs, and every sign several problems
 - [ ] **The guide:** does it help without giving the answer away?
 
 ## 2. The pages of the game

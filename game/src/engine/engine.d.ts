@@ -269,7 +269,7 @@ declare module 'virtual:engine' {
     /** Its first small leaves, then those of list */
     all: GuideView['list'];
     fallen: unknown[];
-    signs: { S: { still?: boolean; spores: { x: number; y: number; l?: unknown }[]; anchors: { seg: number; up: number }[] } };
+    signs: { S: { still?: boolean; spores: { x: number; y: number; l?: unknown }[]; anchors: { seg: number; up: number }[]; ends: { segs: { i: number }[] }[]; wounds: { x: number; y: number }[]; places: { x: number; y: number }[] } };
   }
   export const Care: { make(): unknown; set(care: unknown, setting: string, value: number, from: number, whole: boolean): void };
   export const FlowerPlan: { GROUPS: Record<string, string>; noneOdds(gen: Genes): number; budgets(gen: Genes): Record<string, number>; flower(plant: Bones, which: number): Flower; roll(plant: Bones, options: object): { groups: { sp: string; group: string }[] }; attach(view: View, plan: unknown, flower: unknown, options: { fruit: unknown }): void };

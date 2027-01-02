@@ -380,7 +380,7 @@ In `game/src/app/guide/`, opened by the button in the laboratory. What it says c
 
 | Part | What it does |
 |---|---|
-| Guide | "What's wrong with my plant?" (user), at the left, one size smaller on very narrow screens. Five parts as tabs, up to six pictures each. Swiping or the arrow keys bring the next part. Always opens on the leaves |
+| Guide | "What's wrong with my plant?" (user), at the left, one size smaller on very narrow screens. Five parts as tabs, up to nine pictures each. On a wide page all nine fit; on a phone more than six scroll, and a piece of the next row shows that there is more. Swiping or the arrow keys bring the next part. Always opens on the leaves |
 | SignPage | A healthy plant beside the same plant with the sign, and everything it could be. It never says which one is right |
 | SignPicture | One picture. Drawn ahead in the background: all pictures of the wall while the player is in the laboratory (`GuideAhead`), those of a sign's page while its part is open |
 

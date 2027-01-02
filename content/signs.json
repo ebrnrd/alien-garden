@@ -612,7 +612,7 @@
           "note": ""
         },
         {
-          "id": "new-ed37c658",
+          "id": "veins",
           "name": "Dark Veins",
           "part": "leaves",
           "causes": [
@@ -628,7 +628,7 @@
           "note": ""
         },
         {
-          "id": "new-68e99df6",
+          "id": "drop",
           "name": "Lower leaves fall",
           "part": "leaves",
           "causes": [
@@ -644,7 +644,7 @@
           "note": ""
         },
         {
-          "id": "new-e6d033d3",
+          "id": "beads",
           "name": "Drops on leaves",
           "part": "leaves",
           "causes": [
@@ -660,7 +660,7 @@
           "note": ""
         },
         {
-          "id": "new-cebb77b7",
+          "id": "dieback",
           "name": "Stem tips die back",
           "part": "stem",
           "causes": [
@@ -677,7 +677,7 @@
           "note": "The ends of the stems shrivel into thin, dry twigs. The youngest ends are the most delicate, so frost, harsh sun and dry air hit them first."
         },
         {
-          "id": "new-c7f2843c",
+          "id": "airRoots",
           "name": "Roots grow from the stem",
           "part": "stem",
           "causes": [
@@ -694,7 +694,7 @@
           "note": "Short, pale roots stick out of the stem above the soil, in all directions. Must not look like the roots of climbers or stilts."
         },
         {
-          "id": "new-3d084379",
+          "id": "sap",
           "name": "Sap runs down the stem",
           "part": "stem",
           "causes": [

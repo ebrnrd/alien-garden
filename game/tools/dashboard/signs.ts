@@ -59,6 +59,8 @@ const DRAWN: [id: string, part: Part, on: Kind[]][] = [
   ['tips', 'leaves', LEAFY],
   ['leafDark', 'leaves', LEAFY],
   ['drop', 'leaves', LEAFY],
+  ['veins', 'leaves', LEAFY],
+  ['beads', 'leaves', LEAFY],
   ['dull', 'leaves', ALL],
   ['bleach', 'leaves', ALL],
   ['old', 'leaves', ALL],
@@ -71,14 +73,17 @@ const DRAWN: [id: string, part: Part, on: Kind[]][] = [
   ['rootTips', 'roots', ALL],
   ['rootThin', 'roots', ALL],
   ['lean', 'whole', ALL],
-  ['mould', 'whole', ALL],
+  ['mould', 'stem', ALL],
+  ['dieback', 'stem', ALL],
+  ['airRoots', 'stem', ALL],
+  ['sap', 'stem', ALL],
 ];
 export const isDrawn = (id: string) => DRAWN.some(([drawn]) => drawn === id);
 /** What the game does now */
 export const now = (texts: Texts): Draft => ({
   id: 'game',
   name: 'In the game',
-  signs: DRAWN.map(([id, part, on]) => ({ id, name: (texts as Record<string, { text: string }>)[`signs.${id}`]?.text ?? id, part, on, causes: CAUSES.map((c) => c.id).filter((c) => Signs.causes(id).includes(c)), note: '' })),
+  signs: DRAWN.map(([id, part, on]) => ({ id, name: (texts as Record<string, { text: string }>)[`signs.${id}`]?.text ?? id, part, on, causes: CAUSES.map((c) => c.id).filter((c) => Signs.causes(id).includes(c)), note: '' })).filter((x) => x.causes.length),
 });
 
 /** A sign with fewer causes gives the answer away, one with more says hardly anything */

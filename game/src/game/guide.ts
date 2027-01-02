@@ -41,10 +41,13 @@ export const PARTS: { name: string; signs: Sign[] }[] = [
     name: say('guide.leaves'),
     signs: [
       sign('droop', say('signs.droop'), 'leafy', 'all'),
-      sign('roll', say('signs.roll'), 'broad', 'leaf'),
       sign('edges', say('signs.edges'), 'broad', 'leaf'),
       sign('tips', say('signs.tips'), 'broad', 'tip'),
       sign('leafDark', say('signs.leafDark'), 'broad', 'leaf'),
+      sign('bleach', say('signs.bleach'), 'broad', 'top'),
+      sign('dull', say('signs.dull'), 'broad', 'leaf'),
+      sign('veins', say('signs.veins'), 'broad', 'leaf'),
+      sign('beads', say('signs.beads'), 'broad', 'leaf'),
       sign('drop', say('signs.drop'), 'leafy', 'all'),
     ],
   },
@@ -56,6 +59,10 @@ export const PARTS: { name: string; signs: Sign[] }[] = [
       sign('crack', say('signs.crack'), 'cactus', 'stem'),
       sign('crease', say('signs.crease'), 'cactus', 'stem'),
       sign('rot', say('signs.rot'), 'cactus', 'stem'),
+      sign('sap', say('signs.sap'), 'cactus', 'sap'),
+      sign('mould', say('signs.mould'), 'broad', 'mould'),
+      sign('dieback', say('signs.dieback'), 'leafy', 'end'),
+      sign('airRoots', say('signs.airRoots'), 'cactus', 'airRoots'),
     ],
   },
   {
@@ -65,11 +72,6 @@ export const PARTS: { name: string; signs: Sign[] }[] = [
   {
     name: say('guide.whole'),
     signs: [
-      sign('lean', say('signs.lean'), 'leafy', 'all'),
-      sign('dull', say('signs.dull'), 'broad', 'leaf'),
-      sign('old', say('signs.old'), 'broad', 'old'),
-      sign('bleach', say('signs.bleach'), 'broad', 'top'),
-      sign('mould', say('signs.mould'), 'broad', 'mould'),
       { id: 'weak', name: say('signs.weak'), picture: { on: 'leafy', spot: 'all', weak: true }, causes: [CAUSES.many, CAUSES.one] },
     ],
   },

@@ -9,7 +9,7 @@ const TOLERANCE = { light: 'medium', water: 'medium', temp: 'medium', hum: 'medi
 export interface GuidePicture {
   on: keyof typeof PLANTS;
   /** Where to look */
-  spot: 'all' | 'leaf' | 'tip' | 'old' | 'top' | 'mould' | 'stem' | 'foot' | 'root';
+  spot: 'all' | 'leaf' | 'tip' | 'top' | 'mould' | 'stem' | 'foot' | 'sap' | 'end' | 'airRoots' | 'root';
   /** What it shows: a sign, a mark that bad care leaves for good, or a plant about to die */
   sign?: string;
   care?: [setting: string, way: -1 | 1];
@@ -89,11 +89,17 @@ function focus(v: GuideView, spot: GuidePicture['spot']): [number, number] {
     const { seg } = S.anchors.reduce((a, b) => (Math.abs(b.up - 0.55) < Math.abs(a.up - 0.55) ? b : a));
     return [(v.ps.ax[seg] + v.ps.ex[seg]) / 2, (v.ps.ay[seg] + v.ps.ey[seg]) / 2];
   }
+  if (spot === 'end' && S.ends.length) {
+    const { i } = S.ends[0].segs[0];
+    return [v.ps.ex[i], v.ps.ey[i]];
+  }
+  const marks = spot === 'sap' ? S.wounds : spot === 'airRoots' ? S.places : [];
+  if (marks.length) return [marks[0].x, marks[0].y + (spot === 'sap' ? 8 : 0)];
   const leaves = v.list.filter((l) => l.k > 0.3 && l.front);
   if (spot === 'all' || !leaves.length) return [middle, soil - 30];
   const long = (l: (typeof leaves)[number]) => l.map.reach * l.k;
   const high = Math.min(...leaves.map((l) => l.Y));
-  const worth: typeof long = spot === 'old' ? (l) => (l.age ?? 0) * 60 + long(l) : spot === 'top' ? (l) => long(l) - (l.Y - high) * 0.6 : long;
+  const worth: typeof long = spot === 'top' ? (l) => long(l) - (l.Y - high) * 0.6 : long;
   const best = leaves.reduce((a, b) => (worth(b) > worth(a) ? b : a));
   const far = long(best) * (spot === 'tip' ? 0.8 : 0.5);
   return [(best.X + Math.cos(best.A) * far) / v.PX, (best.Y + Math.sin(best.A) * far) / v.PX];

@@ -2055,18 +2055,36 @@ What a plant shows when something is wrong right now. The user's own list, appro
 
 **Why:** with one sign per problem the game became trivial: see something odd, open the guide, fix it. Now most signs belong to several problems, as in real life, and the player weighs several clues.
 
-| Problem | Signs | On cacti and thick stems |
+Since 2027-01-02 the game uses the user's own balance, **Balancing v1**, put together in the dashboard's Signs page: 21 signs, each with three possible problems. The game's table is `FROM_WHAT` in `signs.js`; changing the draft doesn't change the game.
+
+| Where | Sign | Could be |
 |---|---|---|
-| Too cold | wilting; dark patches on the roots; dark patches spreading on the leaves | dark patches on the stem |
-| Too hot | cracked leaf edges; leaves roll up | the same dark patches as in the cold |
-| Too dark | dull, the pattern fades; leans toward the light | the same |
-| Too bright | pale bleached patches; leaves roll up | bleached patches |
-| Air too dry | dark leaf tips, later the edges too; cracks in wood | cracks in the stem |
-| Air too damp | a thin grey dusting of mould, first on old leaves and old stems; dark patches on the leaves; lower leaves fall | the mould; small round spots of rot; dark at the foot of the stem |
-| Too wet | wilting; dark patches on the roots; dark at the foot of the stem | the last two |
-| Too dry | wilting; cracked leaf edges; thin, bare roots | thinner and creased |
-| Soil too rich | dark leaf tips; lower leaves fall; dead root tips that spread | cracks in the stem |
-| Soil too poor | lower leaves fall; thin, bare roots; older leaves lose their colour | fades from the base up |
+| Leaves | Leaves hang | cold, little water, much water |
+| | Cracked leaf edges | hot, little water, dry air |
+| | Dark leaf tips | hot, damp air, rich soil |
+| | Dark patches on leaves | hot, much water, damp air |
+| | Dull, pattern fades | dark, dry air, poor soil |
+| | Pale patches | dark, bright, rich soil |
+| | Dark veins (new) | bright, much water, poor soil |
+| | Lower leaves fall | cold, dark, dry air |
+| | Drops on leaves (new) | bright, damp air, rich soil |
+| Stem | Dark patches | dark, damp air, poor soil |
+| | Dark at the foot | cold, much water, rich soil |
+| | Cracks | hot, bright, dry air |
+| | Thin and creased (cacti) | hot, little water, dry air |
+| | Small round spots (cacti) | bright, little water, rich soil |
+| | Grey mould | dark, much water, damp air |
+| | Stem tips die back (new) | cold, bright, dry air |
+| | Roots grow from the stem (new) | little water, damp air, poor soil |
+| | Sap runs down the stem (new) | cold, hot, rich soil |
+| Roots | Dark patches | cold, much water, poor soil |
+| | Dead tips | hot, little water, rich soil |
+| | Thin, bare roots | cold, little water, poor soil |
+
+- **A plant only gets signs its body can show** (`ABLE`), worked out from the grown plant, so they are the same at every size of the picture and every age. Dark veins need leaves wide enough, drops some leaf, sap and roots enough stem that isn't hidden behind leaves. Otherwise another sign of the same problem is taken.
+- **Dead stem tips** carry no leaves, flowers or fruit. The flowers come back when the stem recovers; fallen fruit stays gone, as on weak plants (user, 2027-01-02).
+- **No longer shown:** rolled leaves, leaning, older parts turning pale. They can still be drawn, for later drafts.
+- The notes below on single signs are from the first list (2026-12-23); where they differ, the table counts.
 
 - **Every plant has its own one to three signs per problem,** always the same ones, rolled from its seed.
 - **They come one by one.** With two signs the second starts at 40 %; with three, at 35 % and 65 %. The one that says least comes first.
@@ -2075,9 +2093,15 @@ What a plant shows when something is wrong right now. The user's own list, appro
 - **Added to the user's list, approved by them:** rolled leaves for too bright; falling leaves and thin roots for poor soil; thin roots for thirst; fading from the base on cacti.
 - **Mould is subtle** (user, 2026-12-23: the thick mass was too prominent): fewer, smaller places, drawn dot by dot, so the plant shows through. Damp air also got signs from other problems, because mould alone gave it away.
 - **Given up:** blue tips, leaves pressed to the stem, salt crystals, and three rules (roots only tell about water and soil; cracks mean dry air; hanging means thirst).
-- Thin needle leaves can't crack or roll. In the heat they get dark tips instead.
+- Thin needle leaves can't crack.
 
-**Checked** on 60 grown plants with their own signs, each problem alone (600 cases):
+**Balancing v1, checked** 2027-01-02 on 60 to 100 random plants:
+- Every problem has two or three signs on every plant, at least one above the soil. Without problems all plants look the same to the pixel as before.
+- The first sign alone always leaves two or more problems. At the worst, 25 % still could be two, most often too hot and too much water.
+- Young plants show less, because there is less to see. At about a third of their growth 24 of 300 problems are hardly visible (36 with the first list), at 60 % and later none or nearly none. Smaller seedlings aren't counted yet.
+- Hardest to see: sap on thin, dark stems (set aside by the user).
+
+**The first list, checked** on 60 grown plants with their own signs, each problem alone (600 cases):
 - No errors, also on the same plants when young. Without problems all 60 look the same to the pixel as before.
 - The first sign alone could mean another problem in 72 % of cases. At the worst, 21 % still could.
 - Hardest to tell: air too dry (54 of 60 plants) and too hot (38 of 60). Their signs all belong to other problems too, so the player has to notice what is missing, such as healthy roots.

@@ -207,9 +207,11 @@ const FlowerPlan = (() => {
           if (life.fallen.has(k) ? m.bears : m.fell) { m.fell = m.bears; m.bears = !m.bears; weighed = -1; } }); }      // back on again only when a replay goes back in time
     };
     const letGo = m => { const o = m.drop; if (!o || !C.live) return; const v = o.v, h = Math.max(1, (v.bh * o.scale) / 2 + v.cy * o.scale); C.fallen.push({ x: o.x, y: o.y, a: o.turn, t: 0, low: h, fruit: (px, W, H, x, y, a, z) => FruitRender.draw(px, W, H, v, x, y + h * (1 - z), o.I, a, o.scale * z) }); };      // a fruit falls to the soil
-    // C.shed(g): how far the stem under these flowers has died, 0 to 1, where a sign says so. They shrink away with it and their fruit falls; they are back when the stem recovers
+    // C.shed(g): how far the stem under these flowers has died, 0 to 1, where a sign says so. They shrink away with it and their fruit falls. The flowers come back when the stem recovers, the fruit doesn't
     const shed = () => {
-      if (!C.shed) return; const F = C.t >= 1 && fq ? C.fruit ?? 0 : 0; for (const g of groups) { const off = 1 - C.shed(g); g.vf = p.life ? Math.min(g.vf, off) : off; for (const m of g.mem) { const cut = off < 0.5; if (cut && m.bears) { if (F > m.fr.t0) letGo(m); m.bears = false; m.cut = true; weighed = -1; } else if (!cut && m.cut) { m.bears = true; m.cut = false; weighed = -1; } } }
+      if (!C.shed) return; const F = C.t >= 1 && fq ? C.fruit ?? 0 : 0; for (const g of groups) { const off = 1 - C.shed(g); g.vf = p.life ? Math.min(g.vf, off) : off; g.mem.forEach((m, j) => {
+        const cut = off < 0.5, k = g.i + ':' + j, fell = p.life && p.life.life.fallen; if (cut && (m.bears || m.cut)) { const grew = F > m.fr.t0; if (grew && fell) fell.add(k); if (!m.bears) return; if (grew) letGo(m); m.bears = false; m.cut = true; weighed = -1; }
+        else if (!cut && m.cut) { m.cut = false; if (fell && fell.has(k)) m.fell = true; else { m.bears = true; weighed = -1; } } }); }
     };
     const groups = q.groups.map(g => ({ g, T: timing(g) })).map(({ g, T }) => ({ ...g, ...T, mv: FM.make({ view: 'side', hold: g.hang ? 'down' : 'up', look: '' }, Math.max(4, (g.rl + g.mem[0].pl + q.R) * PX)),
       mem: g.mem.map((m, j) => { const own = hsh(g.i + ':' + j), R = Math.max(2, Math.round(q.R * m.k * PX * (0.9 + 0.2 * hsh(g.i + 'k' + j)))); const fr = fq && fq.set.get(g.i + ':' + j); return { ...m, own, own2: hsh(g.i + 'v' + j), R, mv: FM.make(f, R, own), full: T.start + m.d * T.step + T.dur, fr: fr && { ...fr, r: Math.max(3, Math.round(fr.R * PX)), mv: FruitMove.make(ff.hold, fr.R * PX, own) }, stays: fq && hsh(g.i + 'q' + j) < fq.stays }; }) }));

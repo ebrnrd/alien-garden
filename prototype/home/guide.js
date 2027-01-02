@@ -8,10 +8,11 @@ const Guide = (() => {
   const PROBLEMS = { cold: 'Too cold', hot: 'Too hot', dark: 'Too dark', bright: 'Too bright', dry: 'Too little water', wet: 'Too much water', dryair: 'Air too dry', damp: 'Air too damp', poor: 'Soil too poor', rich: 'Soil too rich', many: 'Several problems at once', one: 'One problem it can hardly bear' };
   // name, plant of its close-up, where the close-up looks
   const SIGN = {
-    droop: ['Leaves hang', LEAFY, 'all'], roll: ['Leaves rolled up', BROAD, 'leaf'], edges: ['Cracked leaf edges', BROAD, 'leaf'], tips: ['Dark leaf tips', BROAD, 'tip'], leafDark: ['Dark patches on leaves', BROAD, 'leaf'], drop: ['Lower leaves fall', LEAFY, 'all'],
-    lean: ['Leans to one side', LEAFY, 'all'], dull: ['Dull, pattern fades', BROAD, 'leaf'], old: ['Oldest parts turn pale', BROAD, 'old'], bleach: ['Pale patches', BROAD, 'top'], mould: ['Grey mould', BROAD, 'mould'],
+    droop: ['Leaves hang', LEAFY, 'all'], edges: ['Cracked leaf edges', BROAD, 'leaf'], tips: ['Dark leaf tips', BROAD, 'tip'], leafDark: ['Dark patches on leaves', BROAD, 'leaf'], drop: ['Lower leaves fall', LEAFY, 'all'],
+    dull: ['Dull, pattern fades', BROAD, 'leaf'], bleach: ['Pale patches', BROAD, 'top'], mould: ['Grey mould', BROAD, 'mould'],
     stemDark: ['Dark patches on the stem', CACTUS, 'stem'], base: ['Dark at the foot', CACTUS, 'foot'], crack: ['Cracks in the stem', CACTUS, 'stem'], crease: ['Thin and creased', CACTUS, 'stem'], rot: ['Small round spots', CACTUS, 'stem'],
     rootDark: ['Dark patches on roots', BROAD, 'root'], rootTips: ['Dead root tips', BROAD, 'root'], rootThin: ['Thin, bare roots', LEAFY, 'root'],
+    veins: ['Dark veins', BROAD, 'leaf'], beads: ['Drops on leaves', BROAD, 'leaf'], dieback: ['Stem tips die back', LEAFY, 'all'], airRoots: ['Roots grow from the stem', CACTUS, 'stem'], sap: ['Sap runs down the stem', CACTUS, 'stem'],
   };
   // what bad care leaves behind for good (care.js). care: the slider that shows it best; from: the problems that do it, the strongest first
   const GROWN = {
@@ -23,7 +24,7 @@ const Guide = (() => {
     ...Object.fromEntries(Object.entries(GROWN).map(([id, [name, on, spot, care, from]]) => [id, { id, name, on, spot, care, from }])),
     weak: { id: 'weak', name: 'Grey and drying out', on: LEAFY, spot: 'all', weak: true, from: ['many', 'one'] },
   };
-  const WALL = [['Leaves', ['droop', 'roll', 'edges', 'tips', 'leafDark', 'drop']], ['Whole plant', ['lean', 'dull', 'old', 'bleach', 'mould', 'weak']], ['Stem', ['stemDark', 'base', 'crack', 'crease', 'rot']], ['Roots', ['rootDark', 'rootTips', 'rootThin']], ['How it has grown', ['long', 'small', 'bloom', 'few']]];
+  const WALL = [['Leaves', ['droop', 'edges', 'tips', 'leafDark', 'bleach', 'dull', 'veins', 'beads', 'drop']], ['Whole plant', ['weak']], ['Stem', ['stemDark', 'base', 'crack', 'crease', 'rot', 'sap', 'mould', 'dieback', 'airRoots']], ['Roots', ['rootDark', 'rootTips', 'rootThin']], ['How it has grown', ['long', 'small', 'bloom', 'few']]];
 
   // ---- drawing
   const made = new Map(), plant = s => { if (!made.has(s)) made.set(s, Case.plant(s)); return made.get(s); };

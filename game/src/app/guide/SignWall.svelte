@@ -1,4 +1,4 @@
-<!-- All signs of the guide: five parts as tabs, with up to six pictures each. Swiping sideways brings the next part.
+<!-- All signs of the guide: five parts as tabs, with up to nine pictures each. Swiping sideways brings the next part.
      ahead: nothing is shown, but all pictures are drawn in the background at the size they will have. -->
 <script lang="ts">
   import Tabs from '../../components/Tabs.svelte';
@@ -41,7 +41,7 @@
 <div class="view" bind:clientWidth={width} onpointerdown={swipe.press} onpointermove={swipe.move} onpointerup={swipe.release} onpointercancel={swipe.release} onclickcapture={swipe.click}>
   <div class={['track', { gliding: gliding && !swipe.dragging }]} style:transform="translateX({Math.round(swipe.drag - at * width)}px)" ontransitionend={(event) => event.target === event.currentTarget && (gliding = false)}>
     {#each PARTS as part, i (part.name)}
-      <div class={['part', { wide }]} role="group" aria-label={part.name} inert={i !== at} style:width="{width}px">
+      <div class={['part', { wide, many: part.signs.length > 6 }]} role="group" aria-label={part.name} inert={i !== at} style:width="{width}px">
         {#if ahead || Math.abs(i - at) < 2}
           {#each part.signs as x (x.id)}
             <button type="button" onclick={() => onsign?.(x)}>
@@ -72,11 +72,18 @@
   .gliding {
     transition: transform var(--time-move) var(--pace-glide);
   }
-  /* Six fit without scrolling: two beside each other on a phone, three on a wide page */
+  /* Two beside each other on a phone, three on a wide page. Six fit without scrolling, on a wide page nine */
   .part {
     display: grid;
     grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
     height: 100%;
+  }
+  /* More than fit on a phone: a piece of the next row shows that there is more below */
+  .many {
+    grid-template-rows: none;
+    grid-auto-rows: calc(100% / 3.4);
+    overflow-y: auto;
+    touch-action: pan-y;
   }
   .part > button {
     display: flex;
@@ -105,6 +112,10 @@
   }
   .part.wide {
     grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  }
+  .many.wide {
+    grid-template-rows: none;
+    grid-auto-rows: calc(100% / 3);
   }
   .wide > button:nth-child(n) {
     border-right: var(--line) solid var(--ink);

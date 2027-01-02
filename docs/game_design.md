@@ -448,7 +448,7 @@ Discussed 2026-12-30. All its pages are built and await the user's verdict.
 - Two drafts to start with, both suggested: "Draft" (no new drawings) and "A sign on every part" (four signs still to draw: stem turns pale, upper roots wither, leaves point upwards, sags apart).
 - A draft the user likes still needs a test page with real plants before it goes into the game.
 - **Balancing v1** is the user's own draft (2027-01-02), worked out sign by sign. Each of its 21 signs has three causes; the whole plant has no signs for now.
-- **Its five new signs are drawn on a test page**, `prototype/new-signs/` (2027-01-02, awaits verdict): dark veins, drops on leaves, stem tips die back, roots grow from the stem, sap runs down the stem. Each stands beside the healthy plant or beside a sign it could be mistaken for. Dead stem tips lose their leaves, flowers and fruit. The signs wrap the real ones from outside (`new-signs.js`); the only thing they needed in the shared drawing code is `C.shed` in `flower-plan.js`, which does nothing until a sign uses it, so the game's plants haven't changed.
+- **Balancing v1 is in the game** since 2027-01-02, with its five new signs: dark veins, drops on leaves, stem tips die back, roots grow from the stem, sap runs down the stem (table in [[plant_generation]], "Signs of trouble"). `prototype/new-signs/` shows the five beside healthy plants. A draft still changes nothing by itself.
 
 **The Planet Labels page** (built 2026-12-30, awaits verdict; in the dashboard, `game/tools/dashboard`)
 - The labels are in `content/labels.json`. The game, its planet pictures and the tool all read them there. Moving them changed no planet: 12,000 looks compared. The prototype pages keep their own older set in `rules.js`.

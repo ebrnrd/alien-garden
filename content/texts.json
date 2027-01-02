@@ -1009,10 +1009,6 @@
     "where": "What can be seen on a plant, under \"Leaves\"",
     "text": "Leaves hang"
   },
-  "signs.roll": {
-    "where": "What can be seen on a plant, under \"Leaves\"",
-    "text": "Leaves rolled up"
-  },
   "signs.edges": {
     "where": "What can be seen on a plant, under \"Leaves\"",
     "text": "Cracked leaf edges"
@@ -1028,6 +1024,14 @@
   "signs.drop": {
     "where": "What can be seen on a plant, under \"Leaves\"",
     "text": "Lower leaves fall"
+  },
+  "signs.veins": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Dark veins"
+  },
+  "signs.beads": {
+    "where": "What can be seen on a plant, under \"Leaves\"",
+    "text": "Drops on leaves"
   },
   "guide.stem": {
     "where": "Where to look. Little room",
@@ -1053,6 +1057,18 @@
     "where": "What can be seen on a plant, under \"Stem\"",
     "text": "Small round spots"
   },
+  "signs.dieback": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Stem tips die back"
+  },
+  "signs.airRoots": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Roots grow from the stem"
+  },
+  "signs.sap": {
+    "where": "What can be seen on a plant, under \"Stem\"",
+    "text": "Sap runs down the stem"
+  },
   "guide.roots": {
     "where": "Where to look. Little room",
     "text": "Roots"
@@ -1073,24 +1089,16 @@
     "where": "Where to look. Little room",
     "text": "Whole plant"
   },
-  "signs.lean": {
-    "where": "What can be seen on a plant, under \"Whole plant\"",
-    "text": "Leans to one side"
-  },
   "signs.dull": {
-    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "where": "What can be seen on a plant, under \"Leaves\"",
     "text": "Dull, pattern fades"
   },
-  "signs.old": {
-    "where": "What can be seen on a plant, under \"Whole plant\"",
-    "text": "Oldest parts turn pale"
-  },
   "signs.bleach": {
-    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "where": "What can be seen on a plant, under \"Leaves\"",
     "text": "Pale patches"
   },
   "signs.mould": {
-    "where": "What can be seen on a plant, under \"Whole plant\"",
+    "where": "What can be seen on a plant, under \"Stem\"",
     "text": "Grey mould"
   },
   "signs.weak": {
