@@ -3,11 +3,12 @@
      day: shows it at that moment of its life instead of at the end.
      handy: comes alive at once, and a finger touches it right away, without holding first. Where nothing has to scroll.
      black: the soil is all black, without grey.
+     soil: the surface of its soil, if it is known. Then the soil is there at once, without a picture of the plant, and the plant appears on it dot by dot once it is ready.
      zoomable: a double tap or two fingers look closer (closer.svelte.ts).
      corner: something in the bottom right corner, such as whose plant it is. It goes while the plant is looked at from closer.
      bare: only the plant itself, for the garden, which shows its picture and the soil until then and hears about touches itself. -->
 <script lang="ts">
-  import { Kinds, LeafRender, Past, PlantView, type View } from 'virtual:engine';
+  import { CH, Kinds, LeafRender, Past, PlantView, type Surface, type View } from 'virtual:engine';
   import { untrack, type Snippet } from 'svelte';
   import { hold } from '../design/hold.ts';
   import { appear, dissolve, isCalm, time, uncover } from '../design/motion.ts';
@@ -32,6 +33,7 @@
     bare?: boolean;
     handy?: boolean;
     black?: boolean;
+    soil?: Surface;
     zoomable?: boolean;
     /** How high the plant is seen when it is zoomed. More than its own height: there is sky above it */
     high?: number;
@@ -39,7 +41,7 @@
     /** It is alive now */
     onready?: (view: View) => void;
   }
-  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, handy = false, black = false, zoomable = false, high, corner, onready }: Props = $props();
+  let { look, width, side = 0, day, wait = 0, first, resting = false, bare = false, handy = false, black = false, soil, zoomable = false, high, corner, onready }: Props = $props();
   // Pages look twice a second whether something changed. Only another plant counts here
   const what = $derived(look);
   const PERFECT = { days: [{ c: 1 }] };
@@ -75,9 +77,15 @@
       context.drawImage(before, room + more, 0, across, rows);
       still.style.visibility = 'visible';
     }
+    const surface = untrack(() => soil);
+    if (surface && !drawn) {
+      Past.around(still, { surface, W: all, H: Math.round(CH * scale), PX: scale, wet_: 0.5, black }, more);
+      still.style.visibility = 'visible';
+    }
     let timer: ReturnType<typeof setTimeout>;
+    let frame = 0;
     let own: View | undefined;
-    if (!bare) picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(black ? { black } : {}), ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
+    if (!bare && !surface) picture({ key: species, art: planet, v: sibling, rec: life, px: scale, ...(black ? { black } : {}), ...(more ? { side: more } : {}), ...(moment !== undefined && moment < Infinity ? { x: moment } : {}) }).then(
       (image) => {
         if (!current || own) return;
         if (drawn) leave();
@@ -93,22 +101,29 @@
       const shape = Kinds.sibling(species, planet, sibling);
       timer = setTimeout(() => {
         const canvas = document.createElement('canvas');
-        const made = Past.player(canvas, shape, life, scale, bare || more > 0, black);
+        const made = Past.player(canvas, shape, life, scale, bare || more > 0 || !!surface, black);
         made.show(Math.min(untrack(() => day) ?? made.len, made.len));
         own = made.v;
         own.live = !isCalm();
         own.quick = handy;
-        if (more) Past.around(still, { surface: own.surface, W: own.W, H: own.H, PX: own.PX, wet_: 0.5, black }, more);
+        if (more || surface) Past.around(still, { surface: own.surface, W: own.W, H: own.H, PX: own.PX, wet_: 0.5, black }, more);
         else still.getContext('2d')!.clearRect(0, 0, still.width, still.height);
         still.style.visibility = 'visible';
         place.append(canvas);
+        if (surface) {
+          if (!drawn) appear(canvas, { time: 'moment' });
+          drawn = true;
+        }
         player = made;
         onready?.(made.v);
       }, 20);
     };
-    if (playable || !isCalm()) timer = setTimeout(wake, handy ? 0 : 2 * time('move') + later);
+    // The soil has to be seen before the plant is made, which takes a moment
+    if (surface) frame = requestAnimationFrame(() => (timer = setTimeout(wake, 20)));
+    else if (playable || !isCalm()) timer = setTimeout(wake, handy ? 0 : 2 * time('move') + later);
     return () => {
       current = false;
+      cancelAnimationFrame(frame);
       clearTimeout(timer);
       if (own) {
         PlantView.awake.delete(own);
