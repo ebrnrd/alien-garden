@@ -11,6 +11,7 @@
   import { CASE_HEIGHT, CASE_WIDTH } from '../../engine/pictures.ts';
   import { game, save, sync, type PlantCase } from '../../game/game.svelte.ts';
   import { fit } from '../../game/life.svelte.ts';
+  import GuideAhead from '../guide/GuideAhead.svelte';
   import Case from './Case.svelte';
   import SmallCase from './SmallCase.svelte';
   import { say } from '../../texts.ts';
@@ -122,6 +123,7 @@
     {/if}
   </div>
 </div>
+<GuideAhead />
 
 <style>
   .page {

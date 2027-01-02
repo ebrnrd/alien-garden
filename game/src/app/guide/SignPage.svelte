@@ -1,4 +1,5 @@
-<!-- One sign: a healthy plant beside the same plant with the sign, and everything it could be. It never says which one is right. -->
+<!-- One sign: a healthy plant beside the same plant with the sign, and everything it could be. It never says which one is right.
+     ahead: only its pictures are drawn, in the background. -->
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
   import SectionLabel from '../../components/SectionLabel.svelte';
@@ -6,17 +7,17 @@
   import SignPicture from './SignPicture.svelte';
   import { say } from '../../texts.ts';
 
-  let { sign, wide }: { sign: Sign; wide: boolean } = $props();
+  let { sign, wide, ahead = false }: { sign: Sign; wide: boolean; ahead?: boolean } = $props();
 </script>
 
 <div class={['sign', { wide }]}>
   <div class="pair">
     <figure>
-      <div class="picture"><SignPicture guide={sign.picture} healthy /></div>
+      <div class="picture"><SignPicture guide={sign.picture} healthy {ahead} /></div>
       <figcaption>{say('guide.healthy')}</figcaption>
     </figure>
     <figure>
-      <div class="picture"><SignPicture guide={sign.picture} /></div>
+      <div class="picture"><SignPicture guide={sign.picture} {ahead} /></div>
       <figcaption class="on-black">{sign.name}</figcaption>
     </figure>
   </div>

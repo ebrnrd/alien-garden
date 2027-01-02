@@ -1,10 +1,11 @@
-<!-- A close look at a sign on a real plant, or with healthy at the same place without it. Fills its box. Appears dot by dot once it is drawn. -->
+<!-- A close look at a sign on a real plant, or with healthy at the same place without it. Fills its box. Appears dot by dot once it is drawn.
+     ahead: it is not shown, only drawn in the background, so that it is there at once when it is needed at this size. -->
 <script lang="ts">
   import { appear } from '../../design/motion.ts';
   import type { GuidePicture } from '../../engine/guide.ts';
   import { dots, picture } from '../../engine/pictures.ts';
 
-  let { guide, healthy = false }: { guide: GuidePicture; healthy?: boolean } = $props();
+  let { guide, healthy = false, ahead = false }: { guide: GuidePicture; healthy?: boolean; ahead?: boolean } = $props();
   let width = $state(0);
   let height = $state(0);
   let canvas: HTMLCanvasElement;
@@ -15,9 +16,9 @@
   $effect(() => {
     if (!width || !height) return;
     const leave = new AbortController();
-    picture({ guide, healthy, W, H }, leave.signal).then(
+    picture({ guide, healthy, W, H }, leave.signal, true, ahead).then(
       (image) => {
-        if (leave.signal.aborted) return;
+        if (ahead || leave.signal.aborted) return;
         [canvas.width, canvas.height] = [image.width, image.height];
         canvas.getContext('2d')!.drawImage(image, 0, 0);
         if (canvas.style.visibility !== 'visible') appear(canvas, { time: 'quick' });

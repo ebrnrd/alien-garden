@@ -266,6 +266,8 @@ declare module 'virtual:engine' {
     SOIL: number;
     ps: Record<'ax' | 'ay' | 'ex' | 'ey', number[]>;
     list: { X: number; Y: number; A: number; k: number; age?: number; front: boolean; shed?: boolean; coat: unknown; map: { reach: number } }[];
+    /** Its first small leaves, then those of list */
+    all: GuideView['list'];
     fallen: unknown[];
     signs: { S: { still?: boolean; spores: { x: number; y: number; l?: unknown }[]; anchors: { seg: number; up: number }[] } };
   }

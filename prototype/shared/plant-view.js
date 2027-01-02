@@ -26,20 +26,20 @@ const PlantView = (() => {
   }
 
   const images = new Map(), image = (w, h) => { const k = w + 'x' + h; if (!images.has(k)) { const im = new ImageData(w, h); images.set(k, { im, px: new Uint32Array(im.data.buffer) }); } return images.get(k); };
-  // q: the leaf plan (LeafPlan.plan). opts: { px: screen pixels in a plant pixel, rows: height in plant pixels, t: growth 0..1, care: a diary (Care), life: its strength (Life), tol: other tolerances than its own }
+  // q: the leaf plan (LeafPlan.plan). opts: { px: screen pixels in a plant pixel, rows: height in plant pixels, t: growth 0..1, care: a diary (Care), life: its strength (Life), tol: other tolerances than its own, far: (i, early) => is this leaf out of sight? Then it is only prepared roughly, for a picture of one place on a large plant }
   function create(canvas, p, q, opts = {}) {
     const own = Object.create(p), zero = n => new Float32Array(n), PX = opts.px || 3; soften(own); own.state = { th: zero(p.segs.length), om: zero(p.segs.length), lth: zero(p.leaves.length), lom: zero(p.leaves.length), prevAbs: null }; own.leafPos = null; own.stemMem = null; if (opts.care) { own.segs0 = p.segs; own.segs = p.segs.map(s => ({ ...s })); own.care = Care.bind(own, q, p, opts.care, opts.tol || p.gen?.tol); if (opts.life) Life.bind(own, q, opts.life); }
     const W = canvas.width = Math.round(CW * PX), H = canvas.height = Math.round((opts.rows || 160) * PX), C = { canvas, p: own, PX, W, H, SOIL: Math.round(GROUND * PX), base: p, t: opts.t ?? 1, leaves: true, nodes: false, loose: 1, x: canvas.getContext('2d') };
     const made = new Map(), list = [...q.leaves].sort((a, b) => a.front - b.front).map(l => ({ ...l }));      // leaves almost alike share one map
     for (const l of list) {
-      const n = Math.max(4, Math.exp(Math.round(Math.log(l.L * PX) * 16) / 16)), d = Math.round(l.a / 0.6), few = list.length < 40, k = few ? l.i : [n | 0, d, Math.round(l.p * 5), l.i % 4].join(), size = few ? l.L * PX : n;
-      if (!made.has(k)) made.set(k, bake(l, size)); l.map = made.get(k); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l);
+      const n = Math.max(4, Math.exp(Math.round(Math.log(l.L * PX) * 16) / 16)), d = Math.round(l.a / 0.6), few = list.length < 40, k = few ? l.i : [n | 0, d, Math.round(l.p * 5), l.i % 4].join(), off = !!opts.far && opts.far(list.indexOf(l), false), size = off ? l.L * 3 : few ? l.L * PX : n, k2 = off ? k + ' far' : k;
+      if (!made.has(k2)) made.set(k2, bake(l, size)); l.map = made.get(k2); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l);
     }
     const coats = LR.coats(list.map(l => ({ x: (l.x + Math.cos(l.a) * l.L / 2) * PX, y: (l.y + Math.sin(l.a) * l.L / 2) * PX, L: l.L * PX, back: !l.front, fleshy: p.lg.flesh, tone: l.map.tone })), 0.6, 7);
     list.forEach((l, i) => { l.tone = l.v.tone * (p.lg.flesh ? 0.3 : 0.7); l.coat = clampTo(coats[i] * (p.lg.w.tone ? 0.7 : 1) + l.tone, 0.65); });      // tone: the leaf's own part of its coat; the rest only keeps it apart from its neighbours
     // how its leaves unfold, and the first small leaves it loses again
     C.way = LG ? p.unfold || LG.roll(LS.keyed(p.numb + 13), p.lg, ['rosette', 'tuft', 'bulb', 'leaf rosette'].includes(p.P.form), opts.unfold) : null; C.early = LG && !(p.beat && p.beat.bare) ? [...LG.early(p, q, rndOf(p.seed + ':early')), ...LG.seedLeaves(p, q, C.way, rndOf(p.seed + ':seedleaf'))] : [];
-    for (const l of C.early) { const size = l.L * PX; l.map = bake(l, size); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l); l.tone = 0; l.coat = l.front ? -0.15 : 0.15; }
+    for (const [i, l] of C.early.entries()) { const size = l.L * (opts.far && opts.far(i, true) ? 3 : PX); l.map = bake(l, size); l.mv = LeafMove.make(l.v.g, l.map, l.a, size); settle(C, l); l.tone = 0; l.coat = l.front ? -0.15 : 0.15; }
     C.all = C.early.length ? [...C.early, ...list] : list; for (const l of C.all) { l.lean = Math.atan2(Math.sin(l.rel), Math.cos(l.rel)); l.lift = lift(C, l); if (LG) l.way = LG.fit(C.way, l.v.g); l.low = Math.max(C.SOIL + PX, l.y * PX + Math.sin(l.a) * l.map.reach); }      // lean: the short way round; low: how deep its tip may hang
     const ys = list.map(l => l.y), top = Math.min(...ys), foot = Math.max(...ys); for (const l of list) l.down = foot > top ? (l.y - top) / (foot - top) : 0;
     C.fallen = []; if (own.life) ages(C); if (own.coat && typeof Coat !== 'undefined') Coat.put(C);

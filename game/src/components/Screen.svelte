@@ -2,25 +2,13 @@
      What it shows has to come and go by itself, with transitions that are |global. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { modal } from '../design/modal.ts';
   import { dissolve } from '../design/motion.ts';
 
   let { label, oncancel, children }: { label: string; oncancel?: () => void; children: Snippet } = $props();
-
-  // As a dialog of the browser, it keeps the keyboard inside and gives it back afterwards
-  const open = (dialog: HTMLDialogElement) => {
-    dialog.showModal();
-    return () => dialog.close();
-  };
 </script>
 
-<dialog
-  aria-label={label}
-  {@attach open}
-  oncancel={(event) => {
-    event.preventDefault();
-    oncancel?.();
-  }}
->
+<dialog aria-label={label} {@attach modal(() => oncancel?.())}>
   <div class="back on-grey" transition:dissolve|global></div>
   {@render children()}
 </dialog>

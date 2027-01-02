@@ -97,7 +97,7 @@ A plant used to be grown inside a case of 160 plant pixels, and branches that re
 | PlantRow | A plant in a list | yes |
 | PlantPicture | A real plant, drawn at exactly the size it gets | |
 | PlanetPicture, StarPicture | A living planet or star: turning, with moving clouds and flames. Appears dot by dot once it is drawn | yes, as still pictures |
-| Tray | Comes up from the bottom over the page, for a choice or details. Closes with the cross, a tap outside or Escape. With `side` it is a sidebar on a computer | the sidebars yes, the rest suggested |
+| Tray | Comes up from the bottom over the page, for a choice or details. Closes with the cross, a tap outside or Escape (`design/modal.ts`, for every page that lies over everything). With `side` it is a sidebar on a computer | the sidebars yes, the rest suggested |
 | Screen | Covers everything, bars too, for a moment that wants all the attention | no, suggested |
 | Proposal | A name to vote for, with its share of the votes | no, suggested |
 | WordList | Words to choose one from | no, suggested |
@@ -382,7 +382,7 @@ In `game/src/app/guide/`, opened by the button in the laboratory. What it says c
 |---|---|
 | Guide | "What's wrong with my plant?" (user), at the left, one size smaller on very narrow screens. Five parts as tabs, up to six pictures each. Swiping or the arrow keys bring the next part. Always opens on the leaves |
 | SignPage | A healthy plant beside the same plant with the sign, and everything it could be. It never says which one is right |
-| SignPicture | One picture, drawn once it is needed |
+| SignPicture | One picture. Drawn ahead in the background: all pictures of the wall while the player is in the laboratory (`GuideAhead`), those of a sign's page while its part is open |
 
 - **It covers everything,** the bottom bar too, and never shows the player's own plant. The cross leads back to the same case; Escape goes back one step.
 - **Real plants, not drawings.** The painter grows a plant, gives it one sign and looks at it from close by (`game/src/engine/guide.ts`). Three plants stand for all others, taken from the slow test's guide.

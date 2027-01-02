@@ -1,6 +1,6 @@
 // Pictures of real plants, drawn in the background so the page never stands still for them.
 //   picture(job, signal): the finished picture. The same job is only drawn once. If the signal says that nobody waits for it any more, it is left out
-//   With keep false it is not remembered, for large ones that are only seen for a moment
+//   With keep false it is not remembered, for large ones that are only seen for a moment. With ahead true nobody is waiting yet: it is drawn once nothing else is left
 //   dots(width): how many dots of the dither fit into that width, and how large one is
 
 import { CW, type Made } from 'virtual:engine';
@@ -96,48 +96,62 @@ interface Order {
   job: PictureJob | SoilJob | GuideJob;
   /** How many wait for it */
   wanted: number;
+  /** Only in case it is needed soon */
+  ahead: boolean;
   done: (picture: ImageBitmap) => void;
   failed: (reason: Error) => void;
 }
-/** In the order they were asked for. The first one is being drawn, the others can still be left out */
-let orders: Order[] = [];
-let worker: Worker | undefined;
 
-function start() {
-  const w = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module' });
-  w.onmessage = ({ data }: MessageEvent<{ picture?: ImageBitmap; error?: string }>) => {
-    const order = orders.shift();
-    if (orders.length) w.postMessage(orders[0].job);
-    if (data.picture) order?.done(data.picture);
-    else order?.failed(new Error(data.error));
-  };
-  // The worker itself could not start: nothing it was asked for will come
-  w.onerror = (event) => {
-    for (const order of orders) order.failed(new Error(event.message || 'The painter could not start'));
-    orders = [];
-  };
-  return w;
+/** Draws one picture after the other, in the order they were asked for. The first of the orders is being drawn, the others can still be left out */
+class Painter {
+  orders: Order[] = [];
+  worker: Worker | undefined;
+
+  start() {
+    const w = new Worker(new URL('./painter.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = ({ data }: MessageEvent<{ picture?: ImageBitmap; error?: string }>) => {
+      const order = this.orders.shift();
+      const urgent = this.orders.findIndex((x) => !x.ahead);
+      if (urgent > 0) this.orders.unshift(...this.orders.splice(urgent, 1));
+      if (this.orders.length) w.postMessage(this.orders[0].job);
+      if (data.picture) order?.done(data.picture);
+      else order?.failed(new Error(data.error));
+    };
+    // The worker itself could not start: nothing it was asked for will come
+    w.onerror = (event) => {
+      for (const order of this.orders) order.failed(new Error(event.message || 'The painter could not start'));
+      this.orders = [];
+    };
+    return w;
+  }
+
+  add(order: Order) {
+    this.worker ??= this.start();
+    this.orders.push(order);
+    if (this.orders.length === 1) this.worker.postMessage(order.job);
+  }
 }
+/** The guide has its own, so that its pictures can be drawn ahead without a plant ever waiting for them */
+const plants = new Painter();
+const guide = new Painter();
 
-export function picture(job: PictureJob | SoilJob | GuideJob, signal?: AbortSignal, keep = true): Promise<ImageBitmap> {
+export function picture(job: PictureJob | SoilJob | GuideJob, signal?: AbortSignal, keep = true, ahead = false): Promise<ImageBitmap> {
+  const painter = 'guide' in job ? guide : plants;
   const name = JSON.stringify(job);
   let result = pictures.get(name);
   if (!result) {
-    worker ??= start();
-    result = new Promise<ImageBitmap>((done, failed) => {
-      orders.push({ name, job, wanted: 0, done, failed });
-      if (orders.length === 1) worker!.postMessage(job);
-    });
+    result = new Promise<ImageBitmap>((done, failed) => painter.add({ name, job, wanted: 0, ahead, done, failed }));
     result.catch(() => pictures.delete(name)); // so it can be tried again
     pictures.set(name, result);
     if (!keep) result.then(() => pictures.delete(name), () => {});
   }
-  const order = orders.find((x) => x.name === name);
+  const order = painter.orders.find((x) => x.name === name);
   if (order) {
     order.wanted++;
+    order.ahead &&= ahead;
     signal?.addEventListener('abort', () => {
-      if (--order.wanted || orders.indexOf(order) < 1) return;
-      orders.splice(orders.indexOf(order), 1);
+      if (--order.wanted || painter.orders.indexOf(order) < 1) return;
+      painter.orders.splice(painter.orders.indexOf(order), 1);
       pictures.delete(name);
     });
   }

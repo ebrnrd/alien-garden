@@ -5,6 +5,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { desktop } from '../design/desktop.ts';
+  import { modal } from '../design/modal.ts';
   import { dissolve, rise, slide } from '../design/motion.ts';
   import Icon from './Icon.svelte';
   import { say } from '../texts.ts';
@@ -19,11 +20,6 @@
   let { title, onclose, children, footer, side }: Props = $props();
   const id = $props.id();
 
-  // As a dialog of the browser, it keeps the keyboard inside and gives it back afterwards
-  const open = (dialog: HTMLDialogElement) => {
-    dialog.showModal();
-    return () => dialog.close();
-  };
   const aside = $derived(!!side && desktop.current);
   const beside = (dialog: HTMLDialogElement) => {
     dialog.show();
@@ -47,15 +43,7 @@
 {#if aside}
 <dialog class="aside on-grey {side}" aria-labelledby={id} {@attach beside} transition:slide|global={{ side: side! }}>{@render inside()}</dialog>
 {:else}
-<dialog
-  class="modal"
-  aria-labelledby={id}
-  {@attach open}
-  oncancel={(event) => {
-    event.preventDefault();
-    onclose();
-  }}
->
+<dialog class="modal" aria-labelledby={id} {@attach modal(() => onclose())}>
   <div class="veil" transition:dissolve|global={{ time: 'quick' }} onclick={onclose} aria-hidden="true"></div>
   <section class="on-grey" transition:rise|global>
     {@render inside()}
